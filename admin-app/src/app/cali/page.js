@@ -420,7 +420,7 @@ export default function CaliAdminPage() {
                     </div>
 
                     <div style={{ fontSize: 13, color: 'var(--tx)', marginBottom: 8 }}>
-                      <strong>Paquete:</strong> {e.descripcion_paquete}
+                      <strong>Paquete:</strong> {e.descripcion_paquete}{e.tamano ? ` · tamaño ${e.tamano}` : ''}{e.vehiculo === 'camioneta_platon' ? ' · camioneta de platón' : ''}
                     </div>
 
                     <div style={{ fontSize: 12.5, color: 'var(--mu)', marginBottom: 6 }}>
@@ -431,8 +431,8 @@ export default function CaliAdminPage() {
                     </div>
 
                     <div style={{ background: 'var(--sf)', padding: 10, borderRadius: 10, fontSize: 12, marginBottom: 12 }}>
-                      <div>📍 <strong>Recogida:</strong> {e.direccion_recogida}</div>
-                      <div style={{ marginTop: 4 }}>🏁 <strong>Entrega:</strong> {e.direccion_entrega}</div>
+                      <div>📍 <strong>Recogida:</strong> {e.direccion_recogida}{e.referencia_recogida ? ` (${e.referencia_recogida})` : ''}</div>
+                      <div style={{ marginTop: 4 }}>🏁 <strong>Entrega:</strong> {e.direccion_entrega}{e.referencia_entrega ? ` (${e.referencia_entrega})` : ''}</div>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

@@ -9,6 +9,7 @@ import PinEntrega from '../../components/PinEntrega';
 import MapView from '../../components/MapView';
 import { Icon, Card, HeroCard, Overline, Button, Chip, StatTile, EmptyState, Spinner, Switch } from '../../components/ui';
 import DetallePedido from '../../components/DetallePedido';
+import CaliAcceso from '../../components/CaliAcceso';
 import { useCourierSession } from '../../context/CourierSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
 import { fetchNearbyRequests, fetchTodayEarnings, fetchCourierDeliveries, acceptRequest, updateRequestStatus, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
@@ -166,6 +167,7 @@ function HomeContent() {
       </header>
 
       <div className="dx-page sc">
+        <CaliAcceso />
         <HeroCard glow={isOnline ? 'green' : 'orange'}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Overline style={{ color: 'rgba(255,255,255,.55)' }}>{t('inicio.ganadoHoy')}</Overline>

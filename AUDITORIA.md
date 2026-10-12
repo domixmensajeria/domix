@@ -54,3 +54,10 @@ App del repartidor: descarta posiciones con precisión peor a 150 m, publica si 
 - El repo `domixmensajeria/domix` es **público** y los docs traen claves de prueba (`domix2026`, `yeison123`): hacerlo privado y cambiar esas claves.
 - Workers de producción sin secretos (service-role, Resend, WhatsApp, Anthropic).
 - Los puertos 3000–3002 los usa otro proyecto en este equipo; Domix corre en 4000–4002 (`.claude/launch.json`).
+
+## Auditoría de estabilidad — 12 de octubre de 2026 (segunda parte)
+- **Cali reconstruido:** las tablas `cali_*` tenían políticas abiertas (`USING true`): cualquiera con la llave pública podía leer teléfonos de pasajeros o cambiar precios, y la página mostraba salidas simuladas. Ahora todo pasa por funciones (`cali_*`), con ticket, QR y puestos reales.
+- **Registro de conductores:** estaba roto en producción (llamaba a una ruta que no existe en esa app y la base no deja crear perfiles a un anónimo). Reemplazado por la Edge Function `registro-conductor`.
+- **Relé de correo abierto:** `/api/notificaciones/email` enviaba correo con destinatario y contenido arbitrarios sin sesión. Desactivada junto con `/api/auth/registro` y `/api/auth/confirmar` (HTTP 410).
+- **Textos crudos en el inicio** (`servicios.taxi`, `servicios.placa_blanca`): corregidos.
+- **Pendiente para el lanzamiento:** verificar el dominio en Resend, aprobación del perfil de Twilio, hacer privado el repositorio, rotar credenciales pegadas en chats, cargar los secretos del panel en el Worker.
