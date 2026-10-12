@@ -1,4 +1,4 @@
-// Verificación del celular del cliente por SMS (Twilio Verify).
+// Verificación del celular del cliente (Twilio Verify, o código provisional).
 //
 // Acciones (POST JSON):
 //   { accion: 'enviar',    telefono }                  -> manda el código por SMS
@@ -6,14 +6,19 @@
 //        -> si es correcto: activa los pedidos pendientes de ese celular y
 //           devuelve un token de dispositivo (válido 365 días, se renueva con el uso).
 //
-// Mientras app_config.verificacion_sms = 'off' responde { omitido: true } y
-// activa cualquier pedido pendiente, para no bloquear a nadie.
+// app_config.verificacion_sms:
+//   'off'         -> responde { omitido: true } y activa cualquier pedido pendiente
+//   'pruebas'     -> SMS real solo para los celulares de app_config.verificacion_pruebas
+//   'on'          -> SMS real para todos
+//   'provisional' -> sin SMS: el código es app_config.verificacion_codigo_provisional
+//                    (1234 por defecto), mientras Twilio aprueba el perfil de cumplimiento
 import {
   CORS, json, admin, norm10, aE164, sha256Hex, tokenAleatorio, verifyEnviar, verifyComprobar,
 } from '../_shared/comun.ts';
 
 const DIAS_RECORDAR = 365;
 const MAX_ENVIOS_HORA = 5;
+const MAX_INTENTOS_PROVISIONAL = 10; // por hora y celular, para que 1234 no se pruebe a ciegas por fuerza bruta
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -28,7 +33,9 @@ Deno.serve(async (req) => {
   if (tel10.length < 10 || !e164) return json({ ok: false, error: 'celular_invalido' }, 400);
 
   const { data: cfg } = await db.from('app_config').select('value').eq('key', 'verificacion_sms').maybeSingle();
-  const activa = cfg?.value === 'on';
+  const modo = cfg?.value ?? 'off';
+  const { data: aplica } = await db.rpc('verificacion_aplica', { p_phone: b.telefono });
+  const activa = aplica === true;
 
   const activarPendientes = async () => {
     // El celular se guarda como lo escribió el cliente ("315 792 4906"), así
@@ -46,11 +53,44 @@ Deno.serve(async (req) => {
     return ids;
   };
 
+  const emitirToken = async () => {
+    const token = tokenAleatorio();
+    await db.from('telefonos_verificados').insert({
+      phone10: tel10,
+      token_hash: await sha256Hex(token),
+      dispositivo: String(b.dispositivo ?? '').slice(0, 120) || null,
+      expires_at: new Date(Date.now() + DIAS_RECORDAR * 86400_000).toISOString(),
+    });
+    const activados = await activarPendientes();
+    return json({ ok: true, token, dias: DIAS_RECORDAR, pedidos: activados.map((p) => p.tracking_code) });
+  };
+
   if (!activa) {
     const activados = await activarPendientes();
     return json({ ok: true, omitido: true, pedidos: activados.map((p) => p.tracking_code) });
   }
 
+  // ---- Código provisional (sin SMS) ----
+  if (modo === 'provisional') {
+    const { data: cod } = await db.from('app_config').select('value').eq('key', 'verificacion_codigo_provisional').maybeSingle();
+    const esperado = String(cod?.value ?? '1234');
+
+    if (b.accion === 'enviar') return json({ ok: true, provisional: true, pista: esperado });
+
+    if (b.accion === 'comprobar') {
+      const desde = new Date(Date.now() - 3600_000).toISOString();
+      const { count } = await db.from('verificacion_envios').select('id', { count: 'exact', head: true })
+        .eq('phone10', tel10).gte('created_at', desde);
+      if ((count ?? 0) >= MAX_INTENTOS_PROVISIONAL) return json({ ok: false, error: 'demasiados_envios' }, 429);
+      await db.from('verificacion_envios').insert({ phone10: tel10 });
+
+      if (String(b.codigo ?? '').replace(/\D/g, '') !== esperado) return json({ ok: false, error: 'codigo_incorrecto' }, 400);
+      return await emitirToken();
+    }
+    return json({ ok: false, error: 'accion_desconocida' }, 400);
+  }
+
+  // ---- SMS real (Twilio Verify) ----
   if (b.accion === 'enviar') {
     const desde = new Date(Date.now() - 3600_000).toISOString();
     const { count } = await db.from('verificacion_envios').select('id', { count: 'exact', head: true })
@@ -69,17 +109,7 @@ Deno.serve(async (req) => {
 
     const r = await verifyComprobar(e164, codigo);
     if (!r.ok) return json({ ok: false, error: r.error ?? 'codigo_incorrecto' }, 400);
-
-    const token = tokenAleatorio();
-    await db.from('telefonos_verificados').insert({
-      phone10: tel10,
-      token_hash: await sha256Hex(token),
-      dispositivo: String(b.dispositivo ?? '').slice(0, 120) || null,
-      expires_at: new Date(Date.now() + DIAS_RECORDAR * 86400_000).toISOString(),
-    });
-
-    const activados = await activarPendientes();
-    return json({ ok: true, token, dias: DIAS_RECORDAR, pedidos: activados.map((p) => p.tracking_code) });
+    return await emitirToken();
   }
 
   return json({ ok: false, error: 'accion_desconocida' }, 400);

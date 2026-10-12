@@ -17,6 +17,8 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
   const [comprobando, setComprobando] = useState(false);
   const [error, setError] = useState('');
   const [espera, setEspera] = useState(0);
+  const [pista, setPista] = useState(null); // modo provisional: código de prueba, sin SMS
+  const largo = pista ? pista.length : 6;
   const inicio = useRef(false);
 
   const enviar = async () => {
@@ -26,6 +28,7 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
     setEnviando(false);
     if (r?.omitido) return onVerificado?.(r);
     if (!r?.ok) return setError(mensajeDe(r?.error));
+    if (r.provisional) return setPista(r.pista || '1234');
     setEspera(ESPERA_REENVIO);
   };
 
@@ -43,7 +46,7 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
   }, [espera]);
 
   const comprobar = async (valor = codigo) => {
-    if (valor.length < 6 || comprobando) return;
+    if (valor.length < largo || comprobando) return;
     setComprobando(true);
     setError('');
     const r = await comprobarCodigo(telefono, valor);
@@ -54,9 +57,9 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
   };
 
   const cambiar = (e) => {
-    const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+    const v = e.target.value.replace(/\D/g, '').slice(0, largo);
     setCodigo(v);
-    if (v.length === 6) comprobar(v);
+    if (v.length === largo) comprobar(v);
   };
 
   return (
@@ -83,7 +86,11 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
         </div>
 
         <div style={{ font: '600 13px Manrope,sans-serif', margin: '16px 0 10px' }}>
-          {enviando ? 'Enviando código…' : <>Enviamos un código de 6 dígitos al <b>{telefono}</b></>}
+          {enviando
+            ? 'Preparando verificación…'
+            : pista
+              ? <>Escribe el código de verificación: <b style={{ fontFamily: "'IBM Plex Mono',monospace", letterSpacing: '.12em' }}>{pista}</b></>
+              : <>Enviamos un código de 6 dígitos al <b>{telefono}</b></>}
         </div>
 
         <div style={{ position: 'relative' }}>
@@ -91,7 +98,7 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
             autoFocus
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={6}
+            maxLength={largo}
             value={codigo}
             onChange={cambiar}
             placeholder="······"
@@ -116,12 +123,14 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
         )}
 
         <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 9 }}>
-          <Button onClick={() => comprobar()} disabled={codigo.length < 6 || comprobando} icon="verified_user" style={{ opacity: codigo.length < 6 ? 0.55 : 1 }}>
+          <Button onClick={() => comprobar()} disabled={codigo.length < largo || comprobando} icon="verified_user" style={{ opacity: codigo.length < largo ? 0.55 : 1 }}>
             Verificar y enviar mi pedido
           </Button>
-          <Button variant="outline" onClick={enviar} disabled={espera > 0 || enviando}>
-            {espera > 0 ? `Reenviar código en ${espera}s` : 'Reenviar código'}
-          </Button>
+          {!pista && (
+            <Button variant="outline" onClick={enviar} disabled={espera > 0 || enviando}>
+              {espera > 0 ? `Reenviar código en ${espera}s` : 'Reenviar código'}
+            </Button>
+          )}
           <button type="button" onClick={onCerrar} style={{ font: '700 12.5px Manrope,sans-serif', color: 'var(--mu)', padding: 8 }}>
             Verificar después
           </button>
