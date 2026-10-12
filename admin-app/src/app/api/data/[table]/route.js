@@ -10,11 +10,17 @@ const ALLOWED_TABLES = new Set([
   'historial_estados',
 ]);
 
-function getSupabaseAdmin() {
+/* Cliente con la llave PÚBLICA y el token de sesión de quien llama: la base
+   decide por rol (RLS), igual que en las apps. Antes esto usaba la llave
+   service_role sin pedir sesión, lo que dejaba leer todo y ejecutar cualquier
+   función a cualquiera que conociera la URL. */
+function getSupabaseAdmin(request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://pwgofasontumxgzahuph.supabase.co';
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const token = request?.headers?.get('x-domix-token');
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: token ? { headers: { 'x-domix-token': token } } : {},
   });
 }
 
@@ -34,7 +40,7 @@ export async function GET(request, { params }) {
   const estado = searchParams.get('estado');
 
   try {
-    const supabase = getSupabaseAdmin();
+    const supabase = getSupabaseAdmin(request);
     let query = supabase.from(table).select('*').limit(limit);
 
     if (estado && table === 'pedidos') {

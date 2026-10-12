@@ -23,6 +23,8 @@ export const SERVICE_ICON = {
 };
 
 export const STATUS_META = {
+  // Guardado pero el cliente aún no confirmó su celular por SMS: no llega a los repartidores
+  pending_verification: { label: 'Por verificar', bg: 'var(--surface-container)', fg: 'var(--on-surface-variant)', dot: 'var(--outline)' },
   requested: { label: 'Sin asignar', bg: 'var(--tertiary-container)', fg: 'var(--on-tertiary-container)', dot: 'var(--tertiary)' },
   assigned: { label: 'Asignado', bg: 'var(--primary-container)', fg: 'var(--on-primary-container)', dot: 'var(--primary)' },
   picked_up: { label: 'Recogido', bg: 'var(--primary-container)', fg: 'var(--on-primary-container)', dot: 'var(--primary)' },

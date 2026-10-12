@@ -1,5 +1,5 @@
 /**
- * Plantillas de Correo Electrónico PRO y Responsive para Domix / TuraFood
+ * Plantillas de Correo Electrónico PRO y Responsive para Domix
  * Diseñadas para alta legibilidad en clientes móviles (Gmail, Apple Mail, Outlook)
  * y compatibles con estándares HTML de correo electrónico.
  */
@@ -55,7 +55,7 @@ function baseLayout({ title, previewText, children }) {
                       </span>
                       <span style="display:inline-block;width:5px;height:5px;background:#5FBF45;border-radius:50%;margin-left:2px;vertical-align:baseline;"></span>
                       <div style="font-size:10px;font-weight:700;color:#64748b;letter-spacing:0.12em;text-transform:uppercase;margin-top:2px;">
-                        turafood.com · Mensajería & Logística
+                        domixmensajeria.com · Mensajería & Logística
                       </div>
                     </td>
                   </tr>
@@ -84,16 +84,16 @@ function baseLayout({ title, previewText, children }) {
           <table width="100%" cellpadding="0" cellspacing="0" border="0">
             <tr>
               <td align="center" style="padding-bottom:12px;">
-                <a href="https://turafood.com" style="color:#94a3b8;font-size:12px;font-weight:600;margin:0 10px;text-decoration:none;">turafood.com</a>
+                <a href="https://domixmensajeria.com" style="color:#94a3b8;font-size:12px;font-weight:600;margin:0 10px;text-decoration:none;">domixmensajeria.com</a>
                 <span style="color:#334155;">•</span>
                 <a href="https://wa.me/573157924906" style="color:#5FBF45;font-size:12px;font-weight:700;margin:0 10px;text-decoration:none;">Soporte WhatsApp</a>
                 <span style="color:#334155;">•</span>
-                <a href="https://panel.turafood.com" style="color:#94a3b8;font-size:12px;font-weight:600;margin:0 10px;text-decoration:none;">Acceso Clientes</a>
+                <a href="https://admin.domixmensajeria.com" style="color:#94a3b8;font-size:12px;font-weight:600;margin:0 10px;text-decoration:none;">Acceso Clientes</a>
               </td>
             </tr>
             <tr>
               <td align="center" style="font-size:11px;color:#64748b;line-height:1.6;">
-                © 2026 Domix Mensajería S.A.S. / TuraFood · Operaciones Buenaventura, Valle del Cauca.<br>
+                © 2026 Domix Mensajería S.A.S. · Operaciones Buenaventura, Valle del Cauca.<br>
                 Este correo fue enviado automáticamente para confirmar tu servicio logístico.
               </td>
             </tr>
@@ -119,7 +119,7 @@ export function templatePedidoCreado(pedido) {
   const descripcion = pedido.descripcion || pedido.p_descripcion || 'Paquete / Mensajería rápida';
   const costo = Number(pedido.costo_envio || pedido.p_costo_envio || 8000).toLocaleString('es-CO');
   const metodoPago = (pedido.metodo_pago || pedido.p_metodo_pago || 'efectivo').toUpperCase();
-  const urlRastreo = `https://turafood.com/rastreo?id=${id}`;
+  const urlRastreo = `https://domixmensajeria.com/seguimiento/${id}`;
 
   const content = `
     <!-- STATUS BADGE -->
@@ -212,7 +212,7 @@ export function templatePedidoCreado(pedido) {
   `;
 
   return baseLayout({
-    title: `Pedido #${id} Confirmado · Domix TuraFood`,
+    title: `Pedido #${id} Confirmado · Domix`,
     previewText: `Tu pedido #${id} está en camino. Tu código de entrega es ${codigo}.`,
     children: content,
   });
@@ -287,7 +287,7 @@ export function templateServicioFinalizado(pedido) {
       <div style="font-size:24px;margin-bottom:12px;letter-spacing:4px;">
         ⭐⭐⭐⭐⭐
       </div>
-      <a href="https://turafood.com/calificar?id=${id}" style="color:#5FBF45;font-size:13px;font-weight:700;text-decoration:underline;">
+      <a href="https://domixmensajeria.com/seguimiento/${id}" style="color:#5FBF45;font-size:13px;font-weight:700;text-decoration:underline;">
         Dejar una reseña al repartidor &rarr;
       </a>
     </div>
@@ -296,8 +296,8 @@ export function templateServicioFinalizado(pedido) {
     <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:20px;">
       <tr>
         <td align="center">
-          <a href="https://turafood.com" style="background-color:#1e2429;border:1px solid #333d45;color:#ffffff;font-size:14px;font-weight:700;padding:13px 28px;border-radius:10px;display:inline-block;text-align:center;">
-            Solicitar Otro Domicilio en TuraFood
+          <a href="https://domixmensajeria.com" style="background-color:#1e2429;border:1px solid #333d45;color:#ffffff;font-size:14px;font-weight:700;padding:13px 28px;border-radius:10px;display:inline-block;text-align:center;">
+            Solicitar otro servicio con Domix
           </a>
         </td>
       </tr>
@@ -335,7 +335,7 @@ export function templateConfirmacionRegistro({ nombre, codigo, rol, urlConfirmac
 
     <!-- MAIN HEADING -->
     <h1 style="margin:0 0 10px;font-size:24px;font-weight:800;color:#ffffff;letter-spacing:-0.03em;line-height:1.3;">
-      ¡Bienvenido a Domix / TuraFood, ${nombreLimpio}!
+      ¡Bienvenido a Domix, ${nombreLimpio}!
     </h1>
     <p style="margin:0 0 20px;font-size:14px;color:#94a3b8;line-height:1.6;">
       Has iniciado tu proceso de registro como <strong style="color:#ffffff;">${rolTexto}</strong>. Para activar tu cuenta y comenzar a operar en la plataforma, verifica tu correo con el código a continuación.
@@ -367,13 +367,13 @@ export function templateConfirmacionRegistro({ nombre, codigo, rol, urlConfirmac
 
     <div style="background:#16191c;border:1px solid #22282e;border-radius:10px;padding:16px;text-align:center;">
       <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.5;">
-        Si no creaste una cuenta en Domix / TuraFood, puedes desestimar este mensaje con tranquilidad.
+        Si no creaste una cuenta en Domix, puedes desestimar este mensaje con tranquilidad.
       </p>
     </div>
   `;
 
   return baseLayout({
-    title: `Código de Activación: ${codigo} · Domix TuraFood`,
+    title: `Código de Activación: ${codigo} · Domix`,
     previewText: `Tu código de confirmación es ${codigo}. Activa tu cuenta de ${rolTexto}.`,
     children: content,
   });

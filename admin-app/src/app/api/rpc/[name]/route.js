@@ -1,11 +1,17 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-function getSupabaseAdmin() {
+/* Cliente con la llave PÚBLICA y el token de sesión de quien llama: la base
+   decide por rol (RLS), igual que en las apps. Antes esto usaba la llave
+   service_role sin pedir sesión, lo que dejaba leer todo y ejecutar cualquier
+   función a cualquiera que conociera la URL. */
+function getSupabaseAdmin(request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://pwgofasontumxgzahuph.supabase.co';
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const token = request?.headers?.get('x-domix-token');
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: token ? { headers: { 'x-domix-token': token } } : {},
   });
 }
 
@@ -24,7 +30,7 @@ export async function POST(request, { params }) {
       }
     }
 
-    const supabase = getSupabaseAdmin();
+    const supabase = getSupabaseAdmin(request);
     const { data, error } = await supabase.rpc(name, body);
 
     const latencyMs = Date.now() - startedAt;
@@ -40,39 +46,8 @@ export async function POST(request, { params }) {
       }, { status: 400 });
     }
 
-    // Notificaciones automáticas por Email (Resend)
-    if (name === 'confirm_delivery') {
-      (async () => {
-        try {
-          const { notificarServicioFinalizado } = await import('../../../../lib/resend');
-          const pedidoId = body.p_pedido_id;
-          if (pedidoId) {
-            const { data: p } = await supabase.from('pedidos').select('*, repartidores(nombre)').eq('id', pedidoId).maybeSingle();
-            if (p) {
-              await notificarServicioFinalizado({
-                ...p,
-                repartidor_nombre: p.repartidores?.nombre || 'Repartidor Domix',
-              });
-            }
-          }
-        } catch (e) {
-          console.warn('[Notificación Resend Error]', e?.message);
-        }
-      })();
-    } else if (name === 'crear_solicitud') {
-      (async () => {
-        try {
-          const { notificarPedidoCreado } = await import('../../../../lib/resend');
-          const pedidoId = typeof data === 'object' ? data?.pedido_id || data?.id : data;
-          await notificarPedidoCreado({
-            id: pedidoId || 'NUEVO',
-            ...body,
-          });
-        } catch (e) {
-          console.warn('[Notificación Resend Error]', e?.message);
-        }
-      })();
-    }
+    // Los correos/SMS del servicio ya no salen de aquí: un disparador en la base
+    // (migración 19) avisa a la Edge Function notificar-viaje cuando el pedido se entrega.
 
     return NextResponse.json({
       ok: true,

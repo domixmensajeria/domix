@@ -32,3 +32,25 @@ App del repartidor: descarta posiciones con precisión peor a 150 m, publica si 
 
 ## Marcha atrás
 `database/migracion_11_rollback.sql` restaura el acceso abierto.
+
+## Auditoría end-to-end — 12 de octubre de 2026
+**Conexiones:** GitHub (`domixmensajeria`, ADMIN), Cloudflare (token activo, zona `domixmensajeria.com`, Workers `admin` / `cliente` / `repartidor`) y Supabase (CLI logueado con la cuenta Domix, proyecto enlazado).
+
+**Corregido en código**
+- `/api/rpc/[name]` y `/api/data/[table]` del panel usaban la llave `service_role` sin pedir sesión: con esa llave en el entorno cualquiera podía leer todo y ejecutar cualquier función. Ahora usan la llave pública + el `x-domix-token` de quien llama (probado: `admin_asignar_clave` sin sesión responde "no autorizado").
+- `wrangler.jsonc` de las tres apps apuntaba a nombres `domix-*` y a dominios `*.turafood.com`; ahora coincide con los Workers reales y los dominios de Domix.
+- Plantillas de correo del panel: marca y enlaces de TuraFood → Domix.
+- Detalle del servicio visible en Entregas (tarjeta tocable) y aviso cuando el cliente no dejó instrucciones.
+
+**Nuevo (migración 19 + Edge Functions `verificar-telefono` y `notificar-viaje`)**
+- Pedido guardado como `pending_verification` hasta verificar el celular por SMS (Twilio Verify); dispositivo recordado 365 días; historial ligado al celular (`mis_viajes`).
+- Recibo del viaje por correo (o SMS corto si no hay correo) al pasar a `delivered`.
+- La verificación arranca apagada: `update app_config set value='on' where key='verificacion_sms'` cuando Twilio esté configurado.
+
+**Pendiente**
+- Aplicar `database/migracion_19_verificacion_telefono.sql` en producción; después desplegar la app de cliente y correr `migracion_19b_cerrar_mis_pedidos.sql`.
+- Secretos de las funciones: `WEBHOOK_SECRET`, `RESEND_API_KEY`, `RESEND_FROM`, y los de Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` o API key, `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_SMS_FROM` o `TWILIO_MESSAGING_SERVICE_SID`).
+- Verificar el dominio `domixmensajeria.com` en Resend (la llave actual solo envía; el remitente sigue siendo `onboarding@resend.dev`).
+- El repo `domixmensajeria/domix` es **público** y los docs traen claves de prueba (`domix2026`, `yeison123`): hacerlo privado y cambiar esas claves.
+- Workers de producción sin secretos (service-role, Resend, WhatsApp, Anthropic).
+- Los puertos 3000–3002 los usa otro proyecto en este equipo; Domix corre en 4000–4002 (`.claude/launch.json`).

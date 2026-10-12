@@ -3,13 +3,15 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import MapView from '../../../components/MapView';
-import { Icon, Button, Pill, EmptyState, Esqueleto } from '../../../components/ui';
+import { useClientSession } from '../../../context/ClientSessionProvider';
+import { Icon, Button, Pill, EmptyState, Esqueleto, Field } from '../../../components/ui';
 import { useAppMode } from '../../../context/AppModeProvider';
 import { useIdioma } from '../../../context/IdiomaProvider';
 import { trackRequest, loadDemoRequest, serviceInfo, STATUS_STEPS } from '../../../lib/services';
 import { routeBetween } from '../../../lib/geo';
 import { money } from '../../../lib/pricing';
 import { pushNotify } from '../../../lib/notify';
+import VerificarTelefono from '../../../components/VerificarTelefono';
 
 const WHATSAPP = 'https://wa.me/573157924906';
 
@@ -32,6 +34,10 @@ export default function SeguimientoPage() {
   const [route, setRoute] = useState([]);
   const [error, setError] = useState('');
   const [ultimoEstado, setUltimoEstado] = useState(null);
+  const [verificando, setVerificando] = useState(false);
+  const { client } = useClientSession();
+  const [telManual, setTelManual] = useState('');
+  const telefono = client?.phone || telManual;
 
   useEffect(() => {
     let vivo = true;
@@ -74,8 +80,14 @@ export default function SeguimientoPage() {
   const paso = req ? STATUS_STEPS.findIndex((s) => s.id === req.status) : -1;
   const cancelado = req?.status === 'cancelled';
   const entregado = req?.status === 'delivered';
+  const sinVerificar = req?.status === 'pending_verification';
   const info = req ? serviceInfo(req.service_type) : null;
   const clave = CLAVE[req?.status] || 'buscando';
+  // Los pedidos pendientes de verificación no tienen aún un paso del recorrido
+  const titulo = sinVerificar ? 'Falta verificar tu celular' : t(`seguimiento.${clave}`);
+  const descripcion = sinVerificar
+    ? 'Tu pedido está guardado. Confirma el código SMS y lo enviamos a los repartidores.'
+    : t(`seguimiento.${clave}Desc`);
 
   return (
     <>
@@ -155,15 +167,15 @@ export default function SeguimientoPage() {
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    {!cancelado && !entregado && (
+                    {!cancelado && !entregado && !sinVerificar && (
                       <span className="dx-vivo" style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--green)', flex: 'none' }} />
                     )}
                     <span style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>
-                      {t(`seguimiento.${clave}`)}
+                      {titulo}
                     </span>
                   </div>
                   <div style={{ font: '500 12.5px/1.45 Manrope,sans-serif', color: 'var(--mu)', marginTop: 3 }}>
-                    {t(`seguimiento.${clave}Desc`)}
+                    {descripcion}
                   </div>
                 </div>
                 {req.turbo && <Pill icon="bolt" tone="navy">TURBO</Pill>}
@@ -171,7 +183,21 @@ export default function SeguimientoPage() {
 
               {/* El código de entrega: lo único que el cliente tiene que
                   hacer, así que va antes que cualquier otro dato. */}
-              {req.delivery_pin && !cancelado && !entregado && (
+              {sinVerificar && (
+                <div style={{ marginBottom: 18 }}>
+                  {!client?.phone && (
+                    <div style={{ marginBottom: 10 }}>
+                      <Field label='Celular con el que hiciste el pedido' icon='call' type='tel' placeholder='315 792 4906' value={telManual} onChange={(e) => setTelManual(e.target.value)} />
+                    </div>
+                  )}
+                  <Button icon='sms' onClick={() => telefono.replace(/D/g, '').length >= 10 && setVerificando(true)} style={{ opacity: telefono.replace(/D/g, '').length >= 10 ? 1 : 0.55 }}>Verificar mi celular</Button>
+                  <div style={{ font: '500 11.5px/1.5 Manrope,sans-serif', color: 'var(--mu)', textAlign: 'center', marginTop: 8 }}>
+                    Si no verificas en 30 minutos, el pedido se cancela solo.
+                  </div>
+                </div>
+              )}
+
+              {req.delivery_pin && !cancelado && !entregado && !sinVerificar && (
                 <div style={{ borderRadius: 18, background: 'var(--inv)', color: 'var(--invtx)', padding: '19px 16px', marginBottom: 18, textAlign: 'center' }}>
                   <div style={{ font: '700 10.5px Manrope,sans-serif', letterSpacing: '.14em', opacity: 0.6 }}>
                     {t('seguimiento.tuCodigo')}
@@ -369,6 +395,14 @@ export default function SeguimientoPage() {
           </>
         )}
       </div>
+
+      {verificando && req && (
+        <VerificarTelefono
+          telefono={telefono}
+          onVerificado={() => { setVerificando(false); setReq((r) => (r ? { ...r, status: 'requested' } : r)); }}
+          onCerrar={() => setVerificando(false)}
+        />
+      )}
     </>
   );
 }

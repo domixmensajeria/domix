@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { pointAlong } from './geo';
+import { tokenPara } from './verificacion';
 
 /* Los cinco servicios de Domix, con los textos de la papelería de marca. */
 export const SERVICES = [
@@ -32,7 +33,8 @@ export const STATUS_STEPS = [
 ];
 
 export async function createRequest(payload) {
-  return supabase.rpc('crear_solicitud', { p: payload });
+  // Si este dispositivo ya está verificado para el celular, el pedido sale sin pedir código
+  return supabase.rpc('crear_solicitud', { p: { ...payload, device_token: tokenPara(payload.contact_phone) } });
 }
 
 export async function trackRequest(code) {
@@ -43,7 +45,7 @@ export async function trackRequest(code) {
 
 export async function fetchMyRequests(phone) {
   if (!phone) return [];
-  const { data, error } = await supabase.rpc('mis_pedidos', { p_phone: phone });
+  const { data, error } = await supabase.rpc('mis_viajes', { p_phone: phone, p_token: tokenPara(phone) });
   if (error) throw error;
   return data || [];
 }

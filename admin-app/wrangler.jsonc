@@ -2,8 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
 
   // El nombre decide el dominio temporal gratis:
-  // domix-panel.<tu-subdominio>.workers.dev
-  "name": "domix-panel",
+  // admin.<tu-subdominio>.workers.dev
+  "name": "admin",
 
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-09-01",
@@ -23,7 +23,6 @@
   },
 
   "routes": [
-    { "pattern": "panel.turafood.com", "custom_domain": true },
-    { "pattern": "admin.turafood.com", "custom_domain": true }
+    { "pattern": "admin.domixmensajeria.com", "custom_domain": true }
   ]
 }

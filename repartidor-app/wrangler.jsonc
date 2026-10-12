@@ -3,7 +3,7 @@
 
   // El nombre decide el dominio temporal gratis:
   // domix-repartidor.<tu-subdominio>.workers.dev
-  "name": "domix-repartidor",
+  "name": "repartidor",
 
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-09-01",
@@ -19,7 +19,6 @@
   },
 
   "routes": [
-    { "pattern": "app.turafood.com", "custom_domain": true },
-    { "pattern": "repartidor.turafood.com", "custom_domain": true }
+    { "pattern": "app.domixmensajeria.com", "custom_domain": true }
   ]
 }

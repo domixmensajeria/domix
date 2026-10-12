@@ -8,6 +8,7 @@ import { Icon, Card, Overline, Button, Chip, EmptyState } from '../../components
 import { useCourierSession } from '../../context/CourierSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
 import PinEntrega from '../../components/PinEntrega';
+import DetallePedido from '../../components/DetallePedido';
 import { fetchCourierDeliveries, updateRequestStatus, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
 
 const money = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
@@ -40,6 +41,7 @@ function EntregasContent() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('activos');
   const [pinPara, setPinPara] = useState(null);
+  const [detalle, setDetalle] = useState(null);
 
   const load = () => {
     if (isDemo) return setLoading(false);
@@ -119,7 +121,7 @@ function EntregasContent() {
         {list.map((req) => {
           const st = STATUS[req.status] || STATUS.requested;
           return (
-            <Card key={req.id} elevation={1} style={{ padding: 15, marginBottom: 11 }}>
+            <Card key={req.id} elevation={1} style={{ padding: 15, marginBottom: 11, cursor: 'pointer' }} onClick={() => setDetalle(req)}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span style={{ width: 44, height: 44, borderRadius: 'var(--sh-sm)', background: 'var(--primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
                   <Icon name={SERVICE_ICON[req.service_type] || 'inventory_2'} size={21} color="var(--on-primary-container)" />
@@ -152,19 +154,20 @@ function EntregasContent() {
                 </div>
               )}
 
-              {(req.instrucciones_detalladas || req.description) && (
+              {(
                 <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 'var(--sh-sm)', background: 'var(--surface-container)', borderLeft: '3px solid var(--primary)' }}>
                   <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <Icon name="description" size={14} /> DETALLE E INSTRUCCIONES
                   </div>
                   <div style={{ fontSize: 12.5, marginTop: 4, color: 'var(--on-surface)', lineHeight: 1.45, whiteSpace: 'pre-line' }}>
-                    {req.instrucciones_detalladas || req.description}
+                    {req.instrucciones_detalladas || req.description || 'Sin instrucciones. Toca para ver el detalle del pedido.'}
                   </div>
                 </div>
               )}
 
               {req.contact_phone && ['assigned', 'picked_up', 'in_progress'].includes(req.status) && (
                 <a
+                  onClick={(e) => e.stopPropagation()}
                   href={`https://wa.me/57${req.contact_phone.replace(/\D/g, '').slice(-10)}`}
                   target="_blank"
                   rel="noreferrer"
@@ -179,7 +182,7 @@ function EntregasContent() {
                 <Chip bg={st.bg} color={st.fg}>{t(`entregas.${st.clave}`)}</Chip>
                 <span style={{ flex: 1 }} />
                 {NEXT[req.status] && (
-                  <Button icon={NEXT_ICON[req.status]} onClick={() => advance(req)} style={{ height: 42, padding: '0 16px', fontSize: 13 }}>
+                  <Button icon={NEXT_ICON[req.status]} onClick={(e) => { e.stopPropagation(); advance(req); }} style={{ height: 42, padding: '0 16px', fontSize: 13 }}>
                     {t(`entregas.${CLAVE_SIGUIENTE[req.status]}`)}
                   </Button>
                 )}
@@ -188,6 +191,8 @@ function EntregasContent() {
           );
         })}
       </div>
+
+      <DetallePedido pedido={detalle} onClose={() => setDetalle(null)} />
 
       {pinPara && (
         <PinEntrega

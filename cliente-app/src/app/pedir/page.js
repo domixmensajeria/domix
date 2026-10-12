@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AddressField from '../../components/AddressField';
 import MapView from '../../components/MapView';
+import VerificarTelefono from '../../components/VerificarTelefono';
 import { Icon, Button, Field, Pill, Spinner } from '../../components/ui';
 import { useClientSession } from '../../context/ClientSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
@@ -47,8 +48,9 @@ function PedirForm() {
   const [calculando, setCalculando] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pendiente, setPendiente] = useState(null);
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set =(k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   useEffect(() => {
     if (isDemo) return;
@@ -145,6 +147,14 @@ function PedirForm() {
     const { data, error: err } = await createRequest(payload);
     setBusy(false);
     if (err) return setError(t('pedir.errorEnvio'));
+
+    /* El cliente siempre llega hasta el final. Si el dispositivo no está
+       verificado, el pedido ya quedó guardado como pendiente (los
+       repartidores no lo ven) y aquí se confirma el celular por SMS. */
+    if (data.status === 'pending_verification') {
+      setPendiente({ code: data.tracking_code, phone: form.contact_phone });
+      return;
+    }
     pushNotify(t('seguimiento.buscando'), { body: t('seguimiento.buscandoDesc'), tag: data.tracking_code });
     router.push(`/seguimiento/${data.tracking_code}`);
   };
@@ -410,6 +420,17 @@ function PedirForm() {
           </Button>
         )}
       </div>
+
+      {pendiente && (
+        <VerificarTelefono
+          telefono={pendiente.phone}
+          onVerificado={() => {
+            pushNotify(t('seguimiento.buscando'), { body: t('seguimiento.buscandoDesc'), tag: pendiente.code });
+            router.push(`/seguimiento/${pendiente.code}`);
+          }}
+          onCerrar={() => router.push(`/seguimiento/${pendiente.code}`)}
+        />
+      )}
     </>
   );
 }

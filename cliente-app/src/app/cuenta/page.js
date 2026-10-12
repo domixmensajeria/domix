@@ -7,6 +7,7 @@ import { Icon, Row, Field, Button, Pill, SectionTitle } from '../../components/u
 import { useClientSession } from '../../context/ClientSessionProvider';
 import { useTheme } from '../../context/ThemeProvider';
 import { useIdioma } from '../../context/IdiomaProvider';
+import { olvidarDispositivo, leerDispositivo } from '../../lib/verificacion';
 import { notificationPermission, requestNotificationPermission } from '../../lib/notify';
 
 const WHATSAPP = 'https://wa.me/573157924906';
@@ -297,9 +298,17 @@ export default function CuentaPage() {
           </div>
         </div>
 
+        {client?.phone && leerDispositivo() && (
+          <div style={{ padding: '0 16px 14px', ...entra(6) }}>
+            <div style={{ display: 'flex', gap: 11, alignItems: 'center', padding: 14, borderRadius: 16, background: 'var(--greenS)', color: 'var(--green)', font: '700 12.5px/1.4 Manrope,sans-serif' }}>
+              <Icon name='verified_user' size={20} fill /> Celular verificado en este dispositivo. Tu historial te acompaña en cualquier aparato donde verifiques este número.
+            </div>
+          </div>
+        )}
+
         {client?.phone && (
           <div style={{ padding: '0 16px', ...entra(6) }}>
-            <Button variant="outline" icon="delete" onClick={() => { clearClient(); router.push('/'); }} style={{ color: 'var(--red)' }}>
+            <Button variant="outline" icon="delete" onClick={async () => { await olvidarDispositivo(); clearClient(); router.push('/'); }} style={{ color: 'var(--red)' }}>
               {t('cuenta.borrar')}
             </Button>
           </div>

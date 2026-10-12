@@ -3,14 +3,17 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BottomNav from '../../components/BottomNav';
-import { Row, Pill, Button, Field, EmptyState, Esqueleto } from '../../components/ui';
+import { Icon, Row, Pill, Button, Field, EmptyState, Esqueleto } from '../../components/ui';
 import { useClientSession } from '../../context/ClientSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
 import { useIdioma } from '../../context/IdiomaProvider';
+import VerificarTelefono from '../../components/VerificarTelefono';
+import { estadoVerificacion } from '../../lib/verificacion';
 import { fetchMyRequests, listDemoRequests, serviceInfo } from '../../lib/services';
 import { money } from '../../lib/pricing';
 
 const TONO = {
+  pending_verification: 'amber',
   requested: 'default',
   assigned: 'navy',
   picked_up: 'navy',
@@ -37,6 +40,9 @@ export default function ActividadPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [phone, setPhone] = useState('');
+  const [sinVerificar, setSinVerificar] = useState(false);
+  const [verificando, setVerificando] = useState(false);
+  const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
     if (!ready) return;
@@ -47,8 +53,9 @@ export default function ActividadPage() {
       return () => clearInterval(t2);
     }
     if (!client?.phone) return setLoading(false);
+    estadoVerificacion(client.phone).then((e) => setSinVerificar(e.activa && !e.verificado)).catch(() => {});
     fetchMyRequests(client.phone).then(setRows).catch(() => setRows([])).finally(() => setLoading(false));
-  }, [ready, client?.phone, isDemo]);
+  }, [ready, client?.phone, isDemo, recarga]);
 
   const buscar = (e) => {
     e.preventDefault();
@@ -87,6 +94,21 @@ export default function ActividadPage() {
 
         {/* Siluetas mientras carga: la espera se siente más corta que
             frente a una pantalla vacía. */}
+        {sinVerificar && client?.phone && !isDemo && (
+          <div style={{ padding: '0 16px 16px' }}>
+            <div style={{ borderRadius: 18, background: 'var(--navyS)', padding: 17, display: 'flex', gap: 13, alignItems: 'center' }}>
+              <Icon name="verified_user" size={26} fill color="var(--navy)" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ font: '800 14px Manrope,sans-serif', color: 'var(--navy)' }}>Verifica tu celular</div>
+                <div style={{ font: '500 12px/1.45 Manrope,sans-serif', color: 'var(--mu)', marginTop: 2 }}>
+                  Con un código SMS recuperas todo tu historial en este dispositivo.
+                </div>
+              </div>
+              <Button full={false} onClick={() => setVerificando(true)} style={{ height: 38, padding: '0 14px', fontSize: 12.5 }}>Verificar</Button>
+            </div>
+          </div>
+        )}
+
         {loading && client?.phone && (
           <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 9 }}>
             {[0, 1, 2].map((i) => <Esqueleto key={i} h={72} r={14} />)}
@@ -117,7 +139,7 @@ export default function ActividadPage() {
                     <span style={{ flex: 'none', textAlign: 'right' }}>
                       <span className="num" style={{ display: 'block', font: '800 15px Manrope,sans-serif', letterSpacing: '-.02em' }}>{money(r.price)}</span>
                       <span style={{ display: 'block', marginTop: 5 }}>
-                        <Pill tone={TONO[r.status]}>{t(`actividad.${clave}`)}</Pill>
+                        <Pill tone={TONO[r.status]}>{r.status === 'pending_verification' ? 'Por verificar' : t(`actividad.${clave}`)}</Pill>
                       </span>
                     </span>
                   }
@@ -129,6 +151,16 @@ export default function ActividadPage() {
       </div>
 
       <BottomNav badges={{ '/pedidos': abiertos.length }} />
+
+      {verificando && (
+        <VerificarTelefono
+          telefono={client.phone}
+          titulo="Recupera tu historial"
+          subtitulo="Verifica este celular y verás todos tus viajes también en este dispositivo."
+          onVerificado={() => { setVerificando(false); setSinVerificar(false); setRecarga((n) => n + 1); }}
+          onCerrar={() => setVerificando(false)}
+        />
+      )}
     </>
   );
 }
