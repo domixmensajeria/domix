@@ -10,7 +10,7 @@ Estado: las tres apps en producción (domixmensajeria.com, app.…, admin.…) s
 - Panel con sondeo cada 8 s (el canal en vivo no lleva sesión).
 
 ## Pendiente / riesgos conocidos
-1. **Rotar credenciales**: los tokens de Supabase y Cloudflare pegados en el chat deben revocarse; cambiar la clave de prueba `domix2026` antes del uso real.
+1. **Rotar credenciales**: los tokens de Supabase y Cloudflare pegados en el chat deben revocarse; la clave de prueba que estuvo publicada ya fue rotada (12-oct-2026).
 2. **WhatsApp**: sin credenciales de Meta/Anthropic. Con RLS cerrada, la ruta `/api/whatsapp` necesita el secreto `SUPABASE_SERVICE_ROLE_KEY` en el Worker admin. La bandeja se refresca por sondeo cada 8 s.
 4. `mis_pedidos` se consulta solo con el teléfono (igual que antes); quien conozca un teléfono ve sus pedidos.
 6. GPS nunca probado en un teléfono real.

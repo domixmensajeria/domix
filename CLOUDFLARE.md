@@ -89,14 +89,14 @@ llegan solas a `process.env` — hace falta el flag de compatibilidad
 tienes que hacer nada más aquí; solo entra si algún día borras o
 reescribes ese archivo.
 
-## 4. Cuentas para entrar y probar
+## 4. Cuentas para entrar
 
-Sembradas en el proyecto nuevo de Supabase, base limpia en ceros:
+Las claves del panel y de los repartidores **no se guardan en este repositorio** (es público). Se entregan por un gestor de contraseñas. Para crear o cambiar una clave: panel → Repartidores, o la función `admin_asignar_clave`.
 
 | App | Usuario |
 |---|---|
-| Panel | `admin@domix.co` / `domix2026` |
-| Repartidor | `+573157924906` (Yeison Mosquera) / `yeison123` |
+| Panel | correo del administrador |
+| Repartidor | su celular |
 | Cliente | Sin login — así se diseñó a propósito |
 
 ## 5. WhatsApp
