@@ -17,7 +17,6 @@ const SERVICE_COLOR = {
   encomienda: 'var(--navy)',
   domicilio: 'var(--amber)',
   mandado: 'var(--purple)',
-  autorizacion_medica: 'var(--red)',
 };
 
 function hace(iso) {

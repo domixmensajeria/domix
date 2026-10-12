@@ -31,7 +31,8 @@ export default function CaliAdminPage() {
     hora_programada: '',
     puestos_totales: 4,
     minimo_pasajeros: 3,
-    precio_por_puesto: 60000,
+    precio_por_puesto: 70000,
+    comision_playero: 7000,
     playero_nombre: '',
   });
 
@@ -40,8 +41,8 @@ export default function CaliAdminPage() {
     pasajero_telefono: '',
     pasajero_email: '',
     puesto_numero: 1,
-    abono_pagado: 18000,
-    saldo_pendiente: 42000,
+    abono_pagado: 21000,
+    saldo_pendiente: 49000,
     metodo_pago: 'efectivo',
   });
 
@@ -88,7 +89,7 @@ export default function CaliAdminPage() {
           minimo_pasajeros: Number(nuevaSalida.minimo_pasajeros),
           precio_por_puesto: Number(nuevaSalida.precio_por_puesto),
           playero_nombre: nuevaSalida.playero_nombre || null,
-          comision_playero: 10000,
+          comision_playero: Number(nuevaSalida.comision_playero),
           estado: 'en_turno',
         },
       ]);
@@ -175,7 +176,7 @@ export default function CaliAdminPage() {
   // Stats
   const vansListas = salidas.filter((s) => s.puestos_ocupados >= s.minimo_pasajeros && s.estado !== 'completada');
   const totalPasajeros = reservas.filter((r) => r.estado !== 'cancelada').length;
-  const playerosPagados = salidas.filter((s) => s.comision_playero_pagada).length * 10000;
+  const playerosPagados = salidas.filter((s) => s.comision_playero_pagada).reduce((t, s) => t + Number(s.comision_playero || 0), 0);
 
   return (
     <>
@@ -530,6 +531,22 @@ export default function CaliAdminPage() {
                   <Field label="Mínimo Salida">
                     <input type="number" min="3" max="8" value={nuevaSalida.minimo_pasajeros} onChange={(e) => setNuevaSalida({ ...nuevaSalida, minimo_pasajeros: e.target.value })} />
                   </Field>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <Field label="Pasaje por puesto ($60.000 – $70.000)">
+                    <input type="number" min="60000" max="70000" step="1000" value={nuevaSalida.precio_por_puesto} onChange={(e) => setNuevaSalida({ ...nuevaSalida, precio_por_puesto: e.target.value })} />
+                  </Field>
+                  <Field label="Comisión playero ($5.000 – $8.000)">
+                    <input type="number" min="5000" max="8000" step="500" value={nuevaSalida.comision_playero} onChange={(e) => setNuevaSalida({ ...nuevaSalida, comision_playero: e.target.value })} />
+                  </Field>
+                </div>
+                <div style={{ padding: '11px 13px', borderRadius: 12, background: 'var(--greenS)', color: 'var(--green)', font: '600 12.5px/1.5 Manrope,sans-serif', marginBottom: 6 }}>
+                  Por cada pasajero, el conductor recibe <b>{money(Number(nuevaSalida.precio_por_puesto) - Number(nuevaSalida.comision_playero))}</b>.
+                  De ahí paga la planilla de viaje, el combustible y los peajes.
+                  {(Number(nuevaSalida.precio_por_puesto) < 60000 || Number(nuevaSalida.precio_por_puesto) > 70000 || Number(nuevaSalida.comision_playero) < 5000 || Number(nuevaSalida.comision_playero) > 8000) && (
+                    <span style={{ display: 'block', color: 'var(--red)', marginTop: 4 }}>Fuera de rango: la base no lo aceptará.</span>
+                  )}
                 </div>
 
                 <Field label="Nombre del Playero Responsable">

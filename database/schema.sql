@@ -106,13 +106,13 @@ create policy "Acceso abierto a documentos (sin login, temporal)"
 
 -- ------------------------------------------------------------
 -- 5. Solicitudes de servicio (mensajería, encomienda, domicilio,
---    mandado, autorización médica) — reemplaza trips/favors de Turapp
+--    mandado, taxi, placa blanca) — reemplaza trips/favors de Turapp
 -- ------------------------------------------------------------
 create table if not exists public.service_requests (
     id uuid default uuid_generate_v4() primary key,
     client_id uuid references public.profiles(id),
     courier_id uuid references public.courier_profiles(id),
-    service_type text check (service_type in ('mensajeria', 'encomienda', 'domicilio', 'mandado', 'autorizacion_medica')) not null,
+    service_type text check (service_type in ('mensajeria', 'encomienda', 'domicilio', 'mandado', 'taxi', 'placa_blanca', 'intermunicipal_encomienda')) not null,
     description text,
     pickup_address text not null,
     pickup_location geometry(Point, 4326),

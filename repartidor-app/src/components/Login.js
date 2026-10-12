@@ -118,7 +118,7 @@ export default function Login({
               fontSize: 13, textDecoration: 'none',
             }}
           >
-            ¿Nuevo conductor (Taxi / Placa Blanca / Moto)? Regístrate aquí ➔
+            ¿Nuevo conductor (Taxi / Placa Blanca / Moto)? Inscríbete o consulta tu ticket ➔
           </a>
         </div>
 

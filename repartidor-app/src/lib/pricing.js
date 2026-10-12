@@ -29,7 +29,6 @@ export const SERVICE_SURCHARGE = {
   domicilio: 0,
   encomienda: 2000,
   mandado: 1000,
-  autorizacion_medica: 2000,
 };
 
 export const SURGE_STEPS = [

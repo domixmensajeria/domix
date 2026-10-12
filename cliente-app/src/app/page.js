@@ -12,6 +12,7 @@ import { useAppMode } from '../context/AppModeProvider';
 import { useIdioma } from '../context/IdiomaProvider';
 import { SERVICES, fetchMyRequests, listDemoRequests } from '../lib/services';
 import { money } from '../lib/pricing';
+import InstalarApp from '../components/InstalarApp';
 
 const WHATSAPP = 'https://wa.me/573157924906';
 
@@ -26,7 +27,6 @@ const TABS = [
 const PARA_TI = {
   enviar: [
     { tipo: 'mensajeria', img: '/assets/svc-moto.webp' },
-    { tipo: 'autorizacion_medica', img: '/assets/svc-hora.webp' },
     { tipo: 'encomienda', img: '/assets/svc-envio.webp' },
     { tipo: 'domicilio', img: '/assets/svc-carro.webp' },
     { tipo: 'mandado', img: '/assets/svc-reserva.webp' },
@@ -42,7 +42,7 @@ const PARA_TI = {
 
 const ATAJOS = [
   { name: 'Terminal Marítimo', addr: 'Cra. 1 #1-50, Comuna 3, Buenaventura', icon: 'home' },
-  { name: 'Hospital Departamental', addr: 'Cra. 2 #4-40', icon: 'local_hospital', nota: true },
+  { name: 'Hospital Departamental', addr: 'Cra. 2 #4-40', icon: 'local_hospital' },
 ];
 
 export default function InicioPage() {
@@ -75,7 +75,7 @@ export default function InicioPage() {
     fetchMyRequests(client.phone).then(aplicar).catch(() => setCargando(false));
   }, [ready, client?.phone, isDemo]);
 
-  const go = (tipo, turbo) => router.push(`/pedir?tipo=${tipo}${turbo ? '&turbo=1' : ''}`);
+  const go = (tipo, turbo) => router.push(tipo === 'placa_blanca' ? '/cali' : `/pedir?tipo=${tipo}${turbo ? '&turbo=1' : ''}`);
 
   /* Cada sección entra un pelo después de la anterior. Es lo que hace
      que la pantalla se sienta armándose en vez de apareciendo de golpe. */
@@ -93,6 +93,9 @@ export default function InicioPage() {
             <ThemeToggle compact />
           </div>
         </div>
+
+        {/* Guardar Domix en la pantalla de inicio (mientras no haya app en las tiendas) */}
+        <InstalarApp />
 
         {/* Lo que está pasando ahora manda sobre todo lo demás */}
         {cargando && (
@@ -170,7 +173,6 @@ export default function InicioPage() {
                 icon={a.icon}
                 title={a.name}
                 subtitle={a.addr}
-                note={a.nota ? t('servicios.autorizacion_medica') : undefined}
                 onClick={() => go(tab === 'enviar' ? 'encomienda' : 'domicilio')}
                 style={{ transition: 'transform .16s var(--ease)' }}
               />

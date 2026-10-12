@@ -20,6 +20,7 @@ const NAV = [
     clave: 'red',
     items: [
       { clave: 'repartidores', path: '/repartidores', icon: 'two_wheeler' },
+      { clave: 'solicitudes', label: 'Solicitudes', path: '/solicitudes', icon: 'how_to_reg', tag: 'NUEVAS' },
       { clave: 'sedes', path: '/sedes', icon: 'location_city' },
     ],
   },

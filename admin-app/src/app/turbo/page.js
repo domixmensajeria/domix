@@ -66,7 +66,7 @@ export default function TurboPage() {
             Cuando no puede esperar,<br />va en Turbo.
           </div>
           <div style={{ fontSize: 14.5, marginTop: 12, lineHeight: 1.6, opacity: .92 }}>
-            La autorización médica que se vence hoy, el documento que cierra un negocio, el repuesto que tiene
+            El trámite que se vence hoy, el documento que cierra un negocio, el repuesto que tiene
             parada una moto. Domix Turbo los pone de primeros en la fila y los entrega en menos de {PROMESA_MIN} minutos
             dentro de {draft.turboRadiusKm} km. Mismo equipo, misma confianza — solo que sin esperar turno.
           </div>

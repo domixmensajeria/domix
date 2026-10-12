@@ -13,7 +13,7 @@ const ORIGENES = [
   { label: 'Droguería La Salud, Centro', lat: 3.8836, lon: -77.0225 },
   { label: 'Supermercado La Bahía, El Jorge', lat: 3.8792, lon: -77.0338 },
   { label: 'Asadero El Puerto, Centro', lat: 3.8858, lon: -77.0281 },
-  { label: 'EPS Comfandi, Av. Simón Bolívar', lat: 3.8703, lon: -77.0561 },
+  { label: 'Tienda Don Pepe, Av. Simón Bolívar', lat: 3.8703, lon: -77.0561 },
   { label: 'Almacén El Faro, Pueblo Nuevo', lat: 3.8925, lon: -77.0189 },
   { label: 'Variedades La 5ª, Centro', lat: 3.8871, lon: -77.0244 },
 ];
@@ -27,7 +27,7 @@ const DESTINOS = [
   { label: 'Av. Simón Bolívar Km 3, La Independencia', lat: 3.8721, lon: -77.0688 },
 ];
 
-const SERVICIOS = ['mensajeria', 'encomienda', 'domicilio', 'mandado', 'autorizacion_medica'];
+const SERVICIOS = ['mensajeria', 'encomienda', 'domicilio', 'mandado'];
 
 export const DEMO_COURIERS = [
   { id: 'demo-c1', first_name: 'Yeison', last_name: 'Mosquera', phone_number: '+573157924906', status: 'online', work_zone: 'Centro', rating: 4.9, total_deliveries: 1284, payout_account: 'Nequi *** 7741', lat: 3.8845, lon: -77.0262, vehicle: 'Moto WQR-18C' },

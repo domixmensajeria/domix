@@ -41,6 +41,7 @@ function PedirForm() {
     contact_phone: client?.phone || '',
     cliente_email: '',
     description: '',
+    pickup_ref: '',
     servicio_especial: 'ninguno',
   });
   const [route, setRoute] = useState({ coords: [], distanceKm: 0, durationMin: null });
@@ -96,6 +97,9 @@ function PedirForm() {
     if (!form.contact_name.trim()) return t('pedir.faltaNombre');
     if (!form.contact_phone.trim()) return t('pedir.faltaCelular');
     if (form.contact_phone.replace(/\D/g, '').length < 7) return t('pedir.celularInvalido');
+    if ((tipo === 'encomienda' || tipo === 'mandado') && form.description.trim().length < 8) {
+      return tipo === 'encomienda' ? 'Cuéntanos exactamente qué artículo vas a enviar.' : 'Escribe qué debe hacer o recoger el repartidor.';
+    }
     return null;
   };
 
@@ -107,6 +111,9 @@ function PedirForm() {
     setError('');
     setBusy(true);
 
+    // Ej.: "Recoger en: local 12, pregunta por Marta" + qué artículo es
+    const detalleCompleto = [form.pickup_ref.trim() && `Recoger en: ${form.pickup_ref.trim()}`, form.description.trim()].filter(Boolean).join('\n');
+
     const payload = {
       service_type: tipo,
       contact_name: form.contact_name,
@@ -114,8 +121,8 @@ function PedirForm() {
       cliente_email: form.cliente_email || null,
       pickup_address: pickup.address,
       dropoff_address: dropoff.address,
-      description: form.description || null,
-      instrucciones_detalladas: form.description || null,
+      description: detalleCompleto || null,
+      instrucciones_detalladas: detalleCompleto || null,
       servicio_especial: form.servicio_especial || 'ninguno',
       price: q.total,
       source: 'app',
@@ -347,7 +354,19 @@ function PedirForm() {
                 {t('pedir.celularPista')}
               </div>
               <Field label="Correo Electrónico (Para recibir comprobante y PIN)" icon="mail" type="email" placeholder="ejemplo@correo.com" value={form.cliente_email} onChange={set('cliente_email')} />
-              <Field label="¿Qué recogemos? / Instrucciones detalladas *" icon="inventory_2" rows={3} placeholder="Ej: recoger llaves con llavero de acrílico en portería / compras del Éxito con factura" value={form.description} onChange={set('description')} />
+              {(tipo === 'encomienda' || tipo === 'mandado' || tipo === 'domicilio' || tipo === 'mensajeria') && (
+                <Field
+                  label={tipo === 'encomienda' ? 'Lugar exacto donde recogemos (local, portería, piso, quién entrega)' : 'Detalles del punto de recogida (opcional)'}
+                  icon="pin_drop" placeholder="Ej: local 12, pregunta por Marta / portería del edificio azul" value={form.pickup_ref} onChange={set('pickup_ref')}
+                />
+              )}
+              <Field
+                required={tipo === 'encomienda' || tipo === 'mandado'}
+                label={tipo === 'encomienda' ? '¿Qué artículo vas a enviar? (detállalo)' : tipo === 'mandado' ? '¿Qué recogemos o qué debe hacer? *' : 'Instrucciones para el repartidor (opcional)'}
+                icon="inventory_2" rows={3}
+                placeholder={tipo === 'encomienda' ? 'Ej: caja mediana con ropa, unos 5 kg, no se puede aplastar' : 'Ej: recoger llaves con llavero de acrílico en portería / compras del Éxito con factura'}
+                value={form.description} onChange={set('description')}
+              />
             </div>
 
             {/* Qué se paga y por qué */}

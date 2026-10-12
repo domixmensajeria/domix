@@ -8,7 +8,6 @@ export const SERVICE_LABELS = {
   taxi: 'Taxi Urbano',
   placa_blanca: 'Placa Blanca (Cali)',
   intermunicipal_encomienda: 'Encomienda Buenaventura ⇄ Cali',
-  autorizacion_medica: 'Autorización médica',
 };
 
 export const SERVICE_ICON = {
@@ -19,7 +18,6 @@ export const SERVICE_ICON = {
   taxi: 'local_taxi',
   placa_blanca: 'directions_bus',
   intermunicipal_encomienda: 'local_shipping',
-  autorizacion_medica: 'medical_information',
 };
 
 export const STATUS_META = {

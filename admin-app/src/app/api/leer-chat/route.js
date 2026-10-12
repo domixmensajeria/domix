@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const Borrador = z.object({
   es_pedido: z.boolean().describe('true solo si el cliente está pidiendo un servicio de mensajería'),
-  service_type: z.enum(['mensajeria', 'encomienda', 'domicilio', 'mandado', 'autorizacion_medica']),
+  service_type: z.enum(['mensajeria', 'encomienda', 'domicilio', 'mandado']),
   contact_name: z.string().describe('nombre del cliente, o cadena vacía si no lo dijo'),
   contact_phone: z.string().describe('celular de contacto, o cadena vacía'),
   pickup_address: z.string().describe('de dónde se recoge, tal como lo dijo el cliente'),
@@ -29,7 +29,6 @@ Los servicios de Domix son:
 - encomienda: paquetes y mercancías
 - domicilio: comida, tiendas, farmacias
 - mandado: compras, pagos y diligencias que hace el repartidor
-- autorizacion_medica: trámites en EPS y clínicas
 
 Reglas:
 - Las direcciones escríbelas tal como las dijo el cliente. No inventes números ni barrios.

@@ -47,6 +47,8 @@ export const metadata = {
   title: 'Domix — Pide tu servicio',
   description: 'Mensajería, encomiendas, domicilios y mandados en Buenaventura. Desde $6.000.',
   manifest: '/manifest.json',
+  icons: { icon: '/icons/icon-192.png', apple: '/icons/icon-192.png' },
+  appleWebApp: { capable: true, title: 'Domix', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport = { themeColor: '#0a0a0a', width: 'device-width', initialScale: 1, maximumScale: 1 };

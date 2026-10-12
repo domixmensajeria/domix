@@ -18,7 +18,7 @@ export async function iniciarSesion(usuario, clave) {
       usuario_no_existe: 'No encontramos ese usuario.',
       clave_incorrecta: 'Clave incorrecta.',
       bloqueado: 'Demasiados intentos. Espera 15 minutos.',
-      inactivo: 'Esta cuenta está desactivada. Habla con Domix.',
+      inactivo: 'Tu cuenta aún no está activa. Si te acabas de inscribir, Domix está revisando tus documentos: consulta tu ticket en "Nuevo conductor". Si no, habla con Domix.',
       sin_clave: 'Aún no tienes clave. Pídele una al administrador.',
     };
     return { ok: false, motivo: r?.motivo, mensaje: mensajes[r?.motivo] || 'No se pudo entrar.' };

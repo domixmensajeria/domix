@@ -5,7 +5,6 @@ const SERVICE_LABELS = {
   encomienda: 'Encomienda',
   domicilio: 'Domicilio',
   mandado: 'Mandado',
-  autorizacion_medica: 'Autorización médica',
 };
 
 export const SERVICE_ICON = {
@@ -13,7 +12,6 @@ export const SERVICE_ICON = {
   encomienda: 'inventory_2',
   domicilio: 'moped',
   mandado: 'shopping_bag',
-  autorizacion_medica: 'medical_information',
 };
 
 export function serviceLabel(type) {
