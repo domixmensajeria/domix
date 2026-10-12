@@ -51,7 +51,7 @@ App del repartidor: descarta posiciones con precisión peor a 150 m, publica si 
 - Aplicar `database/migracion_19_verificacion_telefono.sql` en producción; después desplegar la app de cliente y correr `migracion_19b_cerrar_mis_pedidos.sql`.
 - Secretos de las funciones: `WEBHOOK_SECRET`, `RESEND_API_KEY`, `RESEND_FROM`, y los de Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` o API key, `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_SMS_FROM` o `TWILIO_MESSAGING_SERVICE_SID`).
 - Verificar el dominio `domixmensajeria.com` en Resend (la llave actual solo envía; el remitente sigue siendo `onboarding@resend.dev`).
-- El repo `domixmensajeria/domix` es **público** y los docs traen claves de prueba (`domix2026`, `yeison123`): hacerlo privado y cambiar esas claves.
+- El repo `domixmensajeria/domix` es **público** y los docs trajeron claves de prueba (ya rotadas y retiradas de los documentos): conviene hacerlo privado.
 - Workers de producción sin secretos (service-role, Resend, WhatsApp, Anthropic).
 - Los puertos 3000–3002 los usa otro proyecto en este equipo; Domix corre en 4000–4002 (`.claude/launch.json`).
 
