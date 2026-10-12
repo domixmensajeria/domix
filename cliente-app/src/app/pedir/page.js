@@ -348,8 +348,8 @@ function PedirForm() {
 
             {/* A quién avisamos */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 13, marginBottom: 18 }}>
-              <Field required label={t('pedir.tuNombre')} icon="person" placeholder={t('pedir.tuNombre')} value={form.contact_name} onChange={set('contact_name')} />
-              <Field required label={t('pedir.tuCelular')} icon="call" type="tel" placeholder="315 792 4906" value={form.contact_phone} onChange={set('contact_phone')} />
+              <Field required label={t('pedir.tuNombre')} icon="person" placeholder={t('pedir.tuNombre')} value={form.contact_name} onChange={set('contact_name')} autoComplete="name" name="name" />
+              <Field required label={t('pedir.tuCelular')} icon="call" type="tel" placeholder="315 792 4906" value={form.contact_phone} onChange={set('contact_phone')} inputMode="tel" autoComplete="tel" name="tel" maxLength={16} />
               <div style={{ font: '500 11.5px/1.45 Manrope,sans-serif', color: 'var(--mu)', marginTop: -5, paddingLeft: 3 }}>
                 {t('pedir.celularPista')}
               </div>

@@ -72,7 +72,11 @@ export default function InicioPage() {
       return () => clearInterval(t2);
     }
     if (!client?.phone) return setCargando(false);
-    fetchMyRequests(client.phone).then(aplicar).catch(() => setCargando(false));
+    // Se refresca solo: el estado del pedido cambia desde el repartidor y el panel
+    const cargarVivo = () => fetchMyRequests(client.phone).then(aplicar).catch(() => setCargando(false));
+    cargarVivo();
+    const t3 = setInterval(cargarVivo, 10000);
+    return () => clearInterval(t3);
   }, [ready, client?.phone, isDemo]);
 
   const go = (tipo, turbo) => router.push(tipo === 'placa_blanca' ? '/cali' : `/pedir?tipo=${tipo}${turbo ? '&turbo=1' : ''}`);

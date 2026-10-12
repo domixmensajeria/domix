@@ -111,7 +111,7 @@ export function Pill({ children, icon, tone = 'default', style }) {
   );
 }
 
-export function Field({ label, icon, value, onChange, placeholder, type = 'text', rows, required }) {
+export function Field({ label, icon, value, onChange, placeholder, type = 'text', rows, required, ...extra }) {
   const Tag = rows ? 'textarea' : 'input';
   return (
     <label style={{ display: 'block' }}>
@@ -122,6 +122,7 @@ export function Field({ label, icon, value, onChange, placeholder, type = 'text'
           required={required} type={rows ? undefined : type} rows={rows}
           value={value} onChange={onChange} placeholder={placeholder}
           style={{ flex: 1, width: '100%', font: '600 15px Manrope,sans-serif', resize: 'none', lineHeight: 1.45 }}
+          {...extra}
         />
       </span>
     </label>

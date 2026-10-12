@@ -54,7 +54,10 @@ export default function ActividadPage() {
     }
     if (!client?.phone) return setLoading(false);
     estadoVerificacion(client.phone).then((e) => setSinVerificar(e.activa && !e.verificado)).catch(() => {});
-    fetchMyRequests(client.phone).then(setRows).catch(() => setRows([])).finally(() => setLoading(false));
+    const cargarVivo = () => fetchMyRequests(client.phone).then(setRows).catch(() => {}).finally(() => setLoading(false));
+    cargarVivo();
+    const t3 = setInterval(cargarVivo, 10000);
+    return () => clearInterval(t3);
   }, [ready, client?.phone, isDemo, recarga]);
 
   const buscar = (e) => {

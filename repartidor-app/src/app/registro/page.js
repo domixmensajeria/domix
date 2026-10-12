@@ -62,6 +62,17 @@ const ESTADOS = {
 };
 
 const LS = 'domix_inscripcion';
+const BORRADOR = 'domix_registro_borrador';
+
+/* Celular colombiano con el formato que se lee fácil: 315 792 4906 */
+const fmtCel = (v) => {
+  let d = String(v).replace(/\D/g, '');
+  if (d.length > 10 && d.startsWith('57')) d = d.slice(2);
+  d = d.slice(0, 10);
+  return [d.slice(0, 3), d.slice(3, 6), d.slice(6, 10)].filter(Boolean).join(' ');
+};
+const soloDigitos = (v, max = 12) => String(v).replace(/\D/g, '').slice(0, max);
+const fmtPlaca = (v) => String(v).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 
 async function invocar(body) {
   const { data, error } = await supabase.functions.invoke('registro-conductor', { body });
@@ -101,6 +112,7 @@ export default function RegistroConductorPage() {
   const [exigeCorreo, setExigeCorreo] = useState(false);
   const [codigoCorreo, setCodigoCorreo] = useState('');
   const [espera, setEspera] = useState(0);
+  const [verClave, setVerClave] = useState(false);
   const [consulta, setConsulta] = useState({ ticket: '', celular: '' });
   const [resultado, setResultado] = useState(null);
   const inputRef = useRef(null);
@@ -109,6 +121,19 @@ export default function RegistroConductorPage() {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const info = TIPOS.find((t) => t.id === tipo);
   const necesitaPlaca = tipo !== 'bicicleta';
+
+  useEffect(() => {
+    try {
+      const b = JSON.parse(localStorage.getItem(BORRADOR));
+      if (b?.form) { setForm((f) => ({ ...f, ...b.form, clave: '', clave2: '' })); if (b.tipo) setTipo(b.tipo); }
+    } catch { /* ignorar */ }
+  }, []);
+  useEffect(() => {
+    try {
+      const { clave, clave2, ...resto } = form;
+      localStorage.setItem(BORRADOR, JSON.stringify({ tipo, form: resto }));
+    } catch { /* ignorar */ }
+  }, [form, tipo]);
 
   useEffect(() => { invocar({ accion: 'config' }).then((c) => setExigeCorreo(!!c?.exige_correo)).catch(() => {}); }, []);
   useEffect(() => {
@@ -246,6 +271,7 @@ export default function RegistroConductorPage() {
     setBusy(false);
     if (!r?.ok) return setError(ERRORES[r?.error] || 'No pudimos enviar tu solicitud. Intenta de nuevo.');
     guardarLocal(ticket.codigo);
+    try { localStorage.removeItem(BORRADOR); } catch { /* ignorar */ }
     setTicket({ codigo: ticket.codigo, estado: 'pendiente' });
     setPaso('listo');
   };
@@ -287,7 +313,7 @@ export default function RegistroConductorPage() {
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <h1 style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-.03em', margin: 0 }}>{titulo}</h1>
-            {paso === 'tipo' && <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--on-surface-variant)' }}>Gana dinero con tu vehículo en Buenaventura y Cali.</p>}
+            {paso === 'tipo' && <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--on-surface-variant)' }}>Gana dinero con tu vehículo en Buenaventura. Los viajes a Cali son solo para carros de placa blanca.</p>}
           </div>
         </div>
 
@@ -342,29 +368,32 @@ export default function RegistroConductorPage() {
 
         {/* ---------------- 2. Datos ---------------- */}
         {paso === 'datos' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <form id="paso-form" onSubmit={(e) => { e.preventDefault(); siguiente(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', gap: 10 }}>
-              <div style={{ flex: 1 }}><Field label="Nombre" icon="person" value={form.nombre} onChange={set('nombre')} placeholder="Yeison" /></div>
-              <div style={{ flex: 1 }}><Field label="Apellido" value={form.apellido} onChange={set('apellido')} placeholder="Mosquera" /></div>
+              <div style={{ flex: 1 }}><Field label="Nombre" icon="person" value={form.nombre} onChange={set('nombre')} placeholder="Yeison" autoComplete="given-name" name="nombre" /></div>
+              <div style={{ flex: 1 }}><Field label="Apellido" value={form.apellido} onChange={set('apellido')} placeholder="Mosquera" autoComplete="family-name" name="apellido" /></div>
             </div>
-            <Field label="Celular (será tu usuario)" icon="call" type="tel" value={form.celular} onChange={set('celular')} placeholder="315 792 4906" />
-            <Field label="Cédula" icon="badge" value={form.cedula} onChange={set('cedula')} placeholder="1.234.567.890" />
-            <Field label={exigeCorreo ? 'Correo (te enviaremos un código para confirmarlo)' : 'Correo (opcional, para tu ticket)'} icon="mail" type="email" value={form.email} onChange={set('email')} placeholder="tu@correo.com" />
-            <Field label="Crea una contraseña" icon="lock" type="password" value={form.clave} onChange={set('clave')} placeholder="Mínimo 6 caracteres" />
-            <Field label="Repite la contraseña" icon="lock" type="password" value={form.clave2} onChange={set('clave2')} placeholder="Otra vez" />
-          </div>
+            <Field label="Celular (será tu usuario)" icon="call" type="tel" value={form.celular} onChange={(e) => setForm((f) => ({ ...f, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" inputMode="tel" autoComplete="tel" name="tel" maxLength={13} />
+            <Field label="Cédula (solo números)" icon="badge" value={form.cedula} onChange={(e) => setForm((f) => ({ ...f, cedula: soloDigitos(e.target.value) }))} placeholder="1234567890" inputMode="numeric" name="cedula" maxLength={12} />
+            <Field label={exigeCorreo ? 'Correo (te enviaremos un código para confirmarlo)' : 'Correo (opcional, para tu ticket)'} icon="mail" type="email" value={form.email} onChange={set('email')} placeholder="tu@correo.com" inputMode="email" autoComplete="email" name="email" autoCapitalize="none" />
+            <Field label="Crea una contraseña" icon="lock" type={verClave ? 'text' : 'password'} value={form.clave} onChange={set('clave')} placeholder="Mínimo 6 caracteres" autoComplete="new-password" name="clave" />
+            <Field label="Repite la contraseña" icon="lock" type={verClave ? 'text' : 'password'} value={form.clave2} onChange={set('clave2')} placeholder="Otra vez" autoComplete="new-password" name="clave2" />
+            <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, fontWeight: 600, color: 'var(--on-surface-variant)' }}>
+              <input type="checkbox" checked={verClave} onChange={(e) => setVerClave(e.target.checked)} /> Mostrar contraseña
+            </label>
+          </form>
         )}
 
         {/* ---------------- 3. Vehículo ---------------- */}
         {paso === 'vehiculo' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Field label="Placa" icon="pin" value={form.placa} onChange={(e) => setForm((f) => ({ ...f, placa: e.target.value.toUpperCase() }))} placeholder="WBG123" />
+          <form id="paso-form" onSubmit={(e) => { e.preventDefault(); siguiente(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <Field label="Placa (sin espacios)" icon="pin" value={form.placa} onChange={(e) => setForm((f) => ({ ...f, placa: fmtPlaca(e.target.value) }))} placeholder="WBG123" autoCapitalize="characters" maxLength={6} name="placa" />
             <div style={{ display: 'flex', gap: 10 }}>
               <div style={{ flex: 1 }}><Field label="Marca" value={form.marca} onChange={set('marca')} placeholder="Renault" /></div>
               <div style={{ flex: 1 }}><Field label="Modelo" value={form.modelo} onChange={set('modelo')} placeholder="Duster" /></div>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <div style={{ flex: 1 }}><Field label="Año" type="number" value={form.anio} onChange={set('anio')} placeholder="2021" /></div>
+              <div style={{ flex: 1 }}><Field label="Año" value={form.anio} onChange={(e) => setForm((f) => ({ ...f, anio: soloDigitos(e.target.value, 4) }))} placeholder="2021" inputMode="numeric" maxLength={4} name="anio" /></div>
               <div style={{ flex: 1 }}><Field label="Color" value={form.color} onChange={set('color')} placeholder="Blanco" /></div>
             </div>
             {tipo === 'placa_blanca' && (
@@ -390,7 +419,7 @@ export default function RegistroConductorPage() {
                 Trabajas en Buenaventura. Si tu taxi tiene vidrios polarizados o bodega amplia, avísanos al aprobarte para recibir esos servicios.
               </div>
             )}
-          </div>
+          </form>
         )}
 
         {/* ---------------- Confirmar correo ---------------- */}
@@ -518,7 +547,7 @@ export default function RegistroConductorPage() {
         {paso === 'consulta' && (
           <form onSubmit={consultar} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <Field label="Ticket" icon="confirmation_number" value={consulta.ticket} onChange={(e) => setConsulta((c) => ({ ...c, ticket: e.target.value.toUpperCase() }))} placeholder="INS-A1B2C3" />
-            <Field label="Celular con el que te inscribiste" icon="call" type="tel" value={consulta.celular} onChange={(e) => setConsulta((c) => ({ ...c, celular: e.target.value }))} placeholder="315 792 4906" />
+            <Field label="Celular con el que te inscribiste" icon="call" type="tel" inputMode="tel" value={consulta.celular} onChange={(e) => setConsulta((c) => ({ ...c, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" />
             <Button full type="submit" icon="search" disabled={busy}>{busy ? 'Consultando…' : 'Consultar'}</Button>
 
             {resultado && (

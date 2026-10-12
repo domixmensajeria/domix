@@ -31,6 +31,7 @@ export default function CaliAdminPage() {
     hora_programada: '',
     puestos_totales: 4,
     minimo_pasajeros: 3,
+    conductor_id: '',
     precio_por_puesto: 70000,
     comision_playero: 7000,
     playero_nombre: '',
@@ -56,7 +57,7 @@ export default function CaliAdminPage() {
         supabase.from('cali_salidas').select('*').order('created_at', { ascending: false }),
         supabase.from('cali_reservas').select('*').order('created_at', { ascending: false }),
         supabase.from('cali_encomiendas').select('*').order('created_at', { ascending: false }),
-        supabase.from('profiles').select('id, first_name, last_name, phone_number').eq('role', 'courier'),
+        supabase.rpc('cali_conductores_elegibles'),
       ]);
 
       if (resSalidas.data) setSalidas(resSalidas.data);
@@ -80,6 +81,7 @@ export default function CaliAdminPage() {
       const hora = nuevaSalida.hora_programada || new Date(Date.now() + 3600000).toISOString();
       const { error } = await supabase.from('cali_salidas').insert([
         {
+          conductor_id: nuevaSalida.conductor_id || null,
           placa: nuevaSalida.placa.trim().toUpperCase(),
           origen: nuevaSalida.origen,
           destino: nuevaSalida.destino,
@@ -161,12 +163,12 @@ export default function CaliAdminPage() {
       const { data, error } = await supabase.rpc('liquidar_playero', {
         p_salida_id: Number(modalPlayero.id),
         p_playero_nombre: nombrePlayeroLiq || modalPlayero.playero_nombre || 'Playero de Turno',
-        p_monto: 10000,
+        p_monto: Number(modalPlayero.comision_playero) || 7000,
       });
       if (error) throw error;
       setModalPlayero(null);
       setNombrePlayeroLiq('');
-      setMsg({ tipo: 'ok', texto: `Comisión de $10,000 liquidada exitosamente al playero ${data?.playero || ''}.` });
+      setMsg({ tipo: 'ok', texto: `Comisión de ${money(data?.comision_liquidada)} liquidada exitosamente al playero ${data?.playero || ''}.` });
       cargarDatos();
     } catch (err) {
       setMsg({ tipo: 'err', texto: err.message });
@@ -414,7 +416,7 @@ export default function CaliAdminPage() {
                   <Card key={e.id} elevation={2} style={{ padding: 20 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                       <span style={{ fontWeight: 800, fontSize: 15 }}>
-                        {e.tipo_ruta === 'enviar_a_cali' ? '📦 Enviar Buenaventura ➔ Cali' : '📥 Traer Cali ➔ Buenaventura'}
+                        {e.tipo_ruta === 'enviar_a_cali' ? '📦 Buenaventura ➔ Cali' : '📥 Cali ➔ Buenaventura'}
                       </span>
                       <Chip bg="var(--sf)" color="var(--tx)">{e.estado.toUpperCase()}</Chip>
                     </div>
@@ -435,6 +437,25 @@ export default function CaliAdminPage() {
                       <div style={{ marginTop: 4 }}>🏁 <strong>Entrega:</strong> {e.direccion_entrega}{e.referencia_entrega ? ` (${e.referencia_entrega})` : ''}</div>
                     </div>
 
+                    {['pendiente', 'asignada'].includes(e.estado) && (
+                      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                        <select
+                          value={e.conductor_id || ''}
+                          onChange={async (ev) => {
+                            const { error } = await supabase.from('cali_encomiendas').update({ conductor_id: ev.target.value || null, estado: ev.target.value ? 'asignada' : 'pendiente' }).eq('id', e.id);
+                            if (error) setMsg({ tipo: 'error', texto: error.message });
+                            else cargarDatos();
+                          }}
+                          style={{ flex: 1, height: 38, borderRadius: 10, background: 'var(--sf)', padding: '0 10px', font: '600 12.5px Manrope,sans-serif' }}
+                        >
+                          <option value="">— Asignar camioneta de platón —</option>
+                          {conductores.filter((c) => (c.tipos || []).includes('camioneta_platon')).map((c) => (
+                            <option key={c.id} value={c.id}>{c.nombre || c.telefono}{c.placas?.length ? ` · ${c.placas.join(', ')}` : ''}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span style={{ font: '800 16px Manrope,sans-serif' }}>{money(e.tarifa_envio || 25000)}</span>
                       <span style={{ font: "700 12px 'IBM Plex Mono',monospace", background: 'var(--bd)', padding: '2px 8px', borderRadius: 6 }}>
@@ -453,7 +474,7 @@ export default function CaliAdminPage() {
           <Card elevation={2} style={{ padding: 24 }}>
             <h3 style={{ font: '800 18px Manrope,sans-serif', marginBottom: 8 }}>Regla de Negocio: Liquidación de Playeros</h3>
             <p style={{ fontSize: 13.5, color: 'var(--mu)', lineHeight: 1.5, marginBottom: 20 }}>
-              Por cada camioneta despachada con el mínimo de 3 pasajeros hacia o desde Cali, el playero encargado de turno recibe una comisión fija de $10,000 COP. Las liquidaciones se auditan de forma atómica en base de datos.
+              Por cada camioneta despachada con el mínimo de 3 pasajeros hacia o desde Cali, el playero encargado de turno recibe una comisión de entre $5.000 y $8.000 COP por pasajero (por defecto $7.000; al conductor le quedan $63.000 con el pasaje estándar de $70.000). Las liquidaciones se auditan de forma atómica en base de datos.
             </p>
 
             <div style={{ overflowX: 'auto' }}>
@@ -502,6 +523,20 @@ export default function CaliAdminPage() {
             <Card elevation={4} style={{ width: 440, padding: 24, borderRadius: 20 }}>
               <h3 style={{ font: '800 18px Manrope,sans-serif', marginBottom: 14 }}>Programar Salida Buenaventura ⇄ Cali</h3>
               <form onSubmit={handleCrearSalida} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <Field label="Conductor (solo placa blanca)">
+                  <select
+                    value={nuevaSalida.conductor_id}
+                    onChange={(e) => {
+                      const c = conductores.find((x) => x.id === e.target.value);
+                      setNuevaSalida({ ...nuevaSalida, conductor_id: e.target.value, placa: c?.placas?.[0] || nuevaSalida.placa });
+                    }}
+                  >
+                    <option value="">— Elige un conductor —</option>
+                    {conductores.filter((c) => (c.tipos || []).includes('placa_blanca')).map((c) => (
+                      <option key={c.id} value={c.id}>{c.nombre || c.telefono}{c.placas?.length ? ` · ${c.placas.join(', ')}` : ''}{c.activo ? '' : ' (pendiente de aprobar)'}</option>
+                    ))}
+                  </select>
+                </Field>
                 <Field label="Placa del Vehículo (Placa Blanca)">
                   <input
                     required
