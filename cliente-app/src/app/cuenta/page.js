@@ -89,32 +89,46 @@ function Fila({ icon, titulo, sub, derecha, onClick }) {
 /* Invitación a conductores y repartidores: tres perfiles, cada uno entra directo a su inscripción */
 function TrabajaConDomix() {
   const perfiles = [
-    { id: 'taxi', nombre: 'Taxi', img: '/assets/svc-carro.webp' },
-    { id: 'placa_blanca', nombre: 'Placa blanca', img: '/assets/svc-hora.webp' },
-    { id: 'moto', nombre: 'Moto', img: '/assets/svc-moto.webp' },
+    { id: 'taxi', nombre: 'Taxi', frase: 'Carreras en Buenaventura, con el precio a la vista', img: '/assets/svc-carro.webp', color: '#f3b13c' },
+    { id: 'placa_blanca', nombre: 'Carro placa blanca', frase: 'Viajes a Cali: $63.000 limpios por pasajero', img: '/assets/svc-hora.webp', color: '#2fbf99' },
+    { id: 'moto', nombre: 'Moto · Repartidor', frase: 'Domicilios, mensajería y encomiendas a tu ritmo', img: '/assets/svc-moto.webp', color: '#6aa7ff' },
   ];
   return (
-    <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, padding: '22px 18px 16px', color: '#fff', background: 'linear-gradient(150deg,#101214 0%,#0b3d2e 100%)' }}>
-      <div aria-hidden style={{ position: 'absolute', right: -50, top: -50, width: 190, height: 190, borderRadius: '50%', background: 'radial-gradient(circle,rgba(74,222,128,.42),transparent 68%)' }} />
+    <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 28, padding: '24px 16px 16px', color: '#fff', background: 'linear-gradient(155deg,#0b0f14 0%,#0a3a2c 62%,#12583f 100%)', boxShadow: '0 22px 50px rgba(8,60,42,.35)' }}>
+      <div aria-hidden style={{ position: 'absolute', right: -60, top: -60, width: 230, height: 230, borderRadius: '50%', background: 'radial-gradient(circle,rgba(74,222,128,.5),transparent 68%)' }} />
+      <div aria-hidden style={{ position: 'absolute', left: -70, bottom: -90, width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle,rgba(27,79,143,.55),transparent 68%)' }} />
       <div style={{ position: 'relative' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px', borderRadius: 99, background: 'rgba(255,255,255,.14)', font: '800 10.5px Manrope,sans-serif', letterSpacing: '.1em' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 99, background: 'rgba(255,255,255,.14)', font: '800 10.5px Manrope,sans-serif', letterSpacing: '.12em' }}>
           <Icon name="payments" size={13} fill color="#fff" /> GANA CON DOMIX
         </div>
-        <div style={{ font: '800 26px/1.12 Manrope,sans-serif', letterSpacing: '-.04em', margin: '12px 0 6px' }}>Maneja con Domix y gana a tu ritmo</div>
-        <div style={{ font: '500 13.5px/1.5 Manrope,sans-serif', opacity: 0.75 }}>Elige cómo quieres trabajar. Te inscribes en 3 minutos y Domix te responde en cerca de 24 horas.</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 9, margin: '18px 0 14px' }}>
-          {perfiles.map((p) => (
-            <a key={p.id} href={`${APP_REPARTIDOR}/registro?tipo=${p.id}`} className="dx-toque" style={{ display: 'block', textDecoration: 'none', color: '#fff' }}>
-              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '12px 4px 10px', borderRadius: 18, background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.16)' }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.img} alt="" width={64} height={64} style={{ width: 64, height: 64, objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.4))' }} />
-                <span style={{ font: '800 12.5px Manrope,sans-serif' }}>{p.nombre}</span>
-                <span style={{ font: '700 11px Manrope,sans-serif', color: '#4ADE80' }}>Inscribirme →</span>
+        <div style={{ font: '800 30px/1.08 Manrope,sans-serif', letterSpacing: '-.045em', margin: '14px 0 8px' }}>Tu vehículo,<br />tu horario, tus ingresos.</div>
+        <div style={{ font: '500 14px/1.5 Manrope,sans-serif', opacity: 0.78 }}>Elige cómo quieres trabajar. Te inscribes en 3 minutos y Domix te responde en cerca de 24 horas.</div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '18px 0 12px' }}>
+          {perfiles.map((p, i) => (
+            <a key={p.id} href={`${APP_REPARTIDOR}/registro?tipo=${p.id}`} className="dx-toque" style={{ display: 'block', textDecoration: 'none', color: '#fff', animation: `dxSube .4s cubic-bezier(.2,.8,.2,1) ${i * 70}ms both` }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px 10px 8px', borderRadius: 20, background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.18)', backdropFilter: 'blur(10px)' }}>
+                <span style={{ width: 84, height: 70, flex: 'none', borderRadius: 16, background: `radial-gradient(circle at 50% 60%, ${p.color}55, transparent 72%)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.img} alt="" width={80} height={66} style={{ width: 80, height: 66, objectFit: 'contain', filter: 'drop-shadow(0 10px 10px rgba(0,0,0,.45))' }} />
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', font: '800 16px Manrope,sans-serif', letterSpacing: '-.02em' }}>{p.nombre}</span>
+                  <span style={{ display: 'block', font: '500 12.5px/1.4 Manrope,sans-serif', opacity: 0.75, marginTop: 2 }}>{p.frase}</span>
+                </span>
+                <span style={{ width: 36, height: 36, borderRadius: '50%', background: '#fff', color: '#0b0f14', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                  <Icon name="arrow_forward" size={18} color="#0b0f14" />
+                </span>
               </span>
             </a>
           ))}
         </div>
-        <a href={APP_REPARTIDOR} style={{ display: 'block', textAlign: 'center', font: '700 13px Manrope,sans-serif', color: 'rgba(255,255,255,.8)', padding: '4px 0' }}>¿Ya eres conductor? Iniciar sesión</a>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '4px 2px 10px', font: '700 11.5px Manrope,sans-serif', opacity: 0.85 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Icon name="schedule" size={14} fill color="#4ADE80" /> Tú pones el horario</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Icon name="verified_user" size={14} fill color="#4ADE80" /> Cuenta aprobada por Domix</span>
+        </div>
+        <a href={APP_REPARTIDOR} style={{ display: 'block', textAlign: 'center', font: '700 13px Manrope,sans-serif', color: 'rgba(255,255,255,.85)', padding: '10px 0 2px', borderTop: '1px solid rgba(255,255,255,.14)' }}>¿Ya eres conductor? Iniciar sesión</a>
       </div>
     </div>
   );
