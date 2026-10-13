@@ -6,6 +6,7 @@ import CaliCar from '../../components/CaliCar';
 import MapView from '../../components/MapView';
 import CampoTelefono, { telefonoValido } from '../../components/CampoTelefono';
 import VerificarTelefono from '../../components/VerificarTelefono';
+import { ofrecerInstalar } from '../../lib/instalar';
 import { Icon, Button, Field, Spinner, EmptyState, TopBack } from '../../components/ui';
 import { useClientSession } from '../../context/ClientSessionProvider';
 import {
@@ -130,7 +131,7 @@ export default function CaliPage() {
     saveClient({ ...(client || {}), name: form.nombre.trim(), phone: form.telefono.trim() });
     setTicket(r.ticket);
     setVista('confirmed');
-    if (r.ticket.estado === 'por_verificar') setVerificando(true);
+    if (r.ticket.estado === 'por_verificar') setVerificando(true); else ofrecerInstalar();
   };
 
   // Al verificar el celular el puesto queda confirmado: se vuelve a pedir el ticket real
@@ -141,6 +142,7 @@ export default function CaliPage() {
       setTicket(t || { ...ticket, estado: 'confirmada' });
     }
     if (encListo) setEncListo({ ...encListo, estado: 'pendiente' });
+    ofrecerInstalar();
   };
 
   const abrirMisTickets = async () => {
@@ -165,7 +167,7 @@ export default function CaliPage() {
     setBusy(false);
     if (!r.ok) return setError(r.mensaje);
     setEncListo(r.encomienda);
-    if (r.encomienda.estado === 'por_verificar') setVerificando(true);
+    if (r.encomienda.estado === 'por_verificar') setVerificando(true); else ofrecerInstalar();
   };
 
   const Tarjeta = ({ children, style }) => (<div style={{ background: 'var(--sf)', borderRadius: 18, padding: 16, ...style }}>{children}</div>);

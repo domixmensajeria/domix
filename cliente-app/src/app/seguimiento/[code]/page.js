@@ -198,27 +198,20 @@ export default function SeguimientoPage() {
               )}
 
               {req.delivery_pin && !cancelado && !entregado && !sinVerificar && (
-                <div style={{ borderRadius: 18, background: 'var(--inv)', color: 'var(--invtx)', padding: '19px 16px', marginBottom: 18, textAlign: 'center' }}>
-                  <div style={{ font: '700 10.5px Manrope,sans-serif', letterSpacing: '.14em', opacity: 0.6 }}>
-                    {t('seguimiento.tuCodigo')}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 18, border: '1px solid var(--bd)', background: 'var(--sf)', padding: '12px 14px', marginBottom: 14 }}>
+                  <span style={{ width: 36, height: 36, borderRadius: 11, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                    <Icon name="lock" size={18} fill />
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ font: '800 13.5px Manrope,sans-serif', letterSpacing: '-.01em' }}>{t('seguimiento.tuCodigoCorto')}</div>
+                    <div style={{ font: '500 11.5px/1.35 Manrope,sans-serif', color: 'var(--mu)', marginTop: 1 }}>{t('seguimiento.codigoCorto')}</div>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: 9, margin: '13px 0 11px' }}>
+                  <div style={{ display: 'flex', gap: 4, flex: 'none' }}>
                     {String(req.delivery_pin).split('').map((d, i) => (
-                      <span
-                        key={i}
-                        style={{
-                          width: 48, height: 58, borderRadius: 13, background: 'rgba(255,255,255,.13)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          font: "800 27px 'IBM Plex Mono',monospace",
-                          animation: `dxSube .4s cubic-bezier(.2,.8,.2,1) ${i * 70}ms both`,
-                        }}
-                      >
+                      <span key={i} style={{ width: 28, height: 38, borderRadius: 9, background: 'var(--bg)', border: '1px solid var(--bd)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "800 18px 'IBM Plex Mono',monospace", animation: `dxSube .4s cubic-bezier(.2,.8,.2,1) ${i * 60}ms both` }}>
                         {d}
                       </span>
                     ))}
-                  </div>
-                  <div style={{ font: '500 12px/1.45 Manrope,sans-serif', opacity: 0.65 }}>
-                    {t('seguimiento.codigoTexto')}
                   </div>
                 </div>
               )}

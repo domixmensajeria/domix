@@ -1,16 +1,16 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /* Mapa con Leaflet + teselas gratuitas de OpenStreetMap (sin API key).
    Leaflet se carga por CDN al montar, para no depender del bundler. */
 
-const CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-const JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+const CSS_URL = '/vendor/leaflet/leaflet.css';   // propio: sin depender de unpkg
+const JS_URL = '/vendor/leaflet/leaflet.js';
 /* OpenStreetMap, que no pide clave ni cuota. Para el modo oscuro no se
    cambia de proveedor: se le aplica un filtro a las teselas claras, así
    el mapa acompaña el tema sin depender de un servicio de pago. */
-const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILES = '/api/tiles/{z}/{x}/{y}';   // teselas guardadas en el borde de Cloudflare
 const ATTR = '&copy; OpenStreetMap';
 
 function esOscuro() {
@@ -82,6 +82,7 @@ export default function MapView({
   const observerRef = useRef(null);
   const tileRef = useRef(null);
   const courierMarkerRef = useRef(null);
+  const [lista, setLista] = useState(false); // el mapa ya pintó sus primeras teselas
 
   /* El mapa vive mientras la app cambia de claro a oscuro: se le
      reemplazan las teselas en vez de volverlo a construir. */
@@ -106,7 +107,9 @@ export default function MapView({
         scrollWheelZoom: false,
         attributionControl: true,
       });
-      const capa = L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(map);
+      const capa = L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19, keepBuffer: 3, updateWhenZooming: false, updateWhenIdle: false }).addTo(map);
+      capa.once('load', () => setLista(true));
+      setTimeout(() => setLista(true), 2500); // si las teselas tardan, igual se muestra el mapa
       tileRef.current = capa;
       nodeRef.current.classList.toggle('dx-mapa-oscuro', esOscuro());
       mapRef.current = map;

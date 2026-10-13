@@ -1,6 +1,7 @@
 import './globals.css';
 import { ICONOS } from '../lib/iconos';
 import RegistrarSW from '../components/RegistrarSW';
+import InstalarApp from '../components/InstalarApp';
 import { AppModeProvider } from '../context/AppModeProvider';
 import { ThemeProvider } from '../context/ThemeProvider';
 import { IdiomaProvider } from '../context/IdiomaProvider';
@@ -72,6 +73,7 @@ export default function RootLayout({ children }) {
               <div className="dx-shell">
                 <ClientSessionProvider>{children}</ClientSessionProvider>
                 <Splash />
+                <InstalarApp />
               </div>
             </PhoneFrame>
           </AppModeProvider>

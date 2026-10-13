@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Icon, Button } from './ui';
+import { FLAG, yaInstalada } from '../lib/instalar';
 
 /* Banner para guardar Domix en la pantalla de inicio del celular, mientras no
    exista una app en las tiendas. Muestra los pasos con dibujos según el
@@ -9,7 +11,7 @@ import { Icon, Button } from './ui';
    navegador lo permite. No molesta a quien ya la instaló. */
 
 const LS = 'domix_instalar_oculto';
-const SIETE_DIAS = 7 * 24 * 3600 * 1000;
+const TRES_DIAS = 3 * 24 * 3600 * 1000;
 
 function detectar() {
   const ua = navigator.userAgent || '';
@@ -120,76 +122,107 @@ const PASOS = {
 };
 
 export default function InstalarApp() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
-  const [abierto, setAbierto] = useState(false);
-  const [evento, setEvento] = useState(null);
+  const [hoja, setHoja] = useState(false);
+  const [instalando, setInstalando] = useState(false);
+  const [listo, setListo] = useState(false);
   const [info, setInfo] = useState({ plat: 'android', enApp: false });
   const [tab, setTab] = useState('android');
   const [paso, setPaso] = useState(0);
 
-  useEffect(() => {
-    const yaInstalada = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone;
-    if (yaInstalada) return;
-    let oculto = 0;
-    try { oculto = Number(localStorage.getItem(LS)) || 0; } catch { /* ignorar */ }
-    if (oculto && Date.now() - oculto < SIETE_DIAS) return;
+  // Páginas con la barra inferior: el aviso se sube para no taparla
+  const conBarra = ['/', '/pedidos', '/cuenta'].includes(pathname);
 
+  const evaluar = () => {
+    let flag = false;
+    try { flag = sessionStorage.getItem(FLAG) === '1'; } catch { /* ignorar */ }
+    if (!flag || yaInstalada()) return;
+    let hecho = false; let oculto = 0;
+    try { hecho = localStorage.getItem('domix_instalar_hecho') === '1'; oculto = Number(localStorage.getItem(LS)) || 0; } catch { /* ignorar */ }
+    if (hecho || (oculto && Date.now() - oculto < TRES_DIAS)) { try { sessionStorage.removeItem(FLAG); } catch { /* ignorar */ } return; }
     const d = detectar();
     setInfo(d);
     setTab(d.plat === 'ios' ? 'ios' : 'android');
-    setVisible(true);
+    // Un momento después de llegar al final, para que no tape lo que acaba de pasar
+    setTimeout(() => { setVisible(true); try { sessionStorage.removeItem(FLAG); } catch { /* ignorar */ } }, 1100);
+  };
 
-    const antes = (e) => { e.preventDefault(); setEvento(e); };
-    const instalada = () => { setVisible(false); try { localStorage.setItem(LS, String(Date.now() + 3650 * 86400000)); } catch { /* ignorar */ } };
-    window.addEventListener('beforeinstallprompt', antes);
-    window.addEventListener('appinstalled', instalada);
-    return () => { window.removeEventListener('beforeinstallprompt', antes); window.removeEventListener('appinstalled', instalada); };
-  }, []);
+  useEffect(() => {
+    evaluar();
+    window.addEventListener('dx-ofrecer-instalar', evaluar);
+    const alInstalar = () => { setVisible(false); setHoja(false); setListo(true); setTimeout(() => setListo(false), 3500); };
+    window.addEventListener('dx-instalada', alInstalar);
+    return () => { window.removeEventListener('dx-ofrecer-instalar', evaluar); window.removeEventListener('dx-instalada', alInstalar); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   const cerrar = () => {
-    setVisible(false);
-    setAbierto(false);
+    setVisible(false); setHoja(false);
     try { localStorage.setItem(LS, String(Date.now())); } catch { /* ignorar */ }
   };
 
-  const instalarYa = async () => {
-    if (!evento) return;
-    evento.prompt();
-    await evento.userChoice.catch(() => {});
-    setEvento(null);
+  /* Un toque: si el navegador permite instalar, sale su confirmación y Domix queda como icono.
+     Si no (iPhone, o un navegador sin esa función), se muestra cómo hacerlo en 3 pasos. */
+  const instalar = async () => {
+    const ev = window.__dxInstall;
+    if (!ev) return setHoja(true);
+    setInstalando(true);
+    try {
+      ev.prompt();
+      const r = await ev.userChoice;
+      window.__dxInstall = null;
+      if (r?.outcome === 'accepted') { setVisible(false); setListo(true); setTimeout(() => setListo(false), 3500); try { localStorage.setItem('domix_instalar_hecho', '1'); } catch { /* ignorar */ } }
+      else cerrar();
+    } catch { setHoja(true); }
+    setInstalando(false);
   };
 
-  if (!visible) return null;
   const pasos = PASOS[tab];
+  const bottom = conBarra ? 92 : 18;
 
   return (
     <>
-      <div style={{ margin: '0 16px 18px', borderRadius: 20, background: 'var(--inv)', color: 'var(--invtx)', padding: '15px 15px 15px 16px', display: 'flex', alignItems: 'center', gap: 13, position: 'relative' }}>
-        <span style={{ width: 46, height: 46, borderRadius: 14, background: 'rgba(255,255,255,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-          <Icon name="install_mobile" size={24} fill color="var(--invtx)" />
-        </span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', font: '800 14.5px Manrope,sans-serif', letterSpacing: '-.01em' }}>Ten Domix en tu pantalla de inicio</span>
-          <span style={{ display: 'block', font: '500 12px/1.4 Manrope,sans-serif', opacity: 0.7, marginTop: 2 }}>Pide más rápido, sin descargar nada. Toma 10 segundos.</span>
-        </span>
-        <button onClick={() => (evento && tab === 'android' ? instalarYa() : setAbierto(true))} style={{ background: 'var(--green)', color: '#fff', padding: '10px 14px', borderRadius: 12, font: '800 12.5px Manrope,sans-serif', flex: 'none' }}>
-          {evento && tab === 'android' ? 'Instalar' : 'Ver cómo'}
-        </button>
-        <button aria-label="Ocultar" onClick={cerrar} style={{ position: 'absolute', top: 6, right: 6, width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.55 }}>
-          <Icon name="close" size={15} color="var(--invtx)" />
-        </button>
-      </div>
+      {listo && (
+        <div role="status" style={{ position: 'absolute', left: 16, right: 16, bottom, zIndex: 520, display: 'flex', alignItems: 'center', gap: 10, padding: '13px 16px', borderRadius: 18, background: 'var(--inv)', color: 'var(--invtx)', boxShadow: '0 12px 32px rgba(0,0,0,.28)', font: '700 13.5px Manrope,sans-serif', animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
+          <Icon name="check_circle" size={20} fill color="var(--green)" /> ¡Listo! Domix quedó en tu pantalla de inicio.
+        </div>
+      )}
 
-      {abierto && (
-        <div onClick={() => setAbierto(false)} style={{ position: 'fixed', inset: 0, zIndex: 400, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, maxHeight: '92dvh', overflowY: 'auto', background: 'var(--bg)', color: 'var(--tx)', borderRadius: '26px 26px 0 0', padding: '12px 20px 26px', animation: 'dxSube .28s cubic-bezier(.2,.8,.2,1) both' }}>
+      {visible && !hoja && (
+        <div style={{
+          position: 'absolute', left: 12, right: 12, bottom, zIndex: 520, display: 'flex', alignItems: 'center', gap: 12,
+          padding: '12px 12px 12px 14px', borderRadius: 22,
+          background: 'color-mix(in srgb, var(--bg) 78%, transparent)', WebkitBackdropFilter: 'blur(18px) saturate(1.4)', backdropFilter: 'blur(18px) saturate(1.4)',
+          border: '1px solid var(--bd)', boxShadow: '0 16px 40px rgba(0,0,0,.22)', animation: 'dxSube .34s cubic-bezier(.2,.8,.2,1) both',
+        }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/icon-192.png" alt="" width={44} height={44} style={{ borderRadius: 12, flex: 'none', boxShadow: '0 4px 12px rgba(0,0,0,.18)' }} />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', font: '800 14px/1.2 Manrope,sans-serif', letterSpacing: '-.01em' }}>Lleva Domix en tu celular</span>
+            <span style={{ display: 'block', font: '500 11.5px/1.35 Manrope,sans-serif', color: 'var(--mu)', marginTop: 2 }}>Pide más rápido, con un solo toque.</span>
+          </span>
+          <button onClick={instalar} disabled={instalando} style={{ flex: 'none', background: 'var(--green)', color: '#fff', padding: '11px 16px', borderRadius: 14, font: '800 13px Manrope,sans-serif', opacity: instalando ? 0.7 : 1 }}>
+            {instalando ? '…' : 'Instalar'}
+          </button>
+          <button aria-label="Ahora no" onClick={cerrar} style={{ flex: 'none', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--mu)' }}>
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+      )}
+
+      {visible && hoja && (
+        <div onClick={() => setHoja(false)} style={{ position: 'absolute', inset: 0, zIndex: 530, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '92%', overflowY: 'auto', background: 'var(--bg)', color: 'var(--tx)', borderRadius: '26px 26px 0 0', padding: '12px 20px 26px', animation: 'dxSube .28s cubic-bezier(.2,.8,.2,1) both' }}>
             <span style={{ display: 'block', width: 38, height: 4, borderRadius: 99, background: 'var(--sf2)', margin: '0 auto 16px' }} />
-            <div style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>Guarda Domix en tu celular</div>
-            <div style={{ font: '500 13px/1.5 Manrope,sans-serif', color: 'var(--mu)', margin: '4px 0 14px' }}>Se abre como una app, con su icono. No ocupa casi espacio y no necesita tienda.</div>
+            <div style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-0.03em' }}>Agrégala en 3 pasos</div>
+            <div style={{ font: '500 13px/1.5 Manrope,sans-serif', color: 'var(--mu)', margin: '4px 0 14px' }}>
+              {info.plat === 'ios' ? 'En iPhone, Apple solo permite agregarla desde Safari.' : 'Tu navegador no deja instalarla con un solo toque.'}
+            </div>
 
             {info.enApp && (
               <div style={{ padding: 12, borderRadius: 14, background: 'var(--amberS)', color: 'var(--amber)', font: '600 12.5px/1.5 Manrope,sans-serif', marginBottom: 14 }}>
-                Estás en el navegador de otra app. Abre <b>domixmensajeria.com</b> en {info.plat === 'ios' ? 'Safari' : 'Chrome'} (menú ⋮ → “Abrir en el navegador”) para poder instalarla.
+                Estás en el navegador de otra app. Abre <b>domixmensajeria.com</b> en {info.plat === 'ios' ? 'Safari' : 'Chrome'} para poder agregarla.
               </div>
             )}
 
@@ -214,9 +247,8 @@ export default function InstalarApp() {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginTop: 16 }}>
-              {evento && tab === 'android' && <Button variant="green" icon="install_mobile" onClick={instalarYa}>Instalar ahora</Button>}
-              <Button variant="soft" onClick={() => setAbierto(false)}>Entendido</Button>
-              <button onClick={cerrar} style={{ font: '700 12.5px Manrope,sans-serif', color: 'var(--mu)', padding: 8 }}>No mostrar de nuevo por una semana</button>
+              <Button variant="soft" onClick={() => setHoja(false)}>Entendido</Button>
+              <button onClick={cerrar} style={{ font: '700 12.5px Manrope,sans-serif', color: 'var(--mu)', padding: 8 }}>No mostrar de nuevo por unos días</button>
             </div>
           </div>
         </div>

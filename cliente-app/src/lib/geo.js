@@ -176,25 +176,54 @@ export function watchPosition(onUpdate, onError) {
   return () => navigator.geolocation.clearWatch(id);
 }
 
-/* Ruta real por calles. Devuelve distancia, duración y la polilínea. */
-export async function routeBetween(from, to) {
-  const fallback = { distanceKm: haversineKm(from, to) * 1.3, durationMin: null, coords: [from, to].filter(Boolean) };
-  if (!from || !to) return { distanceKm: 0, durationMin: null, coords: [] };
-  try {
-    const url = `${OSRM}/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(3500) });
-    if (!res.ok) return fallback;
-    const data = await res.json();
-    const r = data.routes?.[0];
-    if (!r) return fallback;
-    return {
-      distanceKm: +(r.distance / 1000).toFixed(2),
-      durationMin: Math.round(r.duration / 60),
-      coords: r.geometry.coordinates.map(([lon, lat]) => ({ lat, lon })),
-    };
-  } catch {
-    return fallback;
+/* Estimación INSTANTÁNEA (sin red): línea recta × 1,3 a ~24 km/h en ciudad.
+   Se muestra de inmediato para que precio y tiempo aparezcan sin espera, y se
+   reemplaza por la ruta real en cuanto llega. */
+export function estimarRuta(from, to) {
+  if (!from || !to) return { distanceKm: 0, durationMin: null, coords: [], aprox: true };
+  const km = +(haversineKm(from, to) * 1.3).toFixed(2);
+  return { distanceKm: km, durationMin: Math.max(2, Math.round((km / 24) * 60)), coords: [from, to], aprox: true };
+}
+
+const rutas = new Map();     // ruta ya resuelta (memoria de la sesión)
+const enCurso = new Map();   // peticiones en vuelo: dos pantallas pidiendo lo mismo comparten una
+
+async function pedirRuta(from, to) {
+  const k = (n) => n.toFixed(4);
+  // 1) Nuestro servicio (guardado en el borde de Cloudflare)  2) OSRM directo, si el primero falla
+  const urls = [
+    `/api/ruta?a=${k(from.lat)},${k(from.lon)}&b=${k(to.lat)},${k(to.lon)}`,
+    `${OSRM}/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`,
+  ];
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const res = await fetch(urls[i], { signal: AbortSignal.timeout(i === 0 ? 4500 : 3500) });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (i === 0 && data.coords) {
+        return { distanceKm: data.distanceKm, durationMin: data.durationMin, coords: data.coords.map(([lon, lat]) => ({ lat, lon })) };
+      }
+      const r = data.routes?.[0];
+      if (r) return { distanceKm: +(r.distance / 1000).toFixed(2), durationMin: Math.round(r.duration / 60), coords: r.geometry.coordinates.map(([lon, lat]) => ({ lat, lon })) };
+    } catch { /* se prueba la siguiente */ }
   }
+  return null;
+}
+
+/* Ruta real por calles. Devuelve distancia, duración y la polilínea.
+   Si no hay red, devuelve la estimación: nunca deja al cliente sin precio. */
+export async function routeBetween(from, to) {
+  if (!from || !to) return { distanceKm: 0, durationMin: null, coords: [] };
+  const clave = [from.lat, from.lon, to.lat, to.lon].map((n) => n.toFixed(4)).join('|');
+  if (rutas.has(clave)) return rutas.get(clave);
+  if (!enCurso.has(clave)) {
+    enCurso.set(clave, pedirRuta(from, to).then((r) => {
+      enCurso.delete(clave);
+      if (r) { rutas.set(clave, r); return r; }
+      return estimarRuta(from, to);
+    }));
+  }
+  return enCurso.get(clave);
 }
 
 /* Punto intermedio de una ruta, para simular el avance del repartidor. */

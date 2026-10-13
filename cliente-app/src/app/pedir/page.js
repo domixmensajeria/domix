@@ -11,8 +11,9 @@ import { useClientSession } from '../../context/ClientSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
 import { useIdioma } from '../../context/IdiomaProvider';
 import { SERVICES, createRequest } from '../../lib/services';
+import { ofrecerInstalar } from '../../lib/instalar';
 import { quote, etaMinutes, money, DEFAULT_RULES } from '../../lib/pricing';
-import { routeBetween, BUENAVENTURA } from '../../lib/geo';
+import { routeBetween, estimarRuta, BUENAVENTURA } from '../../lib/geo';
 import { pushNotify } from '../../lib/notify';
 import { supabase } from '../../lib/supabaseClient';
 
@@ -53,6 +54,9 @@ function PedirForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pendiente, setPendiente] = useState(null);
+  const [verRef, setVerRef] = useState(false);
+  const [editContacto, setEditContacto] = useState(false);
+  const [verDesglose, setVerDesglose] = useState(false);
 
   const set =(k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -76,6 +80,8 @@ function PedirForm() {
   useEffect(() => {
     let vivo = true;
     if (!pickup.point || !dropoff.point) return setRoute({ coords: [], distanceKm: 0, durationMin: null });
+    // Precio al instante con una estimación; la ruta real por calles la afina enseguida
+    setRoute({ ...estimarRuta(pickup.point, dropoff.point), coords: [] });
     setCalculando(true);
     routeBetween(pickup.point, dropoff.point).then((r) => {
       if (!vivo) return;
@@ -166,14 +172,37 @@ function PedirForm() {
       return;
     }
     pushNotify(t('seguimiento.buscando'), { body: t('seguimiento.buscandoDesc'), tag: data.tracking_code });
+    ofrecerInstalar();
     router.push(`/seguimiento/${data.tracking_code}`);
   };
 
-  const atras = () => (paso === 1 ? router.push('/') : (setPaso(1), setError('')));
+  const detalle = tipo === 'encomienda' || tipo === 'mandado';
+  const pasos = detalle ? ['ruta', 'detalle', 'confirmar'] : ['ruta', 'confirmar'];
+  const actual = pasos[Math.min(paso, pasos.length) - 1];
+  const titulos = { ruta: t('pedir.donde'), detalle: tipo === 'encomienda' ? '¿Qué envías?' : '¿Qué hacemos?', confirmar: t('pedir.confirmar') };
+
+  const atras = () => (paso === 1 ? router.push('/') : (setPaso((p) => p - 1), setError('')));
+
+  const siguiente = () => {
+    let f = null;
+    if (actual === 'ruta') f = !pickup.address ? t('pedir.faltaRecoger') : !dropoff.address ? t('pedir.faltaEntregar') : null;
+    if (actual === 'detalle' && form.description.trim().length < 8) f = tipo === 'encomienda' ? 'Cuéntanos qué vas a enviar (unas palabras bastan).' : 'Cuéntanos qué debe hacer el repartidor.';
+    if (f) return setError(f);
+    setError('');
+    setPaso((p) => p + 1);
+  };
+
+  const contactoOk = hayContacto && telefonoValido(form.contact_phone);
+  const mostrarContacto = editContacto || !contactoOk;
+  const chip = (on) => ({
+    padding: '9px 14px', borderRadius: 99, font: '700 12.5px Manrope,sans-serif', whiteSpace: 'nowrap', flex: 'none',
+    background: on ? 'var(--inv)' : 'var(--sf)', color: on ? 'var(--invtx)' : 'var(--tx)',
+    transition: 'background .2s var(--ease), color .2s var(--ease)',
+  });
+  const linea = { flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 
   return (
     <>
-      {/* Cabecera con el paso: saber cuántos faltan reduce el abandono */}
       <div style={{ flex: 'none', padding: '10px 16px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
           <button
@@ -184,233 +213,126 @@ function PedirForm() {
             <Icon name="arrow_back" size={20} />
           </button>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ font: '800 21px Manrope,sans-serif', letterSpacing: '-.03em' }}>
-              {paso === 1 ? t('pedir.donde') : t('pedir.confirmar')}
-            </div>
+            <div style={{ font: '800 21px Manrope,sans-serif', letterSpacing: '-.03em' }}>{titulos[actual]}</div>
             <div style={{ font: '600 11px Manrope,sans-serif', color: 'var(--mu)', marginTop: 2 }}>
-              {t('pedir.paso', { n: paso })}
+              {paso} / {pasos.length}
             </div>
           </div>
         </div>
-
         <div style={{ display: 'flex', gap: 5, marginTop: 13 }}>
-          {[1, 2].map((n) => (
-            <span
-              key={n}
-              style={{
-                flex: 1, height: 3, borderRadius: 99,
-                background: n <= paso ? 'var(--tx)' : 'var(--sf2)',
-                transition: 'background .3s var(--ease)',
-              }}
-            />
+          {pasos.map((n, i) => (
+            <span key={n} style={{ flex: 1, height: 3, borderRadius: 99, background: i < paso ? 'var(--tx)' : 'var(--sf2)', transition: 'background .3s var(--ease)' }} />
           ))}
         </div>
       </div>
 
-      <form onSubmit={submit} className="sb" style={{ flex: 1, overflowY: 'auto', padding: '4px 16px 130px' }}>
+      <form onSubmit={(e) => { e.preventDefault(); actual === 'confirmar' ? submit() : siguiente(); }} className="sb" style={{ flex: 1, overflowY: 'auto', padding: '4px 16px 130px' }}>
 
-        {paso === 1 && (
+        {actual === 'ruta' && (
           <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
-            {/* Qué servicio */}
-            <div className="sb" style={{ display: 'flex', gap: 9, overflowX: 'auto', paddingBottom: 20, margin: '0 -16px', paddingLeft: 16, paddingRight: 16 }}>
-              {SERVICES.filter((s) => TIPOS_VISIBLES.includes(s.value)).map((s) => {
-                const on = tipo === s.value;
-                return (
-                  <button
-                    key={s.value} type="button" onClick={() => (s.value === 'placa_blanca' ? router.push('/cali') : setTipo(s.value))}
-                    className="dx-toque"
-                    style={{
-                      flex: 'none', width: 98, padding: '13px 8px', borderRadius: 15, textAlign: 'center',
-                      background: on ? 'var(--inv)' : 'var(--sf)', color: on ? 'var(--invtx)' : 'var(--tx)',
-                      transition: 'background .2s var(--ease), color .2s var(--ease)',
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={s.img} alt="" style={{ width: 40, height: 40, objectFit: 'contain', margin: '0 auto 7px', display: 'block' }} />
-                    <span style={{ display: 'block', font: '700 11.5px/1.25 Manrope,sans-serif' }}>{t(`servicios.${s.value}`)}</span>
-                  </button>
-                );
-              })}
+            <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 16, margin: '0 -16px', paddingLeft: 16, paddingRight: 16 }}>
+              {SERVICES.filter((s) => TIPOS_VISIBLES.includes(s.value)).map((s) => (
+                <button key={s.value} type="button" onClick={() => (s.value === 'placa_blanca' ? router.push('/cali') : setTipo(s.value))} className="dx-toque" style={{ ...chip(tipo === s.value), display: 'flex', alignItems: 'center', gap: 7 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={s.img} alt="" width={22} height={22} style={{ objectFit: 'contain' }} />
+                  {t(`servicios.${s.value}`)}
+                </button>
+              ))}
             </div>
 
-            {/* De dónde a dónde */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 13, marginBottom: 18 }}>
-              <AddressField
-                required allowLocate label={t('pedir.recogerCorto')} icon="trip_origin"
-                placeholder={t('direccion.buscar')}
-                value={pickup.address} point={pickup.point} onChange={setPickup}
-              />
-              <AddressField
-                required label={t('pedir.entregarCorto')} icon="location_on"
-                placeholder={t('direccion.buscar')}
-                value={dropoff.address} point={dropoff.point} onChange={setDropoff}
-              />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
+              <AddressField required allowLocate label={t('pedir.recogerCorto')} icon="trip_origin" placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
+              <AddressField required label={t('pedir.entregarCorto')} icon="location_on" placeholder={t('direccion.buscar')} value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
             </div>
 
-            {(pickup.point || dropoff.point) && (
-              <div style={{ marginBottom: 18, animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
-                <MapView
-                  height={186}
-                  center={BUENAVENTURA}
-                  pickup={pickup.point}
-                  dropoff={dropoff.point}
-                  route={route.coords}
-                  interactive={false}
-                  style={{ borderRadius: 18, border: '1px solid var(--bd)' }}
-                />
-                {(calculando || route.distanceKm > 0) && (
-                  <div style={{ display: 'flex', justifyContent: 'center', marginTop: 11 }}>
-                    {calculando
-                      ? <Pill icon="near_me">{t('pedir.calculando')}</Pill>
-                      : <Pill icon="near_me">{route.distanceKm.toFixed(1)} {t('comun.km')} · {eta} {t('comun.minutos')}</Pill>}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 7, marginTop: 4 }}>
-              <Pill icon="lock_open">{t('pedir.sinRegistroPill')}</Pill>
-              <Pill icon="schedule">{t('pedir.respuestaPill')}</Pill>
+            {/* El mapa siempre ocupa su sitio: nada salta cuando aparecen los puntos */}
+            <div style={{ position: 'relative', height: 176, borderRadius: 18, overflow: 'hidden', border: '1px solid var(--bd)', background: 'var(--sf)' }}>
+              <MapView height={176} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive={false} />
+              {route.distanceKm > 0 && (
+                <div style={{ position: 'absolute', left: 10, bottom: 10, zIndex: 400 }}>
+                  <Pill icon="near_me">{route.distanceKm.toFixed(1)} {t('comun.km')} · {eta} {t('comun.minutos')}</Pill>
+                </div>
+              )}
             </div>
           </div>
         )}
 
-        {paso === 2 && (
+        {actual === 'detalle' && (
+          <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <Field
+              required label={tipo === 'encomienda' ? '¿Qué artículo es?' : '¿Qué recogemos o qué debe hacer?'} icon="inventory_2" rows={3}
+              placeholder={tipo === 'encomienda' ? 'Ej: caja mediana con ropa, 5 kg' : 'Ej: compras del Éxito con factura'}
+              value={form.description} onChange={set('description')}
+            />
+            {verRef ? (
+              <Field label="Indicaciones de recogida" icon="pin_drop" placeholder="Ej: local 12, pregunta por Marta" value={form.pickup_ref} onChange={set('pickup_ref')} />
+            ) : (
+              <button type="button" onClick={() => setVerRef(true)} className="dx-toque" style={{ ...chip(false), alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Icon name="add" size={16} /> Indicaciones de recogida
+              </button>
+            )}
+          </div>
+        )}
+
+        {actual === 'confirmar' && (
           <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
-            {/* Turbo */}
-            <button
-              type="button"
-              onClick={() => setTurbo((x) => !x)}
-              className="dx-toque"
-              style={{
-                display: 'flex', alignItems: 'center', gap: 13, width: '100%', padding: 15, borderRadius: 16,
-                textAlign: 'left', marginBottom: 18,
-                background: turbo ? 'linear-gradient(135deg,#245FA8,#1B4F8F)' : 'var(--bg)',
-                color: turbo ? '#fff' : 'var(--tx)',
-                border: `1px solid ${turbo ? 'transparent' : 'var(--bd)'}`,
-                transition: 'background .2s var(--ease)',
-              }}
-            >
-              <span style={{ width: 44, height: 44, borderRadius: 13, background: turbo ? 'rgba(255,255,255,.18)' : 'var(--navyS)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                <Icon name="bolt" size={22} fill color={turbo ? '#fff' : 'var(--navy)'} />
-              </span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', font: '700 14.5px Manrope,sans-serif' }}>{t('pedir.turbo')}</span>
-                <span style={{ display: 'block', font: '500 12px/1.4 Manrope,sans-serif', opacity: turbo ? 0.85 : 0.6, marginTop: 1 }}>
-                  {t('pedir.turboDesc')}
-                </span>
-              </span>
-              <span style={{ flex: 'none', textAlign: 'right' }}>
-                <span className="num" style={{ display: 'block', font: '800 13.5px Manrope,sans-serif' }}>+{money(DEFAULT_RULES.turboFee)}</span>
-                <Icon name={turbo ? 'check_circle' : 'radio_button_unchecked'} size={19} fill={turbo} style={{ marginTop: 2 }} />
-              </span>
-            </button>
-
-            {/* Placa Blanca Cali: Banner informativo */}
-            {tipo === 'placa_blanca' && (
-              <div style={{ marginBottom: 18, background: 'rgba(15,138,109,0.1)', border: '1.5px solid #0f8a6d', borderRadius: 16, padding: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#0f8a6d', fontWeight: 800, fontSize: 14 }}>
-                  <Icon name="airport_shuttle" size={20} /> Ruta Intermunicipal Buenaventura ⇄ Cali
-                </div>
-                <p style={{ margin: '6px 0 12px', fontSize: 12, color: '#334155', lineHeight: 1.4 }}>
-                  Para reservar puestos en van con salidas de turno o solicitar envío/recepción de encomiendas Cali ⇄ Buenaventura:
-                </p>
-                <button
-                  type="button"
-                  onClick={() => router.push('/cali')}
-                  style={{ background: '#0f8a6d', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 16px', fontSize: 12.5, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
-                >
-                  Abrir Portal de Salidas y Encomiendas a Cali &rarr;
-                </button>
+            <div style={{ borderRadius: 18, background: 'var(--sf)', padding: '13px 15px', marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, font: '600 13px Manrope,sans-serif' }}>
+                <Icon name="trip_origin" size={16} /> <span style={linea}>{pickup.address}</span>
               </div>
-            )}
-
-            {/* Servicio Especial para Taxis */}
-            {tipo === 'taxi' && (
-              <div style={{ marginBottom: 16, background: '#fefce8', border: '1.5px solid #eab308', borderRadius: 14, padding: 14 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 800, color: '#854d0e', textTransform: 'uppercase', marginBottom: 6 }}>
-                  <Icon name="local_taxi" size={17} /> Servicio Especial (Opcional)
-                </label>
-                <select
-                  value={form.servicio_especial}
-                  onChange={set('servicio_especial')}
-                  style={{
-                    width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #cbd5e1',
-                    background: '#fff', fontSize: 13, fontWeight: 700, color: '#111', outline: 'none',
-                  }}
-                >
-                  <option value="ninguno">Ninguno (Taxi estándar)</option>
-                  <option value="polarizado">Vidrios polarizados</option>
-                  <option value="bodega">Con bodega amplia (Maletas / Equipaje)</option>
-                </select>
-                <div style={{ fontSize: 11, color: '#a16207', marginTop: 5, lineHeight: 1.3 }}>
-                  El servicio se asignará a taxistas con las características seleccionadas.
-                </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, font: '600 13px Manrope,sans-serif', marginTop: 8 }}>
+                <Icon name="location_on" size={16} fill /> <span style={linea}>{dropoff.address}</span>
               </div>
-            )}
-
-            {/* A quién avisamos */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 13, marginBottom: 18 }}>
-              <Field required label={t('pedir.tuNombre')} icon="person" placeholder={t('pedir.tuNombre')} value={form.contact_name} onChange={set('contact_name')} autoComplete="name" name="name" />
-              <CampoTelefono label={t('pedir.tuCelular')} value={form.contact_phone} onChange={(v) => setForm((f) => ({ ...f, contact_phone: v }))} />
-              <div style={{ font: '500 11.5px/1.45 Manrope,sans-serif', color: 'var(--mu)', marginTop: -5, paddingLeft: 3 }}>
-                {t('pedir.celularPista')}
-              </div>
-              <Field label="Correo Electrónico (Para recibir comprobante y PIN)" icon="mail" type="email" placeholder="ejemplo@correo.com" value={form.cliente_email} onChange={set('cliente_email')} />
-              {(tipo === 'encomienda' || tipo === 'mandado' || tipo === 'domicilio' || tipo === 'mensajeria') && (
-                <Field
-                  label={tipo === 'encomienda' ? 'Lugar exacto donde recogemos (local, portería, piso, quién entrega)' : 'Detalles del punto de recogida (opcional)'}
-                  icon="pin_drop" placeholder="Ej: local 12, pregunta por Marta / portería del edificio azul" value={form.pickup_ref} onChange={set('pickup_ref')}
-                />
-              )}
-              <Field
-                required={tipo === 'encomienda' || tipo === 'mandado'}
-                label={tipo === 'encomienda' ? '¿Qué artículo vas a enviar? (detállalo)' : tipo === 'mandado' ? '¿Qué recogemos o qué debe hacer? *' : 'Instrucciones para el repartidor (opcional)'}
-                icon="inventory_2" rows={3}
-                placeholder={tipo === 'encomienda' ? 'Ej: caja mediana con ropa, unos 5 kg, no se puede aplastar' : 'Ej: recoger llaves con llavero de acrílico en portería / compras del Éxito con factura'}
-                value={form.description} onChange={set('description')}
-              />
             </div>
 
-            {/* Qué se paga y por qué */}
-            <div style={{ borderRadius: 18, background: 'var(--sf)', padding: 17, marginBottom: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                <span style={{ font: '800 15px Manrope,sans-serif', letterSpacing: '-.02em' }}>{t('pedir.tarifa')}</span>
-                {calculando
-                  ? <Spinner size={17} />
-                  : route.distanceKm > 0 && <Pill icon="near_me">{route.distanceKm.toFixed(1)} {t('comun.km')} · {eta} {t('comun.minutos')}</Pill>}
-              </div>
+            <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 12px', padding: '0 16px' }}>
+              <button type="button" onClick={() => setTurbo((x) => !x)} className="dx-toque" style={{ ...chip(turbo), display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Icon name="bolt" size={16} fill /> Turbo +{money(DEFAULT_RULES.turboFee)}
+              </button>
+              {tipo === 'taxi' && [['polarizado', 'Vidrios polarizados'], ['bodega', 'Bodega amplia']].map(([v, l]) => (
+                <button key={v} type="button" onClick={() => setForm((f) => ({ ...f, servicio_especial: f.servicio_especial === v ? 'ninguno' : v }))} className="dx-toque" style={chip(form.servicio_especial === v)}>{l}</button>
+              ))}
+            </div>
 
-              {route.distanceKm === 0 ? (
-                <div style={{ font: '500 12.5px/1.5 Manrope,sans-serif', color: 'var(--mu)' }}>
-                  {t('pedir.eligeDirecciones')} {t('pedir.tarifaMinima', { precio: money(DEFAULT_RULES.minFare) })}
-                </div>
-              ) : (
-                <>
+            {mostrarContacto ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 12 }}>
+                <Field required label={t('pedir.tuNombre')} icon="person" placeholder={t('pedir.tuNombre')} value={form.contact_name} onChange={set('contact_name')} autoComplete="name" name="name" />
+                <CampoTelefono label={t('pedir.tuCelular')} value={form.contact_phone} onChange={(v) => setForm((f) => ({ ...f, contact_phone: v }))} />
+              </div>
+            ) : (
+              <button type="button" onClick={() => setEditContacto(true)} className="dx-toque" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', borderRadius: 16, background: 'var(--sf)', padding: '12px 15px', marginBottom: 12 }}>
+                <Icon name="person" size={18} />
+                <span style={{ ...linea, font: '700 13px Manrope,sans-serif' }}>{form.contact_name} · {form.contact_phone}</span>
+                <span style={{ font: '700 12px Manrope,sans-serif', color: 'var(--mu)' }}>Cambiar</span>
+              </button>
+            )}
+
+            <div style={{ borderRadius: 18, background: 'var(--sf)', padding: '15px 16px', marginBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline' }}>
+                <span style={{ flex: 1, font: '700 14px Manrope,sans-serif' }}>{t('pedir.total')}</span>
+                {calculando && <Spinner size={15} />}
+                <span className="num" style={{ font: '800 27px Manrope,sans-serif', letterSpacing: '-.03em', marginLeft: 8 }}>{money(q.total)}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 10, flexWrap: 'wrap' }}>
+                <Pill icon="payments" tone="green">{t('pedir.pagoEfectivoPill')}</Pill>
+                {route.distanceKm > 0 && <Pill icon="near_me">{route.distanceKm.toFixed(1)} {t('comun.km')} · {eta} {t('comun.minutos')}</Pill>}
+                {q.flags.night && <Pill icon="dark_mode" tone="amber">{t('pedir.nocturno')}</Pill>}
+                <button type="button" onClick={() => setVerDesglose((x) => !x)} style={{ marginLeft: 'auto', font: '700 12px Manrope,sans-serif', color: 'var(--mu)' }}>{verDesglose ? 'Ocultar' : 'Ver detalle'}</button>
+              </div>
+              {verDesglose && (
+                <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--bd)' }}>
                   {q.breakdown.map((b) => (
-                    <div key={b.label} style={{ display: 'flex', gap: 10, padding: '4px 0' }}>
-                      <span style={{ flex: 1, font: '500 12.5px Manrope,sans-serif', color: b.tone ? 'var(--navy)' : 'var(--mu)' }}>{b.label}</span>
-                      <span className="num" style={{ font: '700 12.5px Manrope,sans-serif', color: b.tone ? 'var(--navy)' : 'var(--tx)' }}>{money(b.amount)}</span>
+                    <div key={b.label} style={{ display: 'flex', gap: 10, padding: '3px 0' }}>
+                      <span style={{ flex: 1, font: '500 12.5px Manrope,sans-serif', color: 'var(--mu)' }}>{b.label}</span>
+                      <span className="num" style={{ font: '700 12.5px Manrope,sans-serif' }}>{money(b.amount)}</span>
                     </div>
                   ))}
-                  <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--bd)' }}>
-                    <span style={{ flex: 1, font: '700 14px Manrope,sans-serif' }}>{t('pedir.total')}</span>
-                    <span className="num" style={{ font: '800 27px Manrope,sans-serif', letterSpacing: '-.03em' }}>{money(q.total)}</span>
-                  </div>
-                  <div style={{ display: 'flex', gap: 7, marginTop: 12, flexWrap: 'wrap' }}>
-                    <Pill icon="payments" tone="green">{t('pedir.pagoEfectivoPill')}</Pill>
-                    {q.flags.turbo && <Pill icon="bolt" tone="navy">Turbo</Pill>}
-                    {q.flags.night && <Pill icon="dark_mode" tone="amber">{t('pedir.nocturno')}</Pill>}
-                  </div>
-                </>
+                </div>
               )}
             </div>
 
-            <div style={{ textAlign: 'center', font: '500 11.5px Manrope,sans-serif', color: 'var(--mu)' }}>
-              {t('pedir.pagoEfectivo')}
-            </div>
-            <div style={{ textAlign: 'center', font: '500 11px/1.5 Manrope,sans-serif', color: 'var(--mu)', marginTop: 10 }}>
-              Al pedir aceptas los <a href="/terminos" style={{ textDecoration: 'underline' }}>Términos de uso</a> y la <a href="/privacidad" style={{ textDecoration: 'underline' }}>Política de privacidad</a>.
+            <div style={{ textAlign: 'center', font: '500 11px/1.5 Manrope,sans-serif', color: 'var(--mu)' }}>
+              Al pedir aceptas los <a href="/terminos" style={{ textDecoration: 'underline' }}>Términos</a> y la <a href="/privacidad" style={{ textDecoration: 'underline' }}>Privacidad</a>.
             </div>
           </div>
         )}
@@ -422,25 +344,13 @@ function PedirForm() {
         )}
       </form>
 
-      {/* Barra fija: una sola acción, siempre a la vista */}
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '12px 16px 20px', background: 'var(--bg)', borderTop: '1px solid var(--bd2)', zIndex: 40 }}>
-        {paso === 1 ? (
-          <Button
-            type="button"
-            onClick={() => { const f = !pickup.address ? t('pedir.faltaRecoger') : !dropoff.address ? t('pedir.faltaEntregar') : null; if (f) return setError(f); setError(''); setPaso(2); }}
-            icon="arrow_forward"
-            style={{ opacity: hayRuta ? 1 : 0.55 }}
-          >
+        {actual !== 'confirmar' ? (
+          <Button type="button" onClick={siguiente} icon="arrow_forward" style={{ opacity: actual === 'ruta' ? (hayRuta ? 1 : 0.55) : (form.description.trim().length >= 8 ? 1 : 0.55) }}>
             {t('pedir.siguiente')}
           </Button>
         ) : (
-          <Button
-            type="button"
-            onClick={submit}
-            disabled={busy}
-            icon={busy ? undefined : 'check'}
-            style={{ opacity: busy || !hayContacto ? 0.55 : 1 }}
-          >
+          <Button type="button" onClick={submit} disabled={busy} icon={busy ? undefined : 'check'} style={{ opacity: busy || !contactoOk ? 0.55 : 1 }}>
             {busy ? t('pedir.pidiendo') : `${t('pedir.pedirAhora')} · ${money(q.total)}`}
           </Button>
         )}
@@ -450,6 +360,7 @@ function PedirForm() {
         <VerificarTelefono
           telefono={pendiente.phone}
           onVerificado={() => {
+            ofrecerInstalar();
             pushNotify(t('seguimiento.buscando'), { body: t('seguimiento.buscandoDesc'), tag: pendiente.code });
             router.push(`/seguimiento/${pendiente.code}`);
           }}
