@@ -33,7 +33,8 @@ export default function PedidoEnVivo({ pedido }) {
   if (!pedido) return null;
 
   const paso = Math.max(0, ORDEN.indexOf(pedido.status));
-  const clave = CLAVE_ESTADO[pedido.status] || 'buscando';
+  const clave0 = CLAVE_ESTADO[pedido.status] || 'buscando';
+  const clave = pedido.service_type === 'taxi' && ['buscando', 'asignado', 'recogido', 'enCamino', 'entregado'].includes(clave0) ? `${clave0}Taxi` : clave0;
   const icono = STATUS_STEPS.find((s) => s.id === pedido.status)?.icon || 'moped';
   const eta = pedido.eta_minutes;
 

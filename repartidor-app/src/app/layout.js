@@ -39,7 +39,7 @@ const ICONOS_URL =
    error en cada carga. */
 const TEMA_INICIAL = `(function(){try{
   var t=localStorage.getItem('domix_theme');
-  if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+  if(t!=='light'&&t!=='dark'){t='light';}
   document.documentElement.setAttribute('data-theme',t);
 }catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
 

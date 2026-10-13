@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BottomNav from '../components/BottomNav';
 import ThemeToggle from '../components/ThemeToggle';
 import IdiomaToggle from '../components/IdiomaToggle';
 import PedidoEnVivo from '../components/PedidoEnVivo';
+import PedidoMapa from '../components/PedidoMapa';
+import { LUGARES_BUENAVENTURA } from '../lib/lugares';
 import { Icon, Wordmark, SectionTitle, Row, ForYouItem, Segmento, Esqueleto } from '../components/ui';
 import { useClientSession } from '../context/ClientSessionProvider';
 import { useAppMode } from '../context/AppModeProvider';
@@ -42,6 +44,7 @@ export default function InicioPage() {
   const [tab, setTab] = useState('enviar');
   const [activo, setActivo] = useState(null);
   const [pendientes, setPendientes] = useState(0);
+  const [pedido, setPedido] = useState(null); // pedido abierto encima de la portada: sin cambiar de pantalla
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
@@ -67,7 +70,11 @@ export default function InicioPage() {
     return () => clearInterval(t3);
   }, [ready, client?.phone, isDemo]);
 
-  const go = (tipo) => router.push(tipo === 'placa_blanca' ? '/cali' : `/pedir?tipo=${tipo}`);
+  const go = (tipo, destino = null) => (tipo === 'placa_blanca' ? router.push('/cali') : setPedido({ tipo, destino }));
+  const irAtajo = (nombre) => {
+    const l = LUGARES_BUENAVENTURA.find((x) => x.nombre === nombre);
+    go('taxi', l ? { address: `${l.nombre}, Buenaventura`, point: { lat: l.lat, lon: l.lon } } : null);
+  };
 
   /* Cada sección entra un pelo después de la anterior. Es lo que hace
      que la pantalla se sienta armándose en vez de apareciendo de golpe. */
@@ -163,7 +170,7 @@ export default function InicioPage() {
                 icon={a.icon}
                 title={a.name}
                 subtitle={a.addr}
-                onClick={() => go(tab === 'enviar' ? 'encomienda' : 'mandado')}
+                onClick={() => irAtajo(a.name)}
                 style={{ transition: 'transform .16s var(--ease)' }}
               />
             ))}
@@ -178,6 +185,14 @@ export default function InicioPage() {
           </a>
         </div>
       </div>
+
+      {pedido && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 600, display: 'flex', flexDirection: 'column', background: 'var(--bg)', animation: 'dxSubeHoja .32s cubic-bezier(.2,.8,.2,1) both' }}>
+          <Suspense fallback={<div style={{ flex: 1 }} />}>
+            <PedidoMapa tipoInicial={pedido.tipo} destinoInicial={pedido.destino} onCerrar={() => setPedido(null)} />
+          </Suspense>
+        </div>
+      )}
 
       <BottomNav badges={{ '/pedidos': pendientes }} />
     </>

@@ -82,7 +82,10 @@ export default function SeguimientoPage() {
   const entregado = req?.status === 'delivered';
   const sinVerificar = req?.status === 'pending_verification';
   const info = req ? serviceInfo(req.service_type) : null;
-  const clave = CLAVE[req?.status] || 'buscando';
+  const esTaxi = req?.service_type === 'taxi';
+  const clave0 = CLAVE[req?.status] || 'buscando';
+  const TAXI_K = ['buscando', 'asignado', 'recogido', 'enCamino', 'entregado'];
+  const clave = esTaxi && TAXI_K.includes(clave0) ? `${clave0}Taxi` : clave0;
   // Los pedidos pendientes de verificación no tienen aún un paso del recorrido
   const titulo = sinVerificar ? 'Falta verificar tu celular' : t(`seguimiento.${clave}`);
   const descripcion = sinVerificar
@@ -351,7 +354,7 @@ export default function SeguimientoPage() {
                     const hecho = i <= paso;
                     const actual = i === paso;
                     const ultimo = i === STATUS_STEPS.length - 1;
-                    const k = CLAVE[step.id];
+                    const k = esTaxi && ['buscando', 'asignado', 'recogido', 'enCamino', 'entregado'].includes(CLAVE[step.id]) ? `${CLAVE[step.id]}Taxi` : CLAVE[step.id];
                     return (
                       <div key={step.id} style={{ display: 'flex', gap: 13 }}>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 'none' }}>

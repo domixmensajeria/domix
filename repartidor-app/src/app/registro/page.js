@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Button, Field, Spinner } from '../../components/ui';
 import { supabase } from '../../lib/supabaseClient';
+import ThemeToggle from '../../components/ThemeToggle';
 
 /* Inscripción de conductores con ticket.
 
@@ -14,9 +15,9 @@ import { supabase } from '../../lib/supabaseClient';
    emite el ticket. Nadie recibe pedidos hasta que Domix aprueba la solicitud. */
 
 const TIPOS = [
-  { id: 'taxi', label: 'Taxi', desc: 'Pasajeros en Buenaventura', icon: 'local_taxi', img: '/3d/taxi.webp', tinte: '#f6d58e' },
-  { id: 'placa_blanca', label: 'Carro placa blanca', desc: 'Viajes por puesto Buenaventura ⇄ Cali', icon: 'airport_shuttle', img: '/3d/placa.webp', tinte: '#bfe8d8' },
-  { id: 'moto', label: 'Moto · Repartidor', desc: 'Domicilios, mensajería y encomiendas', icon: 'two_wheeler', img: '/3d/moto.webp', tinte: '#cfe0f5' },
+  { id: 'taxi', label: 'Taxi', desc: 'Pasajeros en Buenaventura', icon: 'local_taxi', img: '/assets/svc-carro.webp', tinte: 'transparent' },
+  { id: 'placa_blanca', label: 'Carro placa blanca', desc: 'Viajes por puesto Buenaventura ⇄ Cali', icon: 'airport_shuttle', img: '/assets/svc-hora.webp', tinte: 'transparent' },
+  { id: 'moto', label: 'Moto · Repartidor', desc: 'Domicilios, mensajería y encomiendas', icon: 'two_wheeler', img: '/assets/svc-moto.webp', tinte: 'transparent' },
 ];
 
 const PERFIL = {
@@ -139,6 +140,7 @@ export default function RegistroConductorPage() {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const info = TIPOS.find((t) => t.id === tipo);
   const necesitaPlaca = true;
+  const acento = PERFIL[tipo]?.acento || 'var(--primary)';
   const [masVehiculo, setMasVehiculo] = useState(false);
 
   useEffect(() => {
@@ -326,7 +328,7 @@ export default function RegistroConductorPage() {
   if (paso === 'intro' && info) {
     const p = PERFIL[info.id];
     return (
-      <div style={{ minHeight: '100dvh', background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', display: 'flex', flexDirection: 'column' }}>
+      <div className="dx-reg" style={{ position: 'relative', minHeight: '100dvh', background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', display: 'flex', flexDirection: 'column' }}>
         <div style={{ position: 'relative', height: 300, flex: 'none', background: p.degradado, overflow: 'hidden' }}>
           {[0, 1, 2].map((k) => (
             <div key={k} style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)', width: 190 + k * 90, height: 190 + k * 90, borderRadius: '50%', border: '1px solid rgba(255,255,255,.18)' }} />
@@ -336,7 +338,7 @@ export default function RegistroConductorPage() {
           </button>
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: 22 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={info.img} alt="" width={210} height={210} style={{ width: 210, height: 210, objectFit: 'contain', borderRadius: 32, background: info.tinte, boxShadow: '0 26px 40px rgba(0,0,0,.35)', animation: 'dxFlota 4.2s ease-in-out infinite' }} />
+            <img src={info.img} alt="" width={210} height={210} style={{ width: 210, height: 210, objectFit: 'contain', filter: 'drop-shadow(0 24px 24px rgba(0,0,0,.35))', animation: 'dxFlota 4.2s ease-in-out infinite' }} />
           </div>
         </div>
 
@@ -368,11 +370,12 @@ export default function RegistroConductorPage() {
   }
 
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', padding: '20px 16px 120px' }}>
+    <div className="dx-reg" style={{ position: 'relative', minHeight: '100dvh', background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', padding: '20px 16px 120px' }}>
       <input ref={inputRef} type="file" accept="image/*,application/pdf" onChange={archivoElegido} style={{ display: 'none' }} />
 
+      <div style={{ position: 'absolute', top: 16, right: 16, zIndex: 30 }}><ThemeToggle compact /></div>
       <div style={caja}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, paddingRight: 44 }}>
           {paso !== 'tipo' && paso !== 'listo' && paso !== 'docs-iniciar' && paso !== 'correo' && (
             <button
               aria-label="Volver"
@@ -384,6 +387,7 @@ export default function RegistroConductorPage() {
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <h1 style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-.03em', margin: 0 }}>{titulo}</h1>
+            {['datos', 'cuenta', 'vehiculo', 'correo', 'docs', 'docs-iniciar'].includes(paso) && <p style={{ margin: '3px 0 0', fontSize: 12, fontWeight: 700, color: acento }}>Paso {Math.max(1, pasoVisible.indexOf(pasoActual))} de {pasoVisible.length - 1}</p>}
             {paso === 'tipo' && <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--on-surface-variant)' }}>¿Con qué vas a trabajar? Toca una opción.</p>}
           </div>
           {['datos', 'cuenta', 'vehiculo', 'correo', 'docs', 'docs-iniciar'].includes(paso) && info?.img && (
@@ -395,7 +399,7 @@ export default function RegistroConductorPage() {
         {['datos', 'cuenta', 'vehiculo', 'correo', 'docs', 'docs-iniciar'].includes(paso) && (
           <div style={{ display: 'flex', gap: 5, marginBottom: 20 }}>
             {pasoVisible.map((p, i) => (
-              <span key={p} style={{ flex: 1, height: 4, borderRadius: 99, background: i <= pasoVisible.indexOf(pasoActual) ? 'var(--primary)' : 'var(--surface-highest)' }} />
+              <span key={p} style={{ flex: 1, height: 4, borderRadius: 99, background: i <= pasoVisible.indexOf(pasoActual) ? acento : 'var(--surface-highest)', transition: 'background .3s' }} />
             ))}
           </div>
         )}
@@ -560,7 +564,7 @@ export default function RegistroConductorPage() {
                         {e === 'ok' ? 'Subido · toca para cambiarlo' : e === 'error' ? 'No se pudo subir. Toca para reintentar' : e === 'subiendo' ? 'Subiendo…' : DOCS[d].ayuda}
                       </span>
                     </span>
-                    {e !== 'ok' && e !== 'subiendo' && <Icon name={DOCS[d].camara ? 'photo_camera' : 'add_a_photo'} size={21} color="var(--primary)" />}
+                    {e !== 'ok' && e !== 'subiendo' && <Icon name={DOCS[d].camara ? 'photo_camera' : 'add_a_photo'} size={21} color={acento} />}
                   </button>
                 );
               })}

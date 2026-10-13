@@ -6,6 +6,7 @@ import { useIdioma } from '../context/IdiomaProvider';
 
 const TABS = [
   { clave: 'inicio', path: '/', icon: 'home' },
+  { clave: 'servicios', path: '/servicios', icon: 'menu' },
   { clave: 'actividad', path: '/pedidos', icon: 'receipt_long' },
   { clave: 'cuenta', path: '/cuenta', icon: 'person' },
 ];

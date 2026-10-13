@@ -7,3 +7,11 @@
 @keyframes dxSube{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .dx-toque{transition:transform .15s}.dx-toque:active{transform:scale(.97)}
 @keyframes dxFlota{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+/* Inscripción: modo claro limpio, como la app de pasajeros */
+:root:not([data-theme="dark"]) .dx-reg{
+  --surface:#FFFFFF; --surface-lowest:#FFFFFF; --surface-container:#F4F4F2; --surface-highest:#E8E8E4;
+  --on-surface:#0B0B0B; --on-surface-variant:#6B6B66; --outline-variant:rgba(0,0,0,.09);
+  --primary:#0B0B0B; --on-primary:#FFFFFF; --primary-container:#F4F4F2; --on-primary-container:#0B0B0B;
+  --inverse-surface:#0B0B0B; --on-inverse-surface:#FFFFFF;
+}

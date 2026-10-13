@@ -27,7 +27,7 @@ export function IdiomaProvider({ children }) {
     try { elegido = localStorage.getItem(KEY); } catch { /* ignorar */ }
 
     if (elegido !== 'es' && elegido !== 'en') {
-      elegido = (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'es';
+      elegido = 'es'; // español por defecto; se cambia desde Cuenta
     }
 
     setIdioma(elegido);
