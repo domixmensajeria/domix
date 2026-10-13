@@ -19,6 +19,27 @@ const TIPOS = [
   { id: 'moto', label: 'Moto · Repartidor', desc: 'Domicilios, mensajería y encomiendas', icon: 'two_wheeler', img: '/3d/moto.webp', tinte: '#cfe0f5' },
 ];
 
+const PERFIL = {
+  taxi: {
+    degradado: 'linear-gradient(150deg,#f3b13c 0%,#c98a1e 50%,#8a5f10 100%)', acento: '#c98a1e',
+    lema: 'Tu taxi, con pasajeros todo el día',
+    promesa: 'Recibes carreras cerca de ti y ves cuánto ganas antes de aceptar.',
+    requisitos: ['Licencia de conducción vigente', 'Tarjeta de operación del taxi', 'SOAT y tecnomecánica al día', 'Placa amarilla de Buenaventura'],
+  },
+  placa_blanca: {
+    degradado: 'linear-gradient(150deg,#2fbf99 0%,#0f8a6d 50%,#075441 100%)', acento: '#0f8a6d',
+    lema: 'Llena tu carro antes de salir a Cali',
+    promesa: 'Por pasajero te quedan $63.000 limpios; de ahí pagas planilla, combustible y peajes. Solo viajes Buenaventura ⇄ Cali.',
+    requisitos: ['Placa blanca con habilitación intermunicipal', 'Licencia de conducción vigente', 'SOAT, tecnomecánica y póliza de responsabilidad civil', 'Vehículo de 4 puestos o más'],
+  },
+  moto: {
+    degradado: 'linear-gradient(150deg,#4b86d6 0%,#1B4F8F 50%,#123B6B 100%)', acento: '#1B4F8F',
+    lema: 'Domicilios y encomiendas a tu ritmo',
+    promesa: 'Aceptas los pedidos que quieras, ves la ganancia antes y cobras por cada entrega.',
+    requisitos: ['Licencia de conducción vigente', 'SOAT y tecnomecánica al día', 'Cédula y una selfie', 'Celular con datos para recibir pedidos'],
+  },
+};
+
 const DOCS = {
   cedula: { label: 'Cédula de ciudadanía', ayuda: 'Foto clara por el lado de la foto.', icon: 'badge' },
   licencia: { label: 'Licencia de conducción', ayuda: 'Vigente y de la categoría de tu vehículo.', icon: 'directions_car' },
@@ -302,6 +323,50 @@ export default function RegistroConductorPage() {
     listo: '¡Solicitud enviada!', consulta: 'Consultar mi solicitud',
   }[paso];
 
+  if (paso === 'intro' && info) {
+    const p = PERFIL[info.id];
+    return (
+      <div style={{ minHeight: '100dvh', background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ position: 'relative', height: 300, flex: 'none', background: p.degradado, overflow: 'hidden' }}>
+          {[0, 1, 2].map((k) => (
+            <div key={k} style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)', width: 190 + k * 90, height: 190 + k * 90, borderRadius: '50%', border: '1px solid rgba(255,255,255,.18)' }} />
+          ))}
+          <button aria-label="Volver" onClick={() => setPaso('tipo')} style={{ position: 'absolute', top: 16, left: 16, zIndex: 3, width: 42, height: 42, borderRadius: '50%', background: 'rgba(255,255,255,.22)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
+            <Icon name="arrow_back" size={22} color="#fff" />
+          </button>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: 22 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={info.img} alt="" width={210} height={210} style={{ width: 210, height: 210, objectFit: 'contain', borderRadius: 32, background: info.tinte, boxShadow: '0 26px 40px rgba(0,0,0,.35)', animation: 'dxFlota 4.2s ease-in-out infinite' }} />
+          </div>
+        </div>
+
+        <div style={{ position: 'relative', flex: 1, marginTop: -26, borderRadius: '28px 28px 0 0', background: 'var(--surface)', padding: '24px 20px 120px', zIndex: 2 }}>
+          <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.12em', color: p.acento }}>{info.label.toUpperCase()}</div>
+          <h1 style={{ font: '800 26px/1.15 Manrope,sans-serif', letterSpacing: '-.035em', margin: '6px 0 8px' }}>{p.lema}</h1>
+          <p style={{ margin: '0 0 20px', font: '500 14px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>{p.promesa}</p>
+
+          <div style={{ font: '800 14px Manrope,sans-serif', marginBottom: 10 }}>Lo que necesitas</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {p.requisitos.map((r) => (
+              <div key={r} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, background: 'var(--surface-container)', font: '600 13.5px/1.35 Manrope,sans-serif' }}>
+                <Icon name="check_circle" size={20} fill color={p.acento} /> {r}
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 14, font: '500 12px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>
+            3 minutos. Domix revisa tu solicitud y te avisa en cerca de 24 horas.
+          </div>
+        </div>
+
+        <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: '12px 16px 20px', background: 'var(--surface)', borderTop: '1px solid var(--outline-variant)', zIndex: 20 }}>
+          <div style={caja}>
+            <Button full onClick={() => { setError(''); setPaso('datos'); }} icon="arrow_forward">Empezar mi inscripción</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', padding: '20px 16px 120px' }}>
       <input ref={inputRef} type="file" accept="image/*,application/pdf" onChange={archivoElegido} style={{ display: 'none' }} />
@@ -311,7 +376,7 @@ export default function RegistroConductorPage() {
           {paso !== 'tipo' && paso !== 'listo' && paso !== 'docs-iniciar' && paso !== 'correo' && (
             <button
               aria-label="Volver"
-              onClick={() => { setError(''); setResultado(null); setPaso(paso === 'consulta' ? 'tipo' : paso === 'datos' ? 'tipo' : paso === 'cuenta' ? 'datos' : paso === 'vehiculo' ? 'cuenta' : 'vehiculo'); }}
+              onClick={() => { setError(''); setResultado(null); setPaso(paso === 'consulta' ? 'tipo' : paso === 'datos' ? 'intro' : paso === 'cuenta' ? 'datos' : paso === 'vehiculo' ? 'cuenta' : 'vehiculo'); }}
               style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
             >
               <Icon name="arrow_back" size={20} />
@@ -342,7 +407,7 @@ export default function RegistroConductorPage() {
               {TIPOS.map((t) => (
                 <button
                   key={t.id} type="button" className="dx-toque"
-                  onClick={() => { setTipo(t.id); setError(''); setPaso('datos'); }}
+                  onClick={() => { setTipo(t.id); setError(''); setPaso('intro'); }}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 6, padding: 0, borderRadius: 24, textAlign: 'left', overflow: 'hidden',
                     background: 'var(--surface-container)', border: '1px solid var(--outline-variant)', color: 'var(--on-surface)',

@@ -6,7 +6,7 @@
    - Los datos de Supabase NUNCA se cachean: un pedido viejo mostrado
      como actual es peor que un error honesto.
 */
-const CACHE = 'domix-panel-v1';
+const CACHE = 'domix-panel-v2';
 const BASICOS = ['/', '/manifest.json', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -32,6 +32,12 @@ self.addEventListener('fetch', (e) => {
 
   // Mapas y tipografías: sirve lo guardado y refresca por detrás.
   const externo = url.origin !== self.location.origin;
+
+  // Páginas: primero la red, para que cada versión nueva se vea al abrir; la caché solo sin señal
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then((res) => { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); return res; }).catch(() => caches.match(req).then((g) => g || caches.match('/'))));
+    return;
+  }
 
   e.respondWith(
     caches.match(req).then((guardado) => {

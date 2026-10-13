@@ -6,3 +6,4 @@
 
 @keyframes dxSube{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .dx-toque{transition:transform .15s}.dx-toque:active{transform:scale(.97)}
+@keyframes dxFlota{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
