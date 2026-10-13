@@ -12,6 +12,7 @@ import ThemeToggle from './ThemeToggle';
 import IdiomaToggle from './IdiomaToggle';
 import PedidoEnVivo from './PedidoEnVivo';
 import { LUGARES_BUENAVENTURA } from '../lib/lugares';
+import { leerRecientes } from '../lib/recientes';
 import { fetchMyRequests, listDemoRequests } from '../lib/services';
 import { useClientSession } from '../context/ClientSessionProvider';
 import { useAppMode } from '../context/AppModeProvider';
@@ -221,6 +222,19 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
     const l = LUGARES_BUENAVENTURA.find((x) => x.nombre === nombre);
     if (l) setDropoff({ address: `${l.nombre}, Buenaventura`, point: { lat: l.lat, lon: l.lon } });
   };
+  const [recientes, setRecientes] = useState([]);
+  useEffect(() => { if (sinMapa) setRecientes(leerRecientes().slice(0, 4)); }, [sinMapa]);
+  const sugeridos = [
+    ...recientes.map((r) => ({ nombre: r.address.split(',')[0], detalle: r.address.split(',').slice(1).join(',').trim() || 'Buenaventura', icon: 'history', address: r.address, point: r.point })),
+    ...['Terminal Marítimo', 'Terminal de Transportes', 'Centro', 'Bellavista'].map((n) => {
+      const l = LUGARES_BUENAVENTURA.find((x) => x.nombre === n);
+      return l && { nombre: l.nombre, detalle: 'Buenaventura', icon: 'location_on', address: `${l.nombre}, Buenaventura`, point: { lat: l.lat, lon: l.lon } };
+    }).filter(Boolean),
+  ].filter((x, i, a) => a.findIndex((y) => y.address === x.address) === i).slice(0, 7);
+  const elegirSugerido = (x) => {
+    const v = { address: x.address, point: x.point };
+    if (!pickup.address) setPickup(v); else setDropoff(v);
+  };
   const linea = { flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 
   return (
@@ -245,6 +259,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
         <div style={{ margin: '0 -16px' }}>
           {/* Mapa con altura fija: nada salta al aparecer la ruta ni los precios */}
           <div style={{ position: 'relative', height: sinMapa ? 64 : 236, background: sinMapa ? 'var(--bg)' : 'var(--sf)' }}>
+            {sinMapa && <div style={{ position: 'absolute', left: 0, right: 0, top: 12, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>Planea tu viaje</div>}
             {!sinMapa && <MapView height={236} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive />}
             {hayRuta && !sinMapa && (
               <>
@@ -270,10 +285,10 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
           </div>
 
           <div style={{ position: 'relative', zIndex: 5, marginTop: sinMapa ? 0 : -24, borderRadius: sinMapa ? 0 : '26px 26px 0 0', background: 'var(--bg)', padding: '10px 16px 0', boxShadow: sinMapa ? 'none' : '0 -8px 26px rgba(0,0,0,.14)' }}>
-            <div style={{ width: 38, height: 4, borderRadius: 99, background: 'var(--sf2)', margin: '0 auto 12px' }} />
-            <div style={{ font: '800 25px Manrope,sans-serif', letterSpacing: '-.04em', marginBottom: 10 }}>{t('pedir.donde')}</div>
+            {!sinMapa && <div style={{ width: 38, height: 4, borderRadius: 99, background: 'var(--sf2)', margin: '0 auto 12px' }} />}
+            {!sinMapa && <div style={{ font: '800 25px Manrope,sans-serif', letterSpacing: '-.04em', marginBottom: 10 }}>{t('pedir.donde')}</div>}
 
-            <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 12px', padding: '0 16px' }}>
+            {!sinMapa && <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 12px', padding: '0 16px' }}>
               {SERVICES.filter((s) => TIPOS_VISIBLES.includes(s.value)).map((s) => (
                 <button key={s.value} type="button" onClick={() => (s.value === 'placa_blanca' ? router.push('/cali') : setTipo(s.value))} className="dx-toque" style={{ ...chip(tipo === s.value), display: 'flex', alignItems: 'center', gap: 7 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -281,14 +296,44 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
                   {t(`servicios.${s.value}`)}
                 </button>
               ))}
-            </div>
+            </div>}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <AddressField required allowLocate autoFocus={sinMapa} label={t('pedir.recogerCorto')} icon="trip_origin" placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
-              <AddressField required label={t('pedir.entregarCorto')} icon="location_on" placeholder={t('direccion.buscar')} value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
-            </div>
+            {sinMapa ? (
+              <div style={{ border: '2px solid var(--tx)', borderRadius: 20, padding: '14px 16px 14px 14px', display: 'flex', gap: 12 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '16px 0 18px', flex: 'none' }}>
+                  <span style={{ width: 12, height: 12, borderRadius: '50%', border: '3px solid var(--tx)' }} />
+                  <span style={{ width: 2, flex: 1, background: 'var(--tx)', opacity: 0.85 }} />
+                  <span style={{ width: 11, height: 11, background: 'var(--tx)' }} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <AddressField plano required allowLocate autoFocus label={t('pedir.recogerCorto')} placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
+                  <div style={{ height: 1, background: 'var(--bd2)', margin: '10px 0' }} />
+                  <AddressField plano required label={t('pedir.entregarCorto')} placeholder="¿A dónde?" value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <AddressField required allowLocate autoFocus={sinMapa} label={t('pedir.recogerCorto')} icon="trip_origin" placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
+                <AddressField required label={t('pedir.entregarCorto')} icon="location_on" placeholder={t('direccion.buscar')} value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
+              </div>
+            )}
 
-            {!hayRuta && (
+            {sinMapa && !hayRuta && (
+              <div style={{ marginTop: 22 }}>
+                <div style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em', marginBottom: 6 }}>Selecciona un lugar</div>
+                {sugeridos.map((x) => (
+                  <button key={x.address} type="button" onClick={() => elegirSugerido(x)} className="dx-toque" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '13px 2px', textAlign: 'left', borderBottom: '1px solid var(--bd)', color: 'var(--tx)' }}>
+                    <Icon name={x.icon} size={22} fill />
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'block', font: '700 16px Manrope,sans-serif', letterSpacing: '-.015em' }}>{x.nombre}</span>
+                      <span style={{ display: 'block', font: '500 13px Manrope,sans-serif', color: 'var(--mu)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.detalle}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {!hayRuta && !sinMapa && (
               <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '12px -16px 0', padding: '0 16px' }}>
                 {ATAJOS.map((n) => (
                   <button key={n} type="button" onClick={() => elegirAtajo(n)} className="dx-toque" style={{ ...chip(false), display: 'flex', alignItems: 'center', gap: 6 }}>

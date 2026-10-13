@@ -10,7 +10,7 @@ import { leerRecientes, guardarReciente } from '../lib/recientes';
 
 /* Campo de dirección con autocompletado de OpenStreetMap y botón
    "usar mi ubicación". Devuelve texto + coordenadas para calcular tarifa. */
-export default function AddressField({ label, icon = 'location_on', placeholder, value, point, onChange, allowLocate = false, required, autoFocus = false }) {
+export default function AddressField({ label, icon = 'location_on', placeholder, value, point, onChange, allowLocate = false, required, autoFocus = false, plano = false, onFoco }) {
   const [text, setText] = useState(value || '');
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
@@ -92,6 +92,48 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
       setLocating(false);
     }
   };
+
+  if (plano) {
+    return (
+      <div style={{ position: 'relative' }}>
+        <div style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>{label}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <input
+            autoFocus={autoFocus}
+            required={required}
+            value={text}
+            onChange={handleType}
+            onFocus={() => { onFoco?.(); if (items.length) setOpen(true); }}
+            placeholder={placeholder}
+            style={{ flex: 1, minWidth: 0, height: 36, fontSize: 16, fontWeight: 700, letterSpacing: '-.01em' }}
+          />
+          {busy && <Spinner size={16} />}
+          {point && !busy && <Icon name="check_circle" size={18} fill color="var(--secondary)" />}
+          {allowLocate && !point && (
+            <button type="button" onClick={locate} aria-label={t('direccion.usarUbicacion')} style={{ flex: 'none' }}>
+              <Icon name={locating ? 'sync' : 'my_location'} size={19} fill color="var(--secondary)" />
+            </button>
+          )}
+        </div>
+        {text.trim().length >= 3 && !point && !busy && (
+          <button type="button" onClick={() => setMarcando(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2, fontSize: 11.5, fontWeight: 800, color: 'var(--secondary)' }}>
+            <Icon name="add_location_alt" size={15} fill /> {t('direccion.noAparece')}
+          </button>
+        )}
+        {marcando && <MarcarEnMapa titulo={label || t('direccion.marcarDireccion')} inicial={point} onConfirmar={confirmarPin} onCerrar={() => setMarcando(false)} />}
+        {open && items.length > 0 && (
+          <div style={{ position: 'absolute', left: -50, right: -16, top: '100%', marginTop: 8, zIndex: 80, background: 'var(--surface-lowest)', borderRadius: 16, boxShadow: 'var(--elev-3)', border: '1px solid var(--outline-variant)', overflow: 'hidden' }}>
+            {items.map((it, i) => (
+              <button key={`${it.lat}-${it.lon}-${i}`} type="button" onClick={() => choose(it)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', textAlign: 'left', borderTop: i ? '1px solid var(--outline-variant)' : 'none', background: 'transparent' }}>
+                <Icon name={it.reciente ? 'history' : 'location_on'} size={18} fill color="var(--on-surface-variant)" />
+                <span style={{ flex: 1, minWidth: 0, font: '600 13.5px/1.35 Manrope,sans-serif' }}>{it.libre ? `Usar «${it.label}»` : it.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <label style={{ display: 'block', position: 'relative' }}>
