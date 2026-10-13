@@ -294,7 +294,7 @@ function PedirForm() {
 
             <div style={{ position: 'relative', zIndex: 2, marginTop: -20, borderRadius: '24px 24px 0 0', background: 'var(--bg)', padding: '10px 16px 0', boxShadow: '0 -8px 24px rgba(0,0,0,.14)' }}>
               <div style={{ width: 38, height: 4, borderRadius: 99, background: 'var(--sf2)', margin: '0 auto 12px' }} />
-              <div style={{ font: '800 19px Manrope,sans-serif', letterSpacing: '-.03em', textAlign: 'center', marginBottom: 10 }}>Elige cómo pedirlo</div>
+              <div style={{ font: '800 19px Manrope,sans-serif', letterSpacing: '-.03em', textAlign: 'center', paddingBottom: 12, marginBottom: 8, borderBottom: '1px solid var(--bd2)' }}>Elige un viaje</div>
 
               {opciones.map((o) => {
                 const on = turbo === o.turbo;
@@ -304,7 +304,7 @@ function PedirForm() {
                 return (
                   <button
                     key={o.id} type="button" onClick={() => setTurbo(o.turbo)} className="dx-toque"
-                    style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', padding: '8px 14px 8px 8px', marginBottom: 6, borderRadius: 18, border: `2.5px solid ${on ? 'var(--tx)' : 'transparent'}`, background: 'var(--bg)', color: 'var(--tx)', transition: 'border-color .18s var(--ease)' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', padding: '8px 14px 8px 8px', marginBottom: 6, borderRadius: 14, border: `2.5px solid ${on ? 'var(--tx)' : 'transparent'}`, background: 'var(--bg)', color: 'var(--tx)', transition: 'border-color .18s var(--ease)' }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={o.img} alt="" width={78} height={62} style={{ width: 78, height: 62, objectFit: 'contain', flex: 'none' }} />
@@ -315,7 +315,9 @@ function PedirForm() {
                       <span style={{ display: 'block', font: '600 12.5px Manrope,sans-serif', color: 'var(--mu)', marginTop: 1 }}>
                         {calculando ? 'Calculando…' : `${min} ${t('comun.minutos')}${km > 0 ? ` · ${km.toFixed(1)} ${t('comun.km')}` : ''}`}
                       </span>
-                      <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: 'var(--mu)' }}>{o.sub}</span>
+                      {o.turbo
+                        ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, padding: '3px 8px', borderRadius: 6, background: 'var(--navy)', color: '#fff', font: '800 11.5px Manrope,sans-serif' }}><Icon name="bolt" size={12} fill color="#fff" /> Más rápido</span>
+                        : <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: 'var(--mu)' }}>{o.sub}</span>}
                     </span>
                     <span className="num" style={{ font: '800 16px Manrope,sans-serif', letterSpacing: '-.02em', flex: 'none' }}>{money(precio)}</span>
                   </button>

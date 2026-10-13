@@ -127,6 +127,7 @@ export default function ActividadPage() {
           />
         )}
 
+        {rows.length > 0 && <div style={{ padding: '4px 16px 2px', font: '800 22px Manrope,sans-serif', letterSpacing: '-.03em' }}>Pasados</div>}
         <div style={{ padding: '0 16px' }}>
           {rows.map((r, i) => {
             const info = serviceInfo(r.service_type);
