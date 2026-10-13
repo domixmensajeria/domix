@@ -1,40 +1,43 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Button, Field, Spinner } from '../../components/ui';
 import { supabase } from '../../lib/supabaseClient';
 import ThemeToggle from '../../components/ThemeToggle';
 
-/* Inscripción de conductores con ticket.
+/* Inscripción de conductores y repartidores, paso a paso, dentro de la app.
 
-   Flujo (inspirado en el onboarding de Turapp):
-     tipo de servicio → datos → vehículo → documentos (foto) → revisión → TICKET
+   Flujo (como Uber, Rappi, DiDi o Yango):
+     elegir perfil → bienvenida → cuenta mínima (nombre, celular y clave)
+       → TU INSCRIPCIÓN: tus datos · tu vehículo · tus documentos → enviar → ticket
 
-   Todo el trabajo sensible lo hace la Edge Function 'registro-conductor':
-   crea la cuenta INACTIVA, entrega URLs firmadas para subir los documentos y
-   emite el ticket. Nadie recibe pedidos hasta que Domix aprueba la solicitud. */
+   La cuenta se crea de una vez, con casi nada. Lo demás se completa a su ritmo y
+   queda guardado: puede salir y volver, incluso desde otro celular con su ticket.
+   Hasta que Domix la apruebe la cuenta no puede recibir pedidos.
+
+   El trabajo sensible lo hace la Edge Function 'registro-conductor'. */
 
 const TIPOS = [
-  { id: 'taxi', label: 'Taxi', desc: 'Pasajeros en Buenaventura', icon: 'local_taxi', img: '/assets/svc-carro.webp', tinte: 'transparent' },
-  { id: 'placa_blanca', label: 'Carro placa blanca', desc: 'Viajes por puesto Buenaventura ⇄ Cali', icon: 'airport_shuttle', img: '/assets/svc-hora.webp', tinte: 'transparent' },
-  { id: 'moto', label: 'Moto · Repartidor', desc: 'Domicilios, mensajería y encomiendas', icon: 'two_wheeler', img: '/assets/svc-moto.webp', tinte: 'transparent' },
+  { id: 'taxi', label: 'Taxi', desc: 'Pasajeros en Buenaventura', icon: 'local_taxi', img: '/assets/svc-carro.webp' },
+  { id: 'placa_blanca', label: 'Carro placa blanca', desc: 'Viajes por puesto Buenaventura ⇄ Cali', icon: 'airport_shuttle', img: '/assets/svc-hora.webp' },
+  { id: 'moto', label: 'Moto · Repartidor', desc: 'Domicilios, mensajería y encomiendas', icon: 'two_wheeler', img: '/assets/svc-moto.webp' },
 ];
 
 const PERFIL = {
   taxi: {
-    degradado: 'linear-gradient(150deg,#f3b13c 0%,#c98a1e 50%,#8a5f10 100%)', acento: '#c98a1e',
+    degradado: 'linear-gradient(150deg,#f3b13c 0%,#c98a1e 50%,#8a5f10 100%)', acento: '#c98a1e', trabajo: 'carrera',
     lema: 'Tu taxi, con pasajeros todo el día',
     promesa: 'Recibes carreras cerca de ti y ves cuánto ganas antes de aceptar.',
     requisitos: ['Licencia de conducción vigente', 'Tarjeta de operación del taxi', 'SOAT y tecnomecánica al día', 'Placa amarilla de Buenaventura'],
   },
   placa_blanca: {
-    degradado: 'linear-gradient(150deg,#2fbf99 0%,#0f8a6d 50%,#075441 100%)', acento: '#0f8a6d',
+    degradado: 'linear-gradient(150deg,#2fbf99 0%,#0f8a6d 50%,#075441 100%)', acento: '#0f8a6d', trabajo: 'salida a Cali',
     lema: 'Llena tu carro antes de salir a Cali',
     promesa: 'Por pasajero te quedan $63.000 limpios; de ahí pagas planilla, combustible y peajes. Solo viajes Buenaventura ⇄ Cali.',
     requisitos: ['Placa blanca con habilitación intermunicipal', 'Licencia de conducción vigente', 'SOAT, tecnomecánica y póliza de responsabilidad civil', 'Vehículo de 4 puestos o más'],
   },
   moto: {
-    degradado: 'linear-gradient(150deg,#4b86d6 0%,#1B4F8F 50%,#123B6B 100%)', acento: '#1B4F8F',
+    degradado: 'linear-gradient(150deg,#4b86d6 0%,#1B4F8F 50%,#123B6B 100%)', acento: '#1B4F8F', trabajo: 'entrega',
     lema: 'Domicilios y encomiendas a tu ritmo',
     promesa: 'Aceptas los pedidos que quieras, ves la ganancia antes y cobras por cada entrega.',
     requisitos: ['Licencia de conducción vigente', 'SOAT y tecnomecánica al día', 'Cédula y una selfie', 'Celular con datos para recibir pedidos'],
@@ -53,7 +56,7 @@ const DOCS = {
 
 const ERRORES = {
   tipo_invalido: 'Elige un tipo de servicio.',
-  nombre_invalido: 'Escribe tu nombre y apellido.',
+  nombre_invalido: 'Escribe tu nombre (y apellido en tus datos).',
   celular_invalido: 'Escribe un celular colombiano de 10 dígitos (empieza por 3).',
   cedula_invalida: 'Revisa el número de cédula.',
   correo_invalido: 'Ese correo no parece válido.',
@@ -63,6 +66,7 @@ const ERRORES = {
   correo_registrado: 'Ese correo ya está registrado.',
   demasiadas_solicitudes: 'Hay muchas solicitudes ahora mismo. Intenta en unos minutos.',
   faltan_documentos: 'Aún faltan documentos por subir.',
+  datos_incompletos: 'Aún faltan datos por completar.',
   no_encontrada: 'No encontramos esa solicitud. Revisa el ticket y el celular.',
   storage: 'No pudimos preparar la subida. Intenta de nuevo.',
   correo_requerido: 'El correo es obligatorio para inscribirte.',
@@ -71,6 +75,8 @@ const ERRORES = {
   codigo_incorrecto: 'Ese código no es correcto.',
   codigo_vencido: 'El código venció. Pide uno nuevo.',
   demasiados_intentos: 'Demasiados intentos. Pide un código nuevo.',
+  inscripcion_existente: 'Ya empezaste una inscripción con este celular. Toca «Ya tengo un ticket» y continúa con tu ticket.',
+  estado_invalido: 'Esta solicitud ya no se puede editar.',
 };
 
 const ESTADOS = {
@@ -81,9 +87,7 @@ const ESTADOS = {
 };
 
 const LS = 'domix_inscripcion';
-const BORRADOR = 'domix_registro_borrador';
 
-/* Celular colombiano con el formato que se lee fácil: 315 792 4906 */
 const fmtCel = (v) => {
   let d = String(v).replace(/\D/g, '');
   if (d.length > 10 && d.startsWith('57')) d = d.slice(2);
@@ -92,6 +96,7 @@ const fmtCel = (v) => {
 };
 const soloDigitos = (v, max = 12) => String(v).replace(/\D/g, '').slice(0, max);
 const fmtPlaca = (v) => String(v).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const placaOk = (p) => /^[A-Z]{3}\d{2}[A-Z0-9]$/.test(String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
 
 async function invocar(body) {
   const { data, error } = await supabase.functions.invoke('registro-conductor', { body });
@@ -114,164 +119,205 @@ async function reducirImagen(file) {
   } catch { return file; }
 }
 
+const guardarLocal = (v) => { try { localStorage.setItem(LS, JSON.stringify(v)); } catch { /* ignorar */ } };
+const leerLocal = () => { try { return JSON.parse(localStorage.getItem(LS)); } catch { return null; } };
+const borrarLocal = () => { try { localStorage.removeItem(LS); } catch { /* ignorar */ } };
+
+/* Piezas a nivel de módulo: si se definieran dentro del componente, React las recrearía en cada tecla y el campo perdería el foco. */
+function ErrorBox({ error }) {
+  return error ? (
+    <div role="alert" style={{ display: 'flex', gap: 9, alignItems: 'flex-start', padding: 13, borderRadius: 14, background: 'var(--error-container)', color: 'var(--on-error-container)', font: '600 12.5px/1.45 Manrope,sans-serif', marginTop: 14 }}>
+      <Icon name="error" size={18} fill /> <span>{error}</span>
+    </div>
+  ) : null;
+}
+
+/* Pantalla de formulario: título, contenido que se desplaza y botón siempre a la vista */
+function Pantalla({ ctx, titulo, sub, atras, children, accion, textoAccion = 'Continuar', iconoAccion = 'arrow_forward', desactivar }) {
+  const { raiz, pie, caja, inputRef, archivoElegido, busy, error } = ctx;
+  return (
+    <div className="dx-reg" style={raiz}>
+      <input ref={inputRef} type="file" accept="image/*,application/pdf" onChange={archivoElegido} style={{ display: 'none' }} />
+      <div style={{ position: 'absolute', top: 16, right: 16, zIndex: 30 }}><ThemeToggle compact /></div>
+      <div className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '20px 16px 24px' }}>
+        <div style={caja}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, paddingRight: 44 }}>
+            {atras && (
+              <button aria-label="Volver" onClick={atras} className="dx-toque" style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                <Icon name="arrow_back" size={20} />
+              </button>
+            )}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h1 style={{ font: '800 24px/1.15 Manrope,sans-serif', letterSpacing: '-.035em', margin: 0 }}>{titulo}</h1>
+              {sub && <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--on-surface-variant)', lineHeight: 1.45 }}>{sub}</p>}
+            </div>
+          </div>
+          {children}
+          <ErrorBox error={error} />
+        </div>
+      </div>
+      {accion && (
+        <div style={pie}>
+          <div style={caja}>
+            <Button full onClick={accion} disabled={busy || desactivar} icon={busy ? undefined : iconoAccion} style={{ opacity: busy || desactivar ? 0.55 : 1 }}>
+              {busy ? 'Un momento…' : textoAccion}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function RegistroConductorPage() {
-  // paso: tipo | datos | vehiculo | docs | listo | consulta
-  const [paso, setPaso] = useState('tipo');
+  // paso: cargando | tipo | intro | cuenta | panel | datos | vehiculo | correo | docs | listo | consulta
+  const [paso, setPaso] = useState('cargando');
   const [tipo, setTipo] = useState('taxi');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({
-    nombre: '', apellido: '', celular: '', email: '', cedula: '', clave: '', clave2: '',
-    placa: '', marca: '', modelo: '', anio: '', color: '', puestos: '4',
-  });
-  const [ticket, setTicket] = useState(null);
-  const [requeridos, setRequeridos] = useState([]);
+  const [cuenta, setCuenta] = useState({ nombre: '', celular: '', clave: '' });
+  const [verClave, setVerClave] = useState(false);
+  const [datos, setDatos] = useState({ apellido: '', cedula: '', email: '' });
+  const [veh, setVeh] = useState({ placa: '', marca: '', modelo: '', anio: '', color: '', puestos: '4' });
+  const [masVehiculo, setMasVehiculo] = useState(false);
+  const [sol, setSol] = useState(null); // { ticket, celular, nombre, estado, emailConfirmado, requeridos }
   const [subidas, setSubidas] = useState({});
   const [estadoDoc, setEstadoDoc] = useState({}); // doc -> 'subiendo' | 'ok' | 'error'
   const [exigeCorreo, setExigeCorreo] = useState(false);
   const [codigoCorreo, setCodigoCorreo] = useState('');
   const [espera, setEspera] = useState(0);
-  const [verClave, setVerClave] = useState(false);
   const [consulta, setConsulta] = useState({ ticket: '', celular: '' });
   const [resultado, setResultado] = useState(null);
   const inputRef = useRef(null);
   const docActivo = useRef(null);
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const info = TIPOS.find((t) => t.id === tipo);
-  const necesitaPlaca = true;
-  const acento = PERFIL[tipo]?.acento || 'var(--primary)';
-  const [masVehiculo, setMasVehiculo] = useState(false);
-  const [montado, setMontado] = useState(false); // evita el parpadeo del selector cuando llega con ?tipo=
+  const info = TIPOS.find((t) => t.id === tipo) || TIPOS[0];
+  const p = PERFIL[tipo] || PERFIL.taxi;
+  const acento = p.acento;
+  const necesitaVehiculo = true;
 
-  useEffect(() => {
-    try {
-      const b = JSON.parse(localStorage.getItem(BORRADOR));
-      if (b?.form) { setForm((f) => ({ ...f, ...b.form, clave: '', clave2: '' })); if (b.tipo) setTipo(b.tipo); }
-    } catch { /* ignorar */ }
-    // Enlace directo desde la cuenta del pasajero: /registro?tipo=taxi | placa_blanca | moto (manda sobre el borrador)
-    try {
-      const t = new URLSearchParams(window.location.search).get('tipo');
-      if (TIPOS.some((x) => x.id === t)) { setTipo(t); setPaso('intro'); }
-    } catch { /* ignorar */ }
-    setMontado(true);
-  }, []);
-  useEffect(() => {
-    try {
-      const { clave, clave2, ...resto } = form;
-      localStorage.setItem(BORRADOR, JSON.stringify({ tipo, form: resto }));
-    } catch { /* ignorar */ }
-  }, [form, tipo]);
-
-  useEffect(() => { invocar({ accion: 'config' }).then((c) => setExigeCorreo(!!c?.exige_correo)).catch(() => {}); }, []);
   useEffect(() => {
     if (espera <= 0) return;
     const id = setTimeout(() => setEspera((n) => n - 1), 1000);
     return () => clearTimeout(id);
   }, [espera]);
 
-  // Si ya había una inscripción en este teléfono, se ofrece consultarla
-  useEffect(() => {
-    try {
-      const g = JSON.parse(localStorage.getItem(LS));
-      if (g?.ticket) setConsulta({ ticket: g.ticket, celular: g.celular || '' });
-    } catch { /* ignorar */ }
+  /* Trae todo lo guardado en el servidor y deja la pantalla lista para seguir */
+  const retomar = useCallback(async (ticket, celular, conSubidas = false) => {
+    const r = await invocar({ accion: 'retomar', ticket, telefono: celular, subidas: conSubidas });
+    if (!r?.ok) return r;
+    setTipo(r.tipo);
+    setExigeCorreo(!!r.necesita_correo);
+    setDatos({ apellido: r.apellido || '', cedula: r.cedula || '', email: r.email || '' });
+    const v = r.vehiculo || {};
+    setVeh({ placa: v.placa || '', marca: v.marca || '', modelo: v.modelo || '', anio: v.anio || '', color: v.color || '', puestos: String(v.puestos || '4') });
+    if (conSubidas) setSubidas(r.subidas || {});
+    setEstadoDoc(Object.fromEntries((r.subidos || []).map((d) => [d, 'ok'])));
+    setSol({ ticket: r.ticket, celular, nombre: r.nombre, estado: r.estado, emailConfirmado: !!r.email_confirmado, requeridos: r.requeridos || [], notas: r.notas });
+    guardarLocal({ ticket: r.ticket, celular, tipo: r.tipo });
+    return r;
   }, []);
 
-  const validarDatos = () => {
-    if (form.nombre.trim().length < 2 || form.apellido.trim().length < 2) return ERRORES.nombre_invalido;
-    const cel = form.celular.replace(/\D/g, '').slice(-10);
-    if (cel.length !== 10 || !cel.startsWith('3')) return ERRORES.celular_invalido;
-    return null;
-  };
-
-  const validarCuenta = () => {
-    if (form.cedula.replace(/\D/g, '').length < 6) return ERRORES.cedula_invalida;
-    if (exigeCorreo && !form.email.trim()) return ERRORES.correo_requerido;
-    if (form.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return ERRORES.correo_invalido;
-    if (form.clave.length < 6) return ERRORES.clave_corta;
-    return null;
-  };
-
-  const validarVehiculo = () => {
-    if (!necesitaPlaca) return null;
-    const p = form.placa.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(p)) return ERRORES.placa_invalida;
-    if (!form.marca.trim() || !form.modelo.trim()) return 'Escribe la marca y el modelo del vehículo.';
-    return null;
-  };
-
-  const siguiente = async () => {
-    setError('');
-    if (paso === 'tipo') return setPaso('datos');
-    if (paso === 'datos') {
-      const e = validarDatos();
-      if (e) return setError(e);
-      return setPaso('cuenta');
-    }
-    if (paso === 'cuenta') {
-      const e = validarCuenta();
-      if (e) return setError(e);
-      return setPaso(necesitaPlaca ? 'vehiculo' : 'docs-iniciar');
-    }
-    if (paso === 'vehiculo') {
-      const e = validarVehiculo();
-      if (e) return setError(e);
-      return setPaso('docs-iniciar');
-    }
-  };
-
-  // Crea la solicitud y pide las URLs de subida (se hace al entrar a documentos)
+  // Al abrir: ¿hay un avance guardado? ¿llegó con un perfil elegido desde la cuenta del pasajero?
   useEffect(() => {
-    if (paso !== 'docs-iniciar') return;
+    let vivo = true;
     (async () => {
-      setBusy(true);
-      const r = await invocar({
-        accion: 'iniciar', tipo,
-        nombre: form.nombre, apellido: form.apellido, telefono: form.celular,
-        email: form.email, cedula: form.cedula, clave: form.clave,
-        vehiculo: { placa: form.placa, marca: form.marca, modelo: form.modelo, anio: form.anio, color: form.color, puestos: form.puestos },
-      });
-      setBusy(false);
-      if (!r?.ok) {
-        setError(ERRORES[r?.error] || 'No pudimos iniciar tu solicitud. Intenta de nuevo.');
-        return setPaso(r?.error === 'telefono_registrado' || r?.error === 'celular_invalido' ? 'datos' : necesitaPlaca && /placa/.test(r?.error || '') ? 'vehiculo' : 'datos');
+      let t = null;
+      try { t = new URLSearchParams(window.location.search).get('tipo'); } catch { /* ignorar */ }
+      const guardado = leerLocal();
+      if (guardado?.ticket) {
+        const r = await retomar(guardado.ticket, guardado.celular);
+        if (!vivo) return;
+        if (r?.ok) return setPaso(r.estado === 'borrador' || r.estado === 'rechazada' ? 'panel' : 'listo');
+        borrarLocal();
       }
-      if (r.ya_enviada) {
-        guardarLocal(r.ticket);
-        setTicket({ codigo: r.ticket, estado: r.estado });
-        return setPaso('listo');
-      }
-      setTicket({ codigo: r.ticket, estado: 'borrador' });
-      setRequeridos(r.requeridos);
-      setSubidas(r.subidas);
-      if (r.necesita_correo) { setCodigoCorreo(''); setEspera(30); return setPaso('correo'); }
-      setPaso('docs');
+      if (!vivo) return;
+      if (TIPOS.some((x) => x.id === t)) { setTipo(t); setPaso('intro'); } else setPaso('tipo');
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paso]);
+    return () => { vivo = false; };
+  }, [retomar]);
+
+  // Las URLs de subida se piden solo al entrar a documentos: el panel abre sin esperarlas
+  useEffect(() => {
+    if (paso !== 'docs' || !sol || Object.keys(subidas).length) return;
+    retomar(sol.ticket, sol.celular, true);
+  }, [paso, sol, subidas, retomar]);
+
+  /* ---------------- Cuenta mínima ---------------- */
+  const crearCuenta = async (e) => {
+    e?.preventDefault();
+    setError('');
+    const cel = cuenta.celular.replace(/\D/g, '').slice(-10);
+    if (cuenta.nombre.trim().length < 2) return setError(ERRORES.nombre_invalido);
+    if (cel.length !== 10 || !cel.startsWith('3')) return setError(ERRORES.celular_invalido);
+    if (cuenta.clave.length < 6) return setError(ERRORES.clave_corta);
+    setBusy(true);
+    const r = await invocar({ accion: 'iniciar_rapido', tipo, nombre: cuenta.nombre, telefono: cel, clave: cuenta.clave });
+    if (!r?.ok) { setBusy(false); return setError(ERRORES[r?.error] || 'No pudimos crear tu cuenta. Intenta de nuevo.'); }
+    const ok = await retomar(r.ticket, cel);
+    setBusy(false);
+    if (!ok?.ok) return setError('No pudimos abrir tu inscripción. Intenta de nuevo.');
+    setPaso(ok.estado === 'borrador' || ok.estado === 'rechazada' ? 'panel' : 'listo');
+  };
+
+  /* ---------------- Guardar avance ---------------- */
+  const guardar = async (payload) => {
+    setError('');
+    setBusy(true);
+    const r = await invocar({ accion: 'actualizar', ticket: sol.ticket, telefono: sol.celular, ...payload });
+    setBusy(false);
+    if (!r?.ok) { setError(ERRORES[r?.error] || 'No pudimos guardar. Intenta de nuevo.'); return null; }
+    return r;
+  };
+
+  const siguienteDe = (actual) => {
+    const orden = ['datos', 'vehiculo', 'docs'];
+    const resto = orden.slice(orden.indexOf(actual) + 1);
+    return resto.find((id) => !hechoDe(id)) || 'panel';
+  };
+
+  const guardarDatos = async (e) => {
+    e?.preventDefault();
+    const ced = datos.cedula.replace(/\D/g, '');
+    if (datos.apellido.trim().length < 2) return setError('Escribe tu apellido.');
+    if (ced.length < 6) return setError(ERRORES.cedula_invalida);
+    if (exigeCorreo && !datos.email.trim()) return setError(ERRORES.correo_requerido);
+    if (datos.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(datos.email.trim())) return setError(ERRORES.correo_invalido);
+    const r = await guardar({ datos: { apellido: datos.apellido, cedula: ced, email: datos.email } });
+    if (!r) return;
+    if (r.necesita_correo) { setSol((s) => ({ ...s, emailConfirmado: false })); setCodigoCorreo(''); setEspera(30); return setPaso('correo'); }
+    setSol((s) => ({ ...s, datosOk: true }));
+    setPaso(siguienteDe('datos'));
+  };
+
+  const guardarVehiculo = async (e) => {
+    e?.preventDefault();
+    if (!placaOk(veh.placa)) return setError(ERRORES.placa_invalida);
+    if (!veh.marca.trim() || !veh.modelo.trim()) return setError('Escribe la marca y el modelo del vehículo.');
+    const r = await guardar({ vehiculo: veh });
+    if (!r) return;
+    setPaso(siguienteDe('vehiculo'));
+  };
 
   const confirmarCorreo = async (valor = codigoCorreo) => {
     if (valor.length < 6 || busy) return;
     setError('');
     setBusy(true);
-    const r = await invocar({ accion: 'confirmar_correo', ticket: ticket.codigo, telefono: form.celular, codigo: valor });
+    const r = await invocar({ accion: 'confirmar_correo', ticket: sol.ticket, telefono: sol.celular, codigo: valor });
     setBusy(false);
     if (!r?.ok) { setCodigoCorreo(''); return setError(ERRORES[r?.error] || 'No pudimos confirmar el correo.'); }
-    setPaso('docs');
+    setSol((s) => ({ ...s, emailConfirmado: true }));
+    setPaso(siguienteDe('datos'));
   };
 
   const reenviarCorreo = async () => {
     setError('');
-    const r = await invocar({ accion: 'reenviar_correo', ticket: ticket.codigo, telefono: form.celular });
+    const r = await invocar({ accion: 'reenviar_correo', ticket: sol.ticket, telefono: sol.celular });
     if (!r?.ok) return setError(ERRORES[r?.error] || 'No pudimos reenviar el código.');
     setEspera(30);
   };
 
-  const guardarLocal = (codigo) => {
-    try { localStorage.setItem(LS, JSON.stringify({ ticket: codigo, celular: form.celular })); } catch { /* ignorar */ }
-  };
-
+  /* ---------------- Documentos ---------------- */
   const elegirArchivo = (doc) => {
     docActivo.current = doc;
     if (inputRef.current) {
@@ -298,17 +344,31 @@ export default function RegistroConductorPage() {
     }
   };
 
-  const faltan = requeridos.filter((d) => estadoDoc[d] !== 'ok');
+  /* ---------------- Qué falta ---------------- */
+  const requeridos = sol?.requeridos || [];
+  const docsOk = requeridos.filter((d) => estadoDoc[d] === 'ok').length;
+  const correoOk = !exigeCorreo || (datos.email && sol?.emailConfirmado);
+  function hechoDe(id) {
+    if (id === 'datos') return datos.apellido.trim().length >= 2 && datos.cedula.replace(/\D/g, '').length >= 6 && !!correoOk;
+    if (id === 'vehiculo') return placaOk(veh.placa);
+    if (id === 'docs') return requeridos.length > 0 && docsOk === requeridos.length;
+    return false;
+  }
+  const pasosPanel = [
+    { id: 'datos', titulo: 'Tus datos', sub: 'Apellido, cédula y correo', icon: 'person' },
+    { id: 'vehiculo', titulo: 'Tu vehículo', sub: 'Placa, marca y modelo', icon: info.icon },
+    { id: 'docs', titulo: 'Tus documentos', sub: requeridos.length ? `${docsOk} de ${requeridos.length} listos` : 'Fotos con tu cámara', icon: 'photo_camera' },
+  ];
+  const hechos = pasosPanel.filter((x) => hechoDe(x.id)).length;
+  const pendiente = pasosPanel.find((x) => !hechoDe(x.id));
 
   const enviar = async () => {
     setError('');
     setBusy(true);
-    const r = await invocar({ accion: 'enviar', ticket: ticket.codigo, telefono: form.celular });
+    const r = await invocar({ accion: 'enviar', ticket: sol.ticket, telefono: sol.celular });
     setBusy(false);
     if (!r?.ok) return setError(ERRORES[r?.error] || 'No pudimos enviar tu solicitud. Intenta de nuevo.');
-    guardarLocal(ticket.codigo);
-    try { localStorage.removeItem(BORRADOR); } catch { /* ignorar */ }
-    setTicket({ codigo: ticket.codigo, estado: 'pendiente' });
+    setSol((s) => ({ ...s, estado: 'pendiente' }));
     setPaso('listo');
   };
 
@@ -322,116 +382,43 @@ export default function RegistroConductorPage() {
     setResultado(r);
   };
 
-  const pasos = ['tipo', 'datos', 'cuenta', 'vehiculo', 'correo', 'docs'];
-  const pasoVisible = pasos.filter((p) => (p !== 'vehiculo' || necesitaPlaca) && (p !== 'correo' || exigeCorreo));
-  const pasoActual = paso === 'docs-iniciar' ? 'docs' : paso;
+  const continuarInscripcion = async () => {
+    setBusy(true);
+    const r = await retomar(consulta.ticket.toUpperCase().trim(), consulta.celular);
+    setBusy(false);
+    if (!r?.ok) return setError(ERRORES[r?.error] || 'No pudimos abrir tu inscripción.');
+    setPaso(r.estado === 'borrador' || r.estado === 'rechazada' ? 'panel' : 'listo');
+  };
 
+  const empezarDeNuevo = () => { borrarLocal(); setSol(null); setDatos({ apellido: '', cedula: '', email: '' }); setVeh({ placa: '', marca: '', modelo: '', anio: '', color: '', puestos: '4' }); setEstadoDoc({}); setError(''); setPaso('tipo'); };
+
+  /* ---------------- Piezas de pantalla ---------------- */
   const caja = { width: '100%', maxWidth: 460, margin: '0 auto' };
-  const titulo = {
-    tipo: 'Únete a Domix', datos: '¿Cómo te llamas?', cuenta: 'Tu acceso', vehiculo: 'Tu vehículo', correo: 'Confirma tu correo', 'docs-iniciar': 'Documentos', docs: 'Documentos',
-    listo: '¡Solicitud enviada!', consulta: 'Consultar mi solicitud',
-  }[paso];
+  const raiz = { position: 'absolute', inset: 0, background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', display: 'flex', flexDirection: 'column' };
+  const pie = { flex: 'none', padding: '12px 16px 20px', background: 'var(--surface)', borderTop: '1px solid var(--outline-variant)', zIndex: 20 };
+  const ctx = { raiz, pie, caja, inputRef, archivoElegido, busy, error };
 
-  if (!montado) return <div className="dx-reg" style={{ position: 'absolute', inset: 0, background: 'var(--surface)' }} />;
+  /* ================= PANTALLAS ================= */
+  if (paso === 'cargando') return <div className="dx-reg" style={{ ...raiz, alignItems: 'center', justifyContent: 'center' }}><Spinner /></div>;
 
-  if (paso === 'intro' && info) {
-    const p = PERFIL[info.id];
+  /* ---- Elegir perfil ---- */
+  if (paso === 'tipo') {
     return (
-      <div className="dx-reg" style={{ position: 'absolute', inset: 0, background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', display: 'flex', flexDirection: 'column' }}>
-        <div className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
-        <div style={{ position: 'relative', height: 250, flex: 'none', background: p.degradado, overflow: 'hidden' }}>
-          {[0, 1, 2].map((k) => (
-            <div key={k} style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)', width: 190 + k * 90, height: 190 + k * 90, borderRadius: '50%', border: '1px solid rgba(255,255,255,.18)' }} />
-          ))}
-          <button aria-label="Volver" onClick={() => setPaso('tipo')} style={{ position: 'absolute', top: 16, left: 16, zIndex: 3, width: 42, height: 42, borderRadius: '50%', background: 'rgba(255,255,255,.22)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
-            <Icon name="arrow_back" size={22} color="#fff" />
-          </button>
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: 22 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={info.img} alt="" width={210} height={210} style={{ width: 210, height: 210, objectFit: 'contain', filter: 'drop-shadow(0 24px 24px rgba(0,0,0,.35))', animation: 'dxFlota 4.2s ease-in-out infinite' }} />
-          </div>
-        </div>
-
-        <div style={{ position: 'relative', flex: 1, marginTop: -26, borderRadius: '28px 28px 0 0', background: 'var(--surface)', padding: '24px 20px 28px', zIndex: 2 }}>
-          <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.12em', color: p.acento }}>{info.label.toUpperCase()}</div>
-          <h1 style={{ font: '800 26px/1.15 Manrope,sans-serif', letterSpacing: '-.035em', margin: '6px 0 8px' }}>{p.lema}</h1>
-          <p style={{ margin: '0 0 20px', font: '500 14px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>{p.promesa}</p>
-
-          <div style={{ font: '800 14px Manrope,sans-serif', marginBottom: 10 }}>Lo que necesitas</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-            {p.requisitos.map((r) => (
-              <div key={r} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, background: 'var(--surface-container)', font: '600 13.5px/1.35 Manrope,sans-serif' }}>
-                <Icon name="check_circle" size={20} fill color={p.acento} /> {r}
-              </div>
-            ))}
-          </div>
-          <div style={{ marginTop: 14, font: '500 12px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>
-            3 minutos. Domix revisa tu solicitud y te avisa en cerca de 24 horas.
-          </div>
-        </div>
-
-        </div>
-
-        <div style={{ flex: 'none', padding: '12px 16px 20px', background: 'var(--surface)', borderTop: '1px solid var(--outline-variant)', zIndex: 20 }}>
+      <div className="dx-reg" style={raiz}>
+        <div style={{ position: 'absolute', top: 16, right: 16, zIndex: 30 }}><ThemeToggle compact /></div>
+        <div className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '20px 16px 28px' }}>
           <div style={caja}>
-            <Button full onClick={() => { setError(''); setPaso('datos'); }} icon="arrow_forward">Empezar mi inscripción</Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="dx-reg" style={{ position: 'absolute', inset: 0, background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', display: 'flex', flexDirection: 'column' }}>
-      <input ref={inputRef} type="file" accept="image/*,application/pdf" onChange={archivoElegido} style={{ display: 'none' }} />
-
-      <div style={{ position: 'absolute', top: 16, right: 16, zIndex: 30 }}><ThemeToggle compact /></div>
-      <div className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '20px 16px 24px' }}>
-      <div style={caja}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, paddingRight: 44 }}>
-          {paso !== 'tipo' && paso !== 'listo' && paso !== 'docs-iniciar' && paso !== 'correo' && (
-            <button
-              aria-label="Volver"
-              onClick={() => { setError(''); setResultado(null); setPaso(paso === 'consulta' ? 'tipo' : paso === 'datos' ? 'intro' : paso === 'cuenta' ? 'datos' : paso === 'vehiculo' ? 'cuenta' : 'vehiculo'); }}
-              style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
-            >
-              <Icon name="arrow_back" size={20} />
-            </button>
-          )}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h1 style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-.03em', margin: 0 }}>{titulo}</h1>
-            {['datos', 'cuenta', 'vehiculo', 'correo', 'docs', 'docs-iniciar'].includes(paso) && <p style={{ margin: '3px 0 0', fontSize: 12, fontWeight: 700, color: acento }}>Paso {Math.max(1, pasoVisible.indexOf(pasoActual))} de {pasoVisible.length - 1}</p>}
-            {paso === 'tipo' && <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--on-surface-variant)' }}>¿Con qué vas a trabajar? Toca una opción.</p>}
-          </div>
-          {['datos', 'cuenta', 'vehiculo', 'correo', 'docs', 'docs-iniciar'].includes(paso) && info?.img && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={info.img} alt="" width={60} height={60} style={{ width: 60, height: 60, objectFit: 'contain', borderRadius: 16, background: info.tinte, flex: 'none' }} />
-          )}
-        </div>
-
-        {['datos', 'cuenta', 'vehiculo', 'correo', 'docs', 'docs-iniciar'].includes(paso) && (
-          <div style={{ display: 'flex', gap: 5, marginBottom: 20 }}>
-            {pasoVisible.map((p, i) => (
-              <span key={p} style={{ flex: 1, height: 4, borderRadius: 99, background: i <= pasoVisible.indexOf(pasoActual) ? acento : 'var(--surface-highest)', transition: 'background .3s' }} />
-            ))}
-          </div>
-        )}
-
-        {/* ---------------- 1. Tipo ---------------- */}
-        {paso === 'tipo' && (
-          <>
+            <h1 style={{ font: '800 26px/1.15 Manrope,sans-serif', letterSpacing: '-.04em', margin: '0 0 4px', paddingRight: 44 }}>Únete a Domix</h1>
+            <p style={{ margin: '0 0 18px', fontSize: 13, color: 'var(--on-surface-variant)' }}>¿Con qué vas a trabajar? Toca una opción.</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {TIPOS.map((t) => (
                 <button
                   key={t.id} type="button" className="dx-toque"
                   onClick={() => { setTipo(t.id); setError(''); setPaso('intro'); }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 6, padding: 0, borderRadius: 24, textAlign: 'left', overflow: 'hidden',
-                    background: 'var(--surface-container)', border: '1px solid var(--outline-variant)', color: 'var(--on-surface)',
-                  }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 0, borderRadius: 24, textAlign: 'left', overflow: 'hidden', background: 'var(--surface-container)', border: '1px solid var(--outline-variant)', color: 'var(--on-surface)' }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={t.img} alt="" width={118} height={118} style={{ width: 118, height: 118, objectFit: 'contain', background: t.tinte, flex: 'none' }} />
+                  <img src={t.img} alt="" width={118} height={118} style={{ width: 118, height: 118, objectFit: 'contain', flex: 'none' }} />
                   <span style={{ flex: 1, minWidth: 0, padding: '0 6px 0 12px' }}>
                     <span style={{ display: 'block', font: '800 17px Manrope,sans-serif', letterSpacing: '-.02em' }}>{t.label}</span>
                     <span style={{ display: 'block', font: '500 12.5px/1.4 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 3 }}>{t.desc}</span>
@@ -442,11 +429,9 @@ export default function RegistroConductorPage() {
                 </button>
               ))}
             </div>
-
             <div style={{ marginTop: 18, font: '500 12.5px/1.55 Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>
-              3 minutos: tus datos, fotos de tus documentos y listo. Domix te responde en cerca de 24 horas.
+              Creas tu cuenta en 30 segundos y completas el resto a tu ritmo.
             </div>
-
             <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <Button full variant="outlined" onClick={() => { setError(''); setPaso('consulta'); }} icon="confirmation_number">Ya tengo un ticket</Button>
               <a href="/" style={{ textAlign: 'center', font: '700 13px Manrope,sans-serif', color: 'var(--on-surface-variant)', padding: 8 }}>Ya tengo cuenta · Iniciar sesión</a>
@@ -454,172 +439,294 @@ export default function RegistroConductorPage() {
                 Al inscribirte aceptas los <a href="https://domixmensajeria.com/terminos" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Términos</a> y la <a href="https://domixmensajeria.com/privacidad" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Privacidad</a>.
               </div>
             </div>
-          </>
-        )}
-
-        {/* ---------------- 2. Datos ---------------- */}
-        {paso === 'datos' && (
-          <form id="paso-form" onSubmit={(e) => { e.preventDefault(); siguiente(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12, animation: 'dxSube .3s both' }}>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <div style={{ flex: 1 }}><Field label="Nombre" icon="person" value={form.nombre} onChange={set('nombre')} placeholder="Yeison" autoComplete="given-name" name="nombre" /></div>
-              <div style={{ flex: 1 }}><Field label="Apellido" value={form.apellido} onChange={set('apellido')} placeholder="Mosquera" autoComplete="family-name" name="apellido" /></div>
-            </div>
-            <Field label="Tu celular (será tu usuario)" icon="call" type="tel" value={form.celular} onChange={(e) => setForm((f) => ({ ...f, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" inputMode="tel" autoComplete="tel" name="tel" maxLength={13} />
-          </form>
-        )}
-
-        {paso === 'cuenta' && (
-          <form id="paso-form" onSubmit={(e) => { e.preventDefault(); siguiente(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12, animation: 'dxSube .3s both' }}>
-            <Field label="Cédula" icon="badge" value={form.cedula} onChange={(e) => setForm((f) => ({ ...f, cedula: soloDigitos(e.target.value) }))} placeholder="1234567890" inputMode="numeric" name="cedula" maxLength={12} />
-            <Field label={exigeCorreo ? 'Correo (te enviamos un código)' : 'Correo (opcional)'} icon="mail" type="email" value={form.email} onChange={set('email')} placeholder="tu@correo.com" inputMode="email" autoComplete="email" name="email" autoCapitalize="none" />
-            <Field label="Crea una contraseña" icon="lock" type={verClave ? 'text' : 'password'} value={form.clave} onChange={(e) => setForm((f) => ({ ...f, clave: e.target.value, clave2: e.target.value }))} placeholder="Mínimo 6 caracteres" autoComplete="new-password" name="clave" />
-            <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, fontWeight: 600, color: 'var(--on-surface-variant)' }}>
-              <input type="checkbox" checked={verClave} onChange={(e) => setVerClave(e.target.checked)} /> Mostrar contraseña
-            </label>
-          </form>
-        )}
-
-        {/* ---------------- 3. Vehículo ---------------- */}
-        {paso === 'vehiculo' && (
-          <form id="paso-form" onSubmit={(e) => { e.preventDefault(); siguiente(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Field label="Placa (sin espacios)" icon="pin" value={form.placa} onChange={(e) => setForm((f) => ({ ...f, placa: fmtPlaca(e.target.value) }))} placeholder="WBG123" autoCapitalize="characters" maxLength={6} name="placa" />
-            <div style={{ display: 'flex', gap: 10 }}>
-              <div style={{ flex: 1 }}><Field label="Marca" value={form.marca} onChange={set('marca')} placeholder="Renault" /></div>
-              <div style={{ flex: 1 }}><Field label="Modelo" value={form.modelo} onChange={set('modelo')} placeholder="Duster" /></div>
-            </div>
-            {masVehiculo ? (
-              <div style={{ display: 'flex', gap: 10 }}>
-                <div style={{ flex: 1 }}><Field label="Año" value={form.anio} onChange={(e) => setForm((f) => ({ ...f, anio: soloDigitos(e.target.value, 4) }))} placeholder="2021" inputMode="numeric" maxLength={4} name="anio" /></div>
-                <div style={{ flex: 1 }}><Field label="Color" value={form.color} onChange={set('color')} placeholder="Blanco" /></div>
-              </div>
-            ) : (
-              <button type="button" onClick={() => setMasVehiculo(true)} style={{ alignSelf: 'flex-start', padding: '9px 14px', borderRadius: 99, background: 'var(--surface-container)', font: '700 12.5px Manrope,sans-serif', color: 'var(--on-surface)' }}>+ Año y color (opcional)</button>
-            )}
-            {tipo === 'placa_blanca' && (
-              <>
-                <div>
-                  <div style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginBottom: 8 }}>Puestos para pasajeros</div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    {['3', '4', '5', '6', '7'].map((n) => (
-                      <button key={n} type="button" onClick={() => setForm((f) => ({ ...f, puestos: n }))} style={{ flex: 1, height: 46, borderRadius: 14, font: '800 15px Manrope,sans-serif', background: form.puestos === n ? 'var(--inverse-surface)' : 'var(--surface-container)', color: form.puestos === n ? 'var(--on-inverse-surface)' : 'var(--on-surface)' }}>{n}</button>
-                    ))}
-                  </div>
-                </div>
-                <div style={{ padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
-                  Los carros de placa blanca trabajan solo viajes intermunicipales Buenaventura ⇄ Cali (no hacen servicios dentro de la ciudad). Domix programa tus salidas y el cliente elige su puesto. Por pasajero te quedan $63.000 limpios; de ahí pagas planilla de viaje, combustible y peajes.
-                </div>
-              </>
-            )}
-            {tipo === 'taxi' && (
-              <div style={{ padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
-                Trabajas en Buenaventura. Si tu taxi tiene vidrios polarizados o bodega amplia, avísanos al aprobarte para recibir esos servicios.
-              </div>
-            )}
-          </form>
-        )}
-
-        {/* ---------------- Confirmar correo ---------------- */}
-        {paso === 'correo' && (
-          <>
-            <p style={{ margin: '0 0 16px', fontSize: 13.5, color: 'var(--on-surface-variant)', lineHeight: 1.5 }}>
-              Enviamos un código de 6 dígitos a <b style={{ color: 'var(--on-surface)' }}>{form.email}</b>. Escríbelo para continuar con tus documentos.
-            </p>
-            <input
-              autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigoCorreo} placeholder="······"
-              onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setCodigoCorreo(v); if (v.length === 6) confirmarCorreo(v); }}
-              style={{ width: '100%', height: 64, borderRadius: 16, background: 'var(--surface-container)', textAlign: 'center', font: "800 30px 'IBM Plex Mono',monospace", letterSpacing: '.5em', paddingLeft: '.5em' }}
-            />
-            <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <Button full onClick={() => confirmarCorreo()} disabled={busy || codigoCorreo.length < 6} icon="mark_email_read" style={{ opacity: codigoCorreo.length < 6 ? 0.55 : 1 }}>
-                {busy ? 'Confirmando…' : 'Confirmar correo'}
-              </Button>
-              <Button full variant="outlined" onClick={reenviarCorreo} disabled={espera > 0}>
-                {espera > 0 ? `Reenviar código en ${espera}s` : 'Reenviar código'}
-              </Button>
-            </div>
-            <p style={{ marginTop: 14, fontSize: 12, color: 'var(--on-surface-variant)', lineHeight: 1.5 }}>
-              ¿No llega? Revisa la carpeta de spam. Si escribiste mal el correo, vuelve a empezar y corrígelo.
-            </p>
-          </>
-        )}
-
-        {/* ---------------- 4. Documentos ---------------- */}
-        {paso === 'docs-iniciar' && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '60px 0' }}>
-            <Spinner />
-            <div style={{ fontSize: 13.5, color: 'var(--on-surface-variant)' }}>Preparando tu solicitud…</div>
           </div>
-        )}
+        </div>
+      </div>
+    );
+  }
 
-        {paso === 'docs' && (
-          <>
-            <div style={{ padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)', marginBottom: 14 }}>
-              Toma una foto clara de cada documento (o súbela desde tu galería). Ticket reservado: <b style={{ color: 'var(--on-surface)', letterSpacing: '.08em' }}>{ticket?.codigo}</b>
+  /* ---- Bienvenida del perfil ---- */
+  if (paso === 'intro') {
+    return (
+      <div className="dx-reg" style={raiz}>
+        <div className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+          <div style={{ position: 'relative', height: 250, flex: 'none', background: p.degradado, overflow: 'hidden' }}>
+            {[0, 1, 2].map((k) => (
+              <div key={k} style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)', width: 190 + k * 90, height: 190 + k * 90, borderRadius: '50%', border: '1px solid rgba(255,255,255,.18)' }} />
+            ))}
+            <button aria-label="Volver" onClick={() => setPaso('tipo')} style={{ position: 'absolute', top: 16, left: 16, zIndex: 3, width: 42, height: 42, borderRadius: '50%', background: 'rgba(255,255,255,.22)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
+              <Icon name="arrow_back" size={22} color="#fff" />
+            </button>
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: 22 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={info.img} alt="" width={210} height={210} style={{ width: 210, height: 210, objectFit: 'contain', filter: 'drop-shadow(0 24px 24px rgba(0,0,0,.35))', animation: 'dxFlota 4.2s ease-in-out infinite' }} />
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {requeridos.map((d) => {
-                const e = estadoDoc[d];
-                return (
-                  <button
-                    key={d} type="button" onClick={() => e !== 'subiendo' && elegirArchivo(d)}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 13, padding: 14, borderRadius: 16, textAlign: 'left',
-                      background: e === 'ok' ? 'var(--secondary-container)' : 'var(--surface-container)',
-                      border: `1.5px solid ${e === 'error' ? 'var(--error)' : 'transparent'}`, color: 'var(--on-surface)',
-                    }}
-                  >
-                    <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--surface-highest)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                      {e === 'subiendo' ? <Spinner size={20} /> : <Icon name={e === 'ok' ? 'check' : DOCS[d].icon} size={21} fill color={e === 'ok' ? 'var(--secondary)' : 'var(--on-surface-variant)'} />}
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', font: '800 14px Manrope,sans-serif' }}>{DOCS[d].label}</span>
-                      <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: e === 'error' ? 'var(--error)' : 'var(--on-surface-variant)', marginTop: 2 }}>
-                        {e === 'ok' ? 'Subido · toca para cambiarlo' : e === 'error' ? 'No se pudo subir. Toca para reintentar' : e === 'subiendo' ? 'Subiendo…' : DOCS[d].ayuda}
+          </div>
+          <div style={{ position: 'relative', marginTop: -26, borderRadius: '28px 28px 0 0', background: 'var(--surface)', padding: '24px 20px 28px', zIndex: 2 }}>
+            <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.12em', color: acento }}>{info.label.toUpperCase()}</div>
+            <h1 style={{ font: '800 26px/1.15 Manrope,sans-serif', letterSpacing: '-.035em', margin: '6px 0 8px' }}>{p.lema}</h1>
+            <p style={{ margin: '0 0 20px', font: '500 14px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>{p.promesa}</p>
+            <div style={{ font: '800 14px Manrope,sans-serif', marginBottom: 10 }}>Lo que necesitarás</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              {p.requisitos.map((r) => (
+                <div key={r} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, background: 'var(--surface-container)', font: '600 13.5px/1.35 Manrope,sans-serif' }}>
+                  <Icon name="check_circle" size={20} fill color={acento} /> {r}
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 14, font: '500 12px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>
+              Hoy solo creas tu cuenta. Los documentos los subes después, paso a paso.
+            </div>
+          </div>
+        </div>
+        <div style={pie}>
+          <div style={caja}><Button full onClick={() => { setError(''); setPaso('cuenta'); }} icon="arrow_forward">Crear mi cuenta</Button></div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---- Cuenta mínima ---- */
+  if (paso === 'cuenta') {
+    return (
+      <Pantalla ctx={ctx} titulo="Crea tu cuenta" sub={`${info.label} · solo 3 datos. Lo demás lo completas después.`} atras={() => setPaso('intro')} accion={crearCuenta} textoAccion="Crear mi cuenta" iconoAccion="check">
+        <form onSubmit={crearCuenta} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Field label="Tu nombre" icon="person" value={cuenta.nombre} onChange={(e) => setCuenta((c) => ({ ...c, nombre: e.target.value }))} placeholder="Yeison Mosquera" autoComplete="name" name="nombre" />
+          <Field label="Tu celular (será tu usuario)" icon="call" type="tel" value={cuenta.celular} onChange={(e) => setCuenta((c) => ({ ...c, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" inputMode="tel" autoComplete="tel" name="tel" maxLength={13} />
+          <Field label="Crea una contraseña" icon="lock" type={verClave ? 'text' : 'password'} value={cuenta.clave} onChange={(e) => setCuenta((c) => ({ ...c, clave: e.target.value }))} placeholder="Mínimo 6 caracteres" autoComplete="new-password" name="clave" />
+          <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, fontWeight: 600, color: 'var(--on-surface-variant)' }}>
+            <input type="checkbox" checked={verClave} onChange={(e) => setVerClave(e.target.checked)} /> Mostrar contraseña
+          </label>
+          <button type="submit" style={{ display: 'none' }} />
+        </form>
+      </Pantalla>
+    );
+  }
+
+  /* ---- Tu inscripción: el centro del wizard ---- */
+  if (paso === 'panel' && sol) {
+    const completo = hechos === pasosPanel.length;
+    const rechazada = sol.estado === 'rechazada';
+    return (
+      <div className="dx-reg" style={raiz}>
+        <div style={{ position: 'absolute', top: 16, right: 16, zIndex: 30 }}><ThemeToggle compact /></div>
+        <div className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+          <div style={{ position: 'relative', background: p.degradado, color: '#fff', padding: '28px 20px 44px', overflow: 'hidden' }}>
+            <div aria-hidden style={{ position: 'absolute', right: -40, top: -40, width: 200, height: 200, borderRadius: '50%', background: 'rgba(255,255,255,.14)' }} />
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 0, paddingRight: 40 }}>
+                <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.12em', opacity: 0.85 }}>{info.label.toUpperCase()}</div>
+                <h1 style={{ font: '800 26px/1.12 Manrope,sans-serif', letterSpacing: '-.04em', margin: '6px 0 6px' }}>Hola, {sol.nombre}</h1>
+                <p style={{ margin: 0, font: '500 13.5px/1.45 Manrope,sans-serif', opacity: 0.88 }}>
+                  {completo ? `Todo listo: envía tu solicitud para empezar a recibir ${p.trabajo === 'entrega' ? 'entregas' : p.trabajo === 'carrera' ? 'carreras' : 'salidas'}.` : `Completa estos pasos antes de tu primera ${p.trabajo}.`}
+                </p>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={info.img} alt="" width={96} height={96} style={{ width: 96, height: 96, objectFit: 'contain', flex: 'none', filter: 'drop-shadow(0 14px 14px rgba(0,0,0,.3))' }} />
+            </div>
+          </div>
+
+          <div style={{ position: 'relative', marginTop: -24, borderRadius: '26px 26px 0 0', background: 'var(--surface)', padding: '22px 16px 28px' }}>
+            <div style={caja}>
+              {rechazada && (
+                <div style={{ display: 'flex', gap: 10, padding: 14, borderRadius: 16, background: 'var(--error-container)', color: 'var(--on-error-container)', font: '600 13px/1.45 Manrope,sans-serif', marginBottom: 16 }}>
+                  <Icon name="error" size={20} fill /> <span>Domix pidió cambios{sol.notas ? `: ${sol.notas}` : '. Revisa tus datos y documentos.'}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+                <span style={{ font: '800 18px Manrope,sans-serif', letterSpacing: '-.02em' }}>Tu inscripción</span>
+                <span style={{ font: '700 12.5px Manrope,sans-serif', color: acento }}>{hechos} de {pasosPanel.length}</span>
+              </div>
+              <div style={{ display: 'flex', gap: 5, marginBottom: 16 }}>
+                {pasosPanel.map((x) => <span key={x.id} style={{ flex: 1, height: 4, borderRadius: 99, background: hechoDe(x.id) ? acento : 'var(--surface-highest)', transition: 'background .3s' }} />)}
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {pasosPanel.map((x, i) => {
+                  const hecho = hechoDe(x.id);
+                  return (
+                    <button
+                      key={x.id} type="button" className="dx-toque" onClick={() => { setError(''); setPaso(x.id); }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 14px', borderRadius: 20, textAlign: 'left', background: 'var(--surface-container)', border: `1.5px solid ${hecho ? 'transparent' : pendiente?.id === x.id ? acento : 'transparent'}`, color: 'var(--on-surface)' }}
+                    >
+                      <span style={{ width: 44, height: 44, borderRadius: 14, background: hecho ? acento : 'var(--surface-lowest)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                        <Icon name={hecho ? 'check' : x.icon} size={22} fill color={hecho ? '#fff' : 'var(--on-surface-variant)'} />
                       </span>
-                    </span>
-                    {e !== 'ok' && e !== 'subiendo' && <Icon name={DOCS[d].camara ? 'photo_camera' : 'add_a_photo'} size={21} color={acento} />}
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: 'block', font: '800 15px Manrope,sans-serif' }}>{i + 1}. {x.titulo}</span>
+                        <span style={{ display: 'block', font: '500 12.5px Manrope,sans-serif', color: hecho ? acento : 'var(--on-surface-variant)', marginTop: 2 }}>{hecho ? 'Listo' : x.sub}</span>
+                      </span>
+                      <Icon name="chevron_right" size={22} color="var(--on-surface-variant)" />
+                    </button>
+                  );
+                })}
+              </div>
 
-        {/* ---------------- 5. Ticket ---------------- */}
-        {paso === 'listo' && ticket && (
-          <>
+              <div style={{ marginTop: 16, padding: 14, borderRadius: 16, background: 'var(--surface-container)', font: '500 12.5px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+                Guardamos tu avance: puedes salir y volver cuando quieras{sol.ticket ? <> con tu ticket <b style={{ color: 'var(--on-surface)', letterSpacing: '.06em' }}>{sol.ticket}</b></> : null}. Domix revisa tu solicitud en cerca de 24 horas.
+              </div>
+              <button type="button" onClick={empezarDeNuevo} style={{ display: 'block', margin: '14px auto 0', font: '700 12.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', textDecoration: 'underline' }}>¿Elegiste mal tu perfil? Empezar de nuevo</button>
+              <ErrorBox error={error} />
+            </div>
+          </div>
+        </div>
+        <div style={pie}>
+          <div style={caja}>
+            {completo ? (
+              <Button full onClick={enviar} disabled={busy} icon={busy ? undefined : 'send'} style={{ opacity: busy ? 0.55 : 1 }}>{busy ? 'Enviando…' : 'Enviar solicitud'}</Button>
+            ) : (
+              <Button full onClick={() => { setError(''); setPaso(pendiente.id); }} icon="arrow_forward">Continuar · {pendiente.titulo.toLowerCase()}</Button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---- Tus datos ---- */
+  if (paso === 'datos') {
+    return (
+      <Pantalla ctx={ctx} titulo="Tus datos" sub="Para verificar que eres tú." atras={() => setPaso('panel')} accion={guardarDatos} textoAccion="Guardar y continuar">
+        <form onSubmit={guardarDatos} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Field label="Apellido" icon="person" value={datos.apellido} onChange={(e) => setDatos((d) => ({ ...d, apellido: e.target.value }))} placeholder="Mosquera" autoComplete="family-name" name="apellido" />
+          <Field label="Cédula" icon="badge" value={datos.cedula} onChange={(e) => setDatos((d) => ({ ...d, cedula: soloDigitos(e.target.value) }))} placeholder="1234567890" inputMode="numeric" name="cedula" maxLength={12} />
+          <Field label={exigeCorreo ? 'Correo (te enviamos un código)' : 'Correo (opcional)'} icon="mail" type="email" value={datos.email} onChange={(e) => setDatos((d) => ({ ...d, email: e.target.value }))} placeholder="tu@correo.com" inputMode="email" autoComplete="email" name="email" autoCapitalize="none" />
+          <button type="submit" style={{ display: 'none' }} />
+        </form>
+      </Pantalla>
+    );
+  }
+
+  /* ---- Confirmar correo ---- */
+  if (paso === 'correo') {
+    return (
+      <Pantalla ctx={ctx} titulo="Confirma tu correo" sub={<>Enviamos un código de 6 dígitos a <b style={{ color: 'var(--on-surface)' }}>{datos.email}</b>.</>} atras={() => setPaso('datos')} accion={() => confirmarCorreo()} textoAccion="Confirmar correo" iconoAccion="mark_email_read" desactivar={codigoCorreo.length < 6}>
+        <input
+          autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigoCorreo} placeholder="······"
+          onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setCodigoCorreo(v); if (v.length === 6) confirmarCorreo(v); }}
+          style={{ width: '100%', height: 64, borderRadius: 16, background: 'var(--surface-container)', textAlign: 'center', font: "800 30px 'IBM Plex Mono',monospace", letterSpacing: '.5em', paddingLeft: '.5em' }}
+        />
+        <div style={{ marginTop: 14 }}>
+          <Button full variant="outlined" onClick={reenviarCorreo} disabled={espera > 0}>{espera > 0 ? `Reenviar código en ${espera}s` : 'Reenviar código'}</Button>
+        </div>
+        <p style={{ marginTop: 14, fontSize: 12, color: 'var(--on-surface-variant)', lineHeight: 1.5 }}>¿No llega? Revisa spam. Si escribiste mal el correo, vuelve y corrígelo.</p>
+      </Pantalla>
+    );
+  }
+
+  /* ---- Tu vehículo ---- */
+  if (paso === 'vehiculo') {
+    return (
+      <Pantalla ctx={ctx} titulo="Tu vehículo" sub={tipo === 'placa_blanca' ? 'Solo viajes Buenaventura ⇄ Cali.' : tipo === 'taxi' ? 'El taxi con el que trabajas.' : 'La moto con la que trabajas.'} atras={() => setPaso('panel')} accion={guardarVehiculo} textoAccion="Guardar y continuar">
+        <form onSubmit={guardarVehiculo} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Field label="Placa (sin espacios)" icon="pin" value={veh.placa} onChange={(e) => setVeh((v) => ({ ...v, placa: fmtPlaca(e.target.value) }))} placeholder="WBG123" autoCapitalize="characters" maxLength={6} name="placa" />
+          <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ flex: 1 }}><Field label="Marca" value={veh.marca} onChange={(e) => setVeh((v) => ({ ...v, marca: e.target.value }))} placeholder="Renault" /></div>
+            <div style={{ flex: 1 }}><Field label="Modelo" value={veh.modelo} onChange={(e) => setVeh((v) => ({ ...v, modelo: e.target.value }))} placeholder="Duster" /></div>
+          </div>
+          {masVehiculo ? (
+            <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ flex: 1 }}><Field label="Año" value={veh.anio} onChange={(e) => setVeh((v) => ({ ...v, anio: soloDigitos(e.target.value, 4) }))} placeholder="2021" inputMode="numeric" maxLength={4} name="anio" /></div>
+              <div style={{ flex: 1 }}><Field label="Color" value={veh.color} onChange={(e) => setVeh((v) => ({ ...v, color: e.target.value }))} placeholder="Blanco" /></div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setMasVehiculo(true)} style={{ alignSelf: 'flex-start', padding: '9px 14px', borderRadius: 99, background: 'var(--surface-container)', font: '700 12.5px Manrope,sans-serif', color: 'var(--on-surface)' }}>+ Año y color (opcional)</button>
+          )}
+          {tipo === 'placa_blanca' && (
+            <>
+              <div>
+                <div style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginBottom: 8 }}>Puestos para pasajeros</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {['3', '4', '5', '6', '7'].map((n) => (
+                    <button key={n} type="button" onClick={() => setVeh((v) => ({ ...v, puestos: n }))} style={{ flex: 1, height: 46, borderRadius: 14, font: '800 15px Manrope,sans-serif', background: veh.puestos === n ? 'var(--inverse-surface)' : 'var(--surface-container)', color: veh.puestos === n ? 'var(--on-inverse-surface)' : 'var(--on-surface)' }}>{n}</button>
+                  ))}
+                </div>
+              </div>
+              <div style={{ padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
+                Los carros de placa blanca trabajan solo viajes intermunicipales Buenaventura ⇄ Cali. Domix programa tus salidas y el cliente elige su puesto. Por pasajero te quedan $63.000 limpios; de ahí pagas planilla, combustible y peajes.
+              </div>
+            </>
+          )}
+          {tipo === 'taxi' && (
+            <div style={{ padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
+              Trabajas en Buenaventura. Si tu taxi tiene vidrios polarizados o bodega amplia, avísanos al aprobarte para recibir esos servicios.
+            </div>
+          )}
+          <button type="submit" style={{ display: 'none' }} />
+        </form>
+      </Pantalla>
+    );
+  }
+
+  /* ---- Tus documentos ---- */
+  if (paso === 'docs') {
+    const faltan = requeridos.length - docsOk;
+    const preparando = Object.keys(subidas).length === 0;
+    return (
+      <Pantalla ctx={ctx} titulo="Tus documentos" sub="Toma una foto clara de cada uno, o súbela desde tu galería." atras={() => setPaso('panel')} accion={() => setPaso('panel')} textoAccion={faltan > 0 ? `Guardar · faltan ${faltan}` : 'Listo, volver'} iconoAccion={faltan > 0 ? 'save' : 'check'}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {requeridos.map((d) => {
+            const e = estadoDoc[d];
+            return (
+              <button
+                key={d} type="button" className="dx-toque" onClick={() => e !== 'subiendo' && !preparando && elegirArchivo(d)}
+                style={{ display: 'flex', alignItems: 'center', gap: 13, padding: 14, borderRadius: 18, textAlign: 'left', background: e === 'ok' ? 'var(--surface-container)' : 'var(--surface-container)', border: `1.5px solid ${e === 'error' ? 'var(--error)' : e === 'ok' ? acento : 'transparent'}`, color: 'var(--on-surface)' }}
+              >
+                <span style={{ width: 44, height: 44, borderRadius: 14, background: e === 'ok' ? acento : 'var(--surface-lowest)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                  {e === 'subiendo' ? <Spinner size={20} /> : <Icon name={e === 'ok' ? 'check' : DOCS[d].icon} size={21} fill color={e === 'ok' ? '#fff' : 'var(--on-surface-variant)'} />}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', font: '800 14px Manrope,sans-serif' }}>{DOCS[d].label}</span>
+                  <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: e === 'error' ? 'var(--error)' : 'var(--on-surface-variant)', marginTop: 2 }}>
+                    {e === 'ok' ? 'Subido · toca para cambiarlo' : e === 'error' ? 'No se pudo subir. Toca para reintentar' : e === 'subiendo' ? 'Subiendo…' : DOCS[d].ayuda}
+                  </span>
+                </span>
+                {e !== 'ok' && e !== 'subiendo' && <Icon name={DOCS[d].camara ? 'photo_camera' : 'add_a_photo'} size={21} color={acento} />}
+              </button>
+            );
+          })}
+        </div>
+      </Pantalla>
+    );
+  }
+
+  /* ---- Ticket ---- */
+  if (paso === 'listo' && sol) {
+    const est = ESTADOS[sol.estado] || ESTADOS.pendiente;
+    return (
+      <div className="dx-reg" style={raiz}>
+        <div style={{ position: 'absolute', top: 16, right: 16, zIndex: 30 }}><ThemeToggle compact /></div>
+        <div className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '20px 16px 28px' }}>
+          <div style={caja}>
+            <h1 style={{ font: '800 26px/1.15 Manrope,sans-serif', letterSpacing: '-.04em', margin: '0 0 6px', paddingRight: 44 }}>{sol.estado === 'aprobada' ? '¡Cuenta aprobada!' : '¡Solicitud enviada!'}</h1>
             <p style={{ margin: '0 0 16px', fontSize: 13.5, color: 'var(--on-surface-variant)', lineHeight: 1.5 }}>
-              Recibimos tu inscripción como <b style={{ color: 'var(--on-surface)' }}>{info?.label}</b>. Domix revisará tus documentos y te avisará por WhatsApp.
+              Recibimos tu inscripción como <b style={{ color: 'var(--on-surface)' }}>{info.label}</b>. Domix revisará tus documentos y te avisará por WhatsApp.
             </p>
             <div style={{ borderRadius: 24, border: '1px solid var(--outline-variant)', background: 'var(--surface-lowest)', overflow: 'hidden', boxShadow: 'var(--elev-2)' }}>
               <div style={{ padding: '26px 20px 20px', textAlign: 'center' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=170x170&margin=0&data=${encodeURIComponent(ticket.codigo)}`}
-                  alt={`QR ${ticket.codigo}`} width={150} height={150} style={{ margin: '0 auto 16px', display: 'block' }}
-                />
+                <img src={`https://api.qrserver.com/v1/create-qr-code/?size=170x170&margin=0&data=${encodeURIComponent(sol.ticket)}`} alt={`QR ${sol.ticket}`} width={150} height={150} style={{ margin: '0 auto 16px', display: 'block' }} />
                 <div style={{ font: '700 11px Manrope,sans-serif', color: 'var(--on-surface-variant)', letterSpacing: '.12em' }}>TICKET DE INSCRIPCIÓN</div>
-                <div style={{ font: "800 30px 'IBM Plex Mono',monospace", letterSpacing: '.14em', marginTop: 6 }}>{ticket.codigo}</div>
+                <div style={{ font: "800 30px 'IBM Plex Mono',monospace", letterSpacing: '.14em', marginTop: 6 }}>{sol.ticket}</div>
               </div>
               <div style={{ borderTop: '2px dashed var(--outline-variant)', padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center' }}>
-                <Icon name={(ESTADOS[ticket.estado] || ESTADOS.pendiente).icon} size={24} fill color={(ESTADOS[ticket.estado] || ESTADOS.pendiente).color} />
+                <Icon name={est.icon} size={24} fill color={est.color} />
                 <div style={{ flex: 1 }}>
                   <div style={{ font: '700 11px Manrope,sans-serif', color: 'var(--on-surface-variant)', letterSpacing: '.08em' }}>ESTADO</div>
-                  <div style={{ font: '800 16px Manrope,sans-serif', color: (ESTADOS[ticket.estado] || ESTADOS.pendiente).color }}>{(ESTADOS[ticket.estado] || ESTADOS.pendiente).texto}</div>
+                  <div style={{ font: '800 16px Manrope,sans-serif', color: est.color }}>{est.texto}</div>
                 </div>
               </div>
             </div>
-
             <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
               {[
                 { i: 'task_alt', t: 'Solicitud recibida', d: 'Ya tienes tu ticket. Guárdalo con una captura de pantalla.', ok: true },
                 { i: 'fact_check', t: 'Revisión de documentos', d: 'Domix verifica tus papeles y tu vehículo (cerca de 24 horas).' },
                 { i: 'verified', t: 'Cuenta aprobada', d: 'Entras con tu celular y la contraseña que creaste.' },
-                { i: 'moped', t: 'Empiezas a recibir viajes', d: info?.id === 'placa_blanca' ? 'Te programamos salidas a Cali por turno.' : 'Te llegan los servicios cercanos.' },
+                { i: info.icon, t: `Empiezas a recibir ${p.trabajo === 'entrega' ? 'entregas' : p.trabajo === 'carrera' ? 'carreras' : 'salidas'}`, d: tipo === 'placa_blanca' ? 'Te programamos salidas a Cali por turno.' : 'Te llegan los servicios cercanos.' },
               ].map((s) => (
                 <div key={s.t} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                  <span style={{ width: 34, height: 34, borderRadius: '50%', background: s.ok ? 'var(--secondary-container)' : 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                    <Icon name={s.i} size={18} fill color={s.ok ? 'var(--secondary)' : 'var(--on-surface-variant)'} />
+                  <span style={{ width: 34, height: 34, borderRadius: '50%', background: s.ok ? acento : 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                    <Icon name={s.i} size={18} fill color={s.ok ? '#fff' : 'var(--on-surface-variant)'} />
                   </span>
                   <span>
                     <span style={{ display: 'block', font: '800 13.5px Manrope,sans-serif' }}>{s.t}</span>
@@ -628,66 +735,45 @@ export default function RegistroConductorPage() {
                 </div>
               ))}
             </div>
-
             <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <a href={`https://wa.me/573157924906?text=${encodeURIComponent(`Hola Domix, me inscribí como conductor. Mi ticket es ${ticket.codigo}`)}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+              <a href={`https://wa.me/573157924906?text=${encodeURIComponent(`Hola Domix, me inscribí como conductor. Mi ticket es ${sol.ticket}`)}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
                 <Button full icon="chat">Avisar a Domix por WhatsApp</Button>
               </a>
-              <Button full variant="outlined" onClick={() => { setError(''); setResultado(null); setConsulta({ ticket: ticket.codigo, celular: form.celular || consulta.celular }); setPaso('consulta'); }} icon="refresh">Ver el estado de mi solicitud</Button>
               <a href="/" style={{ textAlign: 'center', font: '700 13px Manrope,sans-serif', color: 'var(--on-surface-variant)', padding: 8 }}>Ir a iniciar sesión</a>
             </div>
-          </>
-        )}
-
-        {/* ---------------- Consulta de estado ---------------- */}
-        {paso === 'consulta' && (
-          <form onSubmit={consultar} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Field label="Ticket" icon="confirmation_number" value={consulta.ticket} onChange={(e) => setConsulta((c) => ({ ...c, ticket: e.target.value.toUpperCase() }))} placeholder="INS-A1B2C3" />
-            <Field label="Celular con el que te inscribiste" icon="call" type="tel" inputMode="tel" value={consulta.celular} onChange={(e) => setConsulta((c) => ({ ...c, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" />
-            <Button full type="submit" icon="search" disabled={busy}>{busy ? 'Consultando…' : 'Consultar'}</Button>
-
-            {resultado && (
-              <div style={{ marginTop: 6, padding: 18, borderRadius: 18, background: 'var(--surface-container)', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                <Icon name={(ESTADOS[resultado.estado] || ESTADOS.pendiente).icon} size={28} fill color={(ESTADOS[resultado.estado] || ESTADOS.pendiente).color} />
-                <div>
-                  <div style={{ font: '800 16px Manrope,sans-serif', color: (ESTADOS[resultado.estado] || ESTADOS.pendiente).color }}>
-                    {(ESTADOS[resultado.estado] || ESTADOS.pendiente).texto}
-                  </div>
-                  <div style={{ font: '500 13px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 4 }}>
-                    {resultado.estado === 'aprobada' && '¡Listo! Ya puedes iniciar sesión con tu celular y tu contraseña.'}
-                    {resultado.estado === 'pendiente' && 'Estamos revisando tus documentos. Te avisamos por WhatsApp.'}
-                    {resultado.estado === 'rechazada' && (resultado.notas ? `Domix pidió cambios: ${resultado.notas}` : 'Domix pidió cambios en tu solicitud. Escríbenos por WhatsApp.')}
-                    {resultado.estado === 'borrador' && 'Tu solicitud quedó incompleta: faltan documentos por subir.'}
-                  </div>
-                  {resultado.estado === 'aprobada' && <a href="/" style={{ display: 'inline-block', marginTop: 10, font: '800 13px Manrope,sans-serif', color: 'var(--primary)' }}>Iniciar sesión →</a>}
-                </div>
-              </div>
-            )}
-          </form>
-        )}
-
-        {error && (
-          <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start', padding: 13, borderRadius: 14, background: 'var(--error-container)', color: 'var(--on-error-container)', font: '600 12.5px/1.45 Manrope,sans-serif', marginTop: 14 }}>
-            <Icon name="error" size={18} fill /> <span>{error}</span>
-          </div>
-        )}
-      </div>
-      </div>
-
-      {/* Barra de acción: siempre a la vista, el contenido se desplaza detrás */}
-      {['datos', 'cuenta', 'vehiculo', 'docs'].includes(paso) && (
-        <div style={{ flex: 'none', padding: '12px 16px 20px', background: 'var(--surface)', borderTop: '1px solid var(--outline-variant)', zIndex: 20 }}>
-          <div style={caja}>
-            {paso === 'docs' ? (
-              <Button full onClick={enviar} disabled={busy || faltan.length > 0} icon="send" style={{ opacity: faltan.length > 0 ? 0.55 : 1 }}>
-                {busy ? 'Enviando…' : faltan.length > 0 ? `Faltan ${faltan.length} documento${faltan.length > 1 ? 's' : ''}` : 'Enviar solicitud'}
-              </Button>
-            ) : (
-              <Button full onClick={siguiente} icon="arrow_forward">Continuar</Button>
-            )}
           </div>
         </div>
-      )}
-    </div>
+      </div>
+    );
+  }
+
+  /* ---- Consultar un ticket ---- */
+  return (
+    <Pantalla ctx={ctx} titulo="Ya tengo un ticket" sub="Consulta el estado de tu solicitud o continúa donde la dejaste." atras={() => { setError(''); setResultado(null); setPaso(sol ? 'panel' : 'tipo'); }}>
+      <form onSubmit={consultar} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <Field label="Ticket" icon="confirmation_number" value={consulta.ticket} onChange={(e) => setConsulta((c) => ({ ...c, ticket: e.target.value.toUpperCase() }))} placeholder="INS-A1B2C3" />
+        <Field label="Celular con el que te inscribiste" icon="call" type="tel" inputMode="tel" value={consulta.celular} onChange={(e) => setConsulta((c) => ({ ...c, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" />
+        <Button full type="submit" icon="search" disabled={busy}>{busy ? 'Consultando…' : 'Consultar'}</Button>
+
+        {resultado && (
+          <div style={{ marginTop: 6, padding: 18, borderRadius: 18, background: 'var(--surface-container)', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+            <Icon name={(ESTADOS[resultado.estado] || ESTADOS.pendiente).icon} size={28} fill color={(ESTADOS[resultado.estado] || ESTADOS.pendiente).color} />
+            <div>
+              <div style={{ font: '800 16px Manrope,sans-serif', color: (ESTADOS[resultado.estado] || ESTADOS.pendiente).color }}>{(ESTADOS[resultado.estado] || ESTADOS.pendiente).texto}</div>
+              <div style={{ font: '500 13px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 4 }}>
+                {resultado.estado === 'aprobada' && '¡Listo! Ya puedes iniciar sesión con tu celular y tu contraseña.'}
+                {resultado.estado === 'pendiente' && 'Estamos revisando tus documentos. Te avisamos por WhatsApp.'}
+                {resultado.estado === 'rechazada' && (resultado.notas ? `Domix pidió cambios: ${resultado.notas}` : 'Domix pidió cambios en tu solicitud. Escríbenos por WhatsApp.')}
+                {resultado.estado === 'borrador' && 'Tu inscripción quedó incompleta: puedes continuar donde la dejaste.'}
+              </div>
+              {resultado.estado === 'aprobada' && <a href="/" style={{ display: 'inline-block', marginTop: 10, font: '800 13px Manrope,sans-serif', color: 'var(--primary)' }}>Iniciar sesión →</a>}
+              {(resultado.estado === 'borrador' || resultado.estado === 'rechazada') && (
+                <button type="button" onClick={continuarInscripcion} style={{ display: 'block', marginTop: 10, font: '800 13px Manrope,sans-serif', color: 'var(--primary)' }}>Continuar mi inscripción →</button>
+              )}
+            </div>
+          </div>
+        )}
+      </form>
+    </Pantalla>
   );
 }

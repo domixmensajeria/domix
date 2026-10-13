@@ -4,6 +4,13 @@
 //   iniciar { tipo, nombre, apellido, telefono, email?, cedula, clave, vehiculo }
 //        -> crea la solicitud (borrador) y el perfil INACTIVO, y devuelve el ticket
 //           más una URL firmada de subida por cada documento requerido.
+//   iniciar_rapido { tipo, nombre, telefono, clave }
+//        -> cuenta mínima (nombre, celular y clave): crea el perfil INACTIVO y la solicitud en borrador.
+//           El resto (datos, vehículo, documentos) se completa después, paso a paso.
+//   actualizar { ticket, telefono, datos?: { apellido, cedula, email }, vehiculo? }
+//        -> guarda lo que el conductor va completando.
+//   retomar { ticket, telefono }
+//        -> devuelve lo ya guardado, los documentos subidos y URLs frescas de subida.
 //   enviar  { ticket, telefono }
 //        -> comprueba que los documentos estén subidos, registra los documentos,
 //           pasa la solicitud a 'pendiente' (en revisión) y manda el correo del ticket.
@@ -113,9 +120,7 @@ Deno.serve(async (req) => {
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       solicitudPrevia = sp;
       if (perfil.is_active || perfil.role !== 'courier' || !sp) return json({ ok: false, error: 'telefono_registrado' }, 409);
-      if (sp.estado === 'pendiente') return json({ ok: true, ya_enviada: true, ticket: sp.ticket, estado: sp.estado });
-      if (sp.estado === 'aprobada') return json({ ok: false, error: 'telefono_registrado' }, 409);
-      profileId = perfil.id; // borrador o rechazada: se reutiliza
+      return json({ ok: false, error: sp.estado === 'pendiente' ? 'inscripcion_existente' : 'telefono_registrado' }, 409);
     }
 
     if (email) {
@@ -178,6 +183,150 @@ Deno.serve(async (req) => {
     return json({ ok: true, ticket, necesita_correo: exige, requeridos: DOCS_REQUERIDOS[tipo], subidas });
   }
 
+  /* ------------------------------------------------------------ iniciar_rapido */
+  if (b.accion === 'iniciar_rapido') {
+    const tipo = b.tipo as Tipo;
+    if (!DOCS_REQUERIDOS[tipo]) return json({ ok: false, error: 'tipo_invalido' }, 400);
+    const partes = String(b.nombre ?? '').trim().split(/\s+/).filter(Boolean);
+    const nombre = (partes[0] ?? '').slice(0, 60);
+    const apellido = partes.slice(1).join(' ').slice(0, 60);
+    const tel = norm10(b.telefono);
+    const clave = String(b.clave ?? '');
+    if (nombre.length < 2) return json({ ok: false, error: 'nombre_invalido' }, 400);
+    if (tel.length !== 10 || !tel.startsWith('3')) return json({ ok: false, error: 'celular_invalido' }, 400);
+    if (clave.length < 6) return json({ ok: false, error: 'clave_corta' }, 400);
+
+    const { count: recientes } = await db.from('solicitudes_conductor').select('id', { count: 'exact', head: true })
+      .gte('created_at', new Date(Date.now() - 10 * 60_000).toISOString());
+    if ((recientes ?? 0) > 40) return json({ ok: false, error: 'demasiadas_solicitudes' }, 429);
+
+    const { data: perfil } = await db.from('profiles').select('id, role, is_active, phone_number').eq('phone_number', tel).maybeSingle();
+    let profileId: string | null = null;
+    let previa: any = null;
+    if (perfil) {
+      const { data: sp } = await db.from('solicitudes_conductor').select('*').eq('profile_id', perfil.id)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+      previa = sp;
+      if (perfil.is_active || perfil.role !== 'courier' || !sp) return json({ ok: false, error: 'telefono_registrado' }, 409);
+      if (sp.estado === 'aprobada') return json({ ok: false, error: 'telefono_registrado' }, 409);
+      // Ya hay una inscripción con este celular: se continúa con el ticket, no se sobrescribe la cuenta
+      return json({ ok: false, error: 'inscripcion_existente' }, 409);
+    }
+
+    if (!profileId) {
+      const { data: nuevo, error: e1 } = await db.from('profiles').insert({
+        phone_number: tel, first_name: nombre, last_name: apellido || null, role: 'courier', is_active: false,
+      }).select('id').single();
+      if (e1 || !nuevo) return json({ ok: false, error: 'no_se_pudo_crear' }, 500);
+      profileId = nuevo.id;
+      await db.from('courier_profiles').insert({ id: profileId, is_active: false, status: 'offline' });
+    } else {
+      await db.from('profiles').update({ first_name: nombre, last_name: apellido || null }).eq('id', profileId);
+    }
+    await db.rpc('asignar_clave', { p_profile_id: profileId, p_clave: clave });
+
+    let ticket = previa?.ticket as string | undefined;
+    if (previa) {
+      await db.from('solicitudes_conductor').update({ estado: 'borrador', tipo, nombre, apellido: apellido || previa.apellido || '', notas: null }).eq('id', previa.id);
+    } else {
+      ticket = nuevoTicket();
+      const { error: e2 } = await db.from('solicitudes_conductor').insert({
+        ticket, tipo, nombre, apellido, telefono: tel, cedula: '', vehiculo: {}, profile_id: profileId, estado: 'borrador',
+      });
+      if (e2) return json({ ok: false, error: 'no_se_pudo_crear' }, 500);
+    }
+    return json({ ok: true, ticket, requeridos: DOCS_REQUERIDOS[tipo] });
+  }
+
+  /* ------------------------------------------------------------ actualizar */
+  if (b.accion === 'actualizar') {
+    const { data: s } = await db.from('solicitudes_conductor').select('*')
+      .eq('ticket', String(b.ticket ?? '').toUpperCase().trim()).maybeSingle();
+    if (!s || norm10(s.telefono) !== norm10(b.telefono)) return json({ ok: false, error: 'no_encontrada' }, 404);
+    if (s.estado === 'pendiente' || s.estado === 'aprobada') return json({ ok: false, error: 'estado_invalido' }, 409);
+    const tipo = s.tipo as Tipo;
+    const upd: Record<string, unknown> = { estado: 'borrador' };
+    const d = b.datos ?? {};
+    let correoNuevo = false;
+
+    if (d.apellido !== undefined) {
+      const ap = String(d.apellido).trim().slice(0, 60);
+      if (ap.length < 2) return json({ ok: false, error: 'nombre_invalido' }, 400);
+      upd.apellido = ap;
+    }
+    if (d.cedula !== undefined) {
+      const ced = String(d.cedula).replace(/\D/g, '');
+      if (ced.length < 6 || ced.length > 12) return json({ ok: false, error: 'cedula_invalida' }, 400);
+      upd.cedula = ced;
+    }
+    if (d.email !== undefined) {
+      const email = String(d.email).trim().toLowerCase() || null;
+      const exige = await exigeCorreo(db);
+      if (exige && !email) return json({ ok: false, error: 'correo_requerido' }, 400);
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'correo_invalido' }, 400);
+      if (email) {
+        const { data: otro } = await db.from('profiles').select('id').ilike('email', email).maybeSingle();
+        if (otro && otro.id !== s.profile_id) return json({ ok: false, error: 'correo_registrado' }, 409);
+      }
+      if (email !== s.email) { upd.email = email; upd.email_confirmado = false; correoNuevo = !!email && exige; }
+    }
+    let v: Record<string, any> | null = null;
+    if (b.vehiculo) {
+      v = b.vehiculo;
+      const placa = String(v!.placa ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (tipo !== 'bicicleta' && !/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(placa)) return json({ ok: false, error: 'placa_invalida' }, 400);
+      const puestos = (tipo === 'placa_blanca' || tipo === 'motorraton') ? Math.min(Math.max(parseInt(v!.puestos ?? '4', 10) || 4, 2), 8) : null;
+      upd.vehiculo = { placa: placa || null, marca: v!.marca ?? null, modelo: v!.modelo ?? null, anio: v!.anio ?? null, color: v!.color ?? null, puestos };
+      if (tipo !== 'bicicleta') {
+        await db.from('vehicles').delete().eq('courier_id', s.profile_id).eq('is_active', false);
+        await db.from('vehicles').insert({
+          courier_id: s.profile_id, vehicle_type: TIPO_VEHICULO[tipo], plate: placa,
+          make: String(v!.marca ?? '').trim().slice(0, 40) || null, model: String(v!.modelo ?? '').trim().slice(0, 40) || null,
+          year: parseInt(v!.anio ?? '', 10) || null, color: String(v!.color ?? '').trim().slice(0, 30) || null,
+          seats: puestos, is_active: false,
+        });
+      }
+    }
+
+    await db.from('solicitudes_conductor').update(upd).eq('id', s.id);
+    const perfilUpd: Record<string, unknown> = {};
+    if (upd.apellido !== undefined) perfilUpd.last_name = upd.apellido;
+    if ('email' in upd) perfilUpd.email = upd.email;
+    if (Object.keys(perfilUpd).length) await db.from('profiles').update(perfilUpd).eq('id', s.profile_id);
+    if (upd.cedula !== undefined) await db.from('courier_profiles').update({ document_id: upd.cedula }).eq('id', s.profile_id);
+
+    if (correoNuevo) {
+      const m = await mandarCodigoCorreo(db, s.ticket, String(upd.email), s.nombre);
+      if (!m.ok) return json({ ok: false, error: 'correo_no_enviado', detalle: m.error }, 502);
+    }
+    return json({ ok: true, necesita_correo: correoNuevo });
+  }
+
+  /* ------------------------------------------------------------ retomar */
+  if (b.accion === 'retomar') {
+    const { data: s } = await db.from('solicitudes_conductor').select('*')
+      .eq('ticket', String(b.ticket ?? '').toUpperCase().trim()).maybeSingle();
+    if (!s || norm10(s.telefono) !== norm10(b.telefono)) return json({ ok: false, error: 'no_encontrada' }, 404);
+    const tipo = s.tipo as Tipo;
+    const requeridos = DOCS_REQUERIDOS[tipo];
+    const { data: archivos } = await db.storage.from(BUCKET).list(`solicitudes/${s.ticket}`, { limit: 100 });
+    const subidos = [...new Set((archivos ?? []).map((a) => a.name.split('-')[0]).filter((x) => requeridos.includes(x)))];
+    const subidas: Record<string, { path: string; token: string }> = {};
+    if (b.subidas !== false && (s.estado === 'borrador' || s.estado === 'rechazada')) {
+      // En paralelo: una por una tardaba casi 3 segundos
+      const hechas = await Promise.all(requeridos.map(async (doc) => ({ doc, r: await db.storage.from(BUCKET).createSignedUploadUrl(`solicitudes/${s.ticket}/${doc}-${Date.now()}`, { upsert: true }) })));
+      for (const { doc, r } of hechas) {
+        if (r.error || !r.data) return json({ ok: false, error: 'storage' }, 500);
+        subidas[doc] = { path: r.data.path, token: r.data.token };
+      }
+    }
+    return json({
+      ok: true, ticket: s.ticket, estado: s.estado, tipo, nombre: s.nombre, apellido: s.apellido, cedula: s.cedula,
+      email: s.email, email_confirmado: !!s.email_confirmado, vehiculo: s.vehiculo ?? {}, notas: s.notas,
+      requeridos, subidos, subidas, necesita_correo: await exigeCorreo(db),
+    });
+  }
+
   /* ------------------------------------------------------ correo: confirmar / reenviar */
   if (b.accion === 'confirmar_correo' || b.accion === 'reenviar_correo') {
     const { data: s } = await db.from('solicitudes_conductor').select('*')
@@ -216,6 +365,11 @@ Deno.serve(async (req) => {
     if (await exigeCorreo(db) && !s.email_confirmado) return json({ ok: false, error: 'correo_sin_confirmar' }, 400);
 
     const tipo = s.tipo as Tipo;
+    const incompleto: string[] = [];
+    if (String(s.apellido ?? '').trim().length < 2) incompleto.push('apellido');
+    if (String(s.cedula ?? '').replace(/\D/g, '').length < 6) incompleto.push('cedula');
+    if (tipo !== 'bicicleta' && !/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(String((s.vehiculo as any)?.placa ?? ''))) incompleto.push('vehiculo');
+    if (incompleto.length) return json({ ok: false, error: 'datos_incompletos', faltan: incompleto }, 400);
     const { data: archivos } = await db.storage.from(BUCKET).list(`solicitudes/${s.ticket}`, { limit: 100 });
     const documentos: Record<string, string> = {};
     for (const f of (archivos ?? []).sort((a, c) => (a.created_at ?? '').localeCompare(c.created_at ?? ''))) {
