@@ -46,7 +46,13 @@ const TEMA_INICIAL = `(function(){try{
 
 export const metadata = {
   title: 'Domix — Pide tu servicio',
-  description: 'Mensajería, encomiendas, domicilios y mandados en Buenaventura. Desde $6.000.',
+  description: 'Llegamos rápido, llegamos por ti. Mensajería, encomiendas, domicilios, mandados y taxi en Buenaventura. Desde $6.000.',
+  keywords: ['mensajería Buenaventura', 'domicilios Buenaventura', 'encomiendas', 'mandados', 'taxi Buenaventura', 'viajes a Cali'],
+  openGraph: {
+    title: 'Domix · Mensajería & Logística',
+    description: 'Tú lo necesitas, nosotros lo llevamos. Servicio rápido, seguro y confiable en Buenaventura y zonas aledañas. Desde $6.000.',
+    locale: 'es_CO', type: 'website', siteName: 'Domix',
+  },
   manifest: '/manifest.json',
   icons: { icon: '/icons/icon-192.png', apple: '/icons/icon-192.png' },
   appleWebApp: { capable: true, title: 'Domix', statusBarStyle: 'black-translucent' },
@@ -59,6 +65,7 @@ export default function RootLayout({ children }) {
     <html lang="es-CO" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: TEMA_INICIAL }} />
+        {process.env.NEXT_PUBLIC_SUPABASE_URL && <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href={FUENTES} rel="stylesheet" />

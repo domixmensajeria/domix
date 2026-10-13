@@ -183,6 +183,7 @@ export default function InicioPage() {
           <a href={WHATSAPP} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 99, border: '1px solid var(--bd)', color: 'var(--tx)', font: '700 13.5px Manrope,sans-serif' }}>
             <Icon name="chat" size={18} fill color="var(--green)" /> ¿Dudas? Escríbenos por WhatsApp
           </a>
+          <div style={{ textAlign: 'center', font: '600 12px Manrope,sans-serif', color: 'var(--mu)', margin: '14px 0 4px' }}>Tú lo necesitas, nosotros lo llevamos.</div>
         </div>
       </div>
 

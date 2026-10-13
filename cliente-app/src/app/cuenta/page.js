@@ -86,6 +86,40 @@ function Fila({ icon, titulo, sub, derecha, onClick }) {
   return <div>{cuerpo}</div>;
 }
 
+/* Invitación a conductores y repartidores: tres perfiles, cada uno entra directo a su inscripción */
+function TrabajaConDomix() {
+  const perfiles = [
+    { id: 'taxi', nombre: 'Taxi', img: '/assets/svc-carro.webp' },
+    { id: 'placa_blanca', nombre: 'Placa blanca', img: '/assets/svc-hora.webp' },
+    { id: 'moto', nombre: 'Moto', img: '/assets/svc-moto.webp' },
+  ];
+  return (
+    <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, padding: '22px 18px 16px', color: '#fff', background: 'linear-gradient(150deg,#101214 0%,#0b3d2e 100%)' }}>
+      <div aria-hidden style={{ position: 'absolute', right: -50, top: -50, width: 190, height: 190, borderRadius: '50%', background: 'radial-gradient(circle,rgba(74,222,128,.42),transparent 68%)' }} />
+      <div style={{ position: 'relative' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px', borderRadius: 99, background: 'rgba(255,255,255,.14)', font: '800 10.5px Manrope,sans-serif', letterSpacing: '.1em' }}>
+          <Icon name="payments" size={13} fill color="#fff" /> GANA CON DOMIX
+        </div>
+        <div style={{ font: '800 26px/1.12 Manrope,sans-serif', letterSpacing: '-.04em', margin: '12px 0 6px' }}>Maneja con Domix y gana a tu ritmo</div>
+        <div style={{ font: '500 13.5px/1.5 Manrope,sans-serif', opacity: 0.75 }}>Elige cómo quieres trabajar. Te inscribes en 3 minutos y Domix te responde en cerca de 24 horas.</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 9, margin: '18px 0 14px' }}>
+          {perfiles.map((p) => (
+            <a key={p.id} href={`${APP_REPARTIDOR}/registro?tipo=${p.id}`} className="dx-toque" style={{ display: 'block', textDecoration: 'none', color: '#fff' }}>
+              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '12px 4px 10px', borderRadius: 18, background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.16)' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.img} alt="" width={64} height={64} style={{ width: 64, height: 64, objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.4))' }} />
+                <span style={{ font: '800 12.5px Manrope,sans-serif' }}>{p.nombre}</span>
+                <span style={{ font: '700 11px Manrope,sans-serif', color: '#4ADE80' }}>Inscribirme →</span>
+              </span>
+            </a>
+          ))}
+        </div>
+        <a href={APP_REPARTIDOR} style={{ display: 'block', textAlign: 'center', font: '700 13px Manrope,sans-serif', color: 'rgba(255,255,255,.8)', padding: '4px 0' }}>¿Ya eres conductor? Iniciar sesión</a>
+      </div>
+    </div>
+  );
+}
+
 export default function CuentaPage() {
   const router = useRouter();
   const { client, saveClient, clearClient } = useClientSession();
@@ -152,12 +186,9 @@ export default function CuentaPage() {
         {/* Tarjetas con ilustración */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 12, ...entra(2) }}>
           <Promo titulo="Viajes a Cali" texto="Reserva tu puesto en van, con ticket QR." img="/assets/svc-reserva.webp" onClick={() => router.push('/cali')} />
-          <Promo titulo="Trabaja con Domix" texto="Taxi, placa blanca, moto o repartidor." img="/assets/svc-moto.webp" href={`${APP_REPARTIDOR}/registro`} acento="Inscribirme →" />
+          <TrabajaConDomix />
         </div>
 
-        <div style={{ margin: '0 0 6px', ...entra(3) }}>
-          <a href={APP_REPARTIDOR} style={{ display: 'block', textAlign: 'center', font: '700 13px Manrope,sans-serif', color: 'var(--mu)', padding: '6px 0 10px' }}>¿Ya eres conductor? Iniciar sesión</a>
-        </div>
 
         {/* Lista limpia */}
         <div style={entra(4)}>

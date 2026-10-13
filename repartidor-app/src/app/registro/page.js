@@ -148,6 +148,11 @@ export default function RegistroConductorPage() {
       const b = JSON.parse(localStorage.getItem(BORRADOR));
       if (b?.form) { setForm((f) => ({ ...f, ...b.form, clave: '', clave2: '' })); if (b.tipo) setTipo(b.tipo); }
     } catch { /* ignorar */ }
+    // Enlace directo desde la cuenta del pasajero: /registro?tipo=taxi | placa_blanca | moto (manda sobre el borrador)
+    try {
+      const t = new URLSearchParams(window.location.search).get('tipo');
+      if (TIPOS.some((x) => x.id === t)) { setTipo(t); setPaso('intro'); }
+    } catch { /* ignorar */ }
   }, []);
   useEffect(() => {
     try {

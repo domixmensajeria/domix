@@ -18,7 +18,7 @@ export const CATALOGO = [
   },
   {
     id: 'encomienda', nombre: 'Encomiendas', etiqueta: 'RÁPIDO', img: '/assets/svc-envio.webp', ruta: '/pedir?tipo=encomienda',
-    corto: 'Envía paquetes dentro de Buenaventura, con seguimiento y código de entrega.',
+    corto: 'Envío de paquetes y mercancías a nivel local, con seguimiento y código de entrega.',
     largo: 'Un repartidor recoge tu paquete donde estés y lo entrega en la dirección exacta. Sigues el recorrido y el receptor da un código para cerrar la entrega.',
     datos: [['Desde', '$6.000'], ['Seguimiento', 'En vivo'], ['Entrega', 'Con código']],
     pasos: [['Dinos qué envías', 'Recogida, entrega y una descripción corta.'], ['Sigue tu envío', 'Ves al repartidor en el mapa y recibes avisos.'], ['Entrega con código', 'El receptor dice su código de 4 dígitos y listo.']],
@@ -26,7 +26,7 @@ export const CATALOGO = [
   },
   {
     id: 'mandado', nombre: 'Mandados', etiqueta: 'NUEVO', img: '/assets/svc-moto.webp', ruta: '/pedir?tipo=mandado',
-    corto: 'Alguien hace el mandado por ti: compras, trámites, recoger o dejar cosas.',
+    corto: 'Compras, pagos, recados y diligencias varias: alguien lo hace por ti.',
     largo: 'Dinos qué necesitas y un repartidor lo hace por ti: comprar, recoger llaves, hacer una fila o llevar algo de un lado a otro.',
     datos: [['Desde', '$6.000'], ['Respuesta', 'Minutos'], ['Pago', 'Efectivo']],
     pasos: [['Cuéntanos qué hacer', 'Una línea basta: qué recoger y dónde.'], ['Un repartidor lo hace', 'Te avisamos cuando lo recoge y va en camino.'], ['Lo recibes y pagas', 'Código de entrega y pago en efectivo.']],

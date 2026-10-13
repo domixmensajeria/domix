@@ -3,6 +3,9 @@
 import { useRouter } from 'next/navigation';
 import BottomNav from '../../components/BottomNav';
 import { CATALOGO } from '../../lib/catalogo';
+import { Icon } from '../../components/ui';
+
+const WHATSAPP_NEGOCIO = 'https://wa.me/573157924906?text=' + encodeURIComponent('Hola Domix, tengo un negocio y quiero que ustedes sean mi domiciliario.');
 
 /* Explorar: todo lo que se puede hacer con Domix, en tarjetas. */
 export default function ServiciosPage() {
@@ -27,6 +30,27 @@ export default function ServiciosPage() {
             </div>
           ))}
         </div>
+
+        {/* Para negocios y tiendas virtuales */}
+        <div style={{ marginTop: 14, padding: '18px 18px 16px', borderRadius: 22, background: 'var(--inv)', color: 'var(--invtx)' }}>
+          <div style={{ font: '800 10.5px Manrope,sans-serif', letterSpacing: '.12em', opacity: 0.65 }}>PARA TU NEGOCIO</div>
+          <div style={{ font: '800 20px/1.2 Manrope,sans-serif', letterSpacing: '-.03em', margin: '6px 0 6px' }}>¿Tienes una tienda virtual y no tienes domiciliario?</div>
+          <div style={{ font: '500 13px/1.5 Manrope,sans-serif', opacity: 0.75 }}>Nosotros somos tu domiciliario. Tú vendes, nosotros recogemos y entregamos, tú cobras.</div>
+          <a href={WHATSAPP_NEGOCIO} target="_blank" rel="noreferrer" className="dx-toque" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, marginTop: 14, borderRadius: 99, background: 'var(--green)', color: '#fff', font: '800 14px Manrope,sans-serif', textDecoration: 'none' }}>
+            <Icon name="chat" size={18} fill color="#fff" /> Hablar con Domix
+          </a>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-around', margin: '20px 0 6px', textAlign: 'center' }}>
+          {[['verified_user', 'Confiables', 'Tu envío en buenas manos'], ['bolt', 'Rápidos', 'Entregas oportunas'], ['location_on', 'Locales', 'Conocemos cada rincón']].map(([ic, t, d]) => (
+            <div key={t} style={{ flex: 1 }}>
+              <Icon name={ic} size={22} fill color="var(--green)" />
+              <div style={{ font: '800 12.5px Manrope,sans-serif', marginTop: 4 }}>{t}</div>
+              <div style={{ font: '500 11px/1.35 Manrope,sans-serif', color: 'var(--mu)', marginTop: 1 }}>{d}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ textAlign: 'center', font: '500 11.5px Manrope,sans-serif', color: 'var(--mu)', marginTop: 10 }}>Cobertura en Buenaventura y zonas aledañas</div>
       </div>
       <BottomNav />
     </>
