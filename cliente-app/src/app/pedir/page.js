@@ -209,6 +209,7 @@ function PedirForm() {
 
   return (
     <>
+      {actual === 'detalle' ? (
       <div style={{ flex: 'none', padding: '10px 16px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
           <button
@@ -231,34 +232,44 @@ function PedirForm() {
           ))}
         </div>
       </div>
+      ) : (
+        <button aria-label={t('comun.volver')} onClick={atras} className="dx-toque" style={{ position: 'absolute', left: 14, top: 12, zIndex: 60, width: 44, height: 44, borderRadius: '50%', background: 'var(--bg)', color: 'var(--tx)', boxShadow: '0 3px 14px rgba(0,0,0,.22)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="arrow_back" size={22} />
+        </button>
+      )}
 
-      <form onSubmit={(e) => { e.preventDefault(); actual === 'confirmar' ? submit() : siguiente(); }} className="sb" style={{ flex: 1, overflowY: 'auto', padding: '4px 16px 176px' }}>
+      <form onSubmit={(e) => { e.preventDefault(); actual === 'confirmar' ? submit() : siguiente(); }} className="sb" style={{ flex: 1, overflowY: 'auto', padding: actual === 'detalle' ? '4px 16px 176px' : '0 16px 176px' }}>
 
         {actual === 'ruta' && (
-          <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
-            <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 16, margin: '0 -16px', paddingLeft: 16, paddingRight: 16 }}>
-              {SERVICES.filter((s) => TIPOS_VISIBLES.includes(s.value)).map((s) => (
-                <button key={s.value} type="button" onClick={() => (s.value === 'placa_blanca' ? router.push('/cali') : setTipo(s.value))} className="dx-toque" style={{ ...chip(tipo === s.value), display: 'flex', alignItems: 'center', gap: 7 }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.img} alt="" width={22} height={22} style={{ objectFit: 'contain' }} />
-                  {t(`servicios.${s.value}`)}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
-              <AddressField required allowLocate label={t('pedir.recogerCorto')} icon="trip_origin" placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
-              <AddressField required label={t('pedir.entregarCorto')} icon="location_on" placeholder={t('direccion.buscar')} value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
-            </div>
-
-            {/* El mapa siempre ocupa su sitio: nada salta cuando aparecen los puntos */}
-            <div style={{ position: 'relative', height: 176, borderRadius: 18, overflow: 'hidden', border: '1px solid var(--bd)', background: 'var(--sf)' }}>
-              <MapView height={176} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive={false} />
+          <div style={{ margin: '0 -16px' }}>
+            {/* Mapa a lo grande; la hoja con el buscador sube sobre él */}
+            <div style={{ position: 'relative', height: 300, background: 'var(--sf)' }}>
+              <MapView height={300} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive={false} />
               {route.distanceKm > 0 && (
-                <div style={{ position: 'absolute', left: 10, bottom: 10, zIndex: 400 }}>
+                <div style={{ position: 'absolute', right: 14, top: 14, zIndex: 400 }}>
                   <Pill icon="near_me">{route.distanceKm.toFixed(1)} {t('comun.km')} · {eta} {t('comun.minutos')}</Pill>
                 </div>
               )}
+            </div>
+
+            <div style={{ position: 'relative', zIndex: 5, marginTop: -26, borderRadius: '26px 26px 0 0', background: 'var(--bg)', padding: '10px 16px 0', boxShadow: '0 -8px 26px rgba(0,0,0,.14)', animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
+              <div style={{ width: 38, height: 4, borderRadius: 99, background: 'var(--sf2)', margin: '0 auto 14px' }} />
+              <div style={{ font: '800 26px Manrope,sans-serif', letterSpacing: '-.04em', marginBottom: 12 }}>{t('pedir.donde')}</div>
+
+              <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 14px', padding: '0 16px' }}>
+                {SERVICES.filter((s) => TIPOS_VISIBLES.includes(s.value)).map((s) => (
+                  <button key={s.value} type="button" onClick={() => (s.value === 'placa_blanca' ? router.push('/cali') : setTipo(s.value))} className="dx-toque" style={{ ...chip(tipo === s.value), display: 'flex', alignItems: 'center', gap: 7 }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={s.img} alt="" width={22} height={22} style={{ objectFit: 'contain' }} />
+                    {t(`servicios.${s.value}`)}
+                  </button>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <AddressField required allowLocate label={t('pedir.recogerCorto')} icon="trip_origin" placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
+                <AddressField required label={t('pedir.entregarCorto')} icon="location_on" placeholder={t('direccion.buscar')} value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
+              </div>
             </div>
           </div>
         )}
@@ -281,11 +292,11 @@ function PedirForm() {
         )}
 
         {actual === 'confirmar' && (
-          <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both', margin: '-4px -16px 0' }}>
+          <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both', margin: '0 -16px 0' }}>
             {/* Mapa arriba con la ruta; la hoja con las opciones sube sobre él */}
             <div style={{ position: 'relative', height: 200, background: 'var(--sf)' }}>
               <MapView height={200} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive={false} />
-              <div style={{ position: 'absolute', left: 14, right: 14, top: 10, zIndex: 400, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderRadius: 99, background: 'var(--bg)', boxShadow: '0 4px 16px rgba(0,0,0,.18)', font: '700 12.5px Manrope,sans-serif' }}>
+              <div style={{ position: 'absolute', left: 68, right: 14, top: 14, zIndex: 400, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderRadius: 99, background: 'var(--bg)', boxShadow: '0 4px 16px rgba(0,0,0,.18)', font: '700 12.5px Manrope,sans-serif' }}>
                 <span style={linea}>{pickup.address.split(',')[0]}</span>
                 <Icon name="arrow_forward" size={14} color="var(--mu)" />
                 <span style={linea}>{dropoff.address.split(',')[0]}</span>
@@ -294,7 +305,8 @@ function PedirForm() {
 
             <div style={{ position: 'relative', zIndex: 2, marginTop: -20, borderRadius: '24px 24px 0 0', background: 'var(--bg)', padding: '10px 16px 0', boxShadow: '0 -8px 24px rgba(0,0,0,.14)' }}>
               <div style={{ width: 38, height: 4, borderRadius: 99, background: 'var(--sf2)', margin: '0 auto 12px' }} />
-              <div style={{ font: '800 19px Manrope,sans-serif', letterSpacing: '-.03em', textAlign: 'center', paddingBottom: 12, marginBottom: 8, borderBottom: '1px solid var(--bd2)' }}>Elige un viaje</div>
+              <div style={{ font: '800 19px Manrope,sans-serif', letterSpacing: '-.03em', textAlign: 'center', paddingBottom: 12, marginBottom: 10, borderBottom: '1px solid var(--bd2)' }}>Elige un viaje</div>
+              <div style={{ font: '800 17px Manrope,sans-serif', letterSpacing: '-.02em', margin: '2px 0 8px' }}>Los que te recomendamos</div>
 
               {opciones.map((o) => {
                 const on = turbo === o.turbo;
