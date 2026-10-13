@@ -36,6 +36,9 @@ Deno.serve(async (req) => {
   const modo = cfg?.value ?? 'off';
   const { data: aplica } = await db.rpc('verificacion_aplica', { p_phone: b.telefono });
   const activa = aplica === true;
+  // Celulares de la lista de pruebas reciben SMS REAL aunque el modo sea 'provisional'
+  const { data: cfgLista } = await db.from('app_config').select('value').eq('key', 'verificacion_pruebas').maybeSingle();
+  const enLista = String(cfgLista?.value ?? '').replace(/[^0-9,]/g, '').split(',').includes(tel10);
 
   const activarPendientes = async () => {
     // El celular se guarda como lo escribió el cliente ('315 792 4906', '+57 315…'), así
@@ -92,7 +95,7 @@ Deno.serve(async (req) => {
   }
 
   // ---- Código provisional (sin SMS) ----
-  if (modo === 'provisional') {
+  if (modo === 'provisional' && !enLista) {
     const { data: cod } = await db.from('app_config').select('value').eq('key', 'verificacion_codigo_provisional').maybeSingle();
     const esperado = String(cod?.value ?? '1234');
 
