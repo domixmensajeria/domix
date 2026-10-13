@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Button, Chip } from './ui';
 import { useIdioma } from '../context/IdiomaProvider';
+import { useCourierSession } from '../context/CourierSessionProvider';
 import MapView from './MapView';
 import { money, etaMinutes } from '../lib/pricing';
 import { serviceLabel, SERVICE_ICON } from '../lib/serviceRequests';
@@ -17,6 +18,9 @@ const SECONDS = 40;
    no. */
 export default function IncomingOffer({ request, onAccept, onExpire, onReject }) {
   const { t } = useIdioma();
+  const { tipoConductor } = useCourierSession();
+  const ACENTO = { taxi: '#c98a1e', placa_blanca: '#0f8a6d', repartidor: '#1B4F8F' };
+  const acento = ACENTO[tipoConductor] || ACENTO.repartidor;
   const [left, setLeft] = useState(SECONDS);
   const notified = useRef(false);
 
@@ -51,7 +55,7 @@ export default function IncomingOffer({ request, onAccept, onExpire, onReject })
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 300, background: 'var(--surface)', display: 'flex', flexDirection: 'column', animation: 'dxSlideUp .28s var(--ease-out)' }}>
       {/* Encabezado con temporizador */}
-      <div style={{ flex: 'none', padding: '18px 20px 16px', background: request.turbo ? 'linear-gradient(135deg,#2E7BC4,#1B4F8F)' : 'linear-gradient(135deg,#2A241E,#17140F)', color: '#fff' }}>
+      <div style={{ flex: 'none', padding: '18px 20px 16px', background: request.turbo ? 'linear-gradient(135deg,#2E7BC4,#1B4F8F)' : `linear-gradient(135deg,${acento},#17140F 130%)`, color: '#fff' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 800, letterSpacing: '.08em' }}>
             <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#fff', animation: 'dxGlow 1s infinite' }} />
@@ -100,7 +104,7 @@ export default function IncomingOffer({ request, onAccept, onExpire, onReject })
         <div style={{ marginTop: 16 }}>
           <div style={{ display: 'flex', gap: 13 }}>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 'none', paddingTop: 4 }}>
-              <span style={{ width: 12, height: 12, borderRadius: '50%', border: '3px solid var(--primary)' }} />
+              <span style={{ width: 12, height: 12, borderRadius: '50%', border: '3px solid #FF5A1F' }} />
               <span style={{ width: 2, flex: 1, minHeight: 30, background: 'var(--outline-variant)' }} />
             </span>
             <span style={{ flex: 1, minWidth: 0, paddingBottom: 16 }}>
@@ -133,7 +137,7 @@ export default function IncomingOffer({ request, onAccept, onExpire, onReject })
         <Button
           full
           icon="check_circle"
-          color={request.turbo ? 'var(--secondary)' : 'var(--primary)'}
+          color={request.turbo ? 'var(--secondary)' : acento}
           onClick={() => onAccept(request)}
           style={{ height: 54, fontSize: 16, animation: 'dxPulse 2s infinite' }}
         >

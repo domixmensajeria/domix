@@ -14,6 +14,7 @@ const TABS_BASE = [
 
 export default function BottomNav({ badges = {} }) {
   const { tipoConductor } = useCourierSession();
+  const acento = { taxi: '#c98a1e', placa_blanca: '#0f8a6d' }[tipoConductor] || '#1B4F8F';
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useIdioma();
@@ -49,11 +50,11 @@ export default function BottomNav({ badges = {} }) {
               style={{
                 position: 'relative', width: 60, height: 32, borderRadius: 'var(--sh-full)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: active ? 'var(--primary-container)' : 'transparent',
+                background: active ? `${acento}24` : 'transparent',
                 transition: 'background .2s var(--ease)',
               }}
             >
-              <Icon name={tab.icon} size={22} fill={active} color={active ? 'var(--on-primary-container)' : 'var(--on-surface-variant)'} />
+              <Icon name={tab.icon} size={22} fill={active} color={active ? acento : 'var(--on-surface-variant)'} />
               {badge > 0 && (
                 <span style={{ position: 'absolute', top: 1, right: 11, minWidth: 16, height: 16, padding: '0 4px', borderRadius: 'var(--sh-full)', background: 'var(--error)', color: '#fff', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {badge}

@@ -18,7 +18,9 @@ import { DEMO_DOCS, DEMO_VEHICLE } from '../../lib/demo';
 import { DOCS, DOC_STATUS, VEHICULOS, METODOS_RETIRO, HORARIOS, fetchDocumentos, fetchVehiculo, enlaceSoporte } from '../../lib/cuenta';
 
 function CuentaContent() {
-  const { profile, courierProfile, signOut } = useCourierSession();
+  const { profile, courierProfile, signOut, tipoConductor } = useCourierSession();
+  const GRADIENTE = { taxi: 'linear-gradient(155deg,#e9a93a 0%,#a8700f 100%)', placa_blanca: 'linear-gradient(155deg,#1fa985 0%,#075441 100%)', repartidor: 'linear-gradient(155deg,#3f7fd0 0%,#123B6B 100%)' };
+  const ROL_TXT = { taxi: 'Taxi', placa_blanca: 'Placa blanca · Cali', repartidor: 'Moto · Repartidor' };
   const { isDemo } = useAppMode();
   const { theme, changeTheme } = useTheme();
   const { idioma, cambiarIdioma, t } = useIdioma();
@@ -94,14 +96,16 @@ function CuentaContent() {
       </header>
 
       <div className="dx-page sc">
-        <HeroCard glow="orange" style={{ padding: 18 }}>
+        <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 28, padding: 20, color: '#fff', background: GRADIENTE[tipoConductor] || GRADIENTE.repartidor, boxShadow: '0 18px 40px rgba(0,0,0,.2)' }}>
+          <div aria-hidden style={{ position: 'absolute', right: -50, top: -50, width: 190, height: 190, borderRadius: '50%', background: 'rgba(255,255,255,.14)' }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <span style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(255,255,255,.14)', border: '2px solid rgba(255,255,255,.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 18, flex: 'none' }}>
               {inits}
             </span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span className="dsp" style={{ display: 'block', fontWeight: 700, fontSize: 19 }}>{profile?.first_name} {profile?.last_name}</span>
-              <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,.6)', marginTop: 2 }}>{profile?.phone_number}</span>
+              <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,.8)', marginTop: 2 }}>{profile?.phone_number}</span>
+              <span style={{ display: 'inline-block', marginTop: 7, padding: '3px 10px', borderRadius: 99, background: 'rgba(255,255,255,.2)', font: '800 10.5px Manrope,sans-serif', letterSpacing: '.06em' }}>{(ROL_TXT[tipoConductor] || '').toUpperCase()}</span>
             </span>
           </div>
 
@@ -117,7 +121,7 @@ function CuentaContent() {
               </span>
             ))}
           </div>
-        </HeroCard>
+        </div>
 
         {/* Documentos: cada fila abre su hoja para subir o reemplazar */}
         <Card style={{ padding: 16, marginTop: 14 }}>
