@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BottomNav from '../../components/BottomNav';
 import { Icon, Row, Field, Button, Pill, SectionTitle } from '../../components/ui';
+import CampoTelefono from '../../components/CampoTelefono';
 import { useClientSession } from '../../context/ClientSessionProvider';
 import { useTheme } from '../../context/ThemeProvider';
 import { useIdioma } from '../../context/IdiomaProvider';
@@ -109,12 +110,7 @@ export default function CuentaPage() {
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             />
-            <Field
-              label={t('cuenta.celular')} icon="call" type="tel"
-              placeholder="315 792 4906"
-              value={form.phone}
-              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-            />
+            <CampoTelefono label={t('cuenta.celular')} value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} />
 
             <Field
               label="Correo electrónico (opcional)" icon="mail" type="email"

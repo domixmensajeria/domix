@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import AddressField from '../../components/AddressField';
 import MapView from '../../components/MapView';
 import VerificarTelefono from '../../components/VerificarTelefono';
+import CampoTelefono, { telefonoValido } from '../../components/CampoTelefono';
 import { Icon, Button, Field, Pill, Spinner } from '../../components/ui';
 import { useClientSession } from '../../context/ClientSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
@@ -98,7 +99,7 @@ function PedirForm() {
     if (!dropoff.address) return t('pedir.faltaEntregar');
     if (!form.contact_name.trim()) return t('pedir.faltaNombre');
     if (!form.contact_phone.trim()) return t('pedir.faltaCelular');
-    if (form.contact_phone.replace(/\D/g, '').length < 7) return t('pedir.celularInvalido');
+    if (!telefonoValido(form.contact_phone)) return t('pedir.celularInvalido');
     if ((tipo === 'encomienda' || tipo === 'mandado') && form.description.trim().length < 8) {
       return tipo === 'encomienda' ? 'Cuéntanos exactamente qué artículo vas a enviar.' : 'Escribe qué debe hacer o recoger el repartidor.';
     }
@@ -351,7 +352,7 @@ function PedirForm() {
             {/* A quién avisamos */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 13, marginBottom: 18 }}>
               <Field required label={t('pedir.tuNombre')} icon="person" placeholder={t('pedir.tuNombre')} value={form.contact_name} onChange={set('contact_name')} autoComplete="name" name="name" />
-              <Field required label={t('pedir.tuCelular')} icon="call" type="tel" placeholder="315 792 4906" value={form.contact_phone} onChange={set('contact_phone')} inputMode="tel" autoComplete="tel" name="tel" maxLength={16} />
+              <CampoTelefono label={t('pedir.tuCelular')} value={form.contact_phone} onChange={(v) => setForm((f) => ({ ...f, contact_phone: v }))} />
               <div style={{ font: '500 11.5px/1.45 Manrope,sans-serif', color: 'var(--mu)', marginTop: -5, paddingLeft: 3 }}>
                 {t('pedir.celularPista')}
               </div>

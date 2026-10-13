@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Button, Spinner } from './ui';
 import { enviarCodigo, comprobarCodigo, mensajeDe } from '../lib/verificacion';
+import { mostrarTelefono } from './CampoTelefono';
 
 /* Hoja inferior para verificar el celular con un código SMS de 6 dígitos.
    Se usa al final del pedido (el pedido ya quedó guardado, solo falta
@@ -18,7 +19,8 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
   const [error, setError] = useState('');
   const [espera, setEspera] = useState(0);
   const [pista, setPista] = useState(null); // modo provisional: código de prueba, sin SMS
-  const largo = pista ? pista.length : 6;
+  const [longitud, setLongitud] = useState(4);
+  const largo = pista ? pista.length : longitud;
   const inicio = useRef(false);
 
   const enviar = async () => {
@@ -28,6 +30,7 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
     setEnviando(false);
     if (r?.omitido) return onVerificado?.(r);
     if (!r?.ok) return setError(mensajeDe(r?.error));
+    if (r.longitud) setLongitud(r.longitud);
     if (r.provisional) return setPista(r.pista || '1234');
     setEspera(ESPERA_REENVIO);
   };
@@ -90,7 +93,7 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
             ? 'Preparando verificación…'
             : pista
               ? <>Escribe el código de verificación: <b style={{ fontFamily: "'IBM Plex Mono',monospace", letterSpacing: '.12em' }}>{pista}</b></>
-              : <>Enviamos un código de 6 dígitos al <b>{telefono}</b></>}
+              : <>Enviamos un código de {largo} dígitos al <b>{mostrarTelefono(telefono) || telefono}</b></>}
         </div>
 
         <div style={{ position: 'relative' }}>
@@ -101,7 +104,7 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
             maxLength={largo}
             value={codigo}
             onChange={cambiar}
-            placeholder="······"
+            placeholder={'·'.repeat(largo)}
             aria-label="Código de verificación"
             style={{
               width: '100%', height: 62, borderRadius: 16, background: 'var(--sf)', textAlign: 'center',
@@ -124,7 +127,7 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
 
         <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 9 }}>
           <Button onClick={() => comprobar()} disabled={codigo.length < largo || comprobando} icon="verified_user" style={{ opacity: codigo.length < largo ? 0.55 : 1 }}>
-            Verificar y enviar mi pedido
+            Verificar y continuar
           </Button>
           {!pista && (
             <Button variant="outline" onClick={enviar} disabled={espera > 0 || enviando}>

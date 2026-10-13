@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import CaliCar from '../../components/CaliCar';
 import MapView from '../../components/MapView';
+import CampoTelefono, { telefonoValido } from '../../components/CampoTelefono';
+import VerificarTelefono from '../../components/VerificarTelefono';
 import { Icon, Button, Field, Spinner, EmptyState, TopBack } from '../../components/ui';
 import { useClientSession } from '../../context/ClientSessionProvider';
 import {
@@ -63,6 +65,7 @@ export default function CaliPage() {
   const [error, setError] = useState('');
   const [ticket, setTicket] = useState(null);
   const [tickets, setTickets] = useState(null);
+  const [verificando, setVerificando] = useState(false);
 
   const [enc, setEnc] = useState({
     tipo_ruta: 'traer_de_cali', tamano: 'mediano', referencia_recogida: '', referencia_entrega: '',
@@ -111,7 +114,7 @@ export default function CaliPage() {
   const confirmar = async () => {
     setError('');
     if (form.nombre.trim().length < 2) return setError('Escribe tu nombre.');
-    if (form.telefono.replace(/\D/g, '').length < 10) return setError('Revisa tu número de celular (10 dígitos).');
+    if (!telefonoValido(form.telefono)) return setError('Revisa tu número de celular.');
     setBusy(true);
     const r = await reservar({
       salida_id: salidaViva.id, puesto, nombre: form.nombre.trim(), telefono: form.telefono.trim(),
@@ -127,6 +130,17 @@ export default function CaliPage() {
     saveClient({ ...(client || {}), name: form.nombre.trim(), phone: form.telefono.trim() });
     setTicket(r.ticket);
     setVista('confirmed');
+    if (r.ticket.estado === 'por_verificar') setVerificando(true);
+  };
+
+  // Al verificar el celular el puesto queda confirmado: se vuelve a pedir el ticket real
+  const alVerificar = async () => {
+    setVerificando(false);
+    if (ticket) {
+      const t = await consultarTicket(ticket.codigo, form.telefono || client?.phone);
+      setTicket(t || { ...ticket, estado: 'confirmada' });
+    }
+    if (encListo) setEncListo({ ...encListo, estado: 'pendiente' });
   };
 
   const abrirMisTickets = async () => {
@@ -144,11 +158,14 @@ export default function CaliPage() {
   };
 
   const enviarEncomienda = async (e) => {
-    e.preventDefault(); setError(''); setBusy(true);
+    e.preventDefault(); setError('');
+    if (!telefonoValido(enc.remitente_telefono) || !telefonoValido(enc.destinatario_telefono)) return setError('Revisa los celulares de quien entrega y de quien recibe.');
+    setBusy(true);
     const r = await crearEncomienda({ ...enc, declarado_valor: Number(enc.declarado_valor) || 0 });
     setBusy(false);
     if (!r.ok) return setError(r.mensaje);
     setEncListo(r.encomienda);
+    if (r.encomienda.estado === 'por_verificar') setVerificando(true);
   };
 
   const Tarjeta = ({ children, style }) => (<div style={{ background: 'var(--sf)', borderRadius: 18, padding: 16, ...style }}>{children}</div>);
@@ -388,7 +405,7 @@ export default function CaliPage() {
           <div style={{ font: '800 18px Manrope,sans-serif', letterSpacing: '-0.02em', marginBottom: 14 }}>Tus datos</div>
           <div style={{ background: '#fff', borderRadius: 24, padding: 20, marginBottom: 32, boxShadow: '0 8px 24px rgba(0,0,0,0.04)', border: '1px solid rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input placeholder="Nombre y apellido" value={form.nombre} onChange={set('nombre')} autoComplete="name" style={entrada} />
-            <input placeholder="Celular (315 792 4906)" value={form.telefono} onChange={set('telefono')} type="tel" inputMode="tel" autoComplete="tel" style={entrada} />
+            <CampoTelefono estilo="claro" value={form.telefono} onChange={(v) => setForm((f) => ({ ...f, telefono: v }))} />
             <input placeholder="Correo (opcional, para tu ticket)" value={form.email} onChange={set('email')} type="email" inputMode="email" autoComplete="email" style={entrada} />
           </div>
 
@@ -436,8 +453,11 @@ export default function CaliPage() {
           <div style={{ width: 64, height: 64, borderRadius: '50%', background: JADE, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
           </div>
-          <div style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-0.02em', marginBottom: 8 }}>Tu puesto está asegurado</div>
-          <div style={{ font: '500 14px Manrope,sans-serif', color: '#666' }}>Muéstrale este código al conductor cuando subas al carro.</div>
+          <div style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-0.02em', marginBottom: 8 }}>{ticket.estado === 'por_verificar' ? 'Tu puesto está apartado' : 'Tu puesto está asegurado'}</div>
+          <div style={{ font: '500 14px Manrope,sans-serif', color: '#666' }}>{ticket.estado === 'por_verificar' ? 'Confirma tu celular con el código para asegurarlo.' : 'Muéstrale este código al conductor cuando subas al carro.'}</div>
+          {ticket.estado === 'por_verificar' && (
+            <button onClick={() => setVerificando(true)} style={{ marginTop: 16, height: 48, padding: '0 22px', borderRadius: 14, background: '#111', color: '#fff', font: '800 14px Manrope,sans-serif' }}>Verificar mi celular</button>
+          )}
         </div>
 
         <div style={{ margin: '0 24px 24px', border: '1px solid #eaeae8', borderRadius: 24, background: '#fff', boxShadow: '0 12px 32px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column' }}>
@@ -518,6 +538,7 @@ export default function CaliPage() {
           <button onClick={abrirMisTickets} style={{ color: '#666' }}>Mis tickets</button>
         </div>
         {error && <div style={{ margin: '0 24px 24px', background: '#FFEBEB', color: '#c0392b', padding: '14px 16px', borderRadius: 14, font: '600 13px/1.5 Manrope,sans-serif' }}>{error}</div>}
+        {verificando && <VerificarTelefono telefono={form.telefono || client?.phone || ''} titulo="Confirma tu celular" subtitulo="Para asegurar tu puesto, escribe el código que te enviamos." onVerificado={alVerificar} onCerrar={() => setVerificando(false)} />}
       </div>
     );
   }
@@ -687,14 +708,14 @@ export default function CaliPage() {
           <Field required label="Dirección exacta donde recogemos" icon="trip_origin" value={enc.direccion_recogida} onChange={setE('direccion_recogida')} placeholder="Calle, número, barrio" />
           <Field label="Referencias (local, portería, piso, quién entrega)" icon="info" value={enc.referencia_recogida} onChange={setE('referencia_recogida')} placeholder="Ej: local 12, pregunta por Marta" />
           <Field required label="Nombre de quien entrega en Cali" icon="person" value={enc.remitente_nombre} onChange={setE('remitente_nombre')} />
-          <Field required label="Celular de quien entrega" icon="call" type="tel" inputMode="tel" value={enc.remitente_telefono} onChange={setE('remitente_telefono')} />
+          <CampoTelefono label="Celular de quien entrega" value={enc.remitente_telefono} onChange={(v) => setEnc((f) => ({ ...f, remitente_telefono: v }))} />
           <Field label="Tu correo (opcional)" icon="mail" type="email" value={enc.remitente_email} onChange={setE('remitente_email')} />
 
           <div style={{ font: '800 14px Manrope,sans-serif', marginTop: 6 }}>Entrega en Buenaventura</div>
           <Field required label="Dirección exacta de entrega" icon="location_on" value={enc.direccion_entrega} onChange={setE('direccion_entrega')} placeholder="Barrio, calle y número de la casa" />
           <Field label="Referencias (color de la casa, punto cercano)" icon="info" value={enc.referencia_entrega} onChange={setE('referencia_entrega')} placeholder="Ej: casa azul frente a la tienda" />
           <Field required label="Quién recibe" icon="person_pin" value={enc.destinatario_nombre} onChange={setE('destinatario_nombre')} />
-          <Field required label="Celular de quien recibe" icon="call" type="tel" inputMode="tel" value={enc.destinatario_telefono} onChange={setE('destinatario_telefono')} />
+          <CampoTelefono label="Celular de quien recibe" value={enc.destinatario_telefono} onChange={(v) => setEnc((f) => ({ ...f, destinatario_telefono: v }))} />
 
           <Tarjeta style={{ display: 'flex', justifyContent: 'space-between', font: '800 15px Manrope,sans-serif' }}><span>Tarifa de envío ({enc.tamano})</span><span>{money(tarifas[enc.tamano])}</span></Tarjeta>
           <AvisoError />

@@ -38,18 +38,39 @@ Deno.serve(async (req) => {
   const activa = aplica === true;
 
   const activarPendientes = async () => {
-    // El celular se guarda como lo escribió el cliente ("315 792 4906"), así
+    // El celular se guarda como lo escribió el cliente ('315 792 4906', '+57 315…'), así
     // que se compara normalizado en vez de con LIKE.
+    const desde = new Date(Date.now() - 30 * 60_000).toISOString();
+
     const { data: pend } = await db
       .from('service_requests')
       .select('id, tracking_code, contact_phone')
       .eq('status', 'pending_verification')
-      .gte('created_at', new Date(Date.now() - 30 * 60_000).toISOString())
+      .gte('created_at', desde)
       .limit(100);
     const ids = (pend ?? []).filter((r) => norm10(r.contact_phone) === tel10);
-    if (!ids.length) return [];
-    await db.from('service_requests').update({ status: 'requested' })
-      .in('id', ids.map((r) => r.id)).eq('status', 'pending_verification');
+    if (ids.length) {
+      await db.from('service_requests').update({ status: 'requested' })
+        .in('id', ids.map((r) => r.id)).eq('status', 'pending_verification');
+    }
+
+    // Viajes a Cali: el puesto apartado pasa a confirmado
+    const { data: res } = await db.from('cali_reservas').select('id, pasajero_telefono')
+      .eq('estado', 'por_verificar').gte('created_at', desde).limit(100);
+    const mias = (res ?? []).filter((r) => norm10(r.pasajero_telefono) === tel10);
+    if (mias.length) {
+      await db.from('cali_reservas').update({ estado: 'confirmada' })
+        .in('id', mias.map((r) => r.id)).eq('estado', 'por_verificar');
+    }
+
+    // Encomiendas a Buenaventura: quedan disponibles para asignar
+    const { data: enc } = await db.from('cali_encomiendas').select('id, remitente_telefono')
+      .eq('estado', 'por_verificar').gte('created_at', desde).limit(100);
+    const encMias = (enc ?? []).filter((r) => norm10(r.remitente_telefono) === tel10);
+    if (encMias.length) {
+      await db.from('cali_encomiendas').update({ estado: 'pendiente' })
+        .in('id', encMias.map((r) => r.id)).eq('estado', 'por_verificar');
+    }
     return ids;
   };
 
@@ -75,7 +96,7 @@ Deno.serve(async (req) => {
     const { data: cod } = await db.from('app_config').select('value').eq('key', 'verificacion_codigo_provisional').maybeSingle();
     const esperado = String(cod?.value ?? '1234');
 
-    if (b.accion === 'enviar') return json({ ok: true, provisional: true, pista: esperado });
+    if (b.accion === 'enviar') return json({ ok: true, provisional: true, pista: esperado, longitud: esperado.length });
 
     if (b.accion === 'comprobar') {
       const desde = new Date(Date.now() - 3600_000).toISOString();
@@ -100,7 +121,7 @@ Deno.serve(async (req) => {
     const r = await verifyEnviar(e164);
     if (!r.ok) return json({ ok: false, error: r.error }, r.error === 'twilio_no_configurado' ? 503 : 502);
     await db.from('verificacion_envios').insert({ phone10: tel10 });
-    return json({ ok: true });
+    return json({ ok: true, longitud: 4 });
   }
 
   if (b.accion === 'comprobar') {

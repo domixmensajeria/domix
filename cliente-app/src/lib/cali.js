@@ -24,7 +24,7 @@ export async function salidasPublicas(origen) {
 }
 
 export async function reservar(payload) {
-  const { data, error } = await supabase.rpc('cali_reservar', { p: payload });
+  const { data, error } = await supabase.rpc('cali_reservar', { p: { ...payload, device_token: tokenPara(payload.telefono) } });
   if (error) return { ok: false, mensaje: error.message || 'No pudimos reservar. Intenta de nuevo.' };
   guardarTicket(data.codigo, payload.telefono);
   return { ok: true, ticket: data };
@@ -50,7 +50,7 @@ export async function tarifasEncomienda() {
 }
 
 export async function crearEncomienda(payload) {
-  const { data, error } = await supabase.rpc('cali_crear_encomienda', { p: payload });
+  const { data, error } = await supabase.rpc('cali_crear_encomienda', { p: { ...payload, device_token: tokenPara(payload.remitente_telefono) } });
   if (error) return { ok: false, mensaje: error.message || 'No pudimos registrar la encomienda.' };
   return { ok: true, encomienda: data };
 }
