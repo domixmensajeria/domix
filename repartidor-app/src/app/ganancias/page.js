@@ -3,216 +3,176 @@
 import { useCallback, useEffect, useState } from 'react';
 import RequireSession from '../../components/RequireSession';
 import BottomNav from '../../components/BottomNav';
-import { Icon, Card, HeroCard, Overline, StatTile, EmptyState, Button } from '../../components/ui';
+import { Icon, Spinner } from '../../components/ui';
 import { useCourierSession } from '../../context/CourierSessionProvider';
-import { useAppMode } from '../../context/AppModeProvider';
-import { useIdioma } from '../../context/IdiomaProvider';
 import HojaRetiro from '../../components/HojaRetiro';
-import { fetchWeekEarnings, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
-import { fetchSaldo, fetchRetiros, dinero, ESTADO_RETIRO, METODOS_RETIRO } from '../../lib/cuenta';
+import { Pantalla, Hero, Tarjeta, Seccion, Segmentos, GraficoBarras, FilaPro, Aviso, useRol, dinero, hora, diaCorto } from '../../components/pro';
+import { serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
+import { fetchSaldo, fetchRetiros, ESTADO_RETIRO, METODOS_RETIRO } from '../../lib/cuenta';
+import { supabase } from '../../lib/supabaseClient';
 
-const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+/* Ganancias al estilo de un panel de pagos: lo disponible arriba, el rango (7 o 30 días), la gráfica
+   por día, las cifras que importan y cada movimiento. Para placa blanca separa lo de Viajes a Cali. */
 
 function GananciasContent() {
-  const { courierProfile, courierId, demoRequests, tipoConductor } = useCourierSession();
-  const GRADIENTE = { taxi: 'linear-gradient(155deg,#e9a93a 0%,#a8700f 100%)', placa_blanca: 'linear-gradient(155deg,#1fa985 0%,#075441 100%)', repartidor: 'linear-gradient(155deg,#3f7fd0 0%,#123B6B 100%)' };
-  const { isDemo } = useAppMode();
-  const { t } = useIdioma();
-  const [liveRecords, setLiveRecords] = useState([]);
+  const rol = useRol();
+  const { courierProfile } = useCourierSession();
+  const id = courierProfile?.id;
+  const [rango, setRango] = useState('7');
+  const [res, setRes] = useState(null);
   const [saldo, setSaldo] = useState({ ganado: 0, retirado: 0, pendiente: 0, disponible: 0, entregas: 0 });
   const [retiros, setRetiros] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [hoja, setHoja] = useState(false);
+  const [error, setError] = useState('');
 
-  const id = courierProfile?.id;
-
-  const recargar = useCallback(async () => {
-    if (isDemo || !id) return setLoading(false);
-    setLoading(true);
-    const [semana, s, r] = await Promise.all([
-      fetchWeekEarnings(id).catch(() => []),
-      fetchSaldo(id),
-      fetchRetiros(id),
+  const cargar = useCallback(async () => {
+    if (!id) return;
+    const [r, s, rt] = await Promise.all([
+      supabase.rpc('conductor_resumen', { p_dias: Number(rango) }),
+      fetchSaldo(id).catch(() => null),
+      fetchRetiros(id).catch(() => []),
     ]);
-    setLiveRecords(semana);
-    setSaldo(s);
-    setRetiros(r);
-    setLoading(false);
-  }, [id, isDemo]);
+    if (r.error || !r.data?.ok) setError('No pudimos cargar tus ganancias. Revisa tu conexión.'); else { setError(''); setRes(r.data); }
+    if (s) setSaldo(s);
+    setRetiros(rt || []);
+  }, [id, rango]);
 
-  useEffect(() => { recargar(); }, [recargar]);
+  useEffect(() => { cargar(); }, [cargar]);
 
-  const weekStart = new Date();
-  weekStart.setDate(weekStart.getDate() - 6);
-  weekStart.setHours(0, 0, 0, 0);
-  const records = isDemo
-    ? demoRequests.filter((r) => r.courier_id === courierId && r.status === 'delivered' && new Date(r.delivered_at) >= weekStart)
-    : liveRecords;
-
-  const buckets = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
-    return { key: d.toDateString(), label: DAYS[d.getDay()], total: 0 };
-  });
-  for (const r of records) {
-    const b = buckets.find((x) => x.key === new Date(r.delivered_at).toDateString());
-    if (b) b.total += Number(r.price || 0) + Number(r.tip || 0);
-  }
-  const semana = buckets.reduce((s, b) => s + b.total, 0);
-  const max = Math.max(1, ...buckets.map((b) => b.total));
-  const tips = records.reduce((s, r) => s + Number(r.tip || 0), 0);
-  const fees = records.reduce((s, r) => s + Number(r.price || 0), 0);
-  const today = new Date().toDateString();
-
-  /* En demo no hay saldo real: se muestra lo de la semana para que la
-     pantalla no aparezca en ceros. */
-  const disponible = isDemo ? semana : saldo.disponible;
+  const total = res?.total || { ganado: 0, viajes: 0, propinas: 0 };
+  const dias = res?.dias || [];
+  const mejor = dias.reduce((m, d) => (d.ganado > (m?.ganado || 0) ? d : m), null);
+  const promedio = total.viajes ? total.ganado / total.viajes : 0;
   const enCurso = retiros.find((r) => r.status === 'pending');
   const metodo = METODOS_RETIRO.find((m) => m.id === courierProfile?.payout_method);
+  const esPlaca = rol.tipo === 'placa_blanca';
+  const unidad = esPlaca ? 'viajes' : rol.trabajo;
 
   return (
     <>
-      <header className="dx-topbar" style={{ justifyContent: 'space-between' }}>
-        <span className="dsp" style={{ fontWeight: 800, fontSize: 25 }}>{t('ganancias.titulo')}</span>
-      </header>
-
-      <div className="dx-page sc">
-        <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 28, padding: 22, color: '#fff', background: GRADIENTE[tipoConductor] || GRADIENTE.repartidor, boxShadow: '0 18px 40px rgba(0,0,0,.22)' }}>
-          <div aria-hidden style={{ position: 'absolute', right: -50, top: -50, width: 190, height: 190, borderRadius: '50%', background: 'rgba(255,255,255,.14)' }} />
-          <Overline style={{ color: 'rgba(255,255,255,.55)' }}>{t('ganancias.disponible')}</Overline>
-          <div className="num" style={{ fontWeight: 800, fontSize: 38, letterSpacing: '-.03em', marginTop: 6 }}>{dinero(disponible)}</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,.55)', marginTop: 3 }}>
-            {courierProfile?.payout_account
-              ? t('ganancias.seConsigna', { metodo: metodo?.label || '', cuenta: courierProfile.payout_account })
-              : t('ganancias.registraCuenta')}
+      <Pantalla>
+        <Hero rol={rol} titulo="Ganancias" sub={courierProfile?.payout_account ? `Se consigna a tu ${metodo?.label || 'cuenta'} ${courierProfile.payout_account}` : 'Registra tu cuenta de retiro en Cuenta'} imagen={false} alto={96}>
+          <div style={{ marginTop: 18 }}>
+            <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.12em', opacity: 0.85 }}>DISPONIBLE PARA RETIRAR</div>
+            <div className="num" style={{ font: '800 44px/1.05 Manrope,sans-serif', letterSpacing: '-.05em', marginTop: 4 }}>{dinero(saldo.disponible)}</div>
+            <div style={{ display: 'flex', gap: 16, marginTop: 10, font: '600 12px Manrope,sans-serif', opacity: 0.9 }}>
+              <span>Neto ganado <b className="num">{dinero(saldo.ganado)}</b></span>
+              <span>Retirado <b className="num">{dinero(saldo.retirado)}</b></span>
+              {saldo.pendiente > 0 && <span>En camino <b className="num">{dinero(saldo.pendiente)}</b></span>}
+            </div>
           </div>
+        </Hero>
 
-          {/* De lo ganado, cuánto ya salió */}
-          {!isDemo && saldo.ganado > 0 && (
-            <div style={{ display: 'flex', gap: 14, marginTop: 12, fontSize: 11, color: 'rgba(255,255,255,.5)' }}>
-              <span>{t('ganancias.ganado')} <b className="num" style={{ color: 'rgba(255,255,255,.8)' }}>{dinero(saldo.ganado)}</b></span>
-              <span>{t('ganancias.retirado')} <b className="num" style={{ color: 'rgba(255,255,255,.8)' }}>{dinero(saldo.retirado)}</b></span>
-              {saldo.pendiente > 0 && <span>{t('ganancias.enCurso')} <b className="num" style={{ color: '#F0B354' }}>{dinero(saldo.pendiente)}</b></span>}
+        <div style={{ padding: '0 16px' }}>
+          <Tarjeta sube style={{ padding: 14 }}>
+            <button
+              type="button" onClick={() => !enCurso && saldo.disponible > 0 && setHoja(true)} disabled={!!enCurso || saldo.disponible <= 0} className="dx-toque"
+              style={{ width: '100%', height: 54, borderRadius: 18, background: rol.acento, color: '#fff', font: '800 15px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9, opacity: enCurso || saldo.disponible <= 0 ? 0.5 : 1, boxShadow: `0 10px 24px ${rol.acento}44` }}
+            >
+              <Icon name="account_balance_wallet" size={20} fill color="#fff" />
+              {enCurso ? 'Tienes un retiro en camino' : saldo.disponible > 0 ? 'Retirar mi dinero' : 'Aún no tienes saldo'}
+            </button>
+          </Tarjeta>
+
+          {enCurso && (
+            <div style={{ marginTop: 12 }}>
+              <Aviso tipo="aviso">Retiro de <b>{dinero(enCurso.amount)}</b> pedido el {new Date(enCurso.requested_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · {enCurso.account}. Llega a tu cuenta en cerca de 24 horas.</Aviso>
             </div>
           )}
-
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 7, height: 84, marginTop: 20 }}>
-            {buckets.map((b) => {
-              const isToday = b.key === today;
-              return (
-                <span key={b.key} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7 }}>
-                  {b.total > 0 && (
-                    <span className="num" style={{ fontSize: 9.5, fontWeight: 700, color: 'rgba(255,255,255,.75)' }}>
-                      {Math.round(b.total / 1000)}k
-                    </span>
-                  )}
-                  <span style={{
-                    width: '100%', height: Math.max(5, (b.total / max) * 48), borderRadius: '5px 5px 3px 3px',
-                    background: isToday ? '#fff' : 'rgba(255,255,255,.3)',
-                    transition: 'height .4s var(--ease-out)',
-                  }} />
-                  <span style={{ fontSize: 10, fontWeight: 700, color: isToday ? '#fff' : 'rgba(255,255,255,.7)' }}>{b.label}</span>
-                </span>
-              );
-            })}
-          </div>
+          {error && <div style={{ marginTop: 12 }}><Aviso tipo="error">{error}</Aviso></div>}
         </div>
 
-        {/* Retiro en curso: lo primero que quiere ver quien ya pidió */}
-        {enCurso && (
-          <Card style={{ padding: 14, marginTop: 14, borderLeft: '3px solid var(--tertiary)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ width: 40, height: 40, borderRadius: 'var(--sh-sm)', background: 'var(--tertiary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                <Icon name="schedule" size={20} fill color="var(--on-tertiary-container)" />
-              </span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 13.5, fontWeight: 800 }}>{t('ganancias.retiroEnCamino')}</span>
-                <span style={{ display: 'block', fontSize: 11.5, color: 'var(--on-surface-variant)', marginTop: 1 }}>
-                  {t('ganancias.pedidoEl', { fecha: new Date(enCurso.requested_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) })} · {enCurso.account}
-                </span>
-              </span>
-              <span className="num" style={{ fontWeight: 800, fontSize: 16, color: 'var(--tertiary)' }}>{dinero(enCurso.amount)}</span>
+        {/* Rango y gráfica */}
+        <Seccion titulo="Tus ingresos">
+          <Tarjeta style={{ marginTop: 0 }}>
+            <Segmentos opciones={[{ id: '7', label: '7 días' }, { id: '30', label: '30 días' }]} valor={rango} onChange={setRango} acento={rol.acento} />
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, margin: '18px 0 14px' }}>
+              <span className="num" style={{ font: '800 32px Manrope,sans-serif', letterSpacing: '-.04em' }}>{dinero(total.ganado)}</span>
+              <span style={{ font: '600 13px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>en {rango} días</span>
             </div>
-          </Card>
+            {res ? <GraficoBarras dias={dias} acento={rol.acento} /> : <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Spinner /></div>}
+          </Tarjeta>
+        </Seccion>
+
+        {/* Cifras */}
+        <div style={{ padding: '14px 16px 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {[
+            { icono: rol.tipo === 'taxi' ? 'local_taxi' : esPlaca ? 'airport_shuttle' : 'two_wheeler', v: total.viajes, l: `${unidad[0].toUpperCase()}${unidad.slice(1)} ${esPlaca ? 'completados' : 'completadas'}` },
+            { icono: 'payments', v: dinero(promedio), l: `Promedio por ${rol.una}` },
+            { icono: 'volunteer_activism', v: dinero(total.propinas), l: 'Propinas' },
+            { icono: 'emoji_events', v: mejor && mejor.ganado > 0 ? diaCorto(`${mejor.fecha}T12:00:00`) : '—', l: mejor && mejor.ganado > 0 ? `Mejor día · ${dinero(mejor.ganado)}` : 'Mejor día' },
+          ].map((k) => (
+            <div key={k.l} style={{ padding: 15, borderRadius: 22, background: 'var(--surface-lowest)', border: '1px solid var(--outline-variant)' }}>
+              <span style={{ width: 38, height: 38, borderRadius: 12, background: `${rol.acento}1f`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name={k.icono} size={20} fill color={rol.acento} /></span>
+              <div className="num" style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em', marginTop: 12 }}>{k.v}</div>
+              <div style={{ font: '600 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 2 }}>{k.l}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Placa blanca: separa Viajes a Cali de lo demás */}
+        {esPlaca && res?.cali && (
+          <Seccion titulo="Viajes a Cali">
+            <Tarjeta style={{ marginTop: 0 }}>
+              <div style={{ display: 'flex', gap: 10 }}>
+                {[['Viajes', res.cali.viajes], ['Pasajeros', res.cali.pasajeros], ['Ganado', dinero(res.cali.ganado)]].map(([l, v]) => (
+                  <div key={l} style={{ flex: 1 }}>
+                    <div className="num" style={{ font: '800 22px Manrope,sans-serif', letterSpacing: '-.03em', color: rol.acento }}>{v}</div>
+                    <div style={{ font: '600 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 2 }}>{l}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{ marginTop: 14, font: '500 12px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+                Por pasajero te quedan $63.000: el pasaje de $70.000 menos la comisión del playero. De ahí pagas planilla, combustible y peajes.
+              </div>
+            </Tarjeta>
+          </Seccion>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 14 }}>
-          <StatTile icon="local_shipping" tone="primary" value={dinero(fees)} label={t('ganancias.tarifasSemana')} />
-          <StatTile icon="volunteer_activism" tone="secondary" value={dinero(tips)} label={t('ganancias.propinas')} />
-          <StatTile icon="inventory_2" tone="tertiary" value={records.length} label={t('ganancias.entregasSemana')} />
-          <StatTile icon="savings" tone="primary" value={dinero(isDemo ? semana : saldo.ganado)} label={t('ganancias.ganadoTotal')} />
-        </div>
+        {/* Movimientos */}
+        <Seccion titulo="Movimientos">
+          <Tarjeta style={{ marginTop: 0, padding: '4px 16px' }}>
+            {(res?.recientes || []).length === 0 && (
+              <div style={{ textAlign: 'center', padding: '30px 10px' }}>
+                <span style={{ width: 54, height: 54, borderRadius: '50%', background: `${rol.acento}1f`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="receipt_long" size={26} fill color={rol.acento} /></span>
+                <div style={{ font: '800 15px Manrope,sans-serif', marginTop: 10 }}>Aún no hay movimientos</div>
+                <div style={{ font: '500 12.5px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 3 }}>Cada {rol.una} que termines aparece aquí con su valor.</div>
+              </div>
+            )}
+            {(res?.recientes || []).map((m, i, arr) => (
+              <FilaPro
+                key={`${m.tipo}${m.cuando}${i}`}
+                icono={m.tipo === 'cali' ? 'airport_shuttle' : (SERVICE_ICON[m.detalle] || 'inventory_2')} color={rol.acento}
+                titulo={m.tipo === 'cali' ? m.detalle : serviceLabel(m.detalle)}
+                detalle={`${diaCorto(m.cuando)} · ${hora(m.cuando)}${m.tipo === 'cali' ? ` · ${m.destino} pas.` : ''}`}
+                derecha={<span className="num" style={{ font: '800 15px Manrope,sans-serif', color: '#16a34a' }}>+{dinero(m.monto)}</span>}
+                ultima={i === arr.length - 1}
+              />
+            ))}
+          </Tarjeta>
+        </Seccion>
 
-        {/* Historial de retiros */}
+        {/* Retiros */}
         {retiros.length > 0 && (
-          <>
-            <Overline style={{ color: 'var(--on-surface-variant)', margin: '20px 0 8px' }}>{t('ganancias.misRetiros')}</Overline>
-            <Card style={{ padding: 0, overflow: 'hidden' }}>
+          <Seccion titulo="Mis retiros">
+            <Tarjeta style={{ marginTop: 0, padding: '4px 16px' }}>
               {retiros.map((r, i) => {
                 const st = ESTADO_RETIRO[r.status] || ESTADO_RETIRO.pending;
                 return (
-                  <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 15px', borderTop: i ? '1px solid var(--outline-variant)' : 'none' }}>
-                    <span style={{ width: 38, height: 38, borderRadius: 'var(--sh-sm)', background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                      <Icon name={st.icon} size={19} fill color={st.color} />
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', fontWeight: 700, fontSize: 13.5, color: st.color }}>{st.label}</span>
-                      <span style={{ display: 'block', fontSize: 11.5, color: 'var(--on-surface-variant)', marginTop: 1 }}>
-                        {new Date(r.requested_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}
-                        {r.reference ? ` · ${r.reference}` : r.account ? ` · ${r.account}` : ''}
-                      </span>
-                    </span>
-                    <span className="num" style={{ fontWeight: 800, fontSize: 15 }}>−{dinero(r.amount)}</span>
-                  </div>
+                  <FilaPro
+                    key={r.id} icono={st.icon} color={st.color} titulo={st.label}
+                    detalle={`${new Date(r.requested_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}${r.reference ? ` · ${r.reference}` : r.account ? ` · ${r.account}` : ''}`}
+                    derecha={<span className="num" style={{ font: '800 15px Manrope,sans-serif' }}>−{dinero(r.amount)}</span>}
+                    ultima={i === retiros.length - 1}
+                  />
                 );
               })}
-            </Card>
-          </>
+            </Tarjeta>
+          </Seccion>
         )}
+      </Pantalla>
 
-        <Overline style={{ color: 'var(--on-surface-variant)', margin: '20px 0 8px' }}>{t('ganancias.movimientos')}</Overline>
-
-        {!loading && records.length === 0 && (
-          <EmptyState icon="receipt_long" title={t('ganancias.sinMovimientos')} body={t('ganancias.sinMovimientosSub')} />
-        )}
-
-        {records.length > 0 && (
-          <Card style={{ padding: 0, overflow: 'hidden' }}>
-            {records.map((r, i) => (
-              <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 15px', borderTop: i ? '1px solid var(--outline-variant)' : 'none' }}>
-                <span style={{ width: 38, height: 38, borderRadius: 'var(--sh-sm)', background: 'var(--secondary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                  <Icon name={SERVICE_ICON[r.service_type] || 'inventory_2'} size={19} color="var(--on-secondary-container)" />
-                </span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontWeight: 700, fontSize: 13.5 }}>{serviceLabel(r.service_type)}</span>
-                  <span style={{ display: 'block', fontSize: 11.5, color: 'var(--on-surface-variant)', marginTop: 1 }}>
-                    {new Date(r.delivered_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · {new Date(r.delivered_at).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}
-                  </span>
-                </span>
-                <span className="num" style={{ fontWeight: 800, fontSize: 15, color: 'var(--primary)' }}>
-                  +{dinero(Number(r.price || 0) + Number(r.tip || 0))}
-                </span>
-              </div>
-            ))}
-          </Card>
-        )}
-
-        {!isDemo && disponible > 0 && !enCurso && (
-          <Button full icon="account_balance_wallet" color="var(--secondary)" style={{ marginTop: 14 }} onClick={() => setHoja(true)}>
-            {t('ganancias.solicitarRetiro')}
-          </Button>
-        )}
-      </div>
-
-      <HojaRetiro
-        abierta={hoja}
-        disponible={disponible}
-        perfil={courierProfile}
-        courierId={id}
-        onClose={() => setHoja(false)}
-        onListo={recargar}
-      />
-
+      <HojaRetiro abierta={hoja} disponible={saldo.disponible} perfil={courierProfile} courierId={id} onClose={() => setHoja(false)} onListo={cargar} />
       <BottomNav />
     </>
   );

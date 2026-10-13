@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import RequireSession from '../../components/RequireSession';
 import BottomNav from '../../components/BottomNav';
+import { Pantalla, Hero, KpisHero, useRol } from '../../components/pro';
 import { useIdioma } from '../../context/IdiomaProvider';
 import { Icon, Card, Overline, Button, Chip, EmptyState } from '../../components/ui';
 import { useCourierSession } from '../../context/CourierSessionProvider';
@@ -69,6 +70,7 @@ function EntregasContent() {
   );
 
   const rol = ROL_TRABAJO[tipoConductor] || ROL_TRABAJO.repartidor;
+  const rolPro = useRol();
   const ACENTO = { taxi: '#c98a1e', placa_blanca: '#0f8a6d', repartidor: '#1B4F8F' };
   const acento = ACENTO[tipoConductor] || ACENTO.repartidor;
   const hoy = new Date().toDateString();
@@ -78,26 +80,11 @@ function EntregasContent() {
 
   return (
     <>
-      <div className="sb" style={{ position: 'absolute', inset: 0, overflowY: 'auto', background: 'var(--surface)', padding: '18px 16px 96px' }}>
-        {/* Cabecera estilo panel: título, resumen del día y búsqueda */}
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14 }}>
-          <span style={{ font: '800 28px Manrope,sans-serif', letterSpacing: '-.04em' }}>{rol.titulo || t('entregas.titulo')}</span>
-          <span style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>{new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' })}</span>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 9, marginBottom: 16 }}>
-          {[
-            { v: cuenta(FILTERS[0]), l: 'En curso', c: acento },
-            { v: deHoy.length, l: rol.hoy || 'Hoy', c: 'var(--on-surface)' },
-            { v: money(gHoy), l: 'Ganado hoy', c: 'var(--on-surface)' },
-          ].map((k) => (
-            <div key={k.l} style={{ padding: '13px 12px', borderRadius: 18, background: 'var(--surface-container)' }}>
-              <div className="num" style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em', color: k.c, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.v}</div>
-              <div style={{ font: '600 11px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 3 }}>{k.l}</div>
-            </div>
-          ))}
-        </div>
-
+      <Pantalla>
+        <Hero rol={rolPro} titulo={rol.titulo || t('entregas.titulo')} sub={new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })} alto={30}>
+          <KpisHero items={[{ v: cuenta(FILTERS[0]), l: 'En curso' }, { v: deHoy.length, l: rol.hoy || 'Hoy' }, { v: money(gHoy), l: 'Ganado hoy' }]} />
+        </Hero>
+        <div style={{ padding: '16px 16px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 50, padding: '0 16px', borderRadius: 99, background: 'var(--surface-container)', marginBottom: 14 }}>
           <Icon name="search" size={20} color="var(--on-surface-variant)" />
           <input placeholder="Cliente, dirección o código" value={query} onChange={(e) => setQuery(e.target.value)} style={{ flex: 1, minWidth: 0, font: '600 14px Manrope,sans-serif' }} />
@@ -141,7 +128,7 @@ function EntregasContent() {
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', font: '800 15.5px Manrope,sans-serif', letterSpacing: '-.02em' }}>{serviceLabel(req.service_type)}</span>
                     <span className="num" style={{ display: 'block', font: '600 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 2 }}>
-                      #{req.tracking_code} · {new Date(req.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · {new Date(req.created_at).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}
+                      #{req.tracking_code} · {new Date(req.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · {new Date(req.created_at).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: false })}
                     </span>
                   </span>
                   <span className="num" style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>{money(req.price)}</span>
@@ -168,7 +155,7 @@ function EntregasContent() {
                 )}
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                  <Chip bg={st.bg} color={st.fg}>{t(`entregas.${st.clave}`)}</Chip>
+                  <span style={{ whiteSpace: 'nowrap' }}><Chip bg={st.bg} color={st.fg}>{t(`entregas.${st.clave}`)}</Chip></span>
                   <span style={{ flex: 1 }} />
                   {req.contact_phone && enMarcha && (
                     <a onClick={(e) => e.stopPropagation()} href={`tel:${req.contact_phone}`} aria-label="Llamar" style={{ width: 42, height: 42, borderRadius: 14, background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-surface)' }}>
@@ -176,7 +163,7 @@ function EntregasContent() {
                     </a>
                   )}
                   {NEXT[req.status] && (
-                    <button onClick={(e) => { e.stopPropagation(); advance(req); }} className="dx-toque" style={{ height: 42, padding: '0 18px', borderRadius: 14, background: acento, color: '#fff', font: '800 13px Manrope,sans-serif', display: 'flex', alignItems: 'center', gap: 7 }}>
+                    <button onClick={(e) => { e.stopPropagation(); advance(req); }} className="dx-toque" style={{ flex: 1, minWidth: 0, height: 42, padding: '0 14px', borderRadius: 14, background: acento, color: '#fff', font: '800 13px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, whiteSpace: 'nowrap' }}>
                       <Icon name={NEXT_ICON[req.status]} size={17} fill color="#fff" />
                       {t(`entregas.${CLAVE_SIGUIENTE[req.status]}`)}
                     </button>
@@ -186,7 +173,8 @@ function EntregasContent() {
             );
           })}
         </div>
-      </div>
+        </div>
+      </Pantalla>
 
       <DetallePedido pedido={detalle} onClose={() => setDetalle(null)} />
 

@@ -5,6 +5,8 @@ const SERVICE_LABELS = {
   encomienda: 'Encomienda',
   domicilio: 'Domicilio',
   mandado: 'Mandado',
+  taxi: 'Carrera de taxi',
+  placa_blanca: 'Viaje a Cali',
 };
 
 export const SERVICE_ICON = {
@@ -12,6 +14,8 @@ export const SERVICE_ICON = {
   encomienda: 'inventory_2',
   domicilio: 'moped',
   mandado: 'shopping_bag',
+  taxi: 'local_taxi',
+  placa_blanca: 'airport_shuttle',
 };
 
 export function serviceLabel(type) {

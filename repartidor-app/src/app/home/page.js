@@ -174,7 +174,7 @@ function HomeContent() {
   return (
     <>
       {/* El mapa manda: ocupa toda la pantalla y todo lo demás flota encima */}
-      <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+      <div className="dx-mapa-pantalla" style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
         <MapView
           height="100%" center={posicion || undefined} courier={posicion}
           pickup={current?.pickup_point} dropoff={current?.dropoff_point} route={route}
@@ -189,10 +189,10 @@ function HomeContent() {
         </button>
         <button onClick={toggle} disabled={toggling} className="dx-toque" style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 99, background: 'var(--surface)', boxShadow: '0 4px 16px rgba(0,0,0,.2)', display: 'flex', alignItems: 'center', gap: 9, padding: '0 14px', textAlign: 'left', color: 'var(--on-surface)' }}>
           <span style={{ width: 10, height: 10, borderRadius: '50%', flex: 'none', background: isOnline ? '#22c55e' : 'var(--outline)', boxShadow: isOnline ? '0 0 0 4px rgba(34,197,94,.22)' : 'none', animation: isOnline ? 'dxGlow 1.4s infinite' : 'none' }} />
-          <span style={{ flex: 1, minWidth: 0, font: '800 14px Manrope,sans-serif', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {toggling ? 'Un momento…' : isOnline ? 'En línea' : 'Desconectado'}
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', font: '800 14px/1.15 Manrope,sans-serif', whiteSpace: 'nowrap' }}>{toggling ? 'Un momento…' : isOnline ? 'En línea' : 'Desconectado'}</span>
+            <span style={{ display: 'block', font: '600 11px/1.2 Manrope,sans-serif', color: 'var(--on-surface-variant)', whiteSpace: 'nowrap' }}>{isOnline ? 'Toca para desconectarte' : 'Toca para conectarte'}</span>
           </span>
-          <span style={{ font: '700 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', flex: 'none' }}>{isOnline ? 'Toca para salir' : 'Toca para conectar'}</span>
         </button>
         <button onClick={() => router.push('/ganancias')} aria-label="Ganancias de hoy" className="dx-toque" style={{ height: 46, padding: '0 14px', borderRadius: 99, background: 'var(--inverse-surface)', color: 'var(--on-inverse-surface)', boxShadow: '0 4px 16px rgba(0,0,0,.28)', font: '800 14px Manrope,sans-serif', flex: 'none' }}>
           <span className="num">{money(earnings)}</span>
