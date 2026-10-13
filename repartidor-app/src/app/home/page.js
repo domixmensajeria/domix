@@ -9,6 +9,7 @@ import IncomingOffer from '../../components/IncomingOffer';
 import PinEntrega from '../../components/PinEntrega';
 import MapView from '../../components/MapView';
 import { Icon, Card, HeroCard, Overline, Button, Chip, StatTile, EmptyState, Spinner, Switch } from '../../components/ui';
+import ChatPedido, { useChatNoLeidos } from '../../components/ChatPedido';
 import DetallePedido from '../../components/DetallePedido';
 import CaliAcceso from '../../components/CaliAcceso';
 import { useCourierSession } from '../../context/CourierSessionProvider';
@@ -41,6 +42,7 @@ function HomeContent() {
   const [perm, setPerm] = useState('default');
   const [pinPara, setPinPara] = useState(null);
   const [detallePedido, setDetallePedido] = useState(null);
+  const [chat, setChat] = useState(false);
   const seen = useRef(new Map());
   const [latido, setLatido] = useState(0);
 
@@ -151,230 +153,188 @@ function HomeContent() {
 
   const inits = ((profile?.first_name?.[0] || 'D') + (profile?.last_name?.[0] || '')).toUpperCase();
 
+  const { noLeidos: chatNoLeidos, recargar: recargarChat } = useChatNoLeidos({ codigo: current?.tracking_code, activo: !!current && !isDemo });
+  const ACENTO = { taxi: '#c98a1e', placa_blanca: '#0f8a6d', repartidor: '#1B4F8F' };
+  const IMAGEN = { taxi: '/assets/svc-carro.webp', placa_blanca: '/assets/svc-hora.webp', repartidor: '/assets/svc-moto.webp' };
+  const acento = ACENTO[tipoConductor] || ACENTO.repartidor;
+  const imagen = IMAGEN[tipoConductor] || IMAGEN.repartidor;
+  const posicion = courierProfile?.last_lat ? { lat: courierProfile.last_lat, lon: courierProfile.last_lon } : null;
+  const nombreCorto = (profile?.first_name || '').split(' ')[0];
+  const plural = rol.unidad;
+
+  const Kpi = ({ valor, etiqueta }) => (
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="num" style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>{valor}</div>
+      <div style={{ font: '600 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 2 }}>{etiqueta}</div>
+    </div>
+  );
+  const hoja = { background: 'var(--surface)', color: 'var(--on-surface)', borderRadius: 28, boxShadow: '0 -6px 40px rgba(0,0,0,.22)', padding: '14px 18px 18px', maxHeight: 'calc(100vh - 190px)', overflowY: 'auto', animation: 'dxSube .32s cubic-bezier(.2,.8,.2,1) both' };
+  const asa = <span style={{ display: 'block', width: 38, height: 4, borderRadius: 99, background: 'var(--surface-highest)', margin: '0 auto 14px' }} />;
+
   return (
     <>
-      <header className="dx-topbar">
-        <span style={{ width: 42, height: 42, borderRadius: '50%', background: 'var(--primary-container)', color: 'var(--on-primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flex: 'none' }}>
+      {/* El mapa manda: ocupa toda la pantalla y todo lo demás flota encima */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+        <MapView
+          height="100%" center={posicion || undefined} courier={posicion}
+          pickup={current?.pickup_point} dropoff={current?.dropoff_point} route={route}
+          style={{ borderRadius: 0, border: 'none' }}
+        />
+      </div>
+
+      {/* Barra superior: quién eres, cómo estás y cuánto llevas hoy */}
+      <div style={{ position: 'absolute', top: 14, left: 14, right: 14, zIndex: 30, display: 'flex', alignItems: 'center', gap: 9 }}>
+        <button onClick={() => router.push('/cuenta')} aria-label="Mi cuenta" className="dx-toque" style={{ width: 46, height: 46, borderRadius: '50%', background: 'var(--surface)', boxShadow: '0 4px 16px rgba(0,0,0,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: '800 15px Manrope,sans-serif', color: 'var(--on-surface)', flex: 'none' }}>
           {inits}
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="dsp" style={{ fontWeight: 700, fontSize: 17, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {t('inicio.hola', { nombre: profile?.first_name || '' })}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: 'var(--on-surface-variant)', fontWeight: 600, marginTop: 1 }}>
-            <Icon name="star" size={13} fill color="var(--tertiary)" />
-            <span className="num">{Number(courierProfile?.rating || 5).toFixed(1)}</span>
-            <span style={{ opacity: .5 }}>·</span>
-            <Icon name="location_on" size={13} fill color="var(--primary)" />
-            {courierProfile?.work_zone || 'Centro'}
-          </div>
-        </div>
-      </header>
+        </button>
+        <button onClick={toggle} disabled={toggling} className="dx-toque" style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 99, background: 'var(--surface)', boxShadow: '0 4px 16px rgba(0,0,0,.2)', display: 'flex', alignItems: 'center', gap: 9, padding: '0 14px', textAlign: 'left', color: 'var(--on-surface)' }}>
+          <span style={{ width: 10, height: 10, borderRadius: '50%', flex: 'none', background: isOnline ? '#22c55e' : 'var(--outline)', boxShadow: isOnline ? '0 0 0 4px rgba(34,197,94,.22)' : 'none', animation: isOnline ? 'dxGlow 1.4s infinite' : 'none' }} />
+          <span style={{ flex: 1, minWidth: 0, font: '800 14px Manrope,sans-serif', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {toggling ? 'Un momento…' : isOnline ? 'En línea' : 'Desconectado'}
+          </span>
+          <span style={{ font: '700 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', flex: 'none' }}>{isOnline ? 'Toca para salir' : 'Toca para conectar'}</span>
+        </button>
+        <button onClick={() => router.push('/ganancias')} aria-label="Ganancias de hoy" className="dx-toque" style={{ height: 46, padding: '0 14px', borderRadius: 99, background: 'var(--inverse-surface)', color: 'var(--on-inverse-surface)', boxShadow: '0 4px 16px rgba(0,0,0,.28)', font: '800 14px Manrope,sans-serif', flex: 'none' }}>
+          <span className="num">{money(earnings)}</span>
+        </button>
+      </div>
 
-      <div className="dx-page sc">
-        <CaliAcceso />
-        <HeroCard glow={isOnline ? 'green' : 'orange'}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Overline style={{ color: 'rgba(255,255,255,.55)' }}>{t('inicio.ganadoHoy')}</Overline>
-            <Chip icon={rol.icono} bg="rgba(255,255,255,.12)" color="#A9D98F">
-              {courierProfile?.total_deliveries || 0} {rol.unidad}
-            </Chip>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 6 }}>
-            <span className="num" style={{ fontWeight: 800, fontSize: 36, letterSpacing: '-.03em' }}>{money(earnings)}</span>
-            {deliveredToday.length > 0 && <span style={{ fontSize: 12.5, fontWeight: 800, color: '#A9D98F' }}>{deliveredToday.length} hoy</span>}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,.13)' }}>
-            <span style={{ width: 36, height: 36, borderRadius: 'var(--sh-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', background: isOnline ? 'rgba(123,198,83,.22)' : 'rgba(255,255,255,.1)' }}>
-              <Icon name={isOnline ? 'bolt' : 'bedtime'} size={19} fill color={isOnline ? '#A9D98F' : 'rgba(255,255,255,.6)'} />
-            </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 14, fontWeight: 800 }}>{isOnline ? t('inicio.enLinea') : t('inicio.fueraDeLinea')}</span>
-              <span style={{ display: 'block', fontSize: 11, color: 'rgba(255,255,255,.55)', marginTop: 1 }}>
-                {isOnline ? t('inicio.enLineaSub', { zona: courierProfile?.work_zone || 'Centro' }) : t('inicio.actívate')}
-              </span>
-            </span>
-            <Switch checked={isOnline} onChange={toggle} disabled={toggling} />
-          </div>
-
-          {isOnline && ['denegado', 'sin-senal', 'no-soportado', 'impreciso'].includes(gpsEstado) && (
-            <div role="alert" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12, padding: '10px 12px', borderRadius: 'var(--sh-sm)', background: 'rgba(255,170,60,.18)', fontSize: 12, fontWeight: 700 }}>
-              <Icon name="location_off" size={18} fill color="#FFC46B" />
-              <span>{t('inicio.gps_' + gpsEstado)}</span>
-            </div>
-          )}
-
-          {/* Resumen del turno, en la misma tarjeta */}
-          <div style={{ display: 'flex', marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,.13)' }}>
-            {[
-              { l: rol.hoy || t('inicio.entregasHoy'), v: deliveredToday.length },
-              { l: t('comun.calificacion'), v: Number(courierProfile?.rating || 5).toFixed(1) },
-              { l: t('inicio.enCurso'), v: active.length },
-            ].map((s, i) => (
-              <span key={s.l} style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeft: i ? '1px solid rgba(255,255,255,.13)' : 'none' }}>
-                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: 'rgba(255,255,255,.55)' }}>{s.l}</span>
-                <span className="num" style={{ display: 'block', fontSize: 16, fontWeight: 700, marginTop: 3 }}>{s.v}</span>
-              </span>
-            ))}
-          </div>
-        </HeroCard>
-
-        {/* Activar notificaciones */}
-        {perm !== 'granted' && perm !== 'unsupported' && (
-          <Card tone="low" style={{ marginTop: 12, padding: 13, display: 'flex', alignItems: 'center', gap: 11 }}>
-            <span style={{ width: 38, height: 38, borderRadius: 'var(--sh-sm)', background: 'var(--tertiary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-              <Icon name="notifications_active" size={19} fill color="var(--on-tertiary-container)" />
-            </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{t('inicio.activaAlertas')}</span>
-              <span style={{ display: 'block', fontSize: 11.5, color: 'var(--on-surface-variant)', marginTop: 1 }}>{t('inicio.activaAlertasSub')}</span>
-            </span>
-            <Button style={{ height: 38, fontSize: 12.5, padding: '0 14px' }} onClick={async () => setPerm(await requestNotificationPermission())}>
-              Activar
-            </Button>
-          </Card>
+      {/* Hoja inferior */}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 74, zIndex: 30, padding: '0 10px 10px' }}>
+        {perm !== 'granted' && perm !== 'unsupported' && !current && (
+          <button onClick={async () => setPerm(await requestNotificationPermission())} className="dx-toque" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', margin: '0 0 8px', padding: '11px 14px', borderRadius: 18, background: 'var(--surface)', boxShadow: '0 4px 16px rgba(0,0,0,.18)', textAlign: 'left', color: 'var(--on-surface)' }}>
+            <Icon name="notifications_active" size={20} fill color={acento} />
+            <span style={{ flex: 1, font: '700 12.5px Manrope,sans-serif' }}>{t('inicio.activaAlertas')}</span>
+            <span style={{ font: '800 12px Manrope,sans-serif', color: acento }}>Activar</span>
+          </button>
         )}
 
-        {/* Pedido activo con seguimiento en vivo */}
-        {current && (
-          <Card elevation={3} style={{ marginTop: 12, padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '13px 15px', background: 'var(--secondary-container)', display: 'flex', alignItems: 'center', gap: 9 }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--secondary)', animation: 'dxGlow 1.2s infinite' }} />
-              <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '.06em', color: 'var(--on-secondary-container)' }}>ENTREGA EN CURSO</span>
-              <span style={{ flex: 1 }} />
-              {current.turbo && <Chip icon="bolt" bg="var(--secondary)" color="#fff">TURBO</Chip>}
-            </div>
+        <div style={hoja}>
+          {asa}
 
-            {current.pickup_point && current.dropoff_point && (
-              <MapView
-                height={190}
-                pickup={current.pickup_point}
-                dropoff={current.dropoff_point}
-                courier={courierProfile?.last_lat ? { lat: courierProfile.last_lat, lon: courierProfile.last_lon } : null}
-                route={route}
-                interactive={false}
-                style={{ borderRadius: 0, border: 'none', borderBottom: '1px solid var(--outline-variant)' }}
-              />
-            )}
-
-            <div style={{ padding: 15 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-                <span style={{ width: 40, height: 40, borderRadius: 'var(--sh-sm)', background: 'var(--primary-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                  <Icon name={SERVICE_ICON[current.service_type]} size={20} color="var(--on-primary-container)" />
-                </span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontWeight: 800, fontSize: 13.5 }}>{serviceLabel(current.service_type)}</span>
-                    {current.servicio_especial && current.servicio_especial !== 'ninguno' && (
-                      <span style={{ background: '#FFF3C4', color: '#795548', padding: '1px 6px', borderRadius: 6, fontWeight: 700, fontSize: 10 }}>
-                        {current.servicio_especial === 'polarizado' ? 'Vidrios polarizados' : current.servicio_especial === 'bodega' ? 'Con bodega' : current.servicio_especial}
-                      </span>
-                    )}
-                  </div>
-                  <span style={{ display: 'block', fontSize: 11.5, color: 'var(--on-surface-variant)', marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {current.status === 'assigned' ? current.pickup_address : current.dropoff_address}
-                  </span>
-                </div>
-                <span className="num" style={{ fontWeight: 800, fontSize: 18 }}>{money(current.price)}</span>
+          {/* ---- Con un pedido en marcha ---- */}
+          {current && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: acento, animation: 'dxGlow 1.2s infinite' }} />
+                <span style={{ font: '800 11px Manrope,sans-serif', letterSpacing: '.1em', color: acento }}>{(tipoConductor === 'taxi' ? 'CARRERA' : 'ENTREGA') + ' EN CURSO'}</span>
+                <span style={{ flex: 1 }} />
+                {current.turbo && <Chip icon="bolt" bg={acento} color="#fff">TURBO</Chip>}
               </div>
 
-              {/* Instrucciones detalladas destacadas para el repartidor / conductor */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ width: 46, height: 46, borderRadius: 15, background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                  <Icon name={SERVICE_ICON[current.service_type] || rol.icono} size={22} fill color={acento} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ font: '800 16px Manrope,sans-serif', letterSpacing: '-.02em' }}>{serviceLabel(current.service_type)}</div>
+                  {current.servicio_especial && current.servicio_especial !== 'ninguno' && (
+                    <div style={{ font: '700 11.5px Manrope,sans-serif', color: 'var(--tertiary)', marginTop: 1 }}>★ {current.servicio_especial === 'polarizado' ? 'Vidrios polarizados' : current.servicio_especial === 'bodega' ? 'Con bodega' : current.servicio_especial}</div>
+                  )}
+                </div>
+                <span className="num" style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-.03em' }}>{money(current.price)}</span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, margin: '16px 0', padding: '14px 0', borderTop: '1px solid var(--outline-variant)', borderBottom: '1px solid var(--outline-variant)' }}>
+                <div style={{ display: 'flex', gap: 12, opacity: current.status === 'assigned' ? 1 : 0.55 }}>
+                  <span style={{ width: 11, height: 11, borderRadius: '50%', border: '3px solid #FF5A1F', flex: 'none', marginTop: 4 }} />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', font: '700 10px Manrope,sans-serif', letterSpacing: '.1em', color: 'var(--on-surface-variant)' }}>RECOGER EN</span>
+                    <span style={{ display: 'block', font: '700 13.5px/1.35 Manrope,sans-serif', marginTop: 1 }}>{current.pickup_address}</span>
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 12 }}>
+                  <Icon name="flag" size={16} fill style={{ flex: 'none', marginTop: 2 }} />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', font: '700 10px Manrope,sans-serif', letterSpacing: '.1em', color: 'var(--on-surface-variant)' }}>ENTREGAR EN</span>
+                    <span style={{ display: 'block', font: '700 13.5px/1.35 Manrope,sans-serif', marginTop: 1 }}>{current.dropoff_address}</span>
+                  </span>
+                </div>
+              </div>
+
               {(current.instrucciones_detalladas || current.description) && (
-                <div
-                  onClick={() => setDetallePedido(current)}
-                  style={{
-                    cursor: 'pointer',
-                    marginTop: 12,
-                    padding: '11px 13px',
-                    borderRadius: 'var(--sh-sm)',
-                    background: 'var(--surface-container)',
-                    border: '1px solid var(--outline-variant)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 800, color: 'var(--primary)', letterSpacing: '.04em' }}>
-                      <Icon name="description" size={15} />
-                      INSTRUCCIONES / DETALLE
-                    </div>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--on-surface-variant)' }}>Ver todo ➔</span>
-                  </div>
-                  <div style={{
-                    fontSize: 12.5,
-                    fontWeight: 600,
-                    color: 'var(--on-surface)',
-                    marginTop: 4,
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                    lineHeight: 1.4,
-                  }}>
-                    {current.instrucciones_detalladas || current.description}
-                  </div>
+                <button onClick={() => setDetallePedido(current)} className="dx-toque" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '11px 13px', borderRadius: 16, background: 'var(--surface-container)', marginBottom: 12, color: 'var(--on-surface)' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', font: '800 10.5px Manrope,sans-serif', letterSpacing: '.08em', color: acento }}>
+                    DETALLE E INSTRUCCIONES <span style={{ color: 'var(--on-surface-variant)', fontWeight: 700 }}>Ver todo ›</span>
+                  </span>
+                  <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', font: '600 13px/1.4 Manrope,sans-serif', marginTop: 4 }}>{current.instrucciones_detalladas || current.description}</span>
+                </button>
+              )}
+
+              <div style={{ display: 'flex', gap: 9 }}>
+                {current.contact_phone && (
+                  <>
+                    <a href={`tel:${current.contact_phone}`} aria-label="Llamar" className="dx-toque" style={{ width: 54, height: 54, borderRadius: 16, background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', color: 'var(--on-surface)' }}>
+                      <Icon name="call" size={22} fill />
+                    </a>
+                  </>
+                )}
+                {!isDemo && current.tracking_code && (
+                  <button onClick={() => setChat(true)} aria-label="Chat con el cliente" className="dx-toque" style={{ position: 'relative', width: 54, height: 54, borderRadius: 16, background: 'var(--inverse-surface)', color: 'var(--on-inverse-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                    <Icon name="forum" size={22} fill color="var(--on-inverse-surface)" />
+                    {chatNoLeidos > 0 && <span style={{ position: 'absolute', top: -5, right: -5, minWidth: 20, height: 20, padding: '0 5px', borderRadius: 99, background: '#ef4444', color: '#fff', font: '800 11px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{chatNoLeidos}</span>}
+                  </button>
+                )}
+                <button onClick={() => advance(current)} className="dx-toque" style={{ flex: 1, height: 54, borderRadius: 16, background: acento, color: '#fff', font: '800 15px Manrope,sans-serif', boxShadow: `0 10px 24px ${acento}55` }}>
+                  {t('inicio.' + CLAVE_SIGUIENTE[current.status])}
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* ---- Conectado, esperando pedidos ---- */}
+          {!current && isOnline && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <span style={{ position: 'relative', width: 54, height: 54, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: `${acento}22`, animation: 'dxGlow 1.8s infinite' }} />
+                  <Spinner />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ font: '800 19px Manrope,sans-serif', letterSpacing: '-.03em' }}>Buscando {plural}…</div>
+                  <div style={{ font: '500 13px/1.4 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 2 }}>{t('inicio.buscandoPedidosSub', { zona: courierProfile?.work_zone || 'Centro' })}</div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 14, margin: '16px 0', padding: '14px 0', borderTop: '1px solid var(--outline-variant)', borderBottom: '1px solid var(--outline-variant)' }}>
+                <Kpi valor={money(earnings)} etiqueta="Ganado hoy" />
+                <Kpi valor={deliveredToday.length} etiqueta={rol.hoy || t('inicio.entregasHoy')} />
+                <Kpi valor={Number(courierProfile?.rating || 5).toFixed(1)} etiqueta="Calificación" />
+              </div>
+              {isDemo && (
+                <div style={{ display: 'flex', gap: 9, marginBottom: 12 }}>
+                  <button onClick={() => simulate(false)} className="dx-toque" style={{ flex: 1, height: 44, borderRadius: 14, background: 'var(--surface-container)', font: '800 12.5px Manrope,sans-serif', color: 'var(--on-surface)' }}>Simular pedido</button>
+                  <button onClick={() => simulate(true)} className="dx-toque" style={{ flex: 1, height: 44, borderRadius: 14, background: acento, color: '#fff', font: '800 12.5px Manrope,sans-serif' }}>Simular Turbo</button>
                 </div>
               )}
+              <button onClick={toggle} disabled={toggling} className="dx-toque" style={{ width: '100%', height: 52, borderRadius: 16, border: '2px solid var(--outline-variant)', background: 'transparent', font: '800 14.5px Manrope,sans-serif', color: 'var(--on-surface)' }}>
+                {toggling ? 'Un momento…' : 'Desconectarme'}
+              </button>
+            </>
+          )}
 
-              {current.contact_phone && (
-                <a
-                  href={`https://wa.me/57${String(current.contact_phone).replace(/\D/g, '').slice(-10)}`}
-                  target="_blank" rel="noreferrer"
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, padding: '10px 12px', borderRadius: 'var(--sh-sm)', background: 'var(--secondary-container)', color: 'var(--on-secondary-container)', fontSize: 12.5, fontWeight: 700 }}
-                >
-                  <Icon name="chat" size={17} fill /> Escribir a {current.contact_name || 'cliente'}
-                </a>
-              )}
-
-              <Button full icon="navigation" color="var(--secondary)" onClick={() => advance(current)} style={{ marginTop: 12 }}>
-                {t('inicio.' + CLAVE_SIGUIENTE[current.status])}
-              </Button>
-            </div>
-          </Card>
-        )}
-
-        {/* Simulador de pedidos (solo Demo) */}
-        {isDemo && isOnline && (
-          <Card tone="low" style={{ marginTop: 12, padding: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 11 }}>
-              <Icon name="science" size={18} fill color="var(--tertiary)" />
-              <span style={{ fontSize: 12.5, fontWeight: 800 }}>{t('inicio.simulador')}</span>
-            </div>
-            <div style={{ display: 'flex', gap: 9 }}>
-              <Button variant="outlined" icon="add_alert" onClick={() => simulate(false)} style={{ flex: 1, height: 44, fontSize: 12.5, padding: 0 }}>
-                Pedido normal
-              </Button>
-              <Button icon="bolt" color="var(--secondary)" onClick={() => simulate(true)} style={{ flex: 1, height: 44, fontSize: 12.5, padding: 0 }}>
-                Turbo
-              </Button>
-            </div>
-          </Card>
-        )}
-
-        {isOnline && !current && open.length === 0 && !loading && (
-          <Card style={{ marginTop: 12, padding: '28px 22px', textAlign: 'center' }}>
-            <div style={{ display: 'flex', justifyContent: 'center' }}><Spinner /></div>
-            <div className="dsp" style={{ fontWeight: 700, fontSize: 16, marginTop: 14 }}>{t('inicio.buscandoPedidos')}</div>
-            <div style={{ fontSize: 12.5, color: 'var(--on-surface-variant)', lineHeight: 1.5, marginTop: 4 }}>
-              {t('inicio.buscandoPedidosSub', { zona: courierProfile?.work_zone || 'Centro' })}
-            </div>
-          </Card>
-        )}
-
-        {!isOnline && (
-          <div style={{ marginTop: 12 }}>
-            <EmptyState
-              icon="bedtime"
-              title="Estás desconectado"
-              body="Actívate para empezar a recibir mensajería, encomiendas y mandados."
-              action={<Button icon="bolt" color="var(--secondary)" onClick={toggle}>{t('inicio.conectarme')}</Button>}
-            />
-          </div>
-        )}
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 9, marginTop: 12 }}>
-          <StatTile icon="payments" tone="secondary" value={money(earnings)} label="Ganado hoy" />
-          <StatTile icon="task_alt" tone="primary" value={deliveredToday.length} label="Entregas hoy" />
-          <StatTile icon="star" tone="tertiary" value={Number(courierProfile?.rating || 5).toFixed(1)} label="Calificación" />
+          {/* ---- Desconectado ---- */}
+          {!current && !isOnline && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ font: '800 10.5px Manrope,sans-serif', letterSpacing: '.12em', color: acento }}>{(tipoConductor === 'taxi' ? 'TAXI' : tipoConductor === 'placa_blanca' ? 'PLACA BLANCA' : 'MOTO · REPARTIDOR')}</div>
+                  <div style={{ font: '800 25px/1.12 Manrope,sans-serif', letterSpacing: '-.04em', margin: '6px 0 6px' }}>{nombreCorto ? `${nombreCorto}, ¿listo` : '¿Listo'} para trabajar?</div>
+                  <div style={{ font: '500 13px/1.45 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Conéctate y empieza a recibir {plural} en Buenaventura.</div>
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imagen} alt="" width={104} height={104} style={{ width: 104, height: 104, objectFit: 'contain', flex: 'none', filter: 'drop-shadow(0 12px 14px rgba(0,0,0,.25))', animation: 'dxFlota 4.4s ease-in-out infinite' }} />
+              </div>
+              <div style={{ display: 'flex', gap: 14, margin: '16px 0', padding: '14px 0', borderTop: '1px solid var(--outline-variant)', borderBottom: '1px solid var(--outline-variant)' }}>
+                <Kpi valor={money(earnings)} etiqueta="Ganado hoy" />
+                <Kpi valor={deliveredToday.length} etiqueta={rol.hoy || t('inicio.entregasHoy')} />
+                <Kpi valor={Number(courierProfile?.rating || 5).toFixed(1)} etiqueta="Calificación" />
+              </div>
+              <CaliAcceso />
+              <button onClick={toggle} disabled={toggling} className="dx-toque" style={{ width: '100%', height: 56, borderRadius: 18, background: acento, color: '#fff', font: '800 16px Manrope,sans-serif', boxShadow: `0 12px 28px ${acento}55`, opacity: toggling ? 0.6 : 1 }}>
+                {toggling ? 'Un momento…' : `Conectarme y recibir ${plural}`}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -399,6 +359,13 @@ function HomeContent() {
           request={pinPara}
           onClose={() => setPinPara(null)}
           onConfirmado={() => { setPinPara(null); loadLive(); }}
+        />
+      )}
+
+      {chat && current && (
+        <ChatPedido
+          codigo={current.tracking_code} otro={current.contact_name || 'Cliente'} telefono={current.contact_phone}
+          acento={acento} onClose={() => { setChat(false); recargarChat(); }} onLeidos={recargarChat}
         />
       )}
 

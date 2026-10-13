@@ -11,6 +11,8 @@ import { trackRequest, loadDemoRequest, serviceInfo, STATUS_STEPS } from '../../
 import { routeBetween } from '../../../lib/geo';
 import { money } from '../../../lib/pricing';
 import { pushNotify } from '../../../lib/notify';
+import ChatPedido, { useChatNoLeidos } from '../../../components/ChatPedido';
+import { tokenPara } from '../../../lib/verificacion';
 import VerificarTelefono from '../../../components/VerificarTelefono';
 
 const WHATSAPP = 'https://wa.me/573157924906';
@@ -37,6 +39,7 @@ export default function SeguimientoPage() {
   const [verificando, setVerificando] = useState(false);
   const { client } = useClientSession();
   const [telManual, setTelManual] = useState('');
+  const [chat, setChat] = useState(false);
   const telefono = client?.phone || telManual;
 
   useEffect(() => {
@@ -82,6 +85,8 @@ export default function SeguimientoPage() {
   const entregado = req?.status === 'delivered';
   const sinVerificar = req?.status === 'pending_verification';
   const info = req ? serviceInfo(req.service_type) : null;
+  const chatActivo = !!(req?.courier_name && paso >= 1 && !cancelado && !sinVerificar);
+  const { noLeidos, recargar: recargarChat } = useChatNoLeidos({ codigo: code, phone: telefono, token: tokenPara(telefono), activo: chatActivo });
   const esTaxi = req?.service_type === 'taxi';
   const clave0 = CLAVE[req?.status] || 'buscando';
   const TAXI_K = ['buscando', 'asignado', 'recogido', 'enCamino', 'entregado'];
@@ -253,6 +258,15 @@ export default function SeguimientoPage() {
                         <Icon name="call" size={18} fill />
                       </a>
                     )}
+                    <button
+                      aria-label="Chat con tu conductor"
+                      onClick={() => setChat(true)}
+                      className="dx-toque"
+                      style={{ position: 'relative', width: 40, height: 40, borderRadius: '50%', background: 'var(--inv)', color: 'var(--invtx)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
+                    >
+                      <Icon name="forum" size={18} fill color="var(--invtx)" />
+                      {noLeidos > 0 && <span style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 99, background: '#ef4444', color: '#fff', font: '800 10.5px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{noLeidos}</span>}
+                    </button>
                     <a
                       aria-label={t('seguimiento.escribir')}
                       href={req.courier_phone ? `https://wa.me/57${String(req.courier_phone).replace(/\D/g, '').slice(-10)}` : WHATSAPP}
@@ -348,6 +362,14 @@ export default function SeguimientoPage() {
           </>
         )}
       </div>
+
+      {chat && req && (
+        <ChatPedido
+          codigo={code} phone={telefono} token={tokenPara(telefono)}
+          otro={req.courier_name} telefono={req.courier_phone} acento="#16a34a"
+          onClose={() => { setChat(false); recargarChat(); }} onLeidos={recargarChat}
+        />
+      )}
 
       {verificando && req && (
         <VerificarTelefono

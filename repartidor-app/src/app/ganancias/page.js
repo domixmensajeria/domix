@@ -14,7 +14,8 @@ import { fetchSaldo, fetchRetiros, dinero, ESTADO_RETIRO, METODOS_RETIRO } from 
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 function GananciasContent() {
-  const { courierProfile, courierId, demoRequests } = useCourierSession();
+  const { courierProfile, courierId, demoRequests, tipoConductor } = useCourierSession();
+  const GRADIENTE = { taxi: 'linear-gradient(155deg,#e9a93a 0%,#a8700f 100%)', placa_blanca: 'linear-gradient(155deg,#1fa985 0%,#075441 100%)', repartidor: 'linear-gradient(155deg,#3f7fd0 0%,#123B6B 100%)' };
   const { isDemo } = useAppMode();
   const { t } = useIdioma();
   const [liveRecords, setLiveRecords] = useState([]);
@@ -76,7 +77,8 @@ function GananciasContent() {
       </header>
 
       <div className="dx-page sc">
-        <HeroCard glow="green">
+        <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 28, padding: 22, color: '#fff', background: GRADIENTE[tipoConductor] || GRADIENTE.repartidor, boxShadow: '0 18px 40px rgba(0,0,0,.22)' }}>
+          <div aria-hidden style={{ position: 'absolute', right: -50, top: -50, width: 190, height: 190, borderRadius: '50%', background: 'rgba(255,255,255,.14)' }} />
           <Overline style={{ color: 'rgba(255,255,255,.55)' }}>{t('ganancias.disponible')}</Overline>
           <div className="num" style={{ fontWeight: 800, fontSize: 38, letterSpacing: '-.03em', marginTop: 6 }}>{dinero(disponible)}</div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,.55)', marginTop: 3 }}>
@@ -106,15 +108,15 @@ function GananciasContent() {
                   )}
                   <span style={{
                     width: '100%', height: Math.max(5, (b.total / max) * 48), borderRadius: '5px 5px 3px 3px',
-                    background: isToday ? 'linear-gradient(180deg,#4EA33C,#2F7A24)' : 'rgba(255,255,255,.18)',
+                    background: isToday ? '#fff' : 'rgba(255,255,255,.3)',
                     transition: 'height .4s var(--ease-out)',
                   }} />
-                  <span style={{ fontSize: 10, fontWeight: 700, color: isToday ? '#A9D98F' : 'rgba(255,255,255,.5)' }}>{b.label}</span>
+                  <span style={{ fontSize: 10, fontWeight: 700, color: isToday ? '#fff' : 'rgba(255,255,255,.7)' }}>{b.label}</span>
                 </span>
               );
             })}
           </div>
-        </HeroCard>
+        </div>
 
         {/* Retiro en curso: lo primero que quiere ver quien ya pidió */}
         {enCurso && (
