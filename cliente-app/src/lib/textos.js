@@ -35,9 +35,9 @@ export const TEXTOS = {
 
     inicio: {
       enviar: 'Enviar',
-      traer: 'Que me traigan',
+      traer: 'Recibir',
       queEnvias: '¿Qué vas a enviar?',
-      queNecesitas: '¿Qué necesitas?',
+      queNecesitas: '¿Qué vas a recibir?',
       despues: 'Después',
       paraTi: 'Para ti',
       atajos: 'Atajos',
@@ -265,9 +265,9 @@ export const TEXTOS = {
 
     inicio: {
       enviar: 'Send',
-      traer: 'Get something',
+      traer: 'Receive',
       queEnvias: 'What are you sending?',
-      queNecesitas: 'What do you need?',
+      queNecesitas: 'What are you receiving?',
       despues: 'Later',
       paraTi: 'For you',
       atajos: 'Shortcuts',

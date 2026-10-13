@@ -163,26 +163,28 @@ export default function SeguimientoPage() {
               <span style={{ display: 'block', width: 38, height: 4, borderRadius: 99, background: 'var(--sf2)', margin: '0 auto 16px' }} />
 
               {/* Qué está pasando ahora */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 13, marginBottom: 18 }}>
-                <span style={{ width: 54, height: 54, borderRadius: 16, background: 'var(--sf)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={info.img} alt="" style={{ width: 38, height: 38, objectFit: 'contain' }} />
-                </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {!cancelado && !entregado && !sinVerificar && (
-                      <span className="dx-vivo" style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--green)', flex: 'none' }} />
+                      <span className="dx-vivo" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--green)', flex: 'none' }} />
                     )}
-                    <span style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>
-                      {titulo}
-                    </span>
+                    <span style={{ font: '800 24px/1.15 Manrope,sans-serif', letterSpacing: '-.04em' }}>{titulo}</span>
                   </div>
-                  <div style={{ font: '500 12.5px/1.45 Manrope,sans-serif', color: 'var(--mu)', marginTop: 3 }}>
-                    {descripcion}
-                  </div>
+                  <div style={{ font: '500 13.5px/1.45 Manrope,sans-serif', color: 'var(--mu)', marginTop: 4 }}>{descripcion}</div>
                 </div>
-                {req.turbo && <Pill icon="bolt" tone="navy">TURBO</Pill>}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={info.img} alt="" width={64} height={64} style={{ width: 64, height: 64, objectFit: 'contain', flex: 'none' }} />
               </div>
+
+              {!cancelado && !sinVerificar && (
+                <div style={{ display: 'flex', gap: 5, marginBottom: 18 }}>
+                  {STATUS_STEPS.map((st, i) => (
+                    <span key={st.id} className={i === paso && !entregado ? 'dx-vivo' : undefined} style={{ flex: 1, height: 4, borderRadius: 99, background: i <= paso ? 'var(--tx)' : 'var(--sf2)', transition: 'background .4s var(--ease)' }} />
+                  ))}
+                </div>
+              )}
+              {req.turbo && !cancelado && !entregado && <div style={{ marginBottom: 14 }}><Pill icon="bolt" tone="navy">TURBO</Pill></div>}
 
               {/* El código de entrega: lo único que el cliente tiene que
                   hacer, así que va antes que cualquier otro dato. */}
@@ -221,7 +223,7 @@ export default function SeguimientoPage() {
 
               {/* Quién lo lleva, con datos completos del conductor y vehículo a un toque */}
               {req.courier_name && (
-                <div style={{ borderRadius: 18, border: '1px solid var(--bd)', background: 'var(--sf)', padding: '14px 16px', marginBottom: 18 }}>
+                <div style={{ borderRadius: 20, background: 'var(--sf)', padding: '14px 16px', marginBottom: 18 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                     <span style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--inv)', color: 'var(--invtx)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: '800 17px Manrope,sans-serif', flex: 'none' }}>
                       {req.courier_name[0]?.toUpperCase()}
@@ -307,81 +309,36 @@ export default function SeguimientoPage() {
               )}
 
               {/* Cifras del pedido */}
-              <div style={{ display: 'flex', gap: 9, marginBottom: 18 }}>
-                <div style={{ flex: 1, borderRadius: 15, background: 'var(--sf)', padding: '13px 15px' }}>
-                  <div style={{ font: '700 10px Manrope,sans-serif', letterSpacing: '.11em', color: 'var(--mu)' }}>{t('seguimiento.codigo')}</div>
-                  <div className="num" style={{ font: "700 15px 'IBM Plex Mono',monospace", marginTop: 4 }}>#{req.tracking_code || code}</div>
-                </div>
-                <div style={{ flex: 1, borderRadius: 15, background: 'var(--sf)', padding: '13px 15px' }}>
-                  <div style={{ font: '700 10px Manrope,sans-serif', letterSpacing: '.11em', color: 'var(--mu)' }}>{t('seguimiento.tarifa')}</div>
-                  <div className="num" style={{ font: '800 17px Manrope,sans-serif', letterSpacing: '-.02em', marginTop: 3 }}>{money(req.price)}</div>
-                </div>
-                {req.eta_minutes > 0 && !entregado && (
-                  <div style={{ flex: 1, borderRadius: 15, background: 'var(--sf)', padding: '13px 15px' }}>
-                    <div style={{ font: '700 10px Manrope,sans-serif', letterSpacing: '.11em', color: 'var(--mu)' }}>{t('seguimiento.llegaEn')}</div>
-                    <div className="num" style={{ font: '800 17px Manrope,sans-serif', letterSpacing: '-.02em', marginTop: 3 }}>
-                      {req.eta_minutes} {t('comun.minutos')}
-                    </div>
+              <div style={{ display: 'flex', margin: '4px 0 18px', padding: '14px 0', borderTop: '1px solid var(--bd)', borderBottom: '1px solid var(--bd)' }}>
+                {[
+                  [t('seguimiento.tarifa'), money(req.price)],
+                  ...(req.eta_minutes > 0 && !entregado ? [[t('seguimiento.llegaEn'), `${req.eta_minutes} ${t('comun.minutos')}`]] : []),
+                  [t('seguimiento.codigo'), `#${(req.tracking_code || code).slice(0, 6)}`],
+                ].map(([k, v], i) => (
+                  <div key={k} style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeft: i ? '1px solid var(--bd)' : 'none' }}>
+                    <div style={{ font: '700 10px Manrope,sans-serif', letterSpacing: '.1em', color: 'var(--mu)' }}>{k.toUpperCase()}</div>
+                    <div className="num" style={{ font: '800 17px Manrope,sans-serif', letterSpacing: '-.02em', marginTop: 4 }}>{v}</div>
                   </div>
-                )}
+                ))}
               </div>
 
               {/* Dónde va */}
-              <div style={{ borderRadius: 16, border: '1px solid var(--bd)', padding: 16, marginBottom: 18 }}>
-                <div style={{ display: 'flex', gap: 12 }}>
-                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 'none', paddingTop: 4 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: '50%', border: '3px solid var(--tx)' }} />
-                    <span style={{ width: 2, flex: 1, minHeight: 22, background: 'var(--bd)' }} />
-                  </span>
-                  <span style={{ flex: 1, minWidth: 0, paddingBottom: 14 }}>
-                    <span style={{ display: 'block', font: '700 10px Manrope,sans-serif', letterSpacing: '.11em', color: 'var(--mu)' }}>{t('seguimiento.recogerEn')}</span>
-                    <span style={{ display: 'block', font: '700 13.5px/1.4 Manrope,sans-serif', marginTop: 3 }}>{req.pickup_address}</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 20 }}>
+                <div style={{ display: 'flex', gap: 14 }}>
+                  <span style={{ width: 10, height: 10, borderRadius: '50%', border: '3px solid #FF5A1F', flex: 'none', marginTop: 5 }} />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', font: '700 10px Manrope,sans-serif', letterSpacing: '.1em', color: 'var(--mu)' }}>{t('seguimiento.recogerEn')}</span>
+                    <span style={{ display: 'block', font: '700 14px/1.4 Manrope,sans-serif', marginTop: 2 }}>{req.pickup_address}</span>
                   </span>
                 </div>
-                <div style={{ display: 'flex', gap: 12 }}>
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--green)', flex: 'none', marginTop: 4 }} />
+                <div style={{ display: 'flex', gap: 14 }}>
+                  <Icon name="flag" size={16} fill style={{ flex: 'none', marginTop: 3 }} />
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', font: '700 10px Manrope,sans-serif', letterSpacing: '.11em', color: 'var(--mu)' }}>{t('seguimiento.entregarEn')}</span>
-                    <span style={{ display: 'block', font: '700 13.5px/1.4 Manrope,sans-serif', marginTop: 3 }}>{req.dropoff_address}</span>
+                    <span style={{ display: 'block', font: '700 10px Manrope,sans-serif', letterSpacing: '.1em', color: 'var(--mu)' }}>{t('seguimiento.entregarEn')}</span>
+                    <span style={{ display: 'block', font: '700 14px/1.4 Manrope,sans-serif', marginTop: 2 }}>{req.dropoff_address}</span>
                   </span>
                 </div>
               </div>
-
-              {/* Los pasos, para quien quiera el detalle */}
-              {!cancelado && (
-                <div style={{ borderRadius: 16, border: '1px solid var(--bd)', padding: 16, marginBottom: 18 }}>
-                  {STATUS_STEPS.map((step, i) => {
-                    const hecho = i <= paso;
-                    const actual = i === paso;
-                    const ultimo = i === STATUS_STEPS.length - 1;
-                    const k = esTaxi && ['buscando', 'asignado', 'recogido', 'enCamino', 'entregado'].includes(CLAVE[step.id]) ? `${CLAVE[step.id]}Taxi` : CLAVE[step.id];
-                    return (
-                      <div key={step.id} style={{ display: 'flex', gap: 13 }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 'none' }}>
-                          <span
-                            className={actual ? 'dx-vivo' : undefined}
-                            style={{
-                              width: 30, height: 30, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              background: hecho ? 'var(--green)' : 'var(--sf2)',
-                            }}
-                          >
-                            <Icon name={hecho && !actual ? 'check' : step.icon} size={16} fill color={hecho ? '#fff' : 'var(--mu)'} />
-                          </span>
-                          {!ultimo && <span style={{ width: 2, flex: 1, minHeight: 20, background: i < paso ? 'var(--green)' : 'var(--bd)' }} />}
-                        </div>
-                        <div style={{ flex: 1, paddingBottom: ultimo ? 0 : 14 }}>
-                          <div style={{ font: `${actual ? 800 : 700} 14px Manrope,sans-serif`, color: hecho ? 'var(--tx)' : 'var(--mu)' }}>
-                            {t(`seguimiento.${k}`)}
-                          </div>
-                          <div style={{ font: '500 11.5px/1.4 Manrope,sans-serif', color: 'var(--mu)', marginTop: 1 }}>
-                            {t(`seguimiento.${k}Desc`)}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
 
               <div style={{ display: 'flex', gap: 10 }}>
                 <Button variant="soft" onClick={() => window.open(WHATSAPP, '_blank')} icon="chat">{t('seguimiento.ayuda')}</Button>

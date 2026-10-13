@@ -115,7 +115,7 @@ export default function InicioPage() {
         <div style={{ padding: '0 16px 22px', ...entra(3) }}>
           <button
             className="dx-toque"
-            onClick={() => go(tab === 'enviar' ? 'encomienda' : 'mandado')}
+            onClick={() => setPedido({ tipo: tab === 'enviar' ? 'encomienda' : 'mandado', destino: null, sinMapa: true })}
             style={{
               display: 'flex', alignItems: 'center', width: '100%', height: 62, borderRadius: 99,
               background: 'var(--sf)', padding: '0 6px 0 19px', gap: 12, boxShadow: 'var(--sh2)',
@@ -189,7 +189,7 @@ export default function InicioPage() {
       {pedido && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 600, display: 'flex', flexDirection: 'column', background: 'var(--bg)', animation: 'dxSubeHoja .32s cubic-bezier(.2,.8,.2,1) both' }}>
           <Suspense fallback={<div style={{ flex: 1 }} />}>
-            <PedidoMapa tipoInicial={pedido.tipo} destinoInicial={pedido.destino} onCerrar={() => setPedido(null)} />
+            <PedidoMapa tipoInicial={pedido.tipo} destinoInicial={pedido.destino} onCerrar={() => setPedido(null)} sinMapa={!!pedido.sinMapa} />
           </Suspense>
         </div>
       )}

@@ -236,8 +236,8 @@ export default function CaliPage() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16 }}>
-              <div style={{ font: '800 22px Manrope,sans-serif', color: 'var(--tx)', letterSpacing: '-0.02em' }}>Salidas de hoy</div>
-              <div style={{ font: '600 12px Manrope,sans-serif', color: 'var(--mu)' }}>{new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · hoy</div>
+              <div style={{ font: '800 22px Manrope,sans-serif', color: 'var(--tx)', letterSpacing: '-0.02em' }}>Próximas salidas</div>
+              <div style={{ font: '600 12px Manrope,sans-serif', color: 'var(--mu)' }}>{new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}</div>
             </div>
 
             <div style={{ background: 'var(--bg)', borderRadius: 24, padding: 8, border: '1px solid var(--bd)' }}>
@@ -339,9 +339,9 @@ export default function CaliPage() {
         ) : (
           <div style={{ flex: 'none', padding: '16px 24px 24px', borderTop: '1px solid #eaeae8' }}>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 16, marginBottom: 12, font: '600 12px Manrope,sans-serif', color: '#666' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><div style={{ width: 16, height: 16, borderRadius: 6, border: `2px solid ${JADE}` }} /> Disponible</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><div style={{ width: 16, height: 16, borderRadius: 6, background: '#F4F4F2', border: '1px solid rgba(0,0,0,.1)' }} /> Disponible</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><div style={{ width: 16, height: 16, borderRadius: 6, background: '#111' }} /> Seleccionado</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><div style={{ width: 16, height: 16, borderRadius: 6, background: '#FF4D4D' }} /> Ocupado</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><div style={{ width: 16, height: 16, borderRadius: 6, background: '#ECECEA' }} /> Ocupado</div>
             </div>
             <button onClick={() => { setError(''); setVista('payment'); }} disabled={!puesto}
               style={{ width: '100%', height: 56, borderRadius: 16, background: puesto ? '#111' : '#eaeae8', color: puesto ? '#fff' : '#aaa', font: '800 16px Manrope,sans-serif', transition: 'all 0.2s ease' }}>

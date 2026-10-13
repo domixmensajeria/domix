@@ -5,12 +5,11 @@
    el puesto 1 (adelante) a la derecha y los puestos 2-4 atrás, con la placa en una píldora.
    Si la salida tiene más de 4 puestos, los extra van en una fila debajo. */
 
-const VERDE = '#0f8a6d';
 
 function colores(estado) {
-  if (estado === 'ocupado') return { bg: '#FFEBEB', borde: '#FF7F7F', tx: '#FF4D4D' };
-  if (estado === 'elegido') return { bg: '#FFF4E0', borde: '#FFA500', tx: '#FFA500' };
-  return { bg: '#fff', borde: VERDE, tx: VERDE };
+  if (estado === 'ocupado') return { bg: '#ECECEA', borde: 'transparent', tx: '#B4B4AE' };
+  if (estado === 'elegido') return { bg: '#0B0B0B', borde: '#0B0B0B', tx: '#FFFFFF' };
+  return { bg: '#F4F4F2', borde: 'rgba(0,0,0,.07)', tx: '#111111' };
 }
 
 function Asiento({ n, estado, onClick, style, radio, etiqueta, ancho }) {
@@ -18,7 +17,7 @@ function Asiento({ n, estado, onClick, style, radio, etiqueta, ancho }) {
   const elegido = estado === 'elegido';
   return (
     <div style={{ position: 'absolute', ...style }}>
-      {elegido && <div style={{ position: 'absolute', inset: -6, borderRadius: radio + 6, border: '3px solid rgba(255,165,0,0.5)', animation: 'caliPulso 2s infinite ease-out' }} />}
+      {elegido && <div style={{ position: 'absolute', inset: -6, borderRadius: radio + 6, border: '2px solid rgba(0,0,0,0.22)', animation: 'caliPulso 2s infinite ease-out' }} />}
       <button
         type="button"
         aria-label={`Puesto ${n}: ${estado === 'libre' ? 'libre' : estado}`}
@@ -27,11 +26,12 @@ function Asiento({ n, estado, onClick, style, radio, etiqueta, ancho }) {
           position: 'absolute', inset: 0, borderRadius: radio, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           font: '800 18px Manrope,sans-serif', border: '2px solid', transition: 'all 0.2s ease', zIndex: 2, cursor: estado === 'ocupado' ? 'default' : 'pointer',
           background: c.bg, borderColor: c.borde, color: c.tx,
-          boxShadow: elegido ? '0 0 0 4px rgba(255,165,0,0.2)' : '0 4px 12px rgba(0,0,0,0.05)',
+          boxShadow: elegido ? '0 10px 22px rgba(0,0,0,0.28)' : estado === 'ocupado' ? 'none' : '0 3px 10px rgba(0,0,0,0.05)',
+          transform: elegido ? 'scale(1.04)' : 'none',
         }}
       >
         <div style={{ width: ancho, height: 6, background: 'currentColor', borderRadius: 3, marginBottom: 8, opacity: 0.5 }} />
-        {n}
+        {estado === 'ocupado' ? <span style={{ fontSize: 15 }}>×</span> : n}
         {etiqueta && <span style={{ fontSize: 10, marginTop: 2 }}>{etiqueta}</span>}
       </button>
     </div>

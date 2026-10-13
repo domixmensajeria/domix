@@ -32,7 +32,7 @@ import { supabase } from '../lib/supabaseClient';
    cambia. Y ocho campos de golpe en un celular hacen que la gente
    abandone antes de llegar al botón. */
 
-export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, destinoInicial = null, onCerrar }) {
+export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, destinoInicial = null, onCerrar, sinMapa = false }) {
   const router = useRouter();
   const params = useSearchParams();
   const { client, saveClient } = useClientSession();
@@ -244,9 +244,9 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
       <form onSubmit={(e) => { e.preventDefault(); if (hayRuta) submit(); }} className="sb" style={{ flex: 1, overflowY: 'auto', padding: embebido ? (hayRuta ? '0 16px 290px' : '0 16px 110px') : '0 16px 190px' }}>
         <div style={{ margin: '0 -16px' }}>
           {/* Mapa con altura fija: nada salta al aparecer la ruta ni los precios */}
-          <div style={{ position: 'relative', height: 236, background: 'var(--sf)' }}>
-            <MapView height={236} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive />
-            {hayRuta && (
+          <div style={{ position: 'relative', height: sinMapa ? 64 : 236, background: sinMapa ? 'var(--bg)' : 'var(--sf)' }}>
+            {!sinMapa && <MapView height={236} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive />}
+            {hayRuta && !sinMapa && (
               <>
                 <div style={{ position: 'absolute', left: embebido ? 14 : 68, right: 14, top: 12, zIndex: 400, display: 'flex', alignItems: 'center', borderRadius: 22, background: 'var(--bg)', boxShadow: '0 4px 18px rgba(0,0,0,.18)' }}>
                   <div style={{ flex: 1, minWidth: 0, padding: '10px 6px 10px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -269,7 +269,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
             )}
           </div>
 
-          <div style={{ position: 'relative', zIndex: 5, marginTop: -24, borderRadius: '26px 26px 0 0', background: 'var(--bg)', padding: '10px 16px 0', boxShadow: '0 -8px 26px rgba(0,0,0,.14)' }}>
+          <div style={{ position: 'relative', zIndex: 5, marginTop: sinMapa ? 0 : -24, borderRadius: sinMapa ? 0 : '26px 26px 0 0', background: 'var(--bg)', padding: '10px 16px 0', boxShadow: sinMapa ? 'none' : '0 -8px 26px rgba(0,0,0,.14)' }}>
             <div style={{ width: 38, height: 4, borderRadius: 99, background: 'var(--sf2)', margin: '0 auto 12px' }} />
             <div style={{ font: '800 25px Manrope,sans-serif', letterSpacing: '-.04em', marginBottom: 10 }}>{t('pedir.donde')}</div>
 
@@ -284,7 +284,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <AddressField required allowLocate label={t('pedir.recogerCorto')} icon="trip_origin" placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
+              <AddressField required allowLocate autoFocus={sinMapa} label={t('pedir.recogerCorto')} icon="trip_origin" placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
               <AddressField required label={t('pedir.entregarCorto')} icon="location_on" placeholder={t('direccion.buscar')} value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
             </div>
 

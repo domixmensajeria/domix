@@ -10,7 +10,7 @@ import { leerRecientes, guardarReciente } from '../lib/recientes';
 
 /* Campo de dirección con autocompletado de OpenStreetMap y botón
    "usar mi ubicación". Devuelve texto + coordenadas para calcular tarifa. */
-export default function AddressField({ label, icon = 'location_on', placeholder, value, point, onChange, allowLocate = false, required }) {
+export default function AddressField({ label, icon = 'location_on', placeholder, value, point, onChange, allowLocate = false, required, autoFocus = false }) {
   const [text, setText] = useState(value || '');
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
@@ -107,7 +107,7 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
 
       <span style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', height: 52, borderRadius: 'var(--sh-sm)', background: 'var(--surface-lowest)', border: `1px solid ${point ? 'var(--secondary)' : 'var(--outline-variant)'}` }}>
         <Icon name={icon} size={19} color={point ? 'var(--secondary)' : 'var(--on-surface-variant)'} fill={!!point} />
-        <input
+        <input autoFocus={autoFocus} 
           required={required}
           value={text}
           onChange={handleType}
