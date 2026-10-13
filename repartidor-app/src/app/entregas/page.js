@@ -9,7 +9,7 @@ import { useCourierSession } from '../../context/CourierSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
 import PinEntrega from '../../components/PinEntrega';
 import DetallePedido from '../../components/DetallePedido';
-import { fetchCourierDeliveries, updateRequestStatus, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
+import { ROL_TRABAJO, fetchCourierDeliveries, updateRequestStatus, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
 
 const money = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
 
@@ -34,7 +34,7 @@ const FILTERS = [
 
 function EntregasContent() {
   const { t } = useIdioma();
-  const { courierProfile, courierId, demoRequests, demoAdvance } = useCourierSession();
+  const { courierProfile, courierId, demoRequests, demoAdvance, tipoConductor } = useCourierSession();
   const { isDemo } = useAppMode();
   const [liveItems, setLiveItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +72,7 @@ function EntregasContent() {
     <>
       <header className="dx-topbar" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
         <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span className="dsp" style={{ fontWeight: 800, fontSize: 25 }}>{t('entregas.titulo')}</span>
+          <span className="dsp" style={{ fontWeight: 800, fontSize: 25 }}>{(ROL_TRABAJO[tipoConductor] || {}).titulo || t('entregas.titulo')}</span>
         </span>
 
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, padding: '0 15px', borderRadius: 'var(--sh-full)', background: 'var(--surface-container)' }}>

@@ -54,7 +54,7 @@ export async function fetchRequests({ limit = 200 } = {}) {
 
 export async function fetchCouriers() {
   const { data, error } = await supabase
-    .from('courier_profiles').select('*, profiles(first_name, last_name, phone_number)').order('created_at');
+    .from('courier_profiles').select('*, profiles(first_name, last_name, phone_number), vehicles(vehicle_type, plate, model, is_active)').order('created_at');
   if (error) throw error;
   return data || [];
 }

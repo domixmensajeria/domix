@@ -8,6 +8,16 @@ import { useOps } from '../../context/OpsProvider';
 import { createCourier, assignCourierPassword, OPEN_STATUSES } from '../../lib/ops';
 import { zonesFor } from '../../lib/cities';
 
+const TRANSPORTE = {
+  taxi: { label: 'Taxi', icon: 'local_taxi' },
+  placa_blanca: { label: 'Placa blanca', icon: 'airport_shuttle' },
+  camioneta_platon: { label: 'Platón', icon: 'local_shipping' },
+  moto: { label: 'Moto', icon: 'two_wheeler' },
+  motorraton: { label: 'Motorratón', icon: 'moped' },
+  bicicleta: { label: 'Bicicleta', icon: 'pedal_bike' },
+  carro: { label: 'Carro', icon: 'directions_car' },
+};
+
 const money = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
 
 function CambiarClaveModal({ courier, onClose, isDemo }) {
@@ -220,6 +230,7 @@ export default function RepartidoresPage() {
                 >
                   {on ? 'En línea' : 'Desconectado'}
                 </Chip>
+                {c.vehiculo && <Chip icon={(TRANSPORTE[c.vehiculo.vehicle_type] || TRANSPORTE.moto).icon}>{(TRANSPORTE[c.vehiculo.vehicle_type] || TRANSPORTE.moto).label}{c.vehiculo.plate ? ` · ${c.vehiculo.plate}` : ''}</Chip>}
                 <Chip icon="map">{c.work_zone || 'Centro'}</Chip>
                 {activos > 0 && <Chip icon="local_shipping" bg="var(--tertiary-container)" color="var(--on-tertiary-container)">{activos} en curso</Chip>}
               </div>

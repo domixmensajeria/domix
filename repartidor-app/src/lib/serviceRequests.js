@@ -114,3 +114,10 @@ export async function fetchWeekEarnings(courierId) {
   if (error) throw error;
   return data || [];
 }
+
+/* Cómo se llama el trabajo según el transporte: el tablero se adapta al rol */
+export const ROL_TRABAJO = {
+  taxi: { icono: 'local_taxi', unidad: 'carreras', hoy: 'Carreras hoy', titulo: 'Mis carreras', una: 'carrera' },
+  placa_blanca: { icono: 'airport_shuttle', unidad: 'viajes', hoy: 'Viajes hoy', titulo: 'Mis viajes', una: 'viaje' },
+  repartidor: { icono: 'two_wheeler', unidad: 'entregas', hoy: null, titulo: null, una: 'entrega' },
+};

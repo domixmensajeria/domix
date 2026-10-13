@@ -23,6 +23,8 @@ export const DOC_STATUS = {
 };
 
 export const VEHICULOS = [
+  { id: 'taxi', label: 'Taxi', icon: 'local_taxi', placa: true },
+  { id: 'placa_blanca', label: 'Carro placa blanca', icon: 'airport_shuttle', placa: true },
   { id: 'moto', label: 'Moto', icon: 'two_wheeler', placa: true },
   { id: 'carro', label: 'Carro', icon: 'directions_car', placa: true },
   { id: 'bicicleta', label: 'Bicicleta', icon: 'pedal_bike', placa: false },

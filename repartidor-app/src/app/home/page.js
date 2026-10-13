@@ -13,7 +13,7 @@ import DetallePedido from '../../components/DetallePedido';
 import CaliAcceso from '../../components/CaliAcceso';
 import { useCourierSession } from '../../context/CourierSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
-import { fetchNearbyRequests, fetchTodayEarnings, fetchCourierDeliveries, acceptRequest, updateRequestStatus, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
+import { ROL_TRABAJO, fetchNearbyRequests, fetchTodayEarnings, fetchCourierDeliveries, acceptRequest, updateRequestStatus, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
 import { money, etaMinutes } from '../../lib/pricing';
 import { requestNotificationPermission, notificationPermission, pushNotify } from '../../lib/notify';
 import { routeBetween } from '../../lib/geo';
@@ -45,6 +45,7 @@ function HomeContent() {
   const [latido, setLatido] = useState(0);
 
   const isOnline = courierProfile?.status === 'online';
+  const rol = ROL_TRABAJO[tipoConductor] || ROL_TRABAJO.repartidor;
 
   useEffect(() => { setPerm(notificationPermission()); }, []);
   // Placa blanca: su trabajo son las salidas a Cali, no los domicilios
@@ -175,8 +176,8 @@ function HomeContent() {
         <HeroCard glow={isOnline ? 'green' : 'orange'}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Overline style={{ color: 'rgba(255,255,255,.55)' }}>{t('inicio.ganadoHoy')}</Overline>
-            <Chip icon="two_wheeler" bg="rgba(255,255,255,.12)" color="#A9D98F">
-              {courierProfile?.total_deliveries || 0} entregas
+            <Chip icon={rol.icono} bg="rgba(255,255,255,.12)" color="#A9D98F">
+              {courierProfile?.total_deliveries || 0} {rol.unidad}
             </Chip>
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 6 }}>
@@ -207,7 +208,7 @@ function HomeContent() {
           {/* Resumen del turno, en la misma tarjeta */}
           <div style={{ display: 'flex', marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,.13)' }}>
             {[
-              { l: t('inicio.entregasHoy'), v: deliveredToday.length },
+              { l: rol.hoy || t('inicio.entregasHoy'), v: deliveredToday.length },
               { l: t('comun.calificacion'), v: Number(courierProfile?.rating || 5).toFixed(1) },
               { l: t('inicio.enCurso'), v: active.length },
             ].map((s, i) => (

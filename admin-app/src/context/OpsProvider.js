@@ -67,6 +67,7 @@ export function OpsProvider({ children }) {
         first_name: x.profiles?.first_name, last_name: x.profiles?.last_name, phone_number: x.profiles?.phone_number,
         status: x.status, work_zone: x.work_zone, rating: x.rating, total_deliveries: x.total_deliveries,
         payout_account: x.payout_account, branch_id: x.branch_id,
+        vehiculo: (x.vehicles || []).find((v) => v.is_active) || (x.vehicles || [])[0] || null, activo: x.is_active,
         lat: x.last_lat, lon: x.last_lon,
       })));
       setBranches(b.length ? b : [HOME_BRANCH]);
