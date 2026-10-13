@@ -70,7 +70,7 @@ export default function InicioPage() {
     return () => clearInterval(t3);
   }, [ready, client?.phone, isDemo]);
 
-  const go = (tipo, destino = null) => (tipo === 'placa_blanca' ? router.push('/cali') : setPedido({ tipo, destino }));
+  const go = (tipo, destino = null) => (tipo === 'placa_blanca' ? router.push('/cali') : setPedido({ tipo, destino, sinMapa: true }));
   const irAtajo = (nombre) => {
     const l = LUGARES_BUENAVENTURA.find((x) => x.nombre === nombre);
     go('taxi', l ? { address: `${l.nombre}, Buenaventura`, point: { lat: l.lat, lon: l.lon } } : null);

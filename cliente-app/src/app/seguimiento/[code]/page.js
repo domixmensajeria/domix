@@ -222,7 +222,7 @@ export default function SeguimientoPage() {
               )}
 
               {/* Quién lo lleva, con datos completos del conductor y vehículo a un toque */}
-              {req.courier_name && (
+              {req.courier_name && paso >= 1 && (
                 <div style={{ borderRadius: 20, background: 'var(--sf)', padding: '14px 16px', marginBottom: 18 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                     <span style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--inv)', color: 'var(--invtx)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: '800 17px Manrope,sans-serif', flex: 'none' }}>

@@ -202,6 +202,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
   };
 
   const detalle = tipo === 'encomienda' || tipo === 'mandado';
+  const TITULO = { taxi: 'Planea tu viaje', encomienda: 'Envía tu encomienda', mandado: 'Pide tu mandado' };
   const atras = () => (onCerrar ? onCerrar() : router.push('/'));
 
   const opciones = tipo === 'taxi'
@@ -259,7 +260,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
         <div style={{ margin: '0 -16px' }}>
           {/* Mapa con altura fija: nada salta al aparecer la ruta ni los precios */}
           <div style={{ position: 'relative', height: sinMapa ? 64 : 236, background: sinMapa ? 'var(--bg)' : 'var(--sf)' }}>
-            {sinMapa && <div style={{ position: 'absolute', left: 0, right: 0, top: 12, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>Planea tu viaje</div>}
+            {sinMapa && <div style={{ position: 'absolute', left: 0, right: 0, top: 12, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>{TITULO[tipo] || 'Planea tu viaje'}</div>}
             {!sinMapa && <MapView height={236} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive />}
             {hayRuta && !sinMapa && (
               <>
@@ -308,13 +309,25 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <AddressField plano required allowLocate autoFocus label={t('pedir.recogerCorto')} placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
                   <div style={{ height: 1, background: 'var(--bd2)', margin: '10px 0' }} />
-                  <AddressField plano required label={t('pedir.entregarCorto')} placeholder="¿A dónde?" value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
+                  <AddressField plano required label={t('pedir.entregarCorto')} placeholder={tipo === 'taxi' ? '¿A dónde?' : '¿Dónde entregamos?'} value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
                 </div>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <AddressField required allowLocate autoFocus={sinMapa} label={t('pedir.recogerCorto')} icon="trip_origin" placeholder={t('direccion.buscar')} value={pickup.address} point={pickup.point} onChange={setPickup} />
                 <AddressField required label={t('pedir.entregarCorto')} icon="location_on" placeholder={t('direccion.buscar')} value={dropoff.address} point={dropoff.point} onChange={setDropoff} />
+              </div>
+            )}
+
+            {sinMapa && hayRuta && (
+              <div style={{ position: 'relative', height: 230, borderRadius: 20, overflow: 'hidden', marginTop: 14, background: 'var(--sf)', border: '1px solid var(--bd2)', animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
+                <MapView height={230} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive />
+                {route.distanceKm > 0 && (
+                  <>
+                    <div style={{ position: 'absolute', right: 10, top: 10, zIndex: 400, padding: '6px 12px', borderRadius: 99, background: 'var(--bg)', boxShadow: '0 3px 12px rgba(0,0,0,.16)', font: '600 12px Manrope,sans-serif' }}>Llegada: <b>{llegada(eta)}</b></div>
+                    <div style={{ position: 'absolute', left: 10, bottom: 10, zIndex: 400, padding: '6px 12px', borderRadius: 99, background: 'var(--bg)', boxShadow: '0 3px 12px rgba(0,0,0,.16)', font: '600 12px Manrope,sans-serif' }}>en {eta} min · {route.distanceKm.toFixed(1)} km</div>
+                  </>
+                )}
               </div>
             )}
 
@@ -429,17 +442,17 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
               </div>
             )}
 
-            {error && (
-              <div style={{ display: 'flex', gap: 9, padding: 13, borderRadius: 13, background: 'var(--redS)', color: 'var(--red)', font: '600 12.5px Manrope,sans-serif', marginTop: 14 }}>
-                <Icon name="error" size={18} fill /> {error}
-              </div>
-            )}
           </div>
         </div>
       </form>
 
       {(hayRuta || !embebido) && (
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: embebido ? 86 : 0, padding: embebido ? '12px 16px 12px' : '12px 16px 20px', background: 'var(--bg)', borderTop: '1px solid var(--bd2)', zIndex: 40 }}>
+          {error && (
+            <div role="alert" style={{ display: 'flex', gap: 9, padding: '11px 13px', borderRadius: 13, background: 'var(--redS)', color: 'var(--red)', font: '600 12.5px Manrope,sans-serif', marginBottom: 10 }}>
+              <Icon name="error" size={18} fill /> {error}
+            </div>
+          )}
           {hayRuta && (
             <button type="button" onClick={() => setEditContacto((x) => !x)} className="dx-toque" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '2px 4px 12px', textAlign: 'left', color: 'var(--tx)' }}>
               <span style={{ width: 30, height: 30, borderRadius: 9, background: 'var(--green)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="payments" size={17} fill color="#fff" /></span>
