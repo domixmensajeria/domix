@@ -5,5 +5,5 @@ import PedidoMapa from '../../components/PedidoMapa';
 
 /* Pedir: el mismo mapa con precios de la portada, a pantalla completa. */
 export default function PedirPage() {
-  return <Suspense fallback={<div style={{ flex: 1 }} />}><PedidoMapa /></Suspense>;
+  return <Suspense fallback={<div style={{ flex: 1 }} />}><PedidoMapa sinMapa /></Suspense>;
 }
