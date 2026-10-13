@@ -105,14 +105,16 @@ export async function enviarSms(telefono: string, cuerpo: string) {
 
 /* ---------------- Resend ---------------- */
 
-export async function enviarCorreo(to: string, subject: string, html: string, text: string) {
+export type Adjunto = { filename: string; content: string; content_id: string; content_type?: string };
+
+export async function enviarCorreo(to: string, subject: string, html: string, text: string, adjuntos?: Adjunto[]) {
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return { ok: false, error: 'resend_no_configurado' };
   const from = Deno.env.get('RESEND_FROM') ?? 'Domix <onboarding@resend.dev>';
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], subject, html, text, reply_to: Deno.env.get('EMAIL_OPERACIONES') }),
+    body: JSON.stringify({ from, to: [to], subject, html, text, reply_to: Deno.env.get('EMAIL_OPERACIONES'), ...(adjuntos?.length ? { attachments: adjuntos } : {}) }),
   });
   const d = await res.json().catch(() => ({}));
   return res.ok ? { ok: true, id: d.id } : { ok: false, error: d?.message ?? 'resend_error' };

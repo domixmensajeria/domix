@@ -1,5 +1,8 @@
 // Recibo del viaje de Domix (correo estilo Uber / DiDi) y SMS corto de agradecimiento.
 import { SITE_URL } from './comun.ts';
+import { armazon, boton, chip, cop, esc, fila, lineaTiempo, separador, tonal, vidrio, T } from './emailkit.ts';
+
+export { esc, cop };
 
 export type Viaje = {
   tracking_code: string;
@@ -32,10 +35,6 @@ const SERVICIO: Record<string, string> = {
 };
 const PAGO: Record<string, string> = { cash: 'Efectivo', transfer: 'Transferencia', wallet: 'Billetera Domix' };
 
-export const esc = (s: unknown) =>
-  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-
-export const cop = (n: number) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
 const hora = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ }) : '—';
 const fechaLarga = (iso: string | null) =>
@@ -51,15 +50,10 @@ export function duracionMin(v: Viaje): number | null {
 export const primerNombre = (v: Viaje) => (v.contact_name ?? '').trim().split(/\s+/)[0] || 'cliente';
 export const urlRecibo = (v: Viaje) => `${SITE_URL}/seguimiento/${v.tracking_code}`;
 
-/** Mapa estático de OpenStreetMap con origen y destino. Si falla, el correo sigue legible. */
-function mapaUrl(v: Viaje) {
+/** Coordenadas de origen y destino si el pedido las tiene (para generar el mapa adjunto). */
+export function puntosViaje(v: Viaje) {
   if (v.pickup_lat == null || v.pickup_lon == null || v.dropoff_lat == null || v.dropoff_lon == null) return null;
-  const lat = (v.pickup_lat + v.dropoff_lat) / 2;
-  const lon = (v.pickup_lon + v.dropoff_lon) / 2;
-  const km = Number(v.distance_km) || 2;
-  const zoom = km < 1.5 ? 15 : km < 4 ? 14 : km < 9 ? 13 : 12;
-  return `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=${zoom}&size=560x230&maptype=mapnik` +
-    `&markers=${v.pickup_lat},${v.pickup_lon},lightblue1|${v.dropoff_lat},${v.dropoff_lon},red1`;
+  return { a: { lat: v.pickup_lat, lon: v.pickup_lon }, b: { lat: v.dropoff_lat, lon: v.dropoff_lon } };
 }
 
 export function asuntoRecibo(v: Viaje) {
@@ -91,116 +85,51 @@ export function textoRecibo(v: Viaje) {
   ].filter(Boolean).join('\n');
 }
 
-export function htmlRecibo(v: Viaje) {
+export function htmlRecibo(v: Viaje, conMapa = false) {
   const total = v.price + (v.tip ?? 0);
   const dur = duracionMin(v);
-  const mapa = mapaUrl(v);
+  const FUENTE = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
   const desglose = (v.price_breakdown ?? []).filter((b) => b && b.label);
-  const filas = desglose.map((b) => `
-        <tr>
-          <td style="padding:7px 0;font-size:14px;color:#55595e;">${esc(b.label)}</td>
-          <td align="right" style="padding:7px 0;font-size:14px;color:#111;font-weight:600;">${cop(b.amount)}</td>
-        </tr>`).join('');
-  const propina = v.tip && v.tip > 0 ? `
-        <tr>
-          <td style="padding:7px 0;font-size:14px;color:#55595e;">Propina para el repartidor</td>
-          <td align="right" style="padding:7px 0;font-size:14px;color:#111;font-weight:600;">${cop(v.tip)}</td>
-        </tr>` : '';
-
-  const stat = (valor: string, etiqueta: string) => `
-        <td align="center" style="padding:14px 6px;">
-          <div style="font-size:20px;font-weight:800;color:#111;letter-spacing:-0.02em;">${valor}</div>
-          <div style="font-size:11px;font-weight:700;color:#8a8f95;text-transform:uppercase;letter-spacing:.06em;margin-top:3px;">${etiqueta}</div>
-        </td>`;
 
   const stats = [
-    dur ? stat(`${dur} min`, 'Duración') : '',
-    v.distance_km ? stat(`${Number(v.distance_km).toFixed(1)} km`, 'Distancia') : '',
-    v.eta_minutes ? stat(`${v.eta_minutes} min`, 'Estimado') : '',
-  ].filter(Boolean);
+    dur ? { valor: `${dur} min`, etiqueta: 'Duración' } : null,
+    v.distance_km ? { valor: `${Number(v.distance_km).toFixed(1)} km`, etiqueta: 'Distancia' } : null,
+    v.eta_minutes ? { valor: `${v.eta_minutes} min`, etiqueta: 'Estimado' } : null,
+  ].filter(Boolean) as { valor: string; etiqueta: string }[];
 
-  return `<!DOCTYPE html>
-<html lang="es"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
-<title>Tu viaje con Domix</title></head>
-<body style="margin:0;padding:0;background:#f2f3f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Total ${cop(total)} · ${dur ? dur + ' min · ' : ''}Gracias por viajar con Domix.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f3f1;padding:24px 12px;"><tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;">
+  const filas = (desglose.length ? desglose.map((b) => fila(b.label, cop(b.amount))) : [fila('Tarifa del servicio', cop(v.price))]).join('') +
+    (v.tip && v.tip > 0 ? fila('Propina para el repartidor', cop(v.tip)) : '');
 
-  <tr><td style="background:#0b0b0c;padding:22px 28px;">
-    <span style="font-size:26px;font-weight:900;color:#ffffff;letter-spacing:-0.04em;">Domi<span style="color:#5FBF45;">X</span></span>
-    <span style="float:right;font-size:11px;font-weight:700;color:#9aa0a6;letter-spacing:.08em;text-transform:uppercase;line-height:30px;">Recibo de viaje</span>
-  </td></tr>
+  const conductor = v.courier_name
+    ? tonal(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td width="52" valign="middle"><div style="width:42px;height:42px;border-radius:50%;background:${T.tinta};color:#fff;text-align:center;font:800 17px/42px ${FUENTE};">${esc(v.courier_name.trim()[0]?.toUpperCase() ?? 'D')}</div></td>
+        <td valign="middle"><div class="ink" style="font:700 14.5px/1.3 ${FUENTE};color:${T.texto};">Tu repartidor: ${esc(v.courier_name)}</div>
+          ${v.vehicle ? `<div class="muted" style="font:500 12.5px/1.4 ${FUENTE};color:${T.gris};margin-top:2px;">${esc(v.vehicle)}</div>` : ''}</td>
+      </tr></table>`)
+    : '';
 
-  <tr><td style="padding:30px 28px 6px;">
-    <div style="font-size:15px;color:#55595e;">¡Gracias por viajar con Domix, ${esc(primerNombre(v))}!</div>
-    <div style="font-size:46px;font-weight:900;color:#111;letter-spacing:-0.04em;margin-top:6px;line-height:1.05;">${cop(total)}</div>
-    <div style="font-size:13px;color:#8a8f95;margin-top:8px;">${esc(fechaLarga(v.delivered_at ?? v.created_at))} · ${esc(SERVICIO[v.service_type] ?? 'Servicio')} · ${esc(PAGO[v.payment_method ?? 'cash'] ?? 'Efectivo')}</div>
-  </td></tr>
+  const cuerpo =
+    `<p class="ink" style="margin:0 0 20px;font:400 15px/1.6 ${FUENTE};color:${T.texto};">Hola <b>${esc(primerNombre(v))}</b>, gracias por probar Domix. Este es el resumen de tu servicio.</p>` +
+    (conMapa ? `<a href="${esc(urlRecibo(v))}"><img src="cid:mapa-ruta" width="532" alt="Mapa del recorrido" style="display:block;width:100%;height:auto;border-radius:18px;border:1px solid ${T.linea};"></a><div class="muted" style="font:500 11.5px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:${T.gris};margin:7px 2px 0;">Recorrido aproximado entre el punto de recogida y el de entrega.</div>${separador(20)}` : '') +
+    lineaTiempo([
+      { titulo: esc(v.pickup_address ?? 'Punto de recogida'), sub: `Recogida · ${hora(v.picked_up_at ?? v.assigned_at)}`, tipo: 'origen' },
+      { titulo: esc(v.dropoff_address ?? 'Punto de entrega'), sub: `Entrega · ${hora(v.delivered_at)}`, tipo: 'destino' },
+    ]) +
+    separador(24) +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${filas}${fila('Total', cop(total), { fuerte: true, ultima: true })}</table>` +
+    separador(22) + conductor + (conductor ? separador(26) : separador(8)) +
+    boton('Ver recorrido y recibo', urlRecibo(v), 'primario') +
+    separador(10) +
+    boton('Pedir otro servicio', `${SITE_URL}/pedir`, 'tonal');
 
-  ${mapa ? `<tr><td style="padding:18px 28px 0;">
-    <a href="${esc(urlRecibo(v))}"><img src="${esc(mapa)}" width="544" alt="Mapa del recorrido" style="display:block;width:100%;height:auto;border-radius:12px;border:1px solid #e7e8e5;"></a>
-  </td></tr>` : ''}
-
-  ${stats.length ? `<tr><td style="padding:14px 28px 0;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f7f5;border-radius:12px;"><tr>${stats.join('')}</tr></table>
-  </td></tr>` : ''}
-
-  <tr><td style="padding:22px 28px 4px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      <tr>
-        <td width="26" valign="top" style="padding-top:4px;"><div style="width:12px;height:12px;border-radius:50%;border:3px solid #111;"></div></td>
-        <td valign="top" style="padding-bottom:14px;">
-          <div style="font-size:15px;font-weight:700;color:#111;">${esc(v.pickup_address ?? 'Punto de recogida')}</div>
-          <div style="font-size:12px;color:#8a8f95;margin-top:2px;">Recogida · ${hora(v.picked_up_at ?? v.assigned_at)}</div>
-        </td>
-      </tr>
-      <tr>
-        <td width="26" valign="top" style="padding-top:4px;"><div style="width:12px;height:12px;background:#5FBF45;"></div></td>
-        <td valign="top">
-          <div style="font-size:15px;font-weight:700;color:#111;">${esc(v.dropoff_address ?? 'Punto de entrega')}</div>
-          <div style="font-size:12px;color:#8a8f95;margin-top:2px;">Entrega · ${hora(v.delivered_at)}</div>
-        </td>
-      </tr>
-    </table>
-  </td></tr>
-
-  <tr><td style="padding:18px 28px 0;">
-    <div style="border-top:1px solid #ececea;"></div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
-      ${filas || `<tr><td style="padding:7px 0;font-size:14px;color:#55595e;">Tarifa del servicio</td><td align="right" style="padding:7px 0;font-size:14px;color:#111;font-weight:600;">${cop(v.price)}</td></tr>`}
-      ${propina}
-      <tr>
-        <td style="padding:14px 0 4px;border-top:1px solid #ececea;font-size:16px;font-weight:800;color:#111;">Total</td>
-        <td align="right" style="padding:14px 0 4px;border-top:1px solid #ececea;font-size:20px;font-weight:900;color:#111;">${cop(total)}</td>
-      </tr>
-    </table>
-  </td></tr>
-
-  ${v.courier_name ? `<tr><td style="padding:16px 28px 0;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f7f5;border-radius:12px;"><tr>
-      <td width="52" style="padding:14px 0 14px 16px;"><div style="width:38px;height:38px;border-radius:50%;background:#111;color:#fff;text-align:center;line-height:38px;font-weight:800;font-size:16px;">${esc(v.courier_name.trim()[0]?.toUpperCase() ?? 'D')}</div></td>
-      <td style="padding:14px 16px 14px 8px;">
-        <div style="font-size:14px;font-weight:700;color:#111;">Tu repartidor: ${esc(v.courier_name)}</div>
-        ${v.vehicle ? `<div style="font-size:12px;color:#8a8f95;margin-top:2px;">${esc(v.vehicle)}</div>` : ''}
-      </td>
-    </tr></table>
-  </td></tr>` : ''}
-
-  <tr><td align="center" style="padding:26px 28px 8px;">
-    <a href="${esc(urlRecibo(v))}" style="display:inline-block;background:#111;color:#ffffff;font-size:15px;font-weight:800;padding:15px 34px;border-radius:12px;text-decoration:none;">Ver recorrido y recibo</a>
-  </td></tr>
-  <tr><td align="center" style="padding:6px 28px 28px;">
-    <a href="${SITE_URL}/pedir" style="font-size:13px;font-weight:700;color:#2F7A24;text-decoration:none;">Pedir otro servicio →</a>
-  </td></tr>
-
-  <tr><td style="background:#f6f7f5;padding:20px 28px;text-align:center;font-size:12px;line-height:1.6;color:#8a8f95;">
-    ¿Algo no salió como esperabas? Escríbenos por <a href="https://wa.me/573157924906" style="color:#2F7A24;font-weight:700;">WhatsApp</a> y lo resolvemos.<br>
-    Domix Mensajería S.A.S. · Buenaventura, Valle del Cauca<br>
-    Recibiste este correo porque pediste un servicio en domixmensajeria.com. Código #${esc(v.tracking_code)}
-  </td></tr>
-
-</table></td></tr></table></body></html>`;
+  return armazon({
+    sitio: SITE_URL,
+    preheader: `Total ${cop(total)}${dur ? ` · ${dur} min` : ''} · Gracias por viajar con Domix.`,
+    etiqueta: 'Recibo de viaje',
+    titulo: `<span style="font-size:54px;letter-spacing:-.045em;">${cop(total)}</span>`,
+    subtitulo: `${esc(fechaLarga(v.delivered_at ?? v.created_at))} · ${esc(SERVICIO[v.service_type] ?? 'Servicio')} · ${esc(PAGO[v.payment_method ?? 'cash'] ?? 'Efectivo')}`,
+    hero: stats.length ? vidrio(stats) : '',
+    cuerpo,
+    pie: `Recibiste este correo porque pediste un servicio en domixmensajeria.com. Código #${esc(v.tracking_code)}`,
+  });
 }

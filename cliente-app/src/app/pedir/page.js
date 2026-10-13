@@ -32,7 +32,9 @@ function PedirForm() {
   const { t } = useIdioma();
 
   const [paso, setPaso] = useState(1);
-  const [tipo, setTipo] = useState(params.get('tipo') || 'mensajeria');
+  const TIPOS_VISIBLES = ['taxi', 'placa_blanca', 'encomienda', 'mandado'];
+  const tipoInicial = TIPOS_VISIBLES.includes(params.get('tipo')) ? params.get('tipo') : 'mandado';
+  const [tipo, setTipo] = useState(tipoInicial);
   const [turbo, setTurbo] = useState(params.get('turbo') === '1');
   const [pickup, setPickup] = useState({ address: '', point: null });
   const [dropoff, setDropoff] = useState({ address: '', point: null });
@@ -210,11 +212,11 @@ function PedirForm() {
           <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
             {/* Qué servicio */}
             <div className="sb" style={{ display: 'flex', gap: 9, overflowX: 'auto', paddingBottom: 20, margin: '0 -16px', paddingLeft: 16, paddingRight: 16 }}>
-              {SERVICES.map((s) => {
+              {SERVICES.filter((s) => TIPOS_VISIBLES.includes(s.value)).map((s) => {
                 const on = tipo === s.value;
                 return (
                   <button
-                    key={s.value} type="button" onClick={() => setTipo(s.value)}
+                    key={s.value} type="button" onClick={() => (s.value === 'placa_blanca' ? router.push('/cali') : setTipo(s.value))}
                     className="dx-toque"
                     style={{
                       flex: 'none', width: 98, padding: '13px 8px', borderRadius: 15, textAlign: 'center',

@@ -13,7 +13,8 @@
 // El perfil nace con is_active=false: no puede iniciar sesión hasta que un admin
 // apruebe (RPC aprobar_solicitud_conductor).
 import { CORS, json, admin, norm10, enviarCorreo, sha256Hex, SITE_URL } from '../_shared/comun.ts';
-import { esc } from '../_shared/recibo.ts';
+import { esc } from '../_shared/emailkit.ts';
+import { htmlCodigoCorreo, htmlTicketInscripcion, htmlAvisoOperaciones } from '../_shared/correos.ts';
 
 type Tipo = 'taxi' | 'placa_blanca' | 'motorraton' | 'camioneta_platon' | 'moto' | 'bicicleta';
 
@@ -50,11 +51,7 @@ async function mandarCodigoCorreo(db: ReturnType<typeof admin>, ticket: string, 
     email_codigo_exp: new Date(Date.now() + 30 * 60_000).toISOString(),
     email_intentos: 0, email_confirmado: false,
   }).eq('ticket', ticket);
-  const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#111">
-    <h2 style="margin:0 0 4px">Domi<span style="color:#2F7A24">X</span> · Confirma tu correo</h2>
-    <p>Hola ${esc(nombre)}, este es tu código para confirmar tu correo y seguir con tu inscripción:</p>
-    <div style="background:#f4f4f3;border-radius:14px;padding:18px;text-align:center;margin:18px 0;font-size:34px;font-weight:800;letter-spacing:.3em">${codigo}</div>
-    <p style="font-size:13px;color:#666">Vence en 30 minutos. Si no fuiste tú, ignora este mensaje.</p></div>`;
+  const html = htmlCodigoCorreo({ nombre, codigo, sitio: SITE_URL });
   return await enviarCorreo(email, `${codigo} es tu código de Domix`, html, `Tu código de Domix es ${codigo}. Vence en 30 minutos.`);
 }
 
@@ -238,24 +235,16 @@ Deno.serve(async (req) => {
     }).eq('id', s.id);
 
     // Correos: ticket al conductor y aviso a operaciones (si falla, la solicitud igual queda guardada)
-    const nombre = esc(s.nombre);
-    const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#111">
-      <h2 style="margin:0 0 4px">Domi<span style="color:#2F7A24">X</span> · Solicitud recibida</h2>
-      <p>Hola ${nombre}, recibimos tu inscripción como <b>${esc(ETIQUETA[tipo])}</b>. La estamos revisando y te avisamos por WhatsApp.</p>
-      <div style="background:#f4f4f3;border-radius:14px;padding:18px;text-align:center;margin:18px 0">
-        <div style="font-size:12px;color:#666;letter-spacing:.1em">TU TICKET</div>
-        <div style="font-size:30px;font-weight:800;letter-spacing:.12em">${esc(s.ticket)}</div>
-      </div>
-      <p style="font-size:14px">Con este ticket y tu celular puedes ver el estado en <a href="https://app.domixmensajeria.com/registro">app.domixmensajeria.com/registro</a>. Cuando te aprueben, entras con tu celular y la contraseña que creaste.</p>
-      <p style="font-size:12px;color:#888">Dudas: <a href="https://wa.me/573157924906">WhatsApp de soporte</a></p></div>`;
+    const v = (s.vehiculo ?? {}) as Record<string, string>;
+    const vehiculoTxt = [v.marca, v.modelo, v.anio, v.placa ? `(${v.placa})` : ''].filter(Boolean).join(' ');
+    const html = htmlTicketInscripcion({ nombre: s.nombre, ticket: s.ticket, categoria: ETIQUETA[tipo], sitio: SITE_URL, app: 'https://app.domixmensajeria.com' });
     const texto = `Domix · Solicitud recibida. Ticket ${s.ticket}. Estamos revisando tus documentos y te avisamos por WhatsApp.`;
     if (s.email) await enviarCorreo(s.email, `Tu inscripción en Domix · Ticket ${s.ticket}`, html, texto);
     const ops = Deno.env.get('EMAIL_OPERACIONES');
     if (ops) {
       await enviarCorreo(ops, `Nueva inscripción: ${ETIQUETA[tipo]} · ${s.nombre} ${s.apellido}`,
-        `<p>Llegó una solicitud de conductor (${esc(ETIQUETA[tipo])}).</p><p><b>${esc(s.nombre)} ${esc(s.apellido)}</b> · ${esc(s.telefono)} · ticket <b>${esc(s.ticket)}</b></p>
-         <p>Revísala en el panel: <a href="https://admin.domixmensajeria.com/solicitudes">admin.domixmensajeria.com/solicitudes</a></p>`,
-        `Nueva inscripción ${s.ticket}: ${s.nombre} ${s.apellido} (${s.telefono}). Revísala en ${SITE_URL.replace('domixmensajeria.com', 'admin.domixmensajeria.com')}/solicitudes`);
+        htmlAvisoOperaciones({ categoria: ETIQUETA[tipo], nombre: `${s.nombre} ${s.apellido}`, telefono: s.telefono, email: s.email, ticket: s.ticket, vehiculo: vehiculoTxt, admin: 'https://admin.domixmensajeria.com', sitio: SITE_URL }),
+        `Nueva inscripción ${s.ticket}: ${s.nombre} ${s.apellido} (${s.telefono}). Revísala en https://admin.domixmensajeria.com/solicitudes`);
     }
     return json({ ok: true, ticket: s.ticket, estado: 'pendiente' });
   }

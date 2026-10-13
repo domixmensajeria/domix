@@ -1,108 +1,101 @@
 'use client';
 
-/* Carro visto desde arriba para elegir puesto (adaptado del de Turapp).
-   Los puestos 1 (adelante) y 2-4 (atrás) son clicables si están libres.
-   Si la salida tiene más de 4 puestos, los extra van en una fila adicional. */
+/* Carro visto desde arriba para elegir puesto. Diseño fiel al de Turapp:
+   carrocería clara, parabrisas con degradado, cabina blanca, el conductor a la izquierda,
+   el puesto 1 (adelante) a la derecha y los puestos 2-4 atrás, con la placa en una píldora.
+   Si la salida tiene más de 4 puestos, los extra van en una fila debajo. */
 
-const POS = {
-  1: { left: 170, top: 150, w: 78, h: 88 },
-  2: { left: 32, top: 284, w: 70, h: 88 },
-  3: { left: 115, top: 284, w: 70, h: 88 },
-  4: { left: 198, top: 284, w: 70, h: 88 },
-};
+const VERDE = '#0f8a6d';
 
-const ESTADOS = {
-  libre: { bg: 'var(--bg)', border: '2px solid var(--green)', tx: 'var(--green)', badge: 'var(--greenS)', shadow: '0 3px 12px rgba(0,0,0,.09)' },
-  elegido: { bg: 'var(--inv)', border: '2px solid var(--inv)', tx: 'var(--invtx)', badge: 'rgba(255,255,255,.18)', shadow: '0 8px 22px rgba(0,0,0,.28)' },
-  ocupado: { bg: 'var(--redS)', border: '2px solid transparent', tx: 'var(--red)', badge: 'rgba(200,64,47,.16)', shadow: 'none' },
-  conductor: { bg: 'var(--sf2)', border: '2px solid transparent', tx: 'var(--mu)', badge: 'rgba(0,0,0,.06)', shadow: 'none' },
-};
+function colores(estado) {
+  if (estado === 'ocupado') return { bg: '#FFEBEB', borde: '#FF7F7F', tx: '#FF4D4D' };
+  if (estado === 'elegido') return { bg: '#FFF4E0', borde: '#FFA500', tx: '#FFA500' };
+  return { bg: '#fff', borde: VERDE, tx: VERDE };
+}
 
-function Asiento({ n, pos, estado, onClick, etiqueta }) {
-  const S = ESTADOS[estado];
-  const clicable = estado === 'libre' || estado === 'elegido';
+function Asiento({ n, estado, onClick, style, radio, etiqueta, ancho }) {
+  const c = colores(estado);
+  const elegido = estado === 'elegido';
   return (
-    <button
-      type="button"
-      aria-label={`Puesto ${n}: ${estado}`}
-      onClick={() => clicable && onClick?.(n)}
-      style={{
-        position: 'absolute', left: pos.left, top: pos.top, width: pos.w, height: pos.h,
-        borderRadius: '16px 16px 11px 11px', background: S.bg, border: S.border, boxShadow: S.shadow,
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, padding: 0,
-        transform: estado === 'elegido' ? 'scale(1.05)' : 'scale(1)',
-        transition: 'transform .26s cubic-bezier(.2,.8,.2,1),background .22s ease,box-shadow .26s ease',
-        cursor: clicable ? 'pointer' : 'default',
-      }}
-    >
-      <span style={{ position: 'absolute', left: '50%', top: 7, transform: 'translateX(-50%)', width: Math.round(pos.w * 0.52), height: 7, borderRadius: 5, background: S.tx, opacity: 0.45 }} />
-      <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 26, height: 26, padding: '0 7px', borderRadius: 9, background: S.badge, color: S.tx, font: '800 13px/1 Manrope,sans-serif', marginTop: 6 }}>
-        {estado === 'elegido' ? '✓' : etiqueta || n}
-      </span>
-      {estado === 'ocupado' && <span style={{ font: '700 9.5px Manrope,sans-serif', letterSpacing: '.05em', color: S.tx }}>OCUPADO</span>}
-      {estado === 'elegido' && <span style={{ position: 'absolute', inset: -5, borderRadius: 19, border: '2px solid var(--green)', pointerEvents: 'none', animation: 'caliAnillo 1.7s ease-out infinite' }} />}
-    </button>
+    <div style={{ position: 'absolute', ...style }}>
+      {elegido && <div style={{ position: 'absolute', inset: -6, borderRadius: radio + 6, border: '3px solid rgba(255,165,0,0.5)', animation: 'caliPulso 2s infinite ease-out' }} />}
+      <button
+        type="button"
+        aria-label={`Puesto ${n}: ${estado === 'libre' ? 'libre' : estado}`}
+        onClick={() => (estado === 'libre' || elegido) && onClick?.(n)}
+        style={{
+          position: 'absolute', inset: 0, borderRadius: radio, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          font: '800 18px Manrope,sans-serif', border: '2px solid', transition: 'all 0.2s ease', zIndex: 2, cursor: estado === 'ocupado' ? 'default' : 'pointer',
+          background: c.bg, borderColor: c.borde, color: c.tx,
+          boxShadow: elegido ? '0 0 0 4px rgba(255,165,0,0.2)' : '0 4px 12px rgba(0,0,0,0.05)',
+        }}
+      >
+        <div style={{ width: ancho, height: 6, background: 'currentColor', borderRadius: 3, marginBottom: 8, opacity: 0.5 }} />
+        {n}
+        {etiqueta && <span style={{ fontSize: 10, marginTop: 2 }}>{etiqueta}</span>}
+      </button>
+    </div>
   );
 }
 
 export default function CaliCar({ total = 4, ocupados = [], elegido = null, onElegir, placa, modelo }) {
   const estadoDe = (n) => (ocupados.includes(n) ? 'ocupado' : elegido === n ? 'elegido' : 'libre');
-  const principales = [1, 2, 3, 4].filter((n) => n <= total);
+  const traseros = [2, 3, 4].filter((n) => n <= total);
   const extra = Array.from({ length: Math.max(0, total - 4) }, (_, i) => i + 5);
 
   return (
-    <div style={{ position: 'relative', width: 300, height: 452, margin: '0 auto' }}>
-      <style>{'@keyframes caliAnillo{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}'}</style>
+    <div style={{ width: 260, height: 480, position: 'relative', margin: '0 auto' }}>
+      <style>{'@keyframes caliPulso{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.16)}}'}</style>
 
       {/* Llantas */}
-      {[{ l: 2, t: 120 }, { r: 2, t: 120 }, { l: 2, t: 318 }, { r: 2, t: 318 }].map((p, i) => (
-        <div key={i} style={{ position: 'absolute', left: p.l, right: p.r, top: p.t, width: 16, height: 56, borderRadius: 6, background: 'var(--tx)', opacity: 0.82 }} />
+      {[{ top: 70, left: -6 }, { top: 70, right: -6 }, { bottom: 70, left: -6 }, { bottom: 70, right: -6 }].map((p, i) => (
+        <div key={i} style={{ position: 'absolute', width: 20, height: 45, background: '#444', borderRadius: 8, ...p }} />
       ))}
 
       {/* Carrocería */}
-      <div style={{ position: 'absolute', left: 18, top: 0, width: 264, height: 452, borderRadius: '76px 76px 52px 52px', background: 'linear-gradient(160deg,var(--sf) 0%,var(--sf2) 46%,var(--sf) 100%)', boxShadow: '0 22px 48px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.5)' }} />
-      <div style={{ position: 'absolute', left: 18, top: 0, width: 264, height: 452, borderRadius: '76px 76px 52px 52px', border: '1.5px solid var(--bd)', pointerEvents: 'none' }} />
-      {/* Vidrios */}
-      <div style={{ position: 'absolute', left: 34, top: 8, width: 232, height: 74, borderRadius: '64px 64px 26px 26px', background: 'var(--bd2)' }} />
-      <div style={{ position: 'absolute', left: 34, top: 86, width: 232, height: 34, borderRadius: '34px 34px 10px 10px', background: 'linear-gradient(180deg,rgba(120,150,170,.42),rgba(120,150,170,.18))', border: '1px solid var(--bd2)' }} />
-      <div style={{ position: 'absolute', left: 34, top: 394, width: 232, height: 30, borderRadius: '10px 10px 40px 40px', background: 'linear-gradient(0deg,rgba(120,150,170,.36),rgba(120,150,170,.14))', border: '1px solid var(--bd2)' }} />
-      {/* Faros y espejos */}
-      <div style={{ position: 'absolute', left: 44, top: 20, width: 44, height: 13, borderRadius: 7, background: 'var(--tx)', opacity: 0.5 }} />
-      <div style={{ position: 'absolute', right: 44, top: 20, width: 44, height: 13, borderRadius: 7, background: 'var(--tx)', opacity: 0.5 }} />
-      <div style={{ position: 'absolute', left: 6, top: 96, width: 26, height: 14, borderRadius: 5, background: 'var(--tx)', opacity: 0.7 }} />
-      <div style={{ position: 'absolute', right: 6, top: 96, width: 26, height: 14, borderRadius: 5, background: 'var(--tx)', opacity: 0.7 }} />
-      <div style={{ position: 'absolute', left: 32, top: 236, width: 236, height: 1.5, background: 'var(--bd)', opacity: 0.7 }} />
+      <div style={{ position: 'absolute', inset: 0, background: '#f8f9fa', borderRadius: '100px 100px 80px 80px', boxShadow: '0 20px 40px rgba(0,0,0,0.06), inset 0 0 20px rgba(0,0,0,0.02)', border: '1px solid #eaeae8', overflow: 'hidden' }}>
+        {/* Parabrisas y vidrio trasero */}
+        <div style={{ position: 'absolute', top: 40, left: 20, right: 20, height: 60, background: 'linear-gradient(180deg, #e0e4e8 0%, #d0d4d8 100%)', borderRadius: '40px 40px 10px 10px' }} />
+        <div style={{ position: 'absolute', bottom: 30, left: 30, right: 30, height: 30, background: 'linear-gradient(180deg, #d0d4d8 0%, #e0e4e8 100%)', borderRadius: '10px 10px 40px 40px' }} />
 
-      {/* Conductor */}
-      <div style={{ position: 'absolute', left: 52, top: 150, width: 78, height: 88, borderRadius: '16px 16px 11px 11px', background: ESTADOS.conductor.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ position: 'absolute', left: '50%', top: 7, transform: 'translateX(-50%)', width: 40, height: 7, borderRadius: 5, background: ESTADOS.conductor.tx, opacity: 0.45 }} />
-        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 26, height: 26, padding: '0 7px', borderRadius: 9, background: ESTADOS.conductor.badge, color: ESTADOS.conductor.tx, font: '800 13px/1 Manrope,sans-serif', marginTop: 6 }}>C</span>
+        {/* Cabina */}
+        <div style={{ position: 'absolute', top: 120, bottom: 80, left: 16, right: 16, background: '#fff', borderRadius: 40, boxShadow: 'inset 0 4px 10px rgba(0,0,0,0.02)' }}>
+          {/* Conductor */}
+          <div style={{ position: 'absolute', top: 24, left: 16, width: 80, height: 80, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 40, height: 6, background: '#ccc', borderRadius: 3, marginBottom: 8 }} />
+            <div style={{ width: 32, height: 32, background: '#eaeae8', borderRadius: 8, marginBottom: 8 }} />
+            <div style={{ font: '800 10px Manrope,sans-serif', color: '#888' }}>CONDUCTOR</div>
+          </div>
+
+          {/* Puesto 1 (adelante) */}
+          {total >= 1 && <Asiento n={1} estado={estadoDe(1)} onClick={onElegir} radio={20} ancho={32} etiqueta="ADELANTE" style={{ top: 24, right: 16, width: 80, height: 80 }} />}
+
+          {/* Línea divisoria */}
+          <div style={{ position: 'absolute', top: 140, left: 16, right: 16, height: 2, background: '#f4f4f3' }} />
+
+          {/* Puestos traseros */}
+          {traseros.map((n, idx) => (
+            <Asiento key={n} n={n} estado={estadoDe(n)} onClick={onElegir} radio={16} ancho={24} style={{ top: 160, left: 16 + idx * 68, width: 60, height: 80 }} />
+          ))}
+        </div>
       </div>
 
-      {principales.map((n) => (
-        <Asiento key={n} n={n} pos={POS[n]} estado={estadoDe(n)} onClick={onElegir} etiqueta={n === 1 ? '1' : undefined} />
-      ))}
-
-      {/* Puesto 1 = adelante */}
-      {total >= 1 && <div style={{ position: 'absolute', left: 170, top: 240, width: 78, textAlign: 'center', font: '700 9px Manrope,sans-serif', letterSpacing: '.06em', color: 'var(--mu)' }}>ADELANTE</div>}
-
+      {/* Placa */}
       {placa && (
-        <div style={{ position: 'absolute', left: '50%', bottom: -4, transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 7, padding: '6px 12px', borderRadius: 9, background: 'var(--bg)', boxShadow: 'var(--sh)', whiteSpace: 'nowrap' }}>
-          <span style={{ font: "600 12.5px/1 'IBM Plex Mono',monospace", letterSpacing: '.08em' }}>{placa}</span>
-          {modelo && <><span style={{ width: 1, height: 12, background: 'var(--bd)' }} /><span style={{ font: '600 11px Manrope,sans-serif', color: 'var(--mu)' }}>{modelo}</span></>}
+        <div style={{ position: 'absolute', bottom: -20, left: '50%', transform: 'translateX(-50%)', background: '#fff', borderRadius: 99, padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.08)', zIndex: 10, border: '1px solid #eaeae8', whiteSpace: 'nowrap' }}>
+          <div style={{ font: '800 12px Manrope,sans-serif', color: '#111', letterSpacing: '0.05em' }}>{placa}</div>
+          {modelo && <><div style={{ width: 1, height: 12, background: '#eaeae8' }} /><div style={{ font: '600 12px Manrope,sans-serif', color: '#666' }}>{modelo}</div></>}
         </div>
       )}
 
+      {/* Puestos extra (más de 4) */}
       {extra.length > 0 && (
-        <div style={{ position: 'absolute', left: 0, right: 0, top: 470, display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 510, display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
           {extra.map((n) => {
-            const e = estadoDe(n);
-            const S = ESTADOS[e];
+            const e = estadoDe(n); const c = colores(e);
             return (
               <button key={n} type="button" onClick={() => (e === 'libre' || e === 'elegido') && onElegir?.(n)}
-                style={{ width: 58, height: 58, borderRadius: 14, background: S.bg, border: S.border, color: S.tx, font: '800 15px Manrope,sans-serif' }}>
-                {e === 'elegido' ? '✓' : n}
-              </button>
+                style={{ width: 58, height: 58, borderRadius: 14, background: c.bg, border: `2px solid ${c.borde}`, color: c.tx, font: '800 16px Manrope,sans-serif' }}>{n}</button>
             );
           })}
         </div>

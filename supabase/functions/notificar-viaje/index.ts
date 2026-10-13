@@ -5,7 +5,9 @@
 //
 // Body: { request_id: uuid }   Cabecera: x-domix-secret (app_config.webhook_secret)
 import { CORS, json, admin, aE164, enviarCorreo, enviarSms } from '../_shared/comun.ts';
-import { asuntoRecibo, htmlRecibo, smsAgradecimiento, textoRecibo, type Viaje } from '../_shared/recibo.ts';
+import { mapaRecorrido } from '../_shared/mapa.ts';
+import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
+import { asuntoRecibo, htmlRecibo, puntosViaje, smsAgradecimiento, textoRecibo, type Viaje } from '../_shared/recibo.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -48,11 +50,17 @@ Deno.serve(async (req) => {
   };
 
   let canal = 'ninguno';
+  let bytesMapa = 0;
   let resultado: { ok: boolean; error?: string } = { ok: false, error: 'sin_contacto' };
 
   if (r.cliente_email) {
     canal = 'correo';
-    resultado = await enviarCorreo(r.cliente_email, asuntoRecibo(viaje), htmlRecibo(viaje), textoRecibo(viaje));
+    // Mapa del recorrido adjunto en el correo (si no se puede generar, el correo va sin mapa)
+    const pts = puntosViaje(viaje);
+    const png = pts ? await mapaRecorrido(pts.a, pts.b) : null;
+    bytesMapa = png?.length ?? 0;
+    const adjuntos = png ? [{ filename: 'recorrido.png', content: encodeBase64(png), content_id: 'mapa-ruta', content_type: 'image/png' }] : undefined;
+    resultado = await enviarCorreo(r.cliente_email, asuntoRecibo(viaje), htmlRecibo(viaje, !!png), textoRecibo(viaje), adjuntos);
   }
   // Sin correo (o el correo falló): SMS corto de agradecimiento
   if (!resultado.ok) {
@@ -66,5 +74,5 @@ Deno.serve(async (req) => {
   if (resultado.ok) await db.from('service_requests').update({ trip_notificado_at: new Date().toISOString() }).eq('id', r.id);
   else console.warn('[notificar-viaje] no se pudo avisar', r.tracking_code, canal, resultado.error);
 
-  return json({ ok: resultado.ok, canal, error: resultado.error });
+  return json({ ok: resultado.ok, canal, mapa_bytes: bytesMapa, error: resultado.error });
 });
