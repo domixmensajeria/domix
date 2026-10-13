@@ -29,7 +29,7 @@ export default function Splash() {
   return (
     <div
       style={{
-        position: 'absolute', inset: 0, zIndex: 999, background: '#0a0a0a',
+        position: 'absolute', inset: 0, zIndex: 999, background: '#FFFFFF',
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         opacity: leaving ? 0 : 1, transition: 'opacity .3s ease', pointerEvents: leaving ? 'none' : 'auto',
       }}
@@ -38,7 +38,7 @@ export default function Splash() {
         {/* El logo va sobre fondo blanco, así que lo montamos en un badge
             redondeado: se lee como el icono de la app sobre el negro. */}
         <div>{/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/domix-logo-dark-sm.webp" alt="Domix" style={{ width: 150, height: 150, objectFit: 'contain' }} />
+          <img src="/assets/domix-logo.webp" alt="Domix" style={{ width: 250, height: 'auto', objectFit: 'contain' }} />
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, marginTop: 22 }}>
           <div style={{ font: "800 34px/1 'Bricolage Grotesque',sans-serif", letterSpacing: '-.05em', color: '#fff' }}>
@@ -48,11 +48,11 @@ export default function Splash() {
         </div>
       </div>
 
-      <div style={{ width: 110, height: 2, background: 'rgba(255,255,255,.16)', overflow: 'hidden', borderRadius: 2, marginTop: 26 }}>
+      <div style={{ width: 110, height: 2, background: 'rgba(11,42,91,.14)', overflow: 'hidden', borderRadius: 2, marginTop: 26 }}>
         <div style={{ width: '100%', height: '100%', background: '#5FBF45', transformOrigin: 'left', animation: `trBar ${DURATION}ms cubic-bezier(.4,0,.2,1) both` }} />
       </div>
 
-      <div style={{ position: 'absolute', bottom: 44, font: '500 10.5px Manrope,sans-serif', letterSpacing: '.18em', color: 'rgba(255,255,255,.38)' }}>
+      <div style={{ position: 'absolute', bottom: 44, font: '500 10.5px Manrope,sans-serif', letterSpacing: '.18em', color: 'rgba(11,42,91,.45)' }}>
         REPARTIDOR · BUENAVENTURA
       </div>
     </div>
