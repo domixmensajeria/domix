@@ -259,7 +259,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
       <form onSubmit={(e) => { e.preventDefault(); if (hayRuta) submit(); }} className="sb" style={{ flex: 1, overflowY: 'auto', padding: embebido ? (hayRuta ? '0 16px 290px' : '0 16px 110px') : '0 16px 190px' }}>
         <div style={{ margin: '0 -16px' }}>
           {/* Mapa con altura fija: nada salta al aparecer la ruta ni los precios */}
-          <div style={{ position: 'relative', height: sinMapa ? 64 : 236, background: sinMapa ? 'var(--bg)' : 'var(--sf)' }}>
+          <div className="dx-mapa-scroll" style={{ position: 'relative', height: sinMapa ? 64 : 236, background: sinMapa ? 'var(--bg)' : 'var(--sf)' }}>
             {sinMapa && <div style={{ position: 'absolute', left: 0, right: 0, top: 12, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>{TITULO[tipo] || 'Planea tu viaje'}</div>}
             {!sinMapa && <MapView height={236} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive />}
             {hayRuta && !sinMapa && (
@@ -320,7 +320,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
             )}
 
             {sinMapa && hayRuta && (
-              <div style={{ position: 'relative', height: 230, borderRadius: 20, overflow: 'hidden', marginTop: 14, background: 'var(--sf)', border: '1px solid var(--bd2)', animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
+              <div className="dx-mapa-scroll" style={{ position: 'relative', height: 230, borderRadius: 20, overflow: 'hidden', marginTop: 14, background: 'var(--sf)', border: '1px solid var(--bd2)', animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
                 <MapView height={230} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive />
                 {route.distanceKm > 0 && (
                   <>

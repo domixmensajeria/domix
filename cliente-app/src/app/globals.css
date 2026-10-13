@@ -8,3 +8,6 @@
 .mi-fill{font-variation-settings:'FILL' 1}
 
 @keyframes dxSubeHoja{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+
+/* En el celular, un dedo que arrastra hacia arriba o abajo sobre el mapa desplaza la pantalla; el mapa solo se mueve de lado o con los botones +/- */
+.dx-mapa-scroll .leaflet-container{touch-action:pan-y !important}
