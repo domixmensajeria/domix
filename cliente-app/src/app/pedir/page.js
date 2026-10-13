@@ -192,6 +192,12 @@ function PedirForm() {
     setPaso((p) => p + 1);
   };
 
+  const opciones = tipo === 'taxi'
+    ? [{ id: 'std', nombre: 'Taxi', sub: 'Cómodo y confiable', img: '/assets/svc-carro.webp', turbo: false }, { id: 'turbo', nombre: 'Turbo', sub: 'Llega más rápido', img: '/assets/svc-hora.webp', turbo: true }]
+    : tipo === 'encomienda'
+      ? [{ id: 'std', nombre: 'Encomienda', sub: 'Entrega directa', img: '/assets/svc-envio.webp', turbo: false }, { id: 'turbo', nombre: 'Turbo', sub: 'Prioridad en la entrega', img: '/assets/svc-hora.webp', turbo: true }]
+      : [{ id: 'std', nombre: 'Mandado', sub: 'Lo hacemos por ti', img: '/assets/svc-moto.webp', turbo: false }, { id: 'turbo', nombre: 'Turbo', sub: 'Prioridad en la entrega', img: '/assets/svc-hora.webp', turbo: true }];
+  const opcionActual = opciones.find((o) => o.turbo === turbo) || opciones[0];
   const contactoOk = hayContacto && telefonoValido(form.contact_phone);
   const mostrarContacto = editContacto || !contactoOk;
   const chip = (on) => ({
@@ -226,7 +232,7 @@ function PedirForm() {
         </div>
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); actual === 'confirmar' ? submit() : siguiente(); }} className="sb" style={{ flex: 1, overflowY: 'auto', padding: '4px 16px 130px' }}>
+      <form onSubmit={(e) => { e.preventDefault(); actual === 'confirmar' ? submit() : siguiente(); }} className="sb" style={{ flex: 1, overflowY: 'auto', padding: '4px 16px 176px' }}>
 
         {actual === 'ruta' && (
           <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
@@ -275,64 +281,61 @@ function PedirForm() {
         )}
 
         {actual === 'confirmar' && (
-          <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both' }}>
-            <div style={{ borderRadius: 18, background: 'var(--sf)', padding: '13px 15px', marginBottom: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, font: '600 13px Manrope,sans-serif' }}>
-                <Icon name="trip_origin" size={16} /> <span style={linea}>{pickup.address}</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, font: '600 13px Manrope,sans-serif', marginTop: 8 }}>
-                <Icon name="location_on" size={16} fill /> <span style={linea}>{dropoff.address}</span>
+          <div style={{ animation: 'dxSube .3s cubic-bezier(.2,.8,.2,1) both', margin: '-4px -16px 0' }}>
+            {/* Mapa arriba con la ruta; la hoja con las opciones sube sobre él */}
+            <div style={{ position: 'relative', height: 200, background: 'var(--sf)' }}>
+              <MapView height={200} center={BUENAVENTURA} pickup={pickup.point} dropoff={dropoff.point} route={route.coords} interactive={false} />
+              <div style={{ position: 'absolute', left: 14, right: 14, top: 10, zIndex: 400, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderRadius: 99, background: 'var(--bg)', boxShadow: '0 4px 16px rgba(0,0,0,.18)', font: '700 12.5px Manrope,sans-serif' }}>
+                <span style={linea}>{pickup.address.split(',')[0]}</span>
+                <Icon name="arrow_forward" size={14} color="var(--mu)" />
+                <span style={linea}>{dropoff.address.split(',')[0]}</span>
               </div>
             </div>
 
-            <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 12px', padding: '0 16px' }}>
-              <button type="button" onClick={() => setTurbo((x) => !x)} className="dx-toque" style={{ ...chip(turbo), display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Icon name="bolt" size={16} fill /> Turbo +{money(DEFAULT_RULES.turboFee)}
-              </button>
-              {tipo === 'taxi' && [['polarizado', 'Vidrios polarizados'], ['bodega', 'Bodega amplia']].map(([v, l]) => (
-                <button key={v} type="button" onClick={() => setForm((f) => ({ ...f, servicio_especial: f.servicio_especial === v ? 'ninguno' : v }))} className="dx-toque" style={chip(form.servicio_especial === v)}>{l}</button>
-              ))}
-            </div>
+            <div style={{ position: 'relative', zIndex: 2, marginTop: -20, borderRadius: '24px 24px 0 0', background: 'var(--bg)', padding: '10px 16px 0', boxShadow: '0 -8px 24px rgba(0,0,0,.14)' }}>
+              <div style={{ width: 38, height: 4, borderRadius: 99, background: 'var(--sf2)', margin: '0 auto 12px' }} />
+              <div style={{ font: '800 19px Manrope,sans-serif', letterSpacing: '-.03em', textAlign: 'center', marginBottom: 10 }}>Elige cómo pedirlo</div>
 
-            {mostrarContacto ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 12 }}>
-                <Field required label={t('pedir.tuNombre')} icon="person" placeholder={t('pedir.tuNombre')} value={form.contact_name} onChange={set('contact_name')} autoComplete="name" name="name" />
-                <CampoTelefono label={t('pedir.tuCelular')} value={form.contact_phone} onChange={(v) => setForm((f) => ({ ...f, contact_phone: v }))} />
-              </div>
-            ) : (
-              <button type="button" onClick={() => setEditContacto(true)} className="dx-toque" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', borderRadius: 16, background: 'var(--sf)', padding: '12px 15px', marginBottom: 12 }}>
-                <Icon name="person" size={18} />
-                <span style={{ ...linea, font: '700 13px Manrope,sans-serif' }}>{form.contact_name} · {form.contact_phone}</span>
-                <span style={{ font: '700 12px Manrope,sans-serif', color: 'var(--mu)' }}>Cambiar</span>
-              </button>
-            )}
+              {opciones.map((o) => {
+                const on = turbo === o.turbo;
+                const km = route.distanceKm;
+                const precio = quote({ distanceKm: km, serviceType: tipo, turbo: o.turbo, rules }).total;
+                const min = route.durationMin ? Math.round(route.durationMin * (o.turbo ? 0.85 : 1)) : etaMinutes(km, o.turbo);
+                return (
+                  <button
+                    key={o.id} type="button" onClick={() => setTurbo(o.turbo)} className="dx-toque"
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', padding: '8px 14px 8px 8px', marginBottom: 6, borderRadius: 18, border: `2.5px solid ${on ? 'var(--tx)' : 'transparent'}`, background: 'var(--bg)', color: 'var(--tx)', transition: 'border-color .18s var(--ease)' }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={o.img} alt="" width={78} height={62} style={{ width: 78, height: 62, objectFit: 'contain', flex: 'none' }} />
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 6, font: '800 16px Manrope,sans-serif', letterSpacing: '-.02em' }}>
+                        {o.nombre}{o.turbo && <Icon name="bolt" size={15} fill color="var(--navy)" />}
+                      </span>
+                      <span style={{ display: 'block', font: '600 12.5px Manrope,sans-serif', color: 'var(--mu)', marginTop: 1 }}>
+                        {calculando ? 'Calculando…' : `${min} ${t('comun.minutos')}${km > 0 ? ` · ${km.toFixed(1)} ${t('comun.km')}` : ''}`}
+                      </span>
+                      <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: 'var(--mu)' }}>{o.sub}</span>
+                    </span>
+                    <span className="num" style={{ font: '800 16px Manrope,sans-serif', letterSpacing: '-.02em', flex: 'none' }}>{money(precio)}</span>
+                  </button>
+                );
+              })}
 
-            <div style={{ borderRadius: 18, background: 'var(--sf)', padding: '15px 16px', marginBottom: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                <span style={{ flex: 1, font: '700 14px Manrope,sans-serif' }}>{t('pedir.total')}</span>
-                {calculando && <Spinner size={15} />}
-                <span className="num" style={{ font: '800 27px Manrope,sans-serif', letterSpacing: '-.03em', marginLeft: 8 }}>{money(q.total)}</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 10, flexWrap: 'wrap' }}>
-                <Pill icon="payments" tone="green">{t('pedir.pagoEfectivoPill')}</Pill>
-                {route.distanceKm > 0 && <Pill icon="near_me">{route.distanceKm.toFixed(1)} {t('comun.km')} · {eta} {t('comun.minutos')}</Pill>}
-                {q.flags.night && <Pill icon="dark_mode" tone="amber">{t('pedir.nocturno')}</Pill>}
-                <button type="button" onClick={() => setVerDesglose((x) => !x)} style={{ marginLeft: 'auto', font: '700 12px Manrope,sans-serif', color: 'var(--mu)' }}>{verDesglose ? 'Ocultar' : 'Ver detalle'}</button>
-              </div>
-              {verDesglose && (
-                <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--bd)' }}>
-                  {q.breakdown.map((b) => (
-                    <div key={b.label} style={{ display: 'flex', gap: 10, padding: '3px 0' }}>
-                      <span style={{ flex: 1, font: '500 12.5px Manrope,sans-serif', color: 'var(--mu)' }}>{b.label}</span>
-                      <span className="num" style={{ font: '700 12.5px Manrope,sans-serif' }}>{money(b.amount)}</span>
-                    </div>
+              {tipo === 'taxi' && (
+                <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '8px -16px 4px', padding: '0 16px' }}>
+                  {[['polarizado', 'Vidrios polarizados'], ['bodega', 'Bodega amplia']].map(([v, l]) => (
+                    <button key={v} type="button" onClick={() => setForm((f) => ({ ...f, servicio_especial: f.servicio_especial === v ? 'ninguno' : v }))} className="dx-toque" style={chip(form.servicio_especial === v)}>{l}</button>
                   ))}
                 </div>
               )}
-            </div>
 
-            <div style={{ textAlign: 'center', font: '500 11px/1.5 Manrope,sans-serif', color: 'var(--mu)' }}>
-              Al pedir aceptas los <a href="/terminos" style={{ textDecoration: 'underline' }}>Términos</a> y la <a href="/privacidad" style={{ textDecoration: 'underline' }}>Privacidad</a>.
+              {mostrarContacto ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, margin: '12px 0' }}>
+                  <Field required label={t('pedir.tuNombre')} icon="person" placeholder={t('pedir.tuNombre')} value={form.contact_name} onChange={set('contact_name')} autoComplete="name" name="name" />
+                  <CampoTelefono label={t('pedir.tuCelular')} value={form.contact_phone} onChange={(v) => setForm((f) => ({ ...f, contact_phone: v }))} />
+                </div>
+              ) : null}
             </div>
           </div>
         )}
@@ -350,9 +353,18 @@ function PedirForm() {
             {t('pedir.siguiente')}
           </Button>
         ) : (
-          <Button type="button" onClick={submit} disabled={busy} icon={busy ? undefined : 'check'} style={{ opacity: busy || !contactoOk ? 0.55 : 1 }}>
-            {busy ? t('pedir.pidiendo') : `${t('pedir.pedirAhora')} · ${money(q.total)}`}
-          </Button>
+          <>
+            <button type="button" onClick={() => setEditContacto((x) => !x)} className="dx-toque" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '2px 4px 12px', textAlign: 'left', color: 'var(--tx)' }}>
+              <span style={{ width: 30, height: 30, borderRadius: 9, background: 'var(--green)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="payments" size={17} fill color="#fff" /></span>
+              <span style={{ flex: 1, minWidth: 0, font: '700 13.5px Manrope,sans-serif', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                Efectivo{contactoOk ? ` · ${form.contact_name}` : ''}
+              </span>
+              <Icon name="chevron_right" size={19} color="var(--mu)" />
+            </button>
+            <Button type="button" onClick={submit} disabled={busy} icon={busy ? undefined : 'check'} style={{ opacity: busy || !contactoOk ? 0.55 : 1 }}>
+              {busy ? t('pedir.pidiendo') : `Pedir ${opcionActual.nombre} · ${money(q.total)}`}
+            </Button>
+          </>
         )}
       </div>
 

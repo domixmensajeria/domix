@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import RequireSession from '../../components/RequireSession';
 import BottomNav from '../../components/BottomNav';
 import { useIdioma } from '../../context/IdiomaProvider';
@@ -28,7 +29,8 @@ const CLAVE_SIGUIENTE = { assigned: 'yaLoRecogi', picked_up: 'voyEnCamino', in_p
 
 function HomeContent() {
   const { t } = useIdioma();
-  const { profile, courierProfile, gpsEstado, setOnlineStatus, courierId, demoRequests, demoAccept, demoAdvance, demoInject } = useCourierSession();
+  const router = useRouter();
+  const { tipoConductor, profile, courierProfile, gpsEstado, setOnlineStatus, courierId, demoRequests, demoAccept, demoAdvance, demoInject } = useCourierSession();
   const { isDemo } = useAppMode();
 
   const [live, setLive] = useState([]);
@@ -45,6 +47,8 @@ function HomeContent() {
   const isOnline = courierProfile?.status === 'online';
 
   useEffect(() => { setPerm(notificationPermission()); }, []);
+  // Placa blanca: su trabajo son las salidas a Cali, no los domicilios
+  useEffect(() => { if (tipoConductor === 'placa_blanca' && !isDemo) router.replace('/cali'); }, [tipoConductor, isDemo, router]);
 
   /* ---- Origen de datos según el modo ---- */
   const rows = isDemo ? demoRequests : live;

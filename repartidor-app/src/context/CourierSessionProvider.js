@@ -16,6 +16,7 @@ export function CourierSessionProvider({ children }) {
   const [courierId, setCourierId] = useState(undefined);
   const [profile, setProfile] = useState(null);
   const [courierProfile, setCourierProfile] = useState(null);
+  const [vehiculoTipo, setVehiculoTipo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [demoRequests, setDemoRequests] = useState([]);
   const positionStop = useRef(null);
@@ -42,10 +43,12 @@ export function CourierSessionProvider({ children }) {
 
   /* ---------- Modo EN VIVO: datos reales de Supabase ---------- */
   const loadReal = useCallback(async (id) => {
-    const [{ data: p }, { data: c }] = await Promise.all([
+    const [{ data: p }, { data: c }, { data: v }] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', id).maybeSingle(),
       supabase.from('courier_profiles').select('*').eq('id', id).maybeSingle(),
+      supabase.from('vehicles').select('vehicle_type').eq('courier_id', id).order('is_active', { ascending: false }).limit(1).maybeSingle(),
     ]);
+    setVehiculoTipo(v?.vehicle_type || null);
     setProfile(p || null);
     setCourierProfile(c || null);
   }, []);
@@ -173,6 +176,8 @@ export function CourierSessionProvider({ children }) {
         courierId,
         session: courierId ? { user: { id: courierId } } : courierId === null ? null : undefined,
         profile, courierProfile, loading, gpsEstado,
+        /* La misma app se adapta al perfil: placa blanca (viajes a Cali), taxi o repartidor */
+        tipoConductor: vehiculoTipo === 'placa_blanca' || vehiculoTipo === 'camioneta_platon' ? 'placa_blanca' : vehiculoTipo === 'taxi' ? 'taxi' : 'repartidor',
         selectCourier, setOnlineStatus, signOut,
         demoRequests, demoAccept, demoAdvance, demoInject,
         reload: () => (courierId && !courierId.startsWith('demo-') ? loadReal(courierId) : null),

@@ -127,26 +127,37 @@ export default function ActividadPage() {
           />
         )}
 
-        <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 9 }}>
+        <div style={{ padding: '0 16px' }}>
           {rows.map((r, i) => {
             const info = serviceInfo(r.service_type);
             const clave = CLAVE_ESTADO[r.status] || 'recibido';
+            const abierto = !['delivered', 'cancelled'].includes(r.status);
+            const fecha = r.created_at ? new Date(r.created_at).toLocaleString('es-CO', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
             return (
-              <div key={r.id || r.tracking_code} style={{ animation: `dxSube .34s cubic-bezier(.2,.8,.2,1) ${Math.min(i, 6) * 40}ms both` }}>
-                <Row
-                  image={info.img}
-                  title={t(`servicios.${r.service_type}`)}
-                  subtitle={r.dropoff_address}
-                  onClick={() => router.push(`/seguimiento/${r.tracking_code}`)}
-                  right={
-                    <span style={{ flex: 'none', textAlign: 'right' }}>
-                      <span className="num" style={{ display: 'block', font: '800 15px Manrope,sans-serif', letterSpacing: '-.02em' }}>{money(r.price)}</span>
-                      <span style={{ display: 'block', marginTop: 5 }}>
-                        <Pill tone={TONO[r.status]}>{r.status === 'pending_verification' ? 'Por verificar' : t(`actividad.${clave}`)}</Pill>
-                      </span>
-                    </span>
-                  }
-                />
+              <div
+                key={r.id || r.tracking_code}
+                onClick={() => router.push(`/seguimiento/${r.tracking_code}`)}
+                className="dx-toque"
+                style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0', cursor: 'pointer', borderBottom: i < rows.length - 1 ? '1px solid var(--bd)' : 'none', animation: `dxSube .34s cubic-bezier(.2,.8,.2,1) ${Math.min(i, 6) * 40}ms both` }}
+              >
+                <span style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--sf)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={info.img} alt="" width={50} height={50} style={{ width: 50, height: 50, objectFit: 'contain' }} />
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', font: '800 15.5px Manrope,sans-serif', letterSpacing: '-.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{(r.dropoff_address || '').split(',')[0] || t(`servicios.${r.service_type}`)}</span>
+                  <span style={{ display: 'block', font: '500 12.5px Manrope,sans-serif', color: 'var(--mu)', marginTop: 2 }}>{fecha} · {money(r.price)}</span>
+                  {abierto && <span style={{ display: 'inline-block', marginTop: 6 }}><Pill tone={TONO[r.status]}>{r.status === 'pending_verification' ? 'Por verificar' : t(`actividad.${clave}`)}</Pill></span>}
+                </span>
+                {!abierto && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); router.push(`/pedir?tipo=${r.service_type}`); }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, height: 38, padding: '0 14px', borderRadius: 99, background: 'var(--sf)', font: '700 13px Manrope,sans-serif', flex: 'none', color: 'var(--tx)' }}
+                  >
+                    <Icon name="refresh" size={16} /> Repetir
+                  </button>
+                )}
               </div>
             );
           })}

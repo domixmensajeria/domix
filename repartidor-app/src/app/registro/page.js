@@ -14,12 +14,9 @@ import { supabase } from '../../lib/supabaseClient';
    emite el ticket. Nadie recibe pedidos hasta que Domix aprueba la solicitud. */
 
 const TIPOS = [
-  { id: 'taxi', label: 'Taxi urbano', desc: 'Pasajeros dentro de Buenaventura', icon: 'local_taxi' },
-  { id: 'placa_blanca', label: 'Carro placa blanca · Cali', desc: 'Solo viajes intermunicipales por puesto Buenaventura ⇄ Cali (no hace servicios en la ciudad)', icon: 'airport_shuttle' },
-  { id: 'motorraton', label: 'Motorratón', desc: 'Pasajeros en moto dentro de Buenaventura', icon: 'moped' },
-  { id: 'camioneta_platon', label: 'Camioneta de platón', desc: 'Encomiendas de Cali a Buenaventura, entregadas en la dirección exacta', icon: 'local_shipping' },
-  { id: 'moto', label: 'Moto', desc: 'Mensajería, domicilios y encomiendas', icon: 'two_wheeler' },
-  { id: 'bicicleta', label: 'Bicicleta', desc: 'Entregas cortas en la zona céntrica', icon: 'pedal_bike' },
+  { id: 'taxi', label: 'Taxi', desc: 'Pasajeros en Buenaventura', icon: 'local_taxi', img: '/3d/taxi.webp', tinte: '#f6d58e' },
+  { id: 'placa_blanca', label: 'Carro placa blanca', desc: 'Viajes por puesto Buenaventura ⇄ Cali', icon: 'airport_shuttle', img: '/3d/placa.webp', tinte: '#bfe8d8' },
+  { id: 'moto', label: 'Moto · Repartidor', desc: 'Domicilios, mensajería y encomiendas', icon: 'two_wheeler', img: '/3d/moto.webp', tinte: '#cfe0f5' },
 ];
 
 const DOCS = {
@@ -120,7 +117,8 @@ export default function RegistroConductorPage() {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const info = TIPOS.find((t) => t.id === tipo);
-  const necesitaPlaca = tipo !== 'bicicleta';
+  const necesitaPlaca = true;
+  const [masVehiculo, setMasVehiculo] = useState(false);
 
   useEffect(() => {
     try {
@@ -154,11 +152,14 @@ export default function RegistroConductorPage() {
     if (form.nombre.trim().length < 2 || form.apellido.trim().length < 2) return ERRORES.nombre_invalido;
     const cel = form.celular.replace(/\D/g, '').slice(-10);
     if (cel.length !== 10 || !cel.startsWith('3')) return ERRORES.celular_invalido;
+    return null;
+  };
+
+  const validarCuenta = () => {
     if (form.cedula.replace(/\D/g, '').length < 6) return ERRORES.cedula_invalida;
     if (exigeCorreo && !form.email.trim()) return ERRORES.correo_requerido;
     if (form.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return ERRORES.correo_invalido;
     if (form.clave.length < 6) return ERRORES.clave_corta;
-    if (form.clave !== form.clave2) return 'Las contraseñas no coinciden.';
     return null;
   };
 
@@ -175,6 +176,11 @@ export default function RegistroConductorPage() {
     if (paso === 'tipo') return setPaso('datos');
     if (paso === 'datos') {
       const e = validarDatos();
+      if (e) return setError(e);
+      return setPaso('cuenta');
+    }
+    if (paso === 'cuenta') {
+      const e = validarCuenta();
       if (e) return setError(e);
       return setPaso(necesitaPlaca ? 'vehiculo' : 'docs-iniciar');
     }
@@ -286,13 +292,13 @@ export default function RegistroConductorPage() {
     setResultado(r);
   };
 
-  const pasos = ['tipo', 'datos', 'vehiculo', 'correo', 'docs'];
+  const pasos = ['tipo', 'datos', 'cuenta', 'vehiculo', 'correo', 'docs'];
   const pasoVisible = pasos.filter((p) => (p !== 'vehiculo' || necesitaPlaca) && (p !== 'correo' || exigeCorreo));
   const pasoActual = paso === 'docs-iniciar' ? 'docs' : paso;
 
   const caja = { width: '100%', maxWidth: 460, margin: '0 auto' };
   const titulo = {
-    tipo: 'Únete a Domix', datos: 'Tus datos', vehiculo: 'Tu vehículo', correo: 'Confirma tu correo', 'docs-iniciar': 'Documentos', docs: 'Documentos',
+    tipo: 'Únete a Domix', datos: '¿Cómo te llamas?', cuenta: 'Tu acceso', vehiculo: 'Tu vehículo', correo: 'Confirma tu correo', 'docs-iniciar': 'Documentos', docs: 'Documentos',
     listo: '¡Solicitud enviada!', consulta: 'Consultar mi solicitud',
   }[paso];
 
@@ -305,7 +311,7 @@ export default function RegistroConductorPage() {
           {paso !== 'tipo' && paso !== 'listo' && paso !== 'docs-iniciar' && paso !== 'correo' && (
             <button
               aria-label="Volver"
-              onClick={() => { setError(''); setResultado(null); setPaso(paso === 'consulta' ? 'tipo' : paso === 'datos' ? 'tipo' : paso === 'vehiculo' ? 'datos' : necesitaPlaca ? 'vehiculo' : 'datos'); }}
+              onClick={() => { setError(''); setResultado(null); setPaso(paso === 'consulta' ? 'tipo' : paso === 'datos' ? 'tipo' : paso === 'cuenta' ? 'datos' : paso === 'vehiculo' ? 'cuenta' : 'vehiculo'); }}
               style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
             >
               <Icon name="arrow_back" size={20} />
@@ -313,14 +319,18 @@ export default function RegistroConductorPage() {
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <h1 style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-.03em', margin: 0 }}>{titulo}</h1>
-            {paso === 'tipo' && <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--on-surface-variant)' }}>Gana dinero con tu vehículo en Buenaventura. Los viajes a Cali son solo para carros de placa blanca.</p>}
+            {paso === 'tipo' && <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--on-surface-variant)' }}>¿Con qué vas a trabajar? Toca una opción.</p>}
           </div>
+          {['datos', 'cuenta', 'vehiculo', 'correo', 'docs', 'docs-iniciar'].includes(paso) && info?.img && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={info.img} alt="" width={60} height={60} style={{ width: 60, height: 60, objectFit: 'contain', borderRadius: 16, background: info.tinte, flex: 'none' }} />
+          )}
         </div>
 
-        {['datos', 'vehiculo', 'correo', 'docs', 'docs-iniciar'].includes(paso) && (
+        {['datos', 'cuenta', 'vehiculo', 'correo', 'docs', 'docs-iniciar'].includes(paso) && (
           <div style={{ display: 'flex', gap: 5, marginBottom: 20 }}>
             {pasoVisible.map((p, i) => (
-              <span key={p} style={{ flex: 1, height: 4, borderRadius: 99, background: i <= pasoVisible.indexOf(pasoActual) ? 'var(--primary)' : 'var(--surface-container-high)' }} />
+              <span key={p} style={{ flex: 1, height: 4, borderRadius: 99, background: i <= pasoVisible.indexOf(pasoActual) ? 'var(--primary)' : 'var(--surface-highest)' }} />
             ))}
           </div>
         )}
@@ -328,59 +338,59 @@ export default function RegistroConductorPage() {
         {/* ---------------- 1. Tipo ---------------- */}
         {paso === 'tipo' && (
           <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {TIPOS.map((t) => {
-                const on = tipo === t.id;
-                return (
-                  <button
-                    key={t.id} type="button" onClick={() => setTipo(t.id)}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, textAlign: 'left',
-                      background: on ? 'var(--primary-container)' : 'var(--surface-container)',
-                      border: `2px solid ${on ? 'var(--primary)' : 'transparent'}`, color: 'var(--on-surface)',
-                    }}
-                  >
-                    <span style={{ width: 48, height: 48, borderRadius: 14, background: on ? 'var(--primary)' : 'var(--surface-container-high)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                      <Icon name={t.icon} size={24} fill color={on ? 'var(--on-primary)' : 'var(--on-surface-variant)'} />
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', font: '800 15px Manrope,sans-serif' }}>{t.label}</span>
-                      <span style={{ display: 'block', font: '500 12.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 2 }}>{t.desc}</span>
-                    </span>
-                    <Icon name={on ? 'check_circle' : 'radio_button_unchecked'} size={22} fill={on} color={on ? 'var(--primary)' : 'var(--outline)'} />
-                  </button>
-                );
-              })}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {TIPOS.map((t) => (
+                <button
+                  key={t.id} type="button" className="dx-toque"
+                  onClick={() => { setTipo(t.id); setError(''); setPaso('datos'); }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 6, padding: 0, borderRadius: 24, textAlign: 'left', overflow: 'hidden',
+                    background: 'var(--surface-container)', border: '1px solid var(--outline-variant)', color: 'var(--on-surface)',
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={t.img} alt="" width={118} height={118} style={{ width: 118, height: 118, objectFit: 'contain', background: t.tinte, flex: 'none' }} />
+                  <span style={{ flex: 1, minWidth: 0, padding: '0 6px 0 12px' }}>
+                    <span style={{ display: 'block', font: '800 17px Manrope,sans-serif', letterSpacing: '-.02em' }}>{t.label}</span>
+                    <span style={{ display: 'block', font: '500 12.5px/1.4 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 3 }}>{t.desc}</span>
+                  </span>
+                  <span style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--inverse-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginRight: 14 }}>
+                    <Icon name="arrow_forward" size={18} color="var(--on-inverse-surface)" />
+                  </span>
+                </button>
+              ))}
             </div>
 
-            <div style={{ marginTop: 18, padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
-              <b style={{ color: 'var(--on-surface)' }}>Cómo funciona:</b> llenas tus datos, subes tus documentos con la cámara y recibes un
-              <b> ticket de inscripción</b>. Domix revisa y te avisa por WhatsApp. Tarda cerca de 24 horas.
-              <div style={{ marginTop: 8, fontSize: 11.5 }}>
-                Al inscribirte aceptas los <a href="https://domixmensajeria.com/terminos" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Términos</a> y la <a href="https://domixmensajeria.com/privacidad" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Política de privacidad</a>, incluido el uso de tus documentos y tu ubicación mientras trabajas.
-              </div>
+            <div style={{ marginTop: 18, font: '500 12.5px/1.55 Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>
+              3 minutos: tus datos, fotos de tus documentos y listo. Domix te responde en cerca de 24 horas.
             </div>
 
-            <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <Button full onClick={siguiente} icon="arrow_forward">Continuar</Button>
+            <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <Button full variant="outlined" onClick={() => { setError(''); setPaso('consulta'); }} icon="confirmation_number">Ya tengo un ticket</Button>
               <a href="/" style={{ textAlign: 'center', font: '700 13px Manrope,sans-serif', color: 'var(--on-surface-variant)', padding: 8 }}>Ya tengo cuenta · Iniciar sesión</a>
+              <div style={{ textAlign: 'center', font: '500 11px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+                Al inscribirte aceptas los <a href="https://domixmensajeria.com/terminos" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Términos</a> y la <a href="https://domixmensajeria.com/privacidad" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Privacidad</a>.
+              </div>
             </div>
           </>
         )}
 
         {/* ---------------- 2. Datos ---------------- */}
         {paso === 'datos' && (
-          <form id="paso-form" onSubmit={(e) => { e.preventDefault(); siguiente(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <form id="paso-form" onSubmit={(e) => { e.preventDefault(); siguiente(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12, animation: 'dxSube .3s both' }}>
             <div style={{ display: 'flex', gap: 10 }}>
               <div style={{ flex: 1 }}><Field label="Nombre" icon="person" value={form.nombre} onChange={set('nombre')} placeholder="Yeison" autoComplete="given-name" name="nombre" /></div>
               <div style={{ flex: 1 }}><Field label="Apellido" value={form.apellido} onChange={set('apellido')} placeholder="Mosquera" autoComplete="family-name" name="apellido" /></div>
             </div>
-            <Field label="Celular (será tu usuario)" icon="call" type="tel" value={form.celular} onChange={(e) => setForm((f) => ({ ...f, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" inputMode="tel" autoComplete="tel" name="tel" maxLength={13} />
-            <Field label="Cédula (solo números)" icon="badge" value={form.cedula} onChange={(e) => setForm((f) => ({ ...f, cedula: soloDigitos(e.target.value) }))} placeholder="1234567890" inputMode="numeric" name="cedula" maxLength={12} />
-            <Field label={exigeCorreo ? 'Correo (te enviaremos un código para confirmarlo)' : 'Correo (opcional, para tu ticket)'} icon="mail" type="email" value={form.email} onChange={set('email')} placeholder="tu@correo.com" inputMode="email" autoComplete="email" name="email" autoCapitalize="none" />
-            <Field label="Crea una contraseña" icon="lock" type={verClave ? 'text' : 'password'} value={form.clave} onChange={set('clave')} placeholder="Mínimo 6 caracteres" autoComplete="new-password" name="clave" />
-            <Field label="Repite la contraseña" icon="lock" type={verClave ? 'text' : 'password'} value={form.clave2} onChange={set('clave2')} placeholder="Otra vez" autoComplete="new-password" name="clave2" />
+            <Field label="Tu celular (será tu usuario)" icon="call" type="tel" value={form.celular} onChange={(e) => setForm((f) => ({ ...f, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" inputMode="tel" autoComplete="tel" name="tel" maxLength={13} />
+          </form>
+        )}
+
+        {paso === 'cuenta' && (
+          <form id="paso-form" onSubmit={(e) => { e.preventDefault(); siguiente(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12, animation: 'dxSube .3s both' }}>
+            <Field label="Cédula" icon="badge" value={form.cedula} onChange={(e) => setForm((f) => ({ ...f, cedula: soloDigitos(e.target.value) }))} placeholder="1234567890" inputMode="numeric" name="cedula" maxLength={12} />
+            <Field label={exigeCorreo ? 'Correo (te enviamos un código)' : 'Correo (opcional)'} icon="mail" type="email" value={form.email} onChange={set('email')} placeholder="tu@correo.com" inputMode="email" autoComplete="email" name="email" autoCapitalize="none" />
+            <Field label="Crea una contraseña" icon="lock" type={verClave ? 'text' : 'password'} value={form.clave} onChange={(e) => setForm((f) => ({ ...f, clave: e.target.value, clave2: e.target.value }))} placeholder="Mínimo 6 caracteres" autoComplete="new-password" name="clave" />
             <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, fontWeight: 600, color: 'var(--on-surface-variant)' }}>
               <input type="checkbox" checked={verClave} onChange={(e) => setVerClave(e.target.checked)} /> Mostrar contraseña
             </label>
@@ -395,27 +405,28 @@ export default function RegistroConductorPage() {
               <div style={{ flex: 1 }}><Field label="Marca" value={form.marca} onChange={set('marca')} placeholder="Renault" /></div>
               <div style={{ flex: 1 }}><Field label="Modelo" value={form.modelo} onChange={set('modelo')} placeholder="Duster" /></div>
             </div>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <div style={{ flex: 1 }}><Field label="Año" value={form.anio} onChange={(e) => setForm((f) => ({ ...f, anio: soloDigitos(e.target.value, 4) }))} placeholder="2021" inputMode="numeric" maxLength={4} name="anio" /></div>
-              <div style={{ flex: 1 }}><Field label="Color" value={form.color} onChange={set('color')} placeholder="Blanco" /></div>
-            </div>
+            {masVehiculo ? (
+              <div style={{ display: 'flex', gap: 10 }}>
+                <div style={{ flex: 1 }}><Field label="Año" value={form.anio} onChange={(e) => setForm((f) => ({ ...f, anio: soloDigitos(e.target.value, 4) }))} placeholder="2021" inputMode="numeric" maxLength={4} name="anio" /></div>
+                <div style={{ flex: 1 }}><Field label="Color" value={form.color} onChange={set('color')} placeholder="Blanco" /></div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setMasVehiculo(true)} style={{ alignSelf: 'flex-start', padding: '9px 14px', borderRadius: 99, background: 'var(--surface-container)', font: '700 12.5px Manrope,sans-serif', color: 'var(--on-surface)' }}>+ Año y color (opcional)</button>
+            )}
             {tipo === 'placa_blanca' && (
               <>
-                <Field label="Puestos para pasajeros" type="number" value={form.puestos} onChange={set('puestos')} placeholder="4" />
+                <div>
+                  <div style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginBottom: 8 }}>Puestos para pasajeros</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {['3', '4', '5', '6', '7'].map((n) => (
+                      <button key={n} type="button" onClick={() => setForm((f) => ({ ...f, puestos: n }))} style={{ flex: 1, height: 46, borderRadius: 14, font: '800 15px Manrope,sans-serif', background: form.puestos === n ? 'var(--inverse-surface)' : 'var(--surface-container)', color: form.puestos === n ? 'var(--on-inverse-surface)' : 'var(--on-surface)' }}>{n}</button>
+                    ))}
+                  </div>
+                </div>
                 <div style={{ padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
                   Los carros de placa blanca trabajan solo viajes intermunicipales Buenaventura ⇄ Cali (no hacen servicios dentro de la ciudad). Domix programa tus salidas y el cliente elige su puesto. Por pasajero te quedan $63.000 limpios; de ahí pagas planilla de viaje, combustible y peajes.
                 </div>
               </>
-            )}
-            {tipo === 'camioneta_platon' && (
-              <div style={{ padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
-                Recoges la encomienda en Cali y la entregas en la dirección exacta que el cliente indicó en Buenaventura.
-              </div>
-            )}
-            {tipo === 'motorraton' && (
-              <div style={{ padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
-                Llevas pasajeros en moto dentro de Buenaventura. Necesitamos licencia, SOAT y tecnomecánica al día.
-              </div>
             )}
             {tipo === 'taxi' && (
               <div style={{ padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
@@ -475,7 +486,7 @@ export default function RegistroConductorPage() {
                       border: `1.5px solid ${e === 'error' ? 'var(--error)' : 'transparent'}`, color: 'var(--on-surface)',
                     }}
                   >
-                    <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--surface-container-high)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                    <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--surface-highest)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
                       {e === 'subiendo' ? <Spinner size={20} /> : <Icon name={e === 'ok' ? 'check' : DOCS[d].icon} size={21} fill color={e === 'ok' ? 'var(--secondary)' : 'var(--on-surface-variant)'} />}
                     </span>
                     <span style={{ flex: 1, minWidth: 0 }}>
@@ -581,7 +592,7 @@ export default function RegistroConductorPage() {
       </div>
 
       {/* Barra fija de acción */}
-      {['datos', 'vehiculo', 'docs'].includes(paso) && (
+      {['datos', 'cuenta', 'vehiculo', 'docs'].includes(paso) && (
         <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: '12px 16px 20px', background: 'var(--surface)', borderTop: '1px solid var(--outline-variant)', zIndex: 20 }}>
           <div style={caja}>
             {paso === 'docs' ? (

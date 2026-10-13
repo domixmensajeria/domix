@@ -17,6 +17,7 @@ export default function Login({
   const [clave, setClave] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
+  const [ver, setVer] = useState(false);
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -35,97 +36,95 @@ export default function Login({
     onEntrar(res.sesion);
   };
 
+  const campo = {
+    width: '100%', height: 54, padding: '0 16px', borderRadius: 15,
+    background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)',
+    color: '#fff', font: '600 15px Manrope,sans-serif', outline: 'none',
+  };
+  const etiqueta = { display: 'block', font: '700 11px Manrope,sans-serif', letterSpacing: '.04em', color: 'rgba(255,255,255,.5)', marginBottom: 7 };
+
   return (
     <div style={{
-      position: 'fixed', inset: 0, zIndex: 900, background: '#0a0a0a', color: '#fff',
-      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
-      fontFamily: 'Manrope,system-ui,sans-serif',
+      position: 'fixed', inset: 0, zIndex: 900, color: '#fff', overflowY: 'auto',
+      background: '#0a0a0a', fontFamily: 'Manrope,system-ui,sans-serif',
     }}>
-      <form onSubmit={enviar} style={{ width: '100%', maxWidth: 340 }}>
-        <div style={{ textAlign: 'center', marginBottom: 30 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logo} alt="Domix" width={104} height={104} style={{ width: 104, height: 104, objectFit: 'contain' }} />
-          <div style={{ font: '800 21px Manrope,sans-serif', letterSpacing: '-.03em', marginTop: 10 }}>{titulo}</div>
-          <div style={{ font: '500 12.5px/1.5 Manrope,sans-serif', color: 'rgba(255,255,255,.45)', marginTop: 6 }}>
-            {subtitulo}
+      {/* Resplandores de marca detrás del cristal */}
+      <div aria-hidden style={{ position: 'absolute', top: -120, right: -90, width: 320, height: 320, borderRadius: '50%', background: `radial-gradient(circle, ${acento}88, transparent 68%)`, pointerEvents: 'none' }} />
+      <div aria-hidden style={{ position: 'absolute', bottom: -140, left: -110, width: 340, height: 340, borderRadius: '50%', background: 'radial-gradient(circle, rgba(27,79,143,.45), transparent 68%)', pointerEvents: 'none' }} />
+
+      <div style={{ position: 'relative', minHeight: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22 }}>
+        <form onSubmit={enviar} style={{
+          width: '100%', maxWidth: 360, padding: '26px 22px 22px', borderRadius: 28,
+          background: 'rgba(255,255,255,.055)', border: '1px solid rgba(255,255,255,.1)',
+          backdropFilter: 'blur(22px)', WebkitBackdropFilter: 'blur(22px)',
+          boxShadow: '0 24px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08)',
+        }}>
+          <div style={{ textAlign: 'center', marginBottom: 24 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logo} alt="Domix" width={72} height={72} style={{ width: 72, height: 72, objectFit: 'contain' }} />
+            <div style={{ font: '800 22px Manrope,sans-serif', letterSpacing: '-.035em', marginTop: 8 }}>{titulo}</div>
+            <div style={{ font: '500 12.5px/1.5 Manrope,sans-serif', color: 'rgba(255,255,255,.5)', marginTop: 5 }}>{subtitulo}</div>
           </div>
-        </div>
 
-        <label style={{ display: 'block', marginBottom: 12 }}>
-          <span style={{ display: 'block', font: '700 11.5px Manrope,sans-serif', color: 'rgba(255,255,255,.5)', marginBottom: 7 }}>
-            Celular o correo
-          </span>
-          <input
-            required
-            value={usuario}
-            onChange={(e) => setUsuario(e.target.value)}
-            autoCapitalize="none"
-            autoCorrect="off"
-            placeholder="+573157924906"
+          <label style={{ display: 'block', marginBottom: 13 }}>
+            <span style={etiqueta}>CELULAR O CORREO</span>
+            <input
+              required value={usuario} onChange={(e) => setUsuario(e.target.value)}
+              autoCapitalize="none" autoCorrect="off" autoComplete="username" inputMode="email"
+              placeholder="315 792 4906" style={campo}
+            />
+          </label>
+
+          <label style={{ display: 'block', marginBottom: 18 }}>
+            <span style={etiqueta}>CLAVE</span>
+            <span style={{ position: 'relative', display: 'block' }}>
+              <input
+                required type={ver ? 'text' : 'password'} value={clave} onChange={(e) => setClave(e.target.value)}
+                autoComplete="current-password" placeholder="••••••••" style={{ ...campo, paddingRight: 70 }}
+              />
+              <button
+                type="button" onClick={() => setVer((v) => !v)} aria-label={ver ? 'Ocultar clave' : 'Mostrar clave'}
+                style={{ position: 'absolute', right: 8, top: 9, height: 36, padding: '0 12px', borderRadius: 10, border: 0, background: 'rgba(255,255,255,.08)', color: 'rgba(255,255,255,.75)', font: '700 11.5px Manrope,sans-serif', cursor: 'pointer' }}
+              >
+                {ver ? 'Ocultar' : 'Ver'}
+              </button>
+            </span>
+          </label>
+
+          {error && (
+            <div style={{ padding: '11px 14px', borderRadius: 12, marginBottom: 14, background: 'rgba(240,112,94,.14)', color: '#F0705E', font: '600 12.5px/1.45 Manrope,sans-serif' }}>
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit" disabled={cargando}
             style={{
-              width: '100%', height: 52, padding: '0 15px', borderRadius: 13,
-              background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.14)',
-              color: '#fff', font: '600 15px Manrope,sans-serif', outline: 'none',
-            }}
-          />
-        </label>
-
-        <label style={{ display: 'block', marginBottom: 18 }}>
-          <span style={{ display: 'block', font: '700 11.5px Manrope,sans-serif', color: 'rgba(255,255,255,.5)', marginBottom: 7 }}>
-            Clave
-          </span>
-          <input
-            required
-            type="password"
-            value={clave}
-            onChange={(e) => setClave(e.target.value)}
-            placeholder="••••••••"
-            style={{
-              width: '100%', height: 52, padding: '0 15px', borderRadius: 13,
-              background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.14)',
-              color: '#fff', font: '600 15px Manrope,sans-serif', outline: 'none',
-            }}
-          />
-        </label>
-
-        {error && (
-          <div style={{
-            padding: '11px 14px', borderRadius: 11, marginBottom: 14,
-            background: 'rgba(240,112,94,.14)', color: '#F0705E',
-            font: '600 12.5px/1.45 Manrope,sans-serif',
-          }}>
-            {error}
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={cargando}
-          style={{
-            width: '100%', height: 54, borderRadius: 14, border: 0,
-            background: acento, color: '#fff', font: '700 15px Manrope,sans-serif',
-            cursor: cargando ? 'default' : 'pointer', opacity: cargando ? 0.6 : 1,
-          }}
-        >
-          {cargando ? 'Entrando…' : 'Entrar'}
-        </button>
-
-        <div style={{ textAlign: 'center', marginTop: 16 }}>
-          <a
-            href="/registro"
-            style={{
-              display: 'inline-block', color: '#5FBF45', fontWeight: 700,
-              fontSize: 13, textDecoration: 'none',
+              width: '100%', height: 54, borderRadius: 15, border: 0,
+              background: `linear-gradient(135deg, ${acento}, #4CA83A)`, color: '#fff', font: '800 15px Manrope,sans-serif',
+              cursor: cargando ? 'default' : 'pointer', opacity: cargando ? 0.6 : 1,
+              boxShadow: `0 10px 26px ${acento}66`,
             }}
           >
-            ¿Nuevo conductor (Taxi / Placa Blanca / Moto)? Inscríbete o consulta tu ticket ➔
-          </a>
-        </div>
+            {cargando ? 'Entrando…' : 'Entrar'}
+          </button>
 
-        <div style={{ textAlign: 'center', font: '500 11px Manrope,sans-serif', color: 'rgba(255,255,255,.3)', marginTop: 16 }}>
-          ¿Olvidaste tu clave? Escríbele a Domix al 315 792 4906
-        </div>
-      </form>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0 14px', color: 'rgba(255,255,255,.3)', font: '600 11px Manrope,sans-serif' }}>
+            <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,.1)' }} /> ¿ERES NUEVO? <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,.1)' }} />
+          </div>
+
+          <a
+            href="/registro"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 50, borderRadius: 15, border: '1px solid rgba(255,255,255,.18)', background: 'rgba(255,255,255,.06)', color: '#fff', font: '800 14px Manrope,sans-serif', textDecoration: 'none' }}
+          >
+            Inscribirme o ver mi ticket
+          </a>
+
+          <div style={{ textAlign: 'center', font: '500 11px Manrope,sans-serif', color: 'rgba(255,255,255,.35)', marginTop: 16 }}>
+            ¿Olvidaste tu clave? Escríbele a Domix al 315 792 4906
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

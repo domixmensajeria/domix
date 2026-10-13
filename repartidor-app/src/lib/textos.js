@@ -28,6 +28,8 @@ export const TEXTOS = {
       inicio: 'Inicio',
       ganancias: 'Ganancias',
       entregas: 'Entregas',
+      viajes: 'Viajes',
+      carreras: 'Carreras',
       cuenta: 'Cuenta',
     },
 
@@ -166,6 +168,8 @@ export const TEXTOS = {
       inicio: 'Home',
       ganancias: 'Earnings',
       entregas: 'Deliveries',
+      viajes: 'Trips',
+      carreras: 'Rides',
       cuenta: 'Account',
     },
 

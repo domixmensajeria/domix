@@ -3,8 +3,9 @@
 import { useRouter, usePathname } from 'next/navigation';
 import { Icon } from './ui';
 import { useIdioma } from '../context/IdiomaProvider';
+import { useCourierSession } from '../context/CourierSessionProvider';
 
-const TABS = [
+const TABS_BASE = [
   { clave: 'inicio', path: '/home', icon: 'home' },
   { clave: 'ganancias', path: '/ganancias', icon: 'payments' },
   { clave: 'entregas', path: '/entregas', icon: 'receipt_long' },
@@ -12,9 +13,15 @@ const TABS = [
 ];
 
 export default function BottomNav({ badges = {} }) {
+  const { tipoConductor } = useCourierSession();
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useIdioma();
+  const TABS = tipoConductor === 'placa_blanca'
+    ? [{ clave: 'viajes', path: '/cali', icon: 'airport_shuttle' }, TABS_BASE[1], TABS_BASE[3]]
+    : tipoConductor === 'taxi'
+      ? [TABS_BASE[0], TABS_BASE[1], { clave: 'carreras', path: '/entregas', icon: 'local_taxi' }, TABS_BASE[3]]
+      : TABS_BASE;
 
   return (
     <nav

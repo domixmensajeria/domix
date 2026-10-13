@@ -32,8 +32,8 @@ export default function EntrarPage() {
 
   return (
     <Login
-      titulo="App de repartidores"
-      subtitulo="Entra con tu celular y la clave que te dio Domix"
+      titulo="Domix Conductores"
+      subtitulo="Taxi, placa blanca, moto o repartidor: entra con tu celular y tu clave y la app se adapta a ti"
       rolesPermitidos={['courier']}
       onEntrar={entrarConSesion}
     />

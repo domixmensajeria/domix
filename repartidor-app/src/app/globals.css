@@ -3,3 +3,6 @@
 /* Ajustes propios de la app de repartidor */
 .dx-topbar{flex:none;display:flex;align-items:center;gap:12px;padding:14px 18px 10px}
 .dx-page{flex:1;overflow-y:auto;padding:2px 18px 96px}
+
+@keyframes dxSube{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.dx-toque{transition:transform .15s}.dx-toque:active{transform:scale(.97)}
