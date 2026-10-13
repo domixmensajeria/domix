@@ -142,6 +142,7 @@ export default function RegistroConductorPage() {
   const necesitaPlaca = true;
   const acento = PERFIL[tipo]?.acento || 'var(--primary)';
   const [masVehiculo, setMasVehiculo] = useState(false);
+  const [montado, setMontado] = useState(false); // evita el parpadeo del selector cuando llega con ?tipo=
 
   useEffect(() => {
     try {
@@ -153,6 +154,7 @@ export default function RegistroConductorPage() {
       const t = new URLSearchParams(window.location.search).get('tipo');
       if (TIPOS.some((x) => x.id === t)) { setTipo(t); setPaso('intro'); }
     } catch { /* ignorar */ }
+    setMontado(true);
   }, []);
   useEffect(() => {
     try {
@@ -330,11 +332,14 @@ export default function RegistroConductorPage() {
     listo: '¡Solicitud enviada!', consulta: 'Consultar mi solicitud',
   }[paso];
 
+  if (!montado) return <div className="dx-reg" style={{ position: 'absolute', inset: 0, background: 'var(--surface)' }} />;
+
   if (paso === 'intro' && info) {
     const p = PERFIL[info.id];
     return (
-      <div className="dx-reg" style={{ position: 'relative', minHeight: '100dvh', background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ position: 'relative', height: 300, flex: 'none', background: p.degradado, overflow: 'hidden' }}>
+      <div className="dx-reg" style={{ position: 'absolute', inset: 0, background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', display: 'flex', flexDirection: 'column' }}>
+        <div className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+        <div style={{ position: 'relative', height: 250, flex: 'none', background: p.degradado, overflow: 'hidden' }}>
           {[0, 1, 2].map((k) => (
             <div key={k} style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)', width: 190 + k * 90, height: 190 + k * 90, borderRadius: '50%', border: '1px solid rgba(255,255,255,.18)' }} />
           ))}
@@ -347,7 +352,7 @@ export default function RegistroConductorPage() {
           </div>
         </div>
 
-        <div style={{ position: 'relative', flex: 1, marginTop: -26, borderRadius: '28px 28px 0 0', background: 'var(--surface)', padding: '24px 20px 120px', zIndex: 2 }}>
+        <div style={{ position: 'relative', flex: 1, marginTop: -26, borderRadius: '28px 28px 0 0', background: 'var(--surface)', padding: '24px 20px 28px', zIndex: 2 }}>
           <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.12em', color: p.acento }}>{info.label.toUpperCase()}</div>
           <h1 style={{ font: '800 26px/1.15 Manrope,sans-serif', letterSpacing: '-.035em', margin: '6px 0 8px' }}>{p.lema}</h1>
           <p style={{ margin: '0 0 20px', font: '500 14px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>{p.promesa}</p>
@@ -365,7 +370,9 @@ export default function RegistroConductorPage() {
           </div>
         </div>
 
-        <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: '12px 16px 20px', background: 'var(--surface)', borderTop: '1px solid var(--outline-variant)', zIndex: 20 }}>
+        </div>
+
+        <div style={{ flex: 'none', padding: '12px 16px 20px', background: 'var(--surface)', borderTop: '1px solid var(--outline-variant)', zIndex: 20 }}>
           <div style={caja}>
             <Button full onClick={() => { setError(''); setPaso('datos'); }} icon="arrow_forward">Empezar mi inscripción</Button>
           </div>
@@ -375,10 +382,11 @@ export default function RegistroConductorPage() {
   }
 
   return (
-    <div className="dx-reg" style={{ position: 'relative', minHeight: '100dvh', background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', padding: '20px 16px 120px' }}>
+    <div className="dx-reg" style={{ position: 'absolute', inset: 0, background: 'var(--surface)', color: 'var(--on-surface)', fontFamily: 'Manrope,sans-serif', display: 'flex', flexDirection: 'column' }}>
       <input ref={inputRef} type="file" accept="image/*,application/pdf" onChange={archivoElegido} style={{ display: 'none' }} />
 
       <div style={{ position: 'absolute', top: 16, right: 16, zIndex: 30 }}><ThemeToggle compact /></div>
+      <div className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '20px 16px 24px' }}>
       <div style={caja}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, paddingRight: 44 }}>
           {paso !== 'tipo' && paso !== 'listo' && paso !== 'docs-iniciar' && paso !== 'correo' && (
@@ -664,10 +672,11 @@ export default function RegistroConductorPage() {
           </div>
         )}
       </div>
+      </div>
 
-      {/* Barra fija de acción */}
+      {/* Barra de acción: siempre a la vista, el contenido se desplaza detrás */}
       {['datos', 'cuenta', 'vehiculo', 'docs'].includes(paso) && (
-        <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: '12px 16px 20px', background: 'var(--surface)', borderTop: '1px solid var(--outline-variant)', zIndex: 20 }}>
+        <div style={{ flex: 'none', padding: '12px 16px 20px', background: 'var(--surface)', borderTop: '1px solid var(--outline-variant)', zIndex: 20 }}>
           <div style={caja}>
             {paso === 'docs' ? (
               <Button full onClick={enviar} disabled={busy || faltan.length > 0} icon="send" style={{ opacity: faltan.length > 0 ? 0.55 : 1 }}>

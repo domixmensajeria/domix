@@ -54,7 +54,7 @@ export const metadata = {
     locale: 'es_CO', type: 'website', siteName: 'Domix',
   },
   manifest: '/manifest.json',
-  icons: { icon: '/icons/icon-192.png', apple: '/icons/icon-192.png' },
+  icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/icons/favicon-64.png', sizes: '64x64', type: 'image/png' }, { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/icons/apple-touch-icon.png' },
   appleWebApp: { capable: true, title: 'Domix', statusBarStyle: 'black-translucent' },
 };
 

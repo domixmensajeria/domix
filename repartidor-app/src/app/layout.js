@@ -47,6 +47,7 @@ export const metadata = {
   title: 'Domix Repartidor',
   description: 'App de repartidores de Domix — Mensajería & Logística',
   manifest: '/manifest.json',
+  icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/icons/favicon-64.png', sizes: '64x64', type: 'image/png' }, { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/icons/apple-touch-icon.png' },
 };
 
 export const viewport = { themeColor: '#17140F', width: 'device-width', initialScale: 1, maximumScale: 1 };
