@@ -406,6 +406,9 @@ function PedirForm() {
             <div style={{ textAlign: 'center', font: '500 11.5px Manrope,sans-serif', color: 'var(--mu)' }}>
               {t('pedir.pagoEfectivo')}
             </div>
+            <div style={{ textAlign: 'center', font: '500 11px/1.5 Manrope,sans-serif', color: 'var(--mu)', marginTop: 10 }}>
+              Al pedir aceptas los <a href="/terminos" style={{ textDecoration: 'underline' }}>Términos de uso</a> y la <a href="/privacidad" style={{ textDecoration: 'underline' }}>Política de privacidad</a>.
+            </div>
           </div>
         )}
 

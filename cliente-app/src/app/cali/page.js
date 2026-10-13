@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import CaliCar from '../../components/CaliCar';
 import { Icon, Button, Field, Pill, Spinner, EmptyState, TopBack } from '../../components/ui';
 import { useClientSession } from '../../context/ClientSessionProvider';
-import { aMapa, PUNTOS, salidasPublicas, reservar, consultarTicket, cancelarTicket, crearEncomienda, misTickets } from '../../lib/cali';
+import { aMapa, PUNTOS, salidasPublicas, reservar, consultarTicket, cancelarTicket, crearEncomienda, misTickets, tarifasEncomienda, TARIFAS_ENCOMIENDA_BASE } from '../../lib/cali';
 
 /* Viajes Buenaventura ⇄ Cali por puesto.
    lista → puestos (carro) → resumen → TICKET (QR, hora, punto de encuentro)
@@ -64,6 +64,8 @@ export default function CaliPage() {
     destinatario_nombre: '', destinatario_telefono: '', direccion_recogida: '', direccion_entrega: '', descripcion_paquete: '', declarado_valor: '',
   });
   const [encListo, setEncListo] = useState(null);
+  const [tarifas, setTarifas] = useState(TARIFAS_ENCOMIENDA_BASE);
+  useEffect(() => { tarifasEncomienda().then(setTarifas); }, []);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const setE = (k) => (e) => setEnc((f) => ({ ...f, [k]: e.target.value }));
@@ -333,7 +335,7 @@ export default function CaliPage() {
             <span style={{ width: 44, height: 44, borderRadius: 13, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="inventory_2" size={22} fill /></span>
             <span style={{ flex: 1 }}>
               <span style={{ display: 'block', font: '800 14.5px Manrope,sans-serif' }}>Encomiendas de Cali a Buenaventura</span>
-              <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: 'var(--mu)', marginTop: 2 }}>Camioneta de platón: la recogemos en Cali y la entregamos en tu dirección exacta · desde {money(25000)}</span>
+              <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: 'var(--mu)', marginTop: 2 }}>Camioneta de platón: la recogemos en Cali y la entregamos en tu dirección exacta · desde {money(Math.min(...Object.values(tarifas)))}</span>
             </span>
             <Icon name="chevron_right" size={22} color="var(--mu)" />
           </button>
@@ -447,6 +449,7 @@ export default function CaliPage() {
               <button key={v} type="button" onClick={() => setEnc((f) => ({ ...f, tamano: v }))} style={{ padding: '12px 10px', borderRadius: 14, textAlign: 'left', background: enc.tamano === v ? 'var(--inv)' : 'var(--sf)', color: enc.tamano === v ? 'var(--invtx)' : 'var(--tx)' }}>
                 <span style={{ display: 'block', font: '800 13.5px Manrope,sans-serif' }}>{t}</span>
                 <span style={{ display: 'block', font: '500 11px Manrope,sans-serif', opacity: 0.7, marginTop: 2 }}>{d}</span>
+                <span style={{ display: 'block', font: '800 12.5px Manrope,sans-serif', marginTop: 5 }}>{money(tarifas[v])}</span>
               </button>
             ))}
           </div>
@@ -465,7 +468,7 @@ export default function CaliPage() {
           <Field required label="Quién recibe" icon="person_pin" value={enc.destinatario_nombre} onChange={setE('destinatario_nombre')} />
           <Field required label="Celular de quien recibe" icon="call" type="tel" value={enc.destinatario_telefono} onChange={setE('destinatario_telefono')} />
 
-          <Tarjeta style={{ display: 'flex', justifyContent: 'space-between', font: '800 15px Manrope,sans-serif' }}><span>Tarifa de envío</span><span>{money(25000)}</span></Tarjeta>
+          <Tarjeta style={{ display: 'flex', justifyContent: 'space-between', font: '800 15px Manrope,sans-serif' }}><span>Tarifa de envío ({enc.tamano})</span><span>{money(tarifas[enc.tamano])}</span></Tarjeta>
           <AvisoError />
           <Button type="submit" variant="green" icon="send" disabled={busy}>{busy ? 'Enviando…' : 'Solicitar encomienda'}</Button>
         </form>

@@ -202,6 +202,8 @@ export default function CuentaPage() {
               onClick={async () => setPerm(await requestNotificationPermission())}
               right={perm === 'granted' ? <Pill tone="green" icon="check">{t('comun.listo')}</Pill> : <Pill>{t('comun.continuar')}</Pill>}
             />
+            <Row icon="description" title="Términos de uso" subtitle="Cómo funciona el servicio" onClick={() => router.push('/terminos')} right={<Icon name="chevron_right" size={20} color="var(--mu)" />} />
+            <Row icon="shield_lock" title="Política de privacidad" subtitle="Cómo cuidamos tus datos" onClick={() => router.push('/privacidad')} right={<Icon name="chevron_right" size={20} color="var(--mu)" />} />
             <a href={WHATSAPP} target="_blank" rel="noreferrer" style={{ color: 'var(--tx)' }}>
               <Row
                 icon="support_agent"

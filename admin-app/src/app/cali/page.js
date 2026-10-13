@@ -14,6 +14,7 @@ export default function CaliAdminPage() {
   const [reservas, setReservas] = useState([]);
   const [encomiendas, setEncomiendas] = useState([]);
   const [conductores, setConductores] = useState([]);
+  const [tarifasEnc, setTarifasEnc] = useState({ pequeno: 8900, mediano: 9900, grande: 12900, platon: 14900 });
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState(null);
 
@@ -59,6 +60,8 @@ export default function CaliAdminPage() {
         supabase.from('cali_encomiendas').select('*').order('created_at', { ascending: false }),
         supabase.rpc('cali_conductores_elegibles'),
       ]);
+      const t = await supabase.rpc('cali_tarifas_encomienda');
+      if (t.data) setTarifasEnc(t.data);
 
       if (resSalidas.data) setSalidas(resSalidas.data);
       if (resReservas.data) setReservas(resReservas.data);
@@ -404,6 +407,26 @@ export default function CaliAdminPage() {
         {/* TAB 2: ENCOMIENDAS INTERMUNICIPALES */}
         {tab === 'encomiendas' && (
           <div>
+            <Card elevation={1} style={{ padding: 16, marginBottom: 16 }}>
+              <div style={{ font: '800 14px Manrope,sans-serif', marginBottom: 4 }}>Tarifa de encomienda por tamaño</div>
+              <div style={{ fontSize: 12, color: 'var(--mu)', marginBottom: 12 }}>Es lo que paga el cliente (camioneta de platón, Cali → Buenaventura). Debe estar entre $8.000 y $15.000 (se redondea a $100).</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 10, alignItems: 'end' }}>
+                {[['pequeno', 'Pequeño'], ['mediano', 'Mediano'], ['grande', 'Grande'], ['platon', 'Platón']].map(([k, label]) => (
+                  <label key={k} style={{ display: 'block' }}>
+                    <span style={{ display: 'block', font: '700 11px Manrope,sans-serif', color: 'var(--mu)', marginBottom: 4 }}>{label}</span>
+                    <input type="number" min="8000" max="15000" step="100" value={tarifasEnc[k]}
+                      onChange={(ev) => setTarifasEnc({ ...tarifasEnc, [k]: ev.target.value })}
+                      style={{ width: '100%', height: 40, borderRadius: 10, background: 'var(--sf)', padding: '0 10px', font: '700 14px Manrope,sans-serif' }} />
+                  </label>
+                ))}
+                <Button variant="green" icon="save" onClick={async () => {
+                  const { data, error } = await supabase.rpc('cali_guardar_tarifas_encomienda', { p: Object.fromEntries(Object.entries(tarifasEnc).map(([k, v]) => [k, Number(v)])) });
+                  if (error) setMsg({ tipo: 'err', texto: error.message });
+                  else { setTarifasEnc(data); setMsg({ tipo: 'ok', texto: 'Tarifas de encomienda guardadas.' }); }
+                }}>Guardar</Button>
+              </div>
+            </Card>
+
             {encomiendas.length === 0 ? (
               <EmptyState
                 icon="local_shipping"
@@ -443,7 +466,7 @@ export default function CaliAdminPage() {
                           value={e.conductor_id || ''}
                           onChange={async (ev) => {
                             const { error } = await supabase.from('cali_encomiendas').update({ conductor_id: ev.target.value || null, estado: ev.target.value ? 'asignada' : 'pendiente' }).eq('id', e.id);
-                            if (error) setMsg({ tipo: 'error', texto: error.message });
+                            if (error) setMsg({ tipo: 'err', texto: error.message });
                             else cargarDatos();
                           }}
                           style={{ flex: 1, height: 38, borderRadius: 10, background: 'var(--sf)', padding: '0 10px', font: '600 12.5px Manrope,sans-serif' }}
@@ -457,7 +480,7 @@ export default function CaliAdminPage() {
                     )}
 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ font: '800 16px Manrope,sans-serif' }}>{money(e.tarifa_envio || 25000)}</span>
+                      <span style={{ font: '800 16px Manrope,sans-serif' }}>{money(e.tarifa_envio || 8900)}</span>
                       <span style={{ font: "700 12px 'IBM Plex Mono',monospace", background: 'var(--bd)', padding: '2px 8px', borderRadius: 6 }}>
                         PIN: {e.codigo_entrega}
                       </span>

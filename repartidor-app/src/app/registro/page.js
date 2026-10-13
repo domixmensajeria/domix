@@ -356,6 +356,9 @@ export default function RegistroConductorPage() {
             <div style={{ marginTop: 18, padding: 14, borderRadius: 16, background: 'var(--surface-container)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--on-surface-variant)' }}>
               <b style={{ color: 'var(--on-surface)' }}>Cómo funciona:</b> llenas tus datos, subes tus documentos con la cámara y recibes un
               <b> ticket de inscripción</b>. Domix revisa y te avisa por WhatsApp. Tarda cerca de 24 horas.
+              <div style={{ marginTop: 8, fontSize: 11.5 }}>
+                Al inscribirte aceptas los <a href="https://domixmensajeria.com/terminos" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Términos</a> y la <a href="https://domixmensajeria.com/privacidad" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Política de privacidad</a>, incluido el uso de tus documentos y tu ubicación mientras trabajas.
+              </div>
             </div>
 
             <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>

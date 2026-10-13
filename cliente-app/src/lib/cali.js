@@ -41,6 +41,14 @@ export async function cancelarTicket(codigo, telefono) {
   return error ? { ok: false, mensaje: error.message || 'No se pudo cancelar.' } : { ok: true };
 }
 
+export const TARIFAS_ENCOMIENDA_BASE = { pequeno: 8900, mediano: 9900, grande: 12900, platon: 14900 };
+
+/* Tarifa por tamaño: la define Domix en el panel, no el celular del cliente. */
+export async function tarifasEncomienda() {
+  const { data, error } = await supabase.rpc('cali_tarifas_encomienda');
+  return error || !data ? TARIFAS_ENCOMIENDA_BASE : data;
+}
+
 export async function crearEncomienda(payload) {
   const { data, error } = await supabase.rpc('cali_crear_encomienda', { p: payload });
   if (error) return { ok: false, mensaje: error.message || 'No pudimos registrar la encomienda.' };
