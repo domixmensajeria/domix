@@ -18,6 +18,7 @@ import { ROL_TRABAJO, fetchNearbyRequests, fetchTodayEarnings, fetchCourierDeliv
 import { money, etaMinutes } from '../../lib/pricing';
 import { requestNotificationPermission, notificationPermission, pushNotify } from '../../lib/notify';
 import { routeBetween } from '../../lib/geo';
+import { ROLES, puntoDe, urlNavegar, AvisoRed } from '../../components/pro';
 
 const ACTIVE = ['assigned', 'picked_up', 'in_progress'];
 
@@ -86,7 +87,8 @@ function HomeContent() {
      manejando y no alcanzó a aceptar, no se puede quedar tirado. Uno que
      rechazó a propósito no vuelve en toda la sesión. */
   useEffect(() => {
-    if (!isOnline || offer) return;
+    // Con un pedido en curso no se le tapa la pantalla con otra oferta: primero termina el que lleva
+    if (!isOnline || offer || active.length > 0) return;
     const ahora = Date.now();
     const fresh = open.find((r) => {
       const hasta = seen.current.get(r.id);
@@ -96,7 +98,7 @@ function HomeContent() {
       seen.current.set(fresh.id, ahora + RECHAZO_MS);
       setOffer(fresh);
     }
-  }, [open, isOnline, offer, latido]);
+  }, [open, isOnline, offer, latido, active.length]);
 
   /* Se revisa cada tanto para que un pedido en pausa vuelva a ofrecerse
      aunque no haya entrado ningún pedido nuevo que dispare el efecto. */
@@ -110,10 +112,11 @@ function HomeContent() {
   const current = active[0];
   useEffect(() => {
     let alive = true;
-    if (!current?.pickup_point || !current?.dropoff_point) return setRoute([]);
-    routeBetween(current.pickup_point, current.dropoff_point).then((r) => alive && setRoute(r.coords));
+    const a = puntoDe(current, 'pickup'); const b = puntoDe(current, 'dropoff');
+    if (!a || !b) return setRoute([]);
+    routeBetween(a, b).then((r) => alive && setRoute(r.coords));
     return () => { alive = false; };
-  }, [current?.id, current?.pickup_point, current?.dropoff_point]);
+  }, [current?.id, current?.pickup_lat, current?.dropoff_lat, current?.pickup_point, current?.dropoff_point]);
 
   const toggle = async () => { setToggling(true); await setOnlineStatus(!isOnline); setToggling(false); };
 
@@ -157,6 +160,7 @@ function HomeContent() {
   const ACENTO = { taxi: '#c98a1e', placa_blanca: '#0f8a6d', repartidor: '#1B4F8F' };
   const IMAGEN = { taxi: '/assets/svc-carro.webp', placa_blanca: '/assets/svc-hora.webp', repartidor: '/assets/svc-moto.webp' };
   const acento = ACENTO[tipoConductor] || ACENTO.repartidor;
+  const acentoTxt = (ROLES[tipoConductor] || ROLES.repartidor).txt;
   const imagen = IMAGEN[tipoConductor] || IMAGEN.repartidor;
   const posicion = courierProfile?.last_lat ? { lat: courierProfile.last_lat, lon: courierProfile.last_lon } : null;
   const nombreCorto = (profile?.first_name || '').split(' ')[0];
@@ -173,11 +177,12 @@ function HomeContent() {
 
   return (
     <>
+      <AvisoRed />
       {/* El mapa manda: ocupa toda la pantalla y todo lo demás flota encima */}
       <div className="dx-mapa-pantalla" style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
         <MapView
           height="100%" center={posicion || undefined} courier={posicion}
-          pickup={current?.pickup_point} dropoff={current?.dropoff_point} route={route}
+          pickup={puntoDe(current, 'pickup')} dropoff={puntoDe(current, 'dropoff')} route={route}
           style={{ borderRadius: 0, border: 'none' }}
         />
       </div>
@@ -205,7 +210,7 @@ function HomeContent() {
           <button onClick={async () => setPerm(await requestNotificationPermission())} className="dx-toque" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', margin: '0 0 8px', padding: '11px 14px', borderRadius: 18, background: 'var(--surface)', boxShadow: '0 4px 16px rgba(0,0,0,.18)', textAlign: 'left', color: 'var(--on-surface)' }}>
             <Icon name="notifications_active" size={20} fill color={acento} />
             <span style={{ flex: 1, font: '700 12.5px Manrope,sans-serif' }}>{t('inicio.activaAlertas')}</span>
-            <span style={{ font: '800 12px Manrope,sans-serif', color: acento }}>Activar</span>
+            <span style={{ font: '800 12px Manrope,sans-serif', color: acentoTxt }}>Activar</span>
           </button>
         )}
 
@@ -217,9 +222,22 @@ function HomeContent() {
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: acento, animation: 'dxGlow 1.2s infinite' }} />
-                <span style={{ font: '800 11px Manrope,sans-serif', letterSpacing: '.1em', color: acento }}>{(tipoConductor === 'taxi' ? 'CARRERA' : 'ENTREGA') + ' EN CURSO'}</span>
+                <span style={{ font: '800 11px Manrope,sans-serif', letterSpacing: '.1em', color: acentoTxt }}>{(tipoConductor === 'taxi' ? 'CARRERA' : 'ENTREGA') + ' EN CURSO'}</span>
                 <span style={{ flex: 1 }} />
                 {current.turbo && <Chip icon="bolt" bg={acento} color="#fff">TURBO</Chip>}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '0 0 14px' }}>
+                {[['assigned', 'Recoger'], ['picked_up', 'En camino'], ['in_progress', 'Entregar']].map(([st, txt], i) => {
+                  const orden = ['assigned', 'picked_up', 'in_progress'];
+                  const hecho = orden.indexOf(current.status) >= i;
+                  return (
+                    <span key={st} style={{ flex: 1 }}>
+                      <span style={{ display: 'block', height: 4, borderRadius: 99, background: hecho ? acento : 'var(--surface-highest)', transition: 'background .4s' }} />
+                      <span style={{ display: 'block', marginTop: 5, font: `${orden.indexOf(current.status) === i ? 800 : 600} 10.5px Manrope,sans-serif`, color: hecho ? acentoTxt : 'var(--on-surface-variant)' }}>{txt}</span>
+                    </span>
+                  );
+                })}
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -254,30 +272,31 @@ function HomeContent() {
 
               {(current.instrucciones_detalladas || current.description) && (
                 <button onClick={() => setDetallePedido(current)} className="dx-toque" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '11px 13px', borderRadius: 16, background: 'var(--surface-container)', marginBottom: 12, color: 'var(--on-surface)' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', font: '800 10.5px Manrope,sans-serif', letterSpacing: '.08em', color: acento }}>
+                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', font: '800 10.5px Manrope,sans-serif', letterSpacing: '.08em', color: acentoTxt }}>
                     DETALLE E INSTRUCCIONES <span style={{ color: 'var(--on-surface-variant)', fontWeight: 700 }}>Ver todo ›</span>
                   </span>
                   <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', font: '600 13px/1.4 Manrope,sans-serif', marginTop: 4 }}>{current.instrucciones_detalladas || current.description}</span>
                 </button>
               )}
 
-              <div style={{ display: 'flex', gap: 9 }}>
-                {current.contact_phone && (
-                  <>
-                    <a href={`tel:${current.contact_phone}`} aria-label="Llamar" className="dx-toque" style={{ width: 54, height: 54, borderRadius: 16, background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', color: 'var(--on-surface)' }}>
-                      <Icon name="call" size={22} fill />
-                    </a>
-                  </>
-                )}
+              <button onClick={() => advance(current)} className="dx-toque" style={{ width: '100%', height: 56, borderRadius: 18, background: acento, color: '#fff', font: '800 16px Manrope,sans-serif', boxShadow: `0 12px 26px ${acento}55` }}>
+                {t('inicio.' + CLAVE_SIGUIENTE[current.status])}
+              </button>
+              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                {[
+                  { href: urlNavegar(current, current.status === 'assigned' ? 'pickup' : 'dropoff'), icono: 'navigation', txt: 'Navegar', ext: true },
+                  current.contact_phone ? { href: `tel:${current.contact_phone}`, icono: 'call', txt: 'Llamar' } : null,
+                ].filter(Boolean).map((b) => (
+                  <a key={b.txt} href={b.href} {...(b.ext ? { target: '_blank', rel: 'noreferrer' } : {})} className="dx-toque" style={{ flex: 1, height: 46, borderRadius: 14, background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, color: 'var(--on-surface)', font: '800 13px Manrope,sans-serif' }}>
+                    <Icon name={b.icono} size={18} fill /> {b.txt}
+                  </a>
+                ))}
                 {!isDemo && current.tracking_code && (
-                  <button onClick={() => setChat(true)} aria-label="Chat con el cliente" className="dx-toque" style={{ position: 'relative', width: 54, height: 54, borderRadius: 16, background: 'var(--inverse-surface)', color: 'var(--on-inverse-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                    <Icon name="forum" size={22} fill color="var(--on-inverse-surface)" />
-                    {chatNoLeidos > 0 && <span style={{ position: 'absolute', top: -5, right: -5, minWidth: 20, height: 20, padding: '0 5px', borderRadius: 99, background: '#ef4444', color: '#fff', font: '800 11px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{chatNoLeidos}</span>}
+                  <button onClick={() => setChat(true)} aria-label="Chat con el cliente" className="dx-toque" style={{ position: 'relative', flex: 1, height: 46, borderRadius: 14, background: 'var(--inverse-surface)', color: 'var(--on-inverse-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, font: '800 13px Manrope,sans-serif' }}>
+                    <Icon name="forum" size={18} fill color="var(--on-inverse-surface)" /> Chat
+                    {chatNoLeidos > 0 && <span style={{ position: 'absolute', top: -6, right: -4, minWidth: 20, height: 20, padding: '0 5px', borderRadius: 99, background: '#ef4444', color: '#fff', font: '800 11px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{chatNoLeidos}</span>}
                   </button>
                 )}
-                <button onClick={() => advance(current)} className="dx-toque" style={{ flex: 1, height: 54, borderRadius: 16, background: acento, color: '#fff', font: '800 15px Manrope,sans-serif', boxShadow: `0 10px 24px ${acento}55` }}>
-                  {t('inicio.' + CLAVE_SIGUIENTE[current.status])}
-                </button>
               </div>
             </>
           )}
@@ -317,7 +336,7 @@ function HomeContent() {
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ font: '800 10.5px Manrope,sans-serif', letterSpacing: '.12em', color: acento }}>{(tipoConductor === 'taxi' ? 'TAXI' : tipoConductor === 'placa_blanca' ? 'PLACA BLANCA' : 'MOTO · REPARTIDOR')}</div>
+                  <div style={{ font: '800 10.5px Manrope,sans-serif', letterSpacing: '.12em', color: acentoTxt }}>{(tipoConductor === 'taxi' ? 'TAXI' : tipoConductor === 'placa_blanca' ? 'PLACA BLANCA' : 'MOTO · REPARTIDOR')}</div>
                   <div style={{ font: '800 25px/1.12 Manrope,sans-serif', letterSpacing: '-.04em', margin: '6px 0 6px' }}>{nombreCorto ? `${nombreCorto}, ¿listo` : '¿Listo'} para trabajar?</div>
                   <div style={{ font: '500 13px/1.45 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Conéctate y empieza a recibir {plural} en Buenaventura.</div>
                 </div>

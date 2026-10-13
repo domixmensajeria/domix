@@ -134,7 +134,7 @@ function CaliContent() {
                 {/* Cabecera: hora y estado */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 18px', background: esProxima ? rol.suave : 'transparent' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.1em', color: rol.acento }}>{esProxima ? 'PRÓXIMA SALIDA' : diaCorto(s.hora).toUpperCase()}</div>
+                    <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.1em', color: rol.txt }}>{esProxima ? 'PRÓXIMA SALIDA' : diaCorto(s.hora).toUpperCase()}</div>
                     <div className="num" style={{ font: '800 30px/1.1 Manrope,sans-serif', letterSpacing: '-.04em', marginTop: 2 }}>{hora(s.hora)}</div>
                   </div>
                   <span style={{ padding: '6px 12px', borderRadius: 99, background: `${colorEtq}1f`, color: colorEtq, font: '800 11.5px Manrope,sans-serif' }}>{etq}</span>
@@ -181,7 +181,7 @@ function CaliContent() {
                     <div style={{ width: 1, background: 'var(--outline-variant)' }} />
                     <div style={{ flex: 1 }}>
                       <div style={{ font: '600 11px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Te quedan</div>
-                      <div className="num" style={{ font: '800 20px Manrope,sans-serif', color: rol.acento }}>{dinero(gana)}</div>
+                      <div className="num" style={{ font: '800 20px Manrope,sans-serif', color: rol.txt }}>{dinero(gana)}</div>
                       <div style={{ font: '500 10.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 1 }}>antes de planilla y peajes</div>
                     </div>
                   </div>
@@ -247,7 +247,7 @@ function CaliContent() {
                     <span style={{ display: 'block', font: '800 15px Manrope,sans-serif' }}>{e.articulo}</span>
                     <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 2 }}>Tamaño {e.tamano} · {dinero(e.tarifa)}</span>
                   </span>
-                  <span style={{ padding: '5px 11px', borderRadius: 99, background: `${rol.acento}1f`, color: rol.acento, font: '800 11px Manrope,sans-serif' }}>{ESTADO_ENC[e.estado] || e.estado}</span>
+                  <span style={{ padding: '5px 11px', borderRadius: 99, background: `${rol.acento}1f`, color: rol.txt, font: '800 11px Manrope,sans-serif' }}>{ESTADO_ENC[e.estado] || e.estado}</span>
                 </div>
                 <div style={{ marginTop: 14, padding: 14, borderRadius: 18, background: 'var(--surface-container)', font: '500 13px/1.5 Manrope,sans-serif' }}>
                   <div><b>Recoger en Cali:</b> {e.recogida}{e.ref_recogida ? ` (${e.ref_recogida})` : ''}</div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from './ui';
 import { useCourierSession } from '../context/CourierSessionProvider';
 
@@ -13,17 +13,17 @@ import { useCourierSession } from '../context/CourierSessionProvider';
 
 export const ROLES = {
   taxi: {
-    acento: '#c98a1e', oscuro: '#8a5b0a', suave: '#fbf1dc',
+    acento: '#c98a1e', txt: 'color-mix(in srgb, #c98a1e 62%, var(--on-surface))', oscuro: '#8a5b0a', suave: '#fbf1dc',
     gradiente: 'linear-gradient(155deg,#efb040 0%,#c98a1e 48%,#7d5209 100%)',
     img: '/assets/svc-carro.webp', etiqueta: 'Taxi', trabajo: 'carreras', una: 'carrera',
   },
   placa_blanca: {
-    acento: '#0f8a6d', oscuro: '#075441', suave: '#dff5ee',
+    acento: '#0f8a6d', txt: 'color-mix(in srgb, #0f8a6d 62%, var(--on-surface))', oscuro: '#075441', suave: '#dff5ee',
     gradiente: 'linear-gradient(155deg,#2fc7a0 0%,#0f8a6d 48%,#06453a 100%)',
     img: '/assets/svc-hora.webp', etiqueta: 'Placa blanca · Cali', trabajo: 'viajes', una: 'viaje',
   },
   repartidor: {
-    acento: '#1B4F8F', oscuro: '#0f2f58', suave: '#e3edf9',
+    acento: '#1B4F8F', txt: 'color-mix(in srgb, #1B4F8F 55%, var(--on-surface))', oscuro: '#0f2f58', suave: '#e3edf9',
     gradiente: 'linear-gradient(155deg,#4a8be0 0%,#1B4F8F 48%,#0c2a52 100%)',
     img: '/assets/svc-moto.webp', etiqueta: 'Moto · Repartidor', trabajo: 'entregas', una: 'entrega',
   },
@@ -48,7 +48,7 @@ export const diaCorto = (iso) => {
 /** Contenedor de pantalla con desplazamiento propio (deja sitio a la barra inferior) */
 export function Pantalla({ children }) {
   return (
-    <div className="sb" style={{ position: 'absolute', inset: 0, overflowY: 'auto', overscrollBehavior: 'contain', background: 'var(--surface)', paddingBottom: 100 }}>
+    <div className="sb" style={{ position: 'absolute', inset: 0, overflowY: 'auto', overscrollBehavior: 'contain', background: 'var(--surface)', paddingBottom: 'calc(100px + env(safe-area-inset-bottom))' }}>
       {children}
     </div>
   );
@@ -146,7 +146,7 @@ export function GraficoBarras({ dias, acento, alto = 150 }) {
   return (
     <div>
       <div style={{ height: 22, font: '800 13px Manrope,sans-serif', color: 'var(--on-surface)', marginBottom: 6 }}>
-        {activo ? <>{new Date(`${activo.fecha}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' })} · <span className="num" style={{ color: acento }}>{dinero(activo.ganado)}</span> · {activo.viajes} {activo.viajes === 1 ? 'viaje' : 'viajes'}</> : <span style={{ color: 'var(--on-surface-variant)', fontWeight: 600 }}>Toca una barra para ver el día</span>}
+        {activo ? <>{new Date(`${activo.fecha}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' })} · <span className="num" style={{ color: `color-mix(in srgb, ${acento} 60%, var(--on-surface))` }}>{dinero(activo.ganado)}</span> · {activo.viajes} {activo.viajes === 1 ? 'viaje' : 'viajes'}</> : <span style={{ color: 'var(--on-surface-variant)', fontWeight: 600 }}>Toca una barra para ver el día</span>}
       </div>
       <div style={{ position: 'relative', height: alto, display: 'flex', alignItems: 'flex-end', gap: denso ? 3 : 8 }}>
         {prom > 0 && (
@@ -156,7 +156,7 @@ export function GraficoBarras({ dias, acento, alto = 150 }) {
         )}
         {dias.map((d, i) => {
           const esHoy = d.fecha === hoy;
-          const alt = Math.max(d.ganado > 0 ? 8 : 4, (d.ganado / max) * alto);
+          const alt = Math.max(d.ganado > 0 ? 8 : 4, (d.ganado / max) * alto * 0.94);
           return (
             <button key={d.fecha} type="button" onClick={() => setSel(sel === i ? null : i)} aria-label={`${d.fecha}: ${dinero(d.ganado)}`} style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'flex-end' }}>
               <span style={{ width: '100%', height: alt, borderRadius: denso ? 4 : 8, background: d.ganado > 0 ? (sel === i || esHoy ? acento : `${acento}88`) : 'var(--surface-highest)', transition: 'height .5s cubic-bezier(.2,.8,.2,1), background .2s' }} />
@@ -196,6 +196,40 @@ export function Aviso({ tipo = 'info', children }) {
   return (
     <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: 13, borderRadius: 16, background: c[0], color: c[1], font: '600 12.5px/1.45 Manrope,sans-serif' }}>
       <Icon name={c[2]} size={18} fill /> <span style={{ flex: 1 }}>{children}</span>
+    </div>
+  );
+}
+
+/* Los pedidos reales traen lat/lon sueltos; los de demostración traen pickup_point. Esto los unifica. */
+export function puntoDe(req, cual) {
+  if (!req) return null;
+  const p = req[`${cual}_point`];
+  if (p && p.lat != null) return { lat: Number(p.lat), lon: Number(p.lon) };
+  const lat = req[`${cual}_lat`]; const lon = req[`${cual}_lon`];
+  return lat != null && lon != null ? { lat: Number(lat), lon: Number(lon) } : null;
+}
+
+/** Abre la navegación (Google Maps, o la app que tenga el celular) hacia el punto o la dirección */
+export function urlNavegar(req, cual) {
+  const p = puntoDe(req, cual);
+  const destino = p ? `${p.lat},${p.lon}` : encodeURIComponent(`${req?.[`${cual}_address`] || ''}, Buenaventura, Colombia`);
+  return `https://www.google.com/maps/dir/?api=1&destination=${destino}&travelmode=driving`;
+}
+
+/** Avisa cuando se cae la conexión: un conductor sin señal no debe creer que no hay pedidos */
+export function AvisoRed() {
+  const [sin, setSin] = useState(false);
+  useEffect(() => {
+    const act = () => setSin(typeof navigator !== 'undefined' && navigator.onLine === false);
+    act();
+    window.addEventListener('online', act);
+    window.addEventListener('offline', act);
+    return () => { window.removeEventListener('online', act); window.removeEventListener('offline', act); };
+  }, []);
+  if (!sin) return null;
+  return (
+    <div role="status" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 900, padding: '9px 14px', background: '#dc2626', color: '#fff', textAlign: 'center', font: '700 12.5px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <Icon name="wifi_off" size={16} fill color="#fff" /> Sin conexión. Seguimos intentando…
     </div>
   );
 }

@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import RequireSession from '../../components/RequireSession';
 import BottomNav from '../../components/BottomNav';
-import { Pantalla, Hero, KpisHero, useRol } from '../../components/pro';
+import { Pantalla, Hero, KpisHero, useRol, urlNavegar } from '../../components/pro';
 import { useIdioma } from '../../context/IdiomaProvider';
 import { Icon, Card, Overline, Button, Chip, EmptyState } from '../../components/ui';
 import { useCourierSession } from '../../context/CourierSessionProvider';
@@ -71,6 +72,7 @@ function EntregasContent() {
 
   const rol = ROL_TRABAJO[tipoConductor] || ROL_TRABAJO.repartidor;
   const rolPro = useRol();
+  const router = useRouter();
   const ACENTO = { taxi: '#c98a1e', placa_blanca: '#0f8a6d', repartidor: '#1B4F8F' };
   const acento = ACENTO[tipoConductor] || ACENTO.repartidor;
   const hoy = new Date().toDateString();
@@ -105,11 +107,17 @@ function EntregasContent() {
         </div>
 
         {!loading && list.length === 0 && (
-          <EmptyState
-            icon="receipt_long"
-            title={filter === 'activos' ? t('entregas.sinActivas') : t('entregas.nadaAqui')}
-            body={filter === 'activos' ? t('entregas.sinActivasSub') : t('entregas.nadaAquiSub')}
-          />
+          <div style={{ textAlign: 'center', padding: '26px 20px 10px' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={rolPro.img} alt="" width={130} height={130} style={{ width: 130, height: 130, objectFit: 'contain', margin: '0 auto', display: 'block', filter: 'drop-shadow(0 14px 16px rgba(0,0,0,.2))', animation: 'dxFlota 4.6s ease-in-out infinite' }} />
+            <div style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em', marginTop: 10 }}>{filter === 'activos' ? t('entregas.sinActivas') : t('entregas.nadaAqui')}</div>
+            <p style={{ font: '500 13.5px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', margin: '6px auto 18px', maxWidth: 270 }}>{filter === 'activos' ? t('entregas.sinActivasSub') : t('entregas.nadaAquiSub')}</p>
+            {filter === 'activos' && (
+              <button onClick={() => router.push('/home')} className="dx-toque" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 48, padding: '0 24px', borderRadius: 16, background: acento, color: '#fff', font: '800 14px Manrope,sans-serif', boxShadow: `0 10px 22px ${acento}44` }}>
+                <Icon name="bolt" size={18} fill color="#fff" /> Conectarme
+              </button>
+            )}
+          </div>
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -157,18 +165,23 @@ function EntregasContent() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                   <span style={{ whiteSpace: 'nowrap' }}><Chip bg={st.bg} color={st.fg}>{t(`entregas.${st.clave}`)}</Chip></span>
                   <span style={{ flex: 1 }} />
-                  {req.contact_phone && enMarcha && (
-                    <a onClick={(e) => e.stopPropagation()} href={`tel:${req.contact_phone}`} aria-label="Llamar" style={{ width: 42, height: 42, borderRadius: 14, background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-surface)' }}>
-                      <Icon name="call" size={19} fill />
+                  {enMarcha && (
+                    <a onClick={(e) => e.stopPropagation()} href={urlNavegar(req, req.status === 'assigned' ? 'pickup' : 'dropoff')} target="_blank" rel="noreferrer" style={{ height: 40, padding: '0 14px', borderRadius: 13, background: 'var(--surface-container)', display: 'flex', alignItems: 'center', gap: 6, color: 'var(--on-surface)', font: '800 12.5px Manrope,sans-serif' }}>
+                      <Icon name="navigation" size={17} fill /> Navegar
                     </a>
                   )}
-                  {NEXT[req.status] && (
-                    <button onClick={(e) => { e.stopPropagation(); advance(req); }} className="dx-toque" style={{ flex: 1, minWidth: 0, height: 42, padding: '0 14px', borderRadius: 14, background: acento, color: '#fff', font: '800 13px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, whiteSpace: 'nowrap' }}>
-                      <Icon name={NEXT_ICON[req.status]} size={17} fill color="#fff" />
-                      {t(`entregas.${CLAVE_SIGUIENTE[req.status]}`)}
-                    </button>
+                  {req.contact_phone && enMarcha && (
+                    <a onClick={(e) => e.stopPropagation()} href={`tel:${req.contact_phone}`} aria-label="Llamar" style={{ width: 40, height: 40, borderRadius: 13, background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-surface)' }}>
+                      <Icon name="call" size={18} fill />
+                    </a>
                   )}
                 </div>
+                {NEXT[req.status] && (
+                  <button onClick={(e) => { e.stopPropagation(); advance(req); }} className="dx-toque" style={{ width: '100%', height: 50, marginTop: 12, borderRadius: 16, background: acento, color: '#fff', font: '800 14.5px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: `0 10px 22px ${acento}44` }}>
+                    <Icon name={NEXT_ICON[req.status]} size={19} fill color="#fff" />
+                    {t(`entregas.${CLAVE_SIGUIENTE[req.status]}`)}
+                  </button>
+                )}
               </div>
             );
           })}

@@ -11,7 +11,7 @@ export default function Login({
   rolesPermitidos,
   onEntrar,
   acento = '#2F7A24',
-  logo = '/assets/domix-tile.webp',
+  logo = '/assets/domix-logo.webp',
 }) {
   const [usuario, setUsuario] = useState('');
   const [clave, setClave] = useState('');
@@ -61,7 +61,7 @@ export default function Login({
         }}>
           <div style={{ textAlign: 'center', marginBottom: 24 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo} alt="Domix" width={72} height={72} style={{ width: 72, height: 72, objectFit: 'contain' }} />
+            <img src={logo} alt="Domix" width={190} height={130} style={{ width: 190, height: 'auto', objectFit: 'contain', background: '#fff', borderRadius: 22, padding: '10px 14px', boxShadow: '0 8px 24px rgba(0,0,0,.12)' }} />
             <div style={{ font: '800 22px Manrope,sans-serif', letterSpacing: '-.035em', marginTop: 8 }}>{titulo}</div>
             <div style={{ font: '500 12.5px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 5 }}>{subtitulo}</div>
           </div>

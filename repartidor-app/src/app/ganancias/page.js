@@ -51,7 +51,7 @@ function GananciasContent() {
   return (
     <>
       <Pantalla>
-        <Hero rol={rol} titulo="Ganancias" sub={courierProfile?.payout_account ? `Se consigna a tu ${metodo?.label || 'cuenta'} ${courierProfile.payout_account}` : 'Registra tu cuenta de retiro en Cuenta'} imagen={false} alto={96}>
+        <Hero rol={rol} titulo="Ganancias" sub={courierProfile?.payout_account ? `Se consigna a tu ${metodo?.label || 'cuenta'} ${courierProfile.payout_account}` : 'Registra tu cuenta de retiro en Cuenta'} imagen={false} alto={60}>
           <div style={{ marginTop: 18 }}>
             <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.12em', opacity: 0.85 }}>DISPONIBLE PARA RETIRAR</div>
             <div className="num" style={{ font: '800 44px/1.05 Manrope,sans-serif', letterSpacing: '-.05em', marginTop: 4 }}>{dinero(saldo.disponible)}</div>
@@ -117,7 +117,7 @@ function GananciasContent() {
               <div style={{ display: 'flex', gap: 10 }}>
                 {[['Viajes', res.cali.viajes], ['Pasajeros', res.cali.pasajeros], ['Ganado', dinero(res.cali.ganado)]].map(([l, v]) => (
                   <div key={l} style={{ flex: 1 }}>
-                    <div className="num" style={{ font: '800 22px Manrope,sans-serif', letterSpacing: '-.03em', color: rol.acento }}>{v}</div>
+                    <div className="num" style={{ font: '800 22px Manrope,sans-serif', letterSpacing: '-.03em', color: rol.txt }}>{v}</div>
                     <div style={{ font: '600 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 2 }}>{l}</div>
                   </div>
                 ))}

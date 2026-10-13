@@ -90,7 +90,7 @@ function CuentaContent() {
   return (
     <>
       <Pantalla>
-        <Hero rol={rol} titulo={`${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || 'Mi cuenta'} sub={profile?.phone_number} imagen={false} alto={92}
+        <Hero rol={rol} titulo={`${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || 'Mi cuenta'} sub={profile?.phone_number} imagen={false} alto={58}
           derecha={<span style={{ display: 'flex', gap: 6 }}>
             <button onClick={() => cambiarIdioma(idioma === 'es' ? 'en' : 'es')} aria-label="Idioma" style={{ height: 32, minWidth: 36, padding: '0 9px', borderRadius: 10, background: 'rgba(255,255,255,.2)', font: '800 11.5px Manrope,sans-serif', color: '#fff' }}>{idioma.toUpperCase()}</button>
             <button onClick={() => changeTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Tema" style={{ width: 32, height: 32, borderRadius: 10, background: 'rgba(255,255,255,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}><Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={17} fill color="#fff" /></button>
@@ -133,11 +133,11 @@ function CuentaContent() {
               <div style={{ font: '800 15px Manrope,sans-serif', marginBottom: 12 }}>Completa tu perfil</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {pasos.map((p) => (
-                  <div key={p.t} style={{ display: 'flex', alignItems: 'center', gap: 11, font: `${p.ok ? 500 : 700} 13.5px Manrope,sans-serif`, color: p.ok ? 'var(--on-surface-variant)' : 'var(--on-surface)', textDecoration: p.ok ? 'line-through' : 'none' }}>
+                  <div key={p.t} style={{ display: 'flex', alignItems: 'center', gap: 11, font: `${p.ok ? 500 : 700} 13.5px Manrope,sans-serif`, color: p.ok ? 'var(--on-surface-variant)' : 'var(--on-surface)' }}>
                     <span style={{ width: 24, height: 24, borderRadius: '50%', background: p.ok ? rol.acento : 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
                       <Icon name={p.ok ? 'check' : 'radio_button_unchecked'} size={15} fill color={p.ok ? '#fff' : 'var(--outline)'} />
                     </span>
-                    {p.t}
+                    <span style={{ textDecoration: p.ok ? 'line-through' : 'none' }}>{p.t}</span>
                   </div>
                 ))}
               </div>
@@ -183,7 +183,9 @@ function CuentaContent() {
                 <FilaPro
                   key={d.type} icono={d.icon} color={doc ? st.color : 'var(--outline)'} titulo={d.label}
                   detalle={doc?.expires_at ? `Vence el ${new Date(`${doc.expires_at}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}` : doc ? undefined : 'Toca para subirlo'}
-                  derecha={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 9px', borderRadius: 99, background: `${doc ? st.color : 'var(--outline)'}1f`, font: '800 11px Manrope,sans-serif', color: st.color }}><Icon name={st.icon} size={14} fill color={st.color} />{st.label}</span>}
+                  derecha={doc
+                    ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 99, background: `${st.color}1f`, font: '800 11px Manrope,sans-serif', color: st.color }}><Icon name={st.icon} size={14} fill color={st.color} />{st.label}</span>
+                    : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 13px', borderRadius: 99, background: rol.acento, color: '#fff', font: '800 12px Manrope,sans-serif' }}><Icon name="upload" size={15} fill color="#fff" />Subir</span>}
                   onClick={() => !isDemo && setDocAbierto(d)} ultima={i === DOCS.length - 1}
                 />
               );

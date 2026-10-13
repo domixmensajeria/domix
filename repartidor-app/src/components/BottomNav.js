@@ -29,7 +29,7 @@ export default function BottomNav({ badges = {} }) {
       style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 80,
         display: 'flex', alignItems: 'center', justifyContent: 'space-around',
-        height: 74, paddingBottom: 8,
+        height: 'calc(74px + env(safe-area-inset-bottom))', paddingBottom: 'calc(8px + env(safe-area-inset-bottom))',
         /* Con un color claro fijo, en modo oscuro la barra salía blanca
            al pie de una pantalla negra. Va por variable de tema. */
         background: 'var(--dx-nav-fondo)', backdropFilter: 'blur(18px)',
