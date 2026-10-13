@@ -11,6 +11,8 @@ import VerificarTelefono from '../../components/VerificarTelefono';
 import { estadoVerificacion } from '../../lib/verificacion';
 import { fetchMyRequests, listDemoRequests, serviceInfo } from '../../lib/services';
 import { money } from '../../lib/pricing';
+import MapView from '../../components/MapView';
+import { routeBetween, BUENAVENTURA } from '../../lib/geo';
 
 const TONO = {
   pending_verification: 'amber',
@@ -65,6 +67,18 @@ export default function ActividadPage() {
     saveClient({ name: client?.name || '', phone });
     setLoading(true);
   };
+
+  const ultimo = rows[0] || null;
+  const [rutaUltimo, setRutaUltimo] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    setRutaUltimo([]);
+    if (ultimo?.pickup_lat != null && ultimo?.dropoff_lat != null) {
+      routeBetween({ lat: ultimo.pickup_lat, lon: ultimo.pickup_lon }, { lat: ultimo.dropoff_lat, lon: ultimo.dropoff_lon })
+        .then((r) => { if (vivo) setRutaUltimo(r.coords || []); }).catch(() => {});
+    }
+    return () => { vivo = false; };
+  }, [ultimo?.tracking_code, ultimo?.pickup_lat, ultimo?.dropoff_lat]);
 
   const abiertos = rows.filter((r) => !['delivered', 'cancelled'].includes(r.status));
 
@@ -127,9 +141,67 @@ export default function ActividadPage() {
           />
         )}
 
-        {rows.length > 0 && <div style={{ padding: '4px 16px 2px', font: '800 22px Manrope,sans-serif', letterSpacing: '-.03em' }}>Pasados</div>}
+        {ultimo && (() => {
+          const info = serviceInfo(ultimo.service_type);
+          const abierto = !['delivered', 'cancelled'].includes(ultimo.status);
+          const fecha = ultimo.created_at ? new Date(ultimo.created_at).toLocaleString('es-CO', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+          const clave = CLAVE_ESTADO[ultimo.status] || 'recibido';
+          return (
+            <div style={{ padding: '4px 16px 8px' }}>
+              <div style={{ font: '800 22px Manrope,sans-serif', letterSpacing: '-.03em', marginBottom: 12 }}>{abierto ? 'En curso' : 'Último viaje'}</div>
+              <div style={{ borderRadius: 22, border: '1px solid var(--bd2)', padding: 12, animation: 'dxSube .34s cubic-bezier(.2,.8,.2,1) both' }}>
+                <div style={{ position: 'relative', height: 168, borderRadius: 14, overflow: 'hidden', background: 'var(--sf)' }}>
+                  <MapView
+                    height={168} center={BUENAVENTURA}
+                    pickup={ultimo.pickup_lat != null ? { lat: ultimo.pickup_lat, lon: ultimo.pickup_lon } : null}
+                    dropoff={ultimo.dropoff_lat != null ? { lat: ultimo.dropoff_lat, lon: ultimo.dropoff_lon } : null}
+                    route={rutaUltimo} interactive={false}
+                  />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ font: '800 20px/1.2 Manrope,sans-serif', letterSpacing: '-.03em' }}>{(ultimo.dropoff_address || '').split(',')[0] || t(`servicios.${ultimo.service_type}`)}</div>
+                    <div style={{ font: '500 13.5px Manrope,sans-serif', color: 'var(--mu)', marginTop: 3 }}>{fecha}</div>
+                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={info.img} alt="" width={56} height={56} style={{ width: 56, height: 56, objectFit: 'contain', flex: 'none' }} />
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, margin: '12px 0', padding: '12px 0', borderTop: '1px solid var(--bd)', borderBottom: '1px solid var(--bd)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, font: '600 13px Manrope,sans-serif' }}>
+                    <span style={{ width: 11, height: 11, borderRadius: '50%', border: '3px solid #FF5A1F', flex: 'none' }} />
+                    <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ultimo.pickup_address}</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, font: '600 13px Manrope,sans-serif' }}>
+                    <Icon name="flag" size={14} fill />
+                    <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ultimo.dropoff_address}</span>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 14 }}>
+                  <Pill tone={TONO[ultimo.status]}>{ultimo.status === 'pending_verification' ? 'Por verificar' : t(`actividad.${clave}`)}</Pill>
+                  <Pill icon="payments">{money(ultimo.price)} · efectivo</Pill>
+                  {ultimo.distance_km > 0 && <Pill icon="near_me">{Number(ultimo.distance_km).toFixed(1)} km{ultimo.eta_minutes ? ` · ${ultimo.eta_minutes} min` : ''}</Pill>}
+                  {ultimo.turbo && <Pill icon="bolt" tone="navy">Turbo</Pill>}
+                  {ultimo.courier_name && <Pill icon="person">{ultimo.courier_name}</Pill>}
+                </div>
+
+                <div style={{ display: 'flex', gap: 9 }}>
+                  <button type="button" onClick={() => router.push(`/seguimiento/${ultimo.tracking_code}`)} className="dx-toque" style={{ flex: 1, height: 46, borderRadius: 99, background: 'var(--inv)', color: 'var(--invtx)', font: '800 14px Manrope,sans-serif' }}>
+                    {abierto ? 'Seguir mi pedido' : 'Ver detalle'}
+                  </button>
+                  <button type="button" onClick={() => router.push(`/pedir?tipo=${ultimo.service_type}`)} className="dx-toque" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flex: 1, height: 46, borderRadius: 99, background: 'var(--sf)', color: 'var(--tx)', font: '800 14px Manrope,sans-serif' }}>
+                    <Icon name="refresh" size={17} /> Repetir
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {rows.length > 1 && <div style={{ padding: '18px 16px 2px', font: '800 22px Manrope,sans-serif', letterSpacing: '-.03em' }}>Anteriores</div>}
         <div style={{ padding: '0 16px' }}>
-          {rows.map((r, i) => {
+          {rows.slice(1).map((r, i) => {
             const info = serviceInfo(r.service_type);
             const clave = CLAVE_ESTADO[r.status] || 'recibido';
             const abierto = !['delivered', 'cancelled'].includes(r.status);
@@ -139,7 +211,7 @@ export default function ActividadPage() {
                 key={r.id || r.tracking_code}
                 onClick={() => router.push(`/seguimiento/${r.tracking_code}`)}
                 className="dx-toque"
-                style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0', cursor: 'pointer', borderBottom: i < rows.length - 1 ? '1px solid var(--bd)' : 'none', animation: `dxSube .34s cubic-bezier(.2,.8,.2,1) ${Math.min(i, 6) * 40}ms both` }}
+                style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0', cursor: 'pointer', borderBottom: i < rows.length - 2 ? '1px solid var(--bd)' : 'none', animation: `dxSube .34s cubic-bezier(.2,.8,.2,1) ${Math.min(i, 6) * 40}ms both` }}
               >
                 <span style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--sf)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
