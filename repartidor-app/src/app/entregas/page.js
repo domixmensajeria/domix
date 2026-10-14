@@ -11,7 +11,7 @@ import { useCourierSession } from '../../context/CourierSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
 import PinEntrega from '../../components/PinEntrega';
 import DetallePedido from '../../components/DetallePedido';
-import { ROL_TRABAJO, fetchCourierDeliveries, updateRequestStatus, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
+import { ROL_TRABAJO, fetchCourierDeliveries, updateRequestStatus, cancelRequest, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
 
 const money = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
 
@@ -36,7 +36,7 @@ const FILTERS = [
 
 function EntregasContent() {
   const { t } = useIdioma();
-  const { courierProfile, courierId, demoRequests, demoAdvance, tipoConductor } = useCourierSession();
+  const { courierProfile, courierId, demoRequests, demoAdvance, demoCancel, tipoConductor } = useCourierSession();
   const { isDemo } = useAppMode();
   const [liveItems, setLiveItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -62,6 +62,16 @@ function EntregasContent() {
     if (isDemo) return demoAdvance(req.id, next);
     const { error } = await updateRequestStatus(req.id, next);
     if (!error) load();
+  };
+
+  const cancelar = async (req) => {
+    if (!window.confirm('¿Seguro que deseas cancelar o destrabar este pedido? Volverás a estar disponible.')) return;
+    if (isDemo) {
+      demoCancel(req.id);
+    } else {
+      await cancelRequest(req.id, 'Cancelado / destrabado por conductor');
+    }
+    load();
   };
 
   const q = query.toLowerCase();
@@ -182,6 +192,20 @@ function EntregasContent() {
                     {t(`entregas.${CLAVE_SIGUIENTE[req.status]}`)}
                   </button>
                 )}
+                {enMarcha && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); cancelar(req); }}
+                    className="dx-toque"
+                    style={{
+                      width: '100%', height: 38, marginTop: 8, borderRadius: 13,
+                      border: '1px solid rgba(239, 68, 68, 0.4)', background: 'transparent',
+                      color: '#ef4444', font: '700 12px Manrope,sans-serif',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    }}
+                  >
+                    <Icon name="cancel" size={16} color="#ef4444" /> Cancelar / Destrabar servicio de prueba
+                  </button>
+                )}
               </div>
             );
           })}
@@ -196,6 +220,7 @@ function EntregasContent() {
           request={pinPara}
           onClose={() => setPinPara(null)}
           onConfirmado={() => { setPinPara(null); load(); }}
+          onCancelado={() => { setPinPara(null); load(); }}
         />
       )}
 

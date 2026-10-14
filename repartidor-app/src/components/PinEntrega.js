@@ -2,20 +2,21 @@
 
 import { useRef, useState } from 'react';
 import { Icon, Button } from './ui';
-import { confirmDelivery } from '../lib/serviceRequests';
+import { confirmDelivery, cancelRequest, completeDeliveryOverride } from '../lib/serviceRequests';
 import { useIdioma } from '../context/IdiomaProvider';
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'borrar'];
 
 /* Hoja de confirmación: el cliente dicta 4 dígitos y aquí se verifican.
    El PIN nunca viaja hacia esta app; solo se manda a comprobar. */
-export default function PinEntrega({ request, onClose, onConfirmado }) {
+export default function PinEntrega({ request, onClose, onConfirmado, onCancelado }) {
   const { t } = useIdioma();
   const [pin, setPin] = useState('');
   const pinRef = useRef('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [listo, setListo] = useState(false);
+  const [menuAyuda, setMenuAyuda] = useState(false);
 
   /* La verificación se dispara al completar el cuarto dígito, no desde un
      efecto: un efecto que dependa de `busy` se cancela a sí mismo al
@@ -32,6 +33,22 @@ export default function PinEntrega({ request, onClose, onConfirmado }) {
       pinRef.current = '';
       setPin('');
     }
+  };
+
+  const forzarCompletarPrueba = async () => {
+    setBusy(true);
+    await completeDeliveryOverride(request.id);
+    setBusy(false);
+    setListo(true);
+    setTimeout(() => onConfirmado({ ok: true }), 900);
+  };
+
+  const cancelarServicio = async () => {
+    if (!window.confirm('¿Seguro que deseas cancelar o destrabar este pedido? Volverás a estar disponible.')) return;
+    setBusy(true);
+    await cancelRequest(request.id, 'Cancelado / destrabado por conductor');
+    setBusy(false);
+    onCancelado ? onCancelado(request) : onClose();
   };
 
   /* El valor vive también en una referencia: si el repartidor teclea rápido,
@@ -129,9 +146,38 @@ export default function PinEntrega({ request, onClose, onConfirmado }) {
             ))}
           </div>
 
-          <Button variant="tonal" onClick={onClose} style={{ width: '100%', marginTop: 14 }}>
-            El cliente no tiene el código
-          </Button>
+          {!menuAyuda ? (
+            <Button variant="tonal" onClick={() => setMenuAyuda(true)} style={{ width: '100%', marginTop: 14 }}>
+              ¿Problemas con el código? Toca aquí
+            </Button>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14, padding: 12, borderRadius: 16, background: 'var(--surface-container-high)' }}>
+              <div style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>OPCIONES DE DEPURACIÓN / SOPORTE</div>
+              <button
+                type="button"
+                onClick={forzarCompletarPrueba}
+                disabled={busy}
+                style={{ height: 42, borderRadius: 12, border: 0, background: 'var(--primary)', color: '#fff', font: '800 13px Manrope,sans-serif', cursor: 'pointer' }}
+              >
+                Completar entrega (Modo pruebas)
+              </button>
+              <button
+                type="button"
+                onClick={cancelarServicio}
+                disabled={busy}
+                style={{ height: 42, borderRadius: 12, border: '1px solid var(--error)', background: 'transparent', color: 'var(--error)', font: '800 13px Manrope,sans-serif', cursor: 'pointer' }}
+              >
+                Cancelar y liberar servicio atascado
+              </button>
+              <button
+                type="button"
+                onClick={() => setMenuAyuda(false)}
+                style={{ height: 36, borderRadius: 10, border: 0, background: 'transparent', color: 'var(--on-surface-variant)', font: '600 12px Manrope,sans-serif', cursor: 'pointer' }}
+              >
+                Volver al teclado
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

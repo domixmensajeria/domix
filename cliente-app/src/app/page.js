@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import BottomNav from '../components/BottomNav';
 import ThemeToggle from '../components/ThemeToggle';
 import IdiomaToggle from '../components/IdiomaToggle';
 import PedidoEnVivo from '../components/PedidoEnVivo';
@@ -37,7 +36,7 @@ const ATAJOS = [
 
 export default function InicioPage() {
   const router = useRouter();
-  const { client, ready } = useClientSession();
+  const { client, ready, setPendientes: setGlobalPendientes } = useClientSession();
   const { isDemo } = useAppMode();
   const { t } = useIdioma();
 
@@ -54,6 +53,7 @@ export default function InicioPage() {
       const abiertos = rows.filter((r) => r.status !== 'delivered' && r.status !== 'cancelled');
       setActivo(abiertos[0] || null);
       setPendientes(abiertos.length);
+      setGlobalPendientes?.(abiertos.length);
       setCargando(false);
     };
 
@@ -68,7 +68,7 @@ export default function InicioPage() {
     cargarVivo();
     const t3 = setInterval(cargarVivo, 10000);
     return () => clearInterval(t3);
-  }, [ready, client?.phone, isDemo]);
+  }, [ready, client?.phone, isDemo, setGlobalPendientes]);
 
   const go = (tipo, destino = null) => (tipo === 'placa_blanca' ? router.push('/cali') : setPedido({ tipo, destino, sinMapa: true }));
   const irAtajo = (nombre) => {
@@ -76,9 +76,8 @@ export default function InicioPage() {
     go('taxi', l ? { address: `${l.nombre}, Buenaventura`, point: { lat: l.lat, lon: l.lon } } : null);
   };
 
-  /* Cada sección entra un pelo después de la anterior. Es lo que hace
-     que la pantalla se sienta armándose en vez de apareciendo de golpe. */
-  const entra = (n) => ({ animation: `dxSube .34s cubic-bezier(.2,.8,.2,1) ${n * 45}ms both` });
+  /* Entrada ultra rápida sin pantalla en blanco: 0 delay artificial */
+  const entra = (n) => ({ animation: `dxSube .18s cubic-bezier(.2,.8,.2,1) ${n * 15}ms both` });
 
   return (
     <>
@@ -194,8 +193,6 @@ export default function InicioPage() {
           </Suspense>
         </div>
       )}
-
-      <BottomNav badges={{ '/pedidos': pendientes }} />
     </>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import BottomNav from '../../components/BottomNav';
 import { Icon, Row, Pill, Button, Field, EmptyState, Esqueleto } from '../../components/ui';
 import { useClientSession } from '../../context/ClientSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
@@ -35,7 +34,7 @@ const CLAVE_ESTADO = {
 
 export default function ActividadPage() {
   const router = useRouter();
-  const { client, ready, saveClient } = useClientSession();
+  const { client, ready, saveClient, setPendientes: setGlobalPendientes } = useClientSession();
   const { isDemo } = useAppMode();
   const { t } = useIdioma();
 
@@ -49,18 +48,31 @@ export default function ActividadPage() {
   useEffect(() => {
     if (!ready) return;
     if (isDemo) {
-      setRows(listDemoRequests(client?.phone));
+      const demoRows = listDemoRequests(client?.phone);
+      setRows(demoRows);
+      setGlobalPendientes?.(demoRows.filter((r) => !['delivered', 'cancelled'].includes(r.status)).length);
       setLoading(false);
-      const t2 = setInterval(() => setRows(listDemoRequests(client?.phone)), 4000);
+      const t2 = setInterval(() => {
+        const dr = listDemoRequests(client?.phone);
+        setRows(dr);
+        setGlobalPendientes?.(dr.filter((r) => !['delivered', 'cancelled'].includes(r.status)).length);
+      }, 4000);
       return () => clearInterval(t2);
     }
     if (!client?.phone) return setLoading(false);
     estadoVerificacion(client.phone).then((e) => setSinVerificar(e.activa && !e.verificado)).catch(() => {});
-    const cargarVivo = () => fetchMyRequests(client.phone).then(setRows).catch(() => {}).finally(() => setLoading(false));
+    const cargarVivo = () =>
+      fetchMyRequests(client.phone)
+        .then((r) => {
+          setRows(r);
+          setGlobalPendientes?.(r.filter((x) => !['delivered', 'cancelled'].includes(x.status)).length);
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
     cargarVivo();
     const t3 = setInterval(cargarVivo, 10000);
     return () => clearInterval(t3);
-  }, [ready, client?.phone, isDemo, recarga]);
+  }, [ready, client?.phone, isDemo, recarga, setGlobalPendientes]);
 
   const buscar = (e) => {
     e.preventDefault();
@@ -236,8 +248,6 @@ export default function ActividadPage() {
           })}
         </div>
       </div>
-
-      <BottomNav badges={{ '/pedidos': abiertos.length }} />
 
       {verificando && (
         <VerificarTelefono

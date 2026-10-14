@@ -130,55 +130,67 @@ export default function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const isCoord = (p) => p && typeof Number(p.lat) === 'number' && !isNaN(Number(p.lat)) && typeof Number(p.lon) === 'number' && !isNaN(Number(p.lon)) && Number(p.lat) !== 0 && Number(p.lon) !== 0;
+
   const draw = () => {
-    const L = window.L;
-    const map = mapRef.current;
-    if (!L || !map) return;
+    try {
+      const L = window.L;
+      const map = mapRef.current;
+      if (!L || !map) return;
 
-    layersRef.current.forEach((l) => map.removeLayer(l));
-    layersRef.current = [];
-    const add = (layer) => { layer.addTo(map); layersRef.current.push(layer); return layer; };
-    const bounds = [];
+      layersRef.current.forEach((l) => { try { map.removeLayer(l); } catch {} });
+      layersRef.current = [];
+      const add = (layer) => { layer.addTo(map); layersRef.current.push(layer); return layer; };
+      const bounds = [];
 
-    if (route?.length > 1) {
-      const latlngs = route.map((p) => [p.lat, p.lon]);
-      const oscuro = esOscuro();
-      add(L.polyline(latlngs, { color: oscuro ? '#0a0a0a' : '#17140F', weight: 7, opacity: .28, lineCap: 'round' }));
-      add(L.polyline(latlngs, { color: oscuro ? '#f7f7f8' : '#17140F', weight: 4, opacity: .9, lineCap: 'round' }));
-      const guion = L.polyline(latlngs, { color: '#5FBF45', weight: 2.5, opacity: .95, dashArray: '2 12', lineCap: 'round', className: 'dx-ruta' });
-      add(guion);
-      latlngs.forEach((p) => bounds.push(p));
-    }
+      if (route?.length > 1) {
+        const latlngs = route.filter(isCoord).map((p) => [Number(p.lat), Number(p.lon)]);
+        if (latlngs.length > 1) {
+          const oscuro = esOscuro();
+          add(L.polyline(latlngs, { color: oscuro ? '#0a0a0a' : '#17140F', weight: 7, opacity: .28, lineCap: 'round' }));
+          add(L.polyline(latlngs, { color: oscuro ? '#f7f7f8' : '#17140F', weight: 4, opacity: .9, lineCap: 'round' }));
+          const guion = L.polyline(latlngs, { color: '#5FBF45', weight: 2.5, opacity: .95, dashArray: '2 12', lineCap: 'round', className: 'dx-ruta' });
+          add(guion);
+          latlngs.forEach((p) => bounds.push(p));
+        }
+      }
 
-    if (pickup) {
-      add(L.marker([pickup.lat, pickup.lon], { icon: pinIcon(L, { color: '#17140F', icon: 'store' }) }));
-      bounds.push([pickup.lat, pickup.lon]);
-    }
-    if (dropoff) {
-      add(L.marker([dropoff.lat, dropoff.lon], { icon: pinIcon(L, { color: '#2F7A24', icon: 'location_on' }) }));
-      bounds.push([dropoff.lat, dropoff.lon]);
-    }
-    if (courier) {
-      add(L.marker([courier.lat, courier.lon], { icon: pinIcon(L, { color: '#1B4F8F', icon: 'two_wheeler', pulse: true }) }));
-      bounds.push([courier.lat, courier.lon]);
-    }
-    couriers.forEach((c) => {
-      if (c.lat == null || c.lon == null) return;
-      add(L.marker([c.lat, c.lon], {
-        icon: pinIcon(L, { color: c.status === 'online' ? '#2F7A24' : c.status === 'busy' ? '#1B4F8F' : '#B6AFA4', icon: 'two_wheeler' }),
-      })).bindTooltip(c.name || 'Repartidor', { direction: 'top', offset: [0, -16] });
-      bounds.push([c.lat, c.lon]);
-    });
+      if (isCoord(pickup)) {
+        add(L.marker([Number(pickup.lat), Number(pickup.lon)], { icon: pinIcon(L, { color: '#17140F', icon: 'store' }) }));
+        bounds.push([Number(pickup.lat), Number(pickup.lon)]);
+      }
+      if (isCoord(dropoff)) {
+        add(L.marker([Number(dropoff.lat), Number(dropoff.lon)], { icon: pinIcon(L, { color: '#2F7A24', icon: 'location_on' }) }));
+        bounds.push([Number(dropoff.lat), Number(dropoff.lon)]);
+      }
+      if (isCoord(courier)) {
+        add(L.marker([Number(courier.lat), Number(courier.lon)], { icon: pinIcon(L, { color: '#1B4F8F', icon: 'two_wheeler', pulse: true }) }));
+        bounds.push([Number(courier.lat), Number(courier.lon)]);
+      }
+      (couriers || []).forEach((c) => {
+        if (!isCoord(c)) return;
+        add(L.marker([Number(c.lat), Number(c.lon)], {
+          icon: pinIcon(L, { color: c.status === 'online' ? '#2F7A24' : c.status === 'busy' ? '#1B4F8F' : '#B6AFA4', icon: 'two_wheeler' }),
+        })).bindTooltip(c.name || 'Repartidor', { direction: 'top', offset: [0, -16] });
+        bounds.push([Number(c.lat), Number(c.lon)]);
+      });
 
-    if (radiusKm && center) {
-      add(L.circle([center.lat, center.lon], {
-        radius: radiusKm * 1000, color: '#2F7A24', weight: 1.5, fillColor: '#2F7A24', fillOpacity: .07,
-      }));
-    }
+      if (radiusKm && isCoord(center)) {
+        add(L.circle([Number(center.lat), Number(center.lon)], {
+          radius: Number(radiusKm) * 1000, color: '#2F7A24', weight: 1.5, fillColor: '#2F7A24', fillOpacity: .07,
+        }));
+      }
 
-    if (bounds.length > 1) map.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
-    else if (bounds.length === 1) map.setView(bounds[0], 15);
-    else if (center) map.setView([center.lat, center.lon], radiusKm ? 12 : 14);
+      if (bounds.length > 1) {
+        try { map.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 }); } catch {}
+      } else if (bounds.length === 1) {
+        map.setView(bounds[0], 15);
+      } else if (isCoord(center)) {
+        map.setView([Number(center.lat), Number(center.lon)], radiusKm ? 12 : 14);
+      }
+    } catch (err) {
+      console.warn('MapView draw catch:', err);
+    }
   };
 
   useEffect(() => { draw(); });

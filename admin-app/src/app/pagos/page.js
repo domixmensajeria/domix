@@ -136,7 +136,15 @@ function RevisarDoc({ doc, nombre, onClose, onListo }) {
         {doc.expires_at && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, font: '600 12px Manrope,sans-serif', color: 'var(--mu)' }}>
             <Icon name="event" size={16} color="var(--mu)" />
-            Vence el {new Date(`${doc.expires_at}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}
+            Vence el {(() => {
+              try {
+                const s = String(doc.expires_at);
+                const d = new Date(s.includes('T') ? s : `${s}T12:00:00`);
+                return isNaN(d.getTime()) ? s : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+              } catch {
+                return doc.expires_at;
+              }
+            })()}
           </div>
         )}
 

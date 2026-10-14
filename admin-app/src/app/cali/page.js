@@ -171,7 +171,7 @@ export default function CaliAdminPage() {
       if (error) throw error;
       setModalPlayero(null);
       setNombrePlayeroLiq('');
-      setMsg({ tipo: 'ok', texto: `Comisión de ${money(data?.comision_liquidada)} liquidada exitosamente al playero ${data?.playero || ''}.` });
+      setMsg({ tipo: 'ok', texto: `Comisión de ${money(data?.comision_liquidada)} liquidada exitosamente al despachador ${data?.playero || ''}.` });
       cargarDatos();
     } catch (err) {
       setMsg({ tipo: 'err', texto: err.message });
@@ -185,12 +185,12 @@ export default function CaliAdminPage() {
 
   return (
     <>
-      <TopBar title="Transporte Intermunicipal Placa Blanca (Buenaventura ⇄ Cali)" />
+      <TopBar title="Viajes a Cali (Buenaventura ⇄ Cali)" />
 
       <div className="dx-page sc" style={{ padding: '24px 32px' }}>
         <GuiaSeccion
-          titulo="Lanzamiento Operativo: Vans Buenaventura ⇄ Cali & Encomiendas"
-          subtitulo="Control de turnos, mínimo de 3 pasajeros por camioneta, traslado de pasajeros por urgencia y liquidación inmediata de playeros ($10,000 por vehículo despachado)."
+          titulo="Viajes a Cali: Vans Placa Blanca & Encomiendas"
+          subtitulo="Control de turnos, cupos por camioneta, traslado de pasajeros por urgencia y liquidación de despacho."
         />
 
         {msg && (
@@ -211,7 +211,7 @@ export default function CaliAdminPage() {
           <Card elevation={2} style={{ padding: '16px 20px' }}>
             <Overline>Camionetas en Turno</Overline>
             <div style={{ font: '800 28px Manrope,sans-serif', marginTop: 4 }}>{salidas.filter((s) => s.estado === 'en_turno').length}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--mu)', marginTop: 2 }}>Placa Blanca en terminal/playa</div>
+            <div style={{ fontSize: 11.5, color: 'var(--mu)', marginTop: 2 }}>Placa Blanca en terminal o punto</div>
           </Card>
 
           <Card elevation={2} style={{ padding: '16px 20px', borderLeft: '4px solid #5FBF45' }}>
@@ -223,13 +223,13 @@ export default function CaliAdminPage() {
           <Card elevation={2} style={{ padding: '16px 20px' }}>
             <Overline>Pasajeros Registrados</Overline>
             <div style={{ font: '800 28px Manrope,sans-serif', marginTop: 4 }}>{totalPasajeros}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--mu)', marginTop: 2 }}>Abono 30% / Saldo en terminal</div>
+            <div style={{ fontSize: 11.5, color: 'var(--mu)', marginTop: 2 }}>Abono 30% / Saldo al abordar</div>
           </Card>
 
           <Card elevation={2} style={{ padding: '16px 20px', borderLeft: '4px solid #F59E0B' }}>
-            <Overline>Comisiones Playeros Liquidadas</Overline>
+            <Overline>Comisiones de Despacho Liquidadas</Overline>
             <div style={{ font: '800 28px Manrope,sans-serif', color: '#b45309', marginTop: 4 }}>{money(playerosPagados)}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--mu)', marginTop: 2 }}>$10,000 por van despachada</div>
+            <div style={{ fontSize: 11.5, color: 'var(--mu)', marginTop: 2 }}>Comisiones liquidadas por salida</div>
           </Card>
         </div>
 
@@ -272,7 +272,7 @@ export default function CaliAdminPage() {
               }}
             >
               <Icon name="payments" size={18} />
-              Liquidación a Playeros ($10K)
+              Liquidación de Despacho ({salidas.length})
             </button>
           </div>
 
@@ -388,11 +388,11 @@ export default function CaliAdminPage() {
                             onClick={() => { setModalPlayero(s); setNombrePlayeroLiq(s.playero_nombre || ''); }}
                             style={{ height: 38, fontSize: 12, background: '#F59E0B' }}
                           >
-                            Pagar Playero $10K
+                            Liquidar Despacho
                           </Button>
                         ) : (
                           <div style={{ padding: '0 12px', height: 38, borderRadius: 10, background: 'rgba(95,191,69,0.15)', color: '#2e7d32', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 11.5 }}>
-                            <Icon name="check_circle" size={16} /> Playero Pago
+                            <Icon name="check_circle" size={16} /> Despacho Liquidado
                           </div>
                         )}
                       </div>
@@ -492,12 +492,12 @@ export default function CaliAdminPage() {
           </div>
         )}
 
-        {/* TAB 3: PLAYEROS */}
+        {/* TAB 3: LIQUIDACIÓN DE DESPACHO */}
         {tab === 'playeros' && (
           <Card elevation={2} style={{ padding: 24 }}>
-            <h3 style={{ font: '800 18px Manrope,sans-serif', marginBottom: 8 }}>Regla de Negocio: Liquidación de Playeros</h3>
+            <h3 style={{ font: '800 18px Manrope,sans-serif', marginBottom: 8 }}>Control y Liquidación de Despacho</h3>
             <p style={{ fontSize: 13.5, color: 'var(--mu)', lineHeight: 1.5, marginBottom: 20 }}>
-              Por cada camioneta despachada con el mínimo de 3 pasajeros hacia o desde Cali, el playero encargado de turno recibe una comisión de entre $5.000 y $8.000 COP por pasajero (por defecto $7.000; al conductor le quedan $63.000 con el pasaje estándar de $70.000). Las liquidaciones se auditan de forma atómica en base de datos.
+              Por cada camioneta despachada con pasajeros hacia o desde Cali, se liquida la comisión correspondiente al despacho en terminal o punto de salida ($5.000 – $8.000 COP por pasajero; por defecto $7.000). Las liquidaciones se auditan de forma atómica en base de datos.
             </p>
 
             <div style={{ overflowX: 'auto' }}>
@@ -507,8 +507,8 @@ export default function CaliAdminPage() {
                     <th style={{ padding: '10px 14px' }}>Fecha</th>
                     <th style={{ padding: '10px 14px' }}>Placa Van</th>
                     <th style={{ padding: '10px 14px' }}>Ruta</th>
-                    <th style={{ padding: '10px 14px' }}>Playero</th>
-                    <th style={{ padding: '10px 14px' }}>Monto</th>
+                    <th style={{ padding: '10px 14px' }}>Despachador / Punto</th>
+                    <th style={{ padding: '10px 14px' }}>Comisión</th>
                     <th style={{ padding: '10px 14px' }}>Estado</th>
                   </tr>
                 </thead>
@@ -518,8 +518,8 @@ export default function CaliAdminPage() {
                       <td style={{ padding: '12px 14px' }}>{new Date(s.created_at).toLocaleDateString('es-CO')}</td>
                       <td style={{ padding: '12px 14px', fontWeight: 700 }}>{s.placa}</td>
                       <td style={{ padding: '12px 14px' }}>{s.origen} ➔ {s.destino}</td>
-                      <td style={{ padding: '12px 14px' }}>{s.playero_nombre || 'Playero Asignado'}</td>
-                      <td style={{ padding: '12px 14px', fontWeight: 800 }}>$10,000</td>
+                      <td style={{ padding: '12px 14px' }}>{s.playero_nombre || 'Despachador Asignado'}</td>
+                      <td style={{ padding: '12px 14px', fontWeight: 800 }}>{money(s.comision_playero || 7000)}</td>
                       <td style={{ padding: '12px 14px' }}>
                         {s.comision_playero_pagada ? (
                           <span style={{ color: '#2e7d32', fontWeight: 700 }}>✓ LIQUIDADO</span>
@@ -528,7 +528,7 @@ export default function CaliAdminPage() {
                             style={{ height: 28, fontSize: 11, padding: '0 10px', background: '#F59E0B' }}
                             onClick={() => { setModalPlayero(s); setNombrePlayeroLiq(s.playero_nombre || ''); }}
                           >
-                            Liquidar $10K
+                            Liquidar Comisión
                           </Button>
                         )}
                       </td>
@@ -595,7 +595,7 @@ export default function CaliAdminPage() {
                   <Field label="Pasaje por puesto ($60.000 – $70.000)">
                     <input type="number" min="60000" max="70000" step="1000" value={nuevaSalida.precio_por_puesto} onChange={(e) => setNuevaSalida({ ...nuevaSalida, precio_por_puesto: e.target.value })} />
                   </Field>
-                  <Field label="Comisión playero ($5.000 – $8.000)">
+                  <Field label="Comisión de despacho ($5.000 – $8.000)">
                     <input type="number" min="5000" max="8000" step="500" value={nuevaSalida.comision_playero} onChange={(e) => setNuevaSalida({ ...nuevaSalida, comision_playero: e.target.value })} />
                   </Field>
                 </div>
@@ -607,8 +607,8 @@ export default function CaliAdminPage() {
                   )}
                 </div>
 
-                <Field label="Nombre del Playero Responsable">
-                  <input placeholder="Ej: Carlos Murillo" value={nuevaSalida.playero_nombre} onChange={(e) => setNuevaSalida({ ...nuevaSalida, playero_nombre: e.target.value })} />
+                <Field label="Nombre del Despachador / Punto Responsable">
+                  <input placeholder="Ej: Carlos Murillo (Terminal)" value={nuevaSalida.playero_nombre} onChange={(e) => setNuevaSalida({ ...nuevaSalida, playero_nombre: e.target.value })} />
                 </Field>
 
                 <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
@@ -689,26 +689,26 @@ export default function CaliAdminPage() {
           </div>
         )}
 
-        {/* MODAL LIQUIDAR PLAYERO */}
+        {/* MODAL LIQUIDAR COMISIÓN DE DESPACHO */}
         {modalPlayero && (
           <div style={{ position: 'fixed', inset: 0, zIndex: 600, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Card elevation={4} style={{ width: 420, padding: 24, borderRadius: 20 }}>
-              <h3 style={{ font: '800 18px Manrope,sans-serif', marginBottom: 6 }}>Liquidar Comisión a Playero</h3>
+              <h3 style={{ font: '800 18px Manrope,sans-serif', marginBottom: 6 }}>Liquidar Comisión de Despacho</h3>
               <p style={{ fontSize: 13, color: 'var(--mu)', marginBottom: 14 }}>
                 Vehículo <strong>{modalPlayero.placa}</strong> ({modalPlayero.origen} ➔ {modalPlayero.destino}).
               </p>
 
-              <Field label="Nombre del Playero">
+              <Field label="Nombre del Despachador / Punto">
                 <input
                   required
-                  placeholder="Nombre del playero de turno"
+                  placeholder="Nombre del despachador o punto de salida"
                   value={nombrePlayeroLiq}
                   onChange={(e) => setNombrePlayeroLiq(e.target.value)}
                 />
               </Field>
 
               <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(245,158,11,0.12)', color: '#b45309', fontWeight: 800, fontSize: 16, textAlign: 'center', margin: '14px 0' }}>
-                Total a Entregar: $10,000 COP
+                Total a Entregar: {money(modalPlayero.comision_playero || 7000)}
               </div>
 
               <div style={{ display: 'flex', gap: 10 }}>

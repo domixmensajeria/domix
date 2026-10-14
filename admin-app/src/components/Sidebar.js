@@ -11,7 +11,7 @@ const NAV = [
     items: [
       { clave: 'dashboard', path: '/', icon: 'dashboard' },
       { clave: 'pedidos', path: '/pedidos', icon: 'receipt_long', badge: 'pending' },
-      { clave: 'cali', label: 'Cali & Playeros', path: '/cali', icon: 'directions_bus', tag: 'PLACA BLANCA' },
+      { clave: 'cali', label: 'Viajes a Cali', path: '/cali', icon: 'directions_bus', tag: 'PLACA BLANCA' },
       { clave: 'mapa', path: '/mapa', icon: 'explore' },
       { clave: 'bandeja', path: '/bandeja', icon: 'chat', tag: 'IA' },
     ],

@@ -23,17 +23,19 @@ export function serviceLabel(type) {
 }
 
 export async function fetchNearbyRequests({ lat, lon, radiusMeters = 5000 } = {}) {
+  const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
   if (lat != null && lon != null) {
     const { data, error } = await supabase.rpc('nearby_requests_for_courier', {
       courier_lat: lat, courier_lon: lon, radius_meters: radiusMeters,
     });
-    if (!error) return data || [];
+    if (!error && data) return data.filter((r) => r.created_at >= cutoff);
   }
   const { data, error } = await supabase
     .from('service_requests')
     .select('*')
     .eq('status', 'requested')
-    .order('created_at', { ascending: true });
+    .gte('created_at', cutoff)
+    .order('created_at', { ascending: false });
   if (error) throw error;
   return data || [];
 }
@@ -62,6 +64,7 @@ export async function updateRequestStatus(requestId, status) {
   const stamps = {
     picked_up: { picked_up_at: new Date().toISOString() },
     delivered: { delivered_at: new Date().toISOString() },
+    cancelled: { cancelled_at: new Date().toISOString() },
   };
   return supabase
     .from('service_requests')
@@ -69,6 +72,54 @@ export async function updateRequestStatus(requestId, status) {
     .eq('id', requestId)
     .select()
     .maybeSingle();
+}
+
+/* Cancelar o destrabar un servicio en curso (por ejemplo una prueba o problema en ruta). */
+export async function cancelRequest(requestId, motivo = 'Cancelado desde app conductor') {
+  return supabase
+    .from('service_requests')
+    .update({
+      status: 'cancelled',
+      cancelled_at: new Date().toISOString(),
+      notes: motivo,
+    })
+    .eq('id', requestId)
+    .select()
+    .maybeSingle();
+}
+
+/* Cierre directo sin PIN para pruebas locales / depuración. */
+export async function completeDeliveryOverride(requestId) {
+  return supabase
+    .from('service_requests')
+    .update({
+      status: 'delivered',
+      delivered_at: new Date().toISOString(),
+    })
+    .eq('id', requestId)
+    .select()
+    .maybeSingle();
+}
+
+/* Suscripción en tiempo real a la tabla service_requests.
+   Escucha INSERT (pedidos nuevos que entran) y UPDATE (cambios de estado o cancelación). */
+export function subscribeServiceRequests(onChange) {
+  const channel = supabase
+    .channel('repartidor-pedidos-en-vivo')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'service_requests' },
+      (payload) => {
+        onChange?.(payload);
+      }
+    )
+    .subscribe();
+
+  return () => {
+    try {
+      supabase.removeChannel(channel);
+    } catch { /* ignorar */ }
+  };
 }
 
 /* La entrega se cierra con el PIN que el cliente dicta. El repartidor

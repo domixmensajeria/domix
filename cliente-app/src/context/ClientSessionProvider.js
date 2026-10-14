@@ -29,8 +29,10 @@ export function ClientSessionProvider({ children }) {
     try { localStorage.removeItem(KEY); } catch { /* ignorar */ }
   }, []);
 
+  const [pendientes, setPendientes] = useState(0);
+
   return (
-    <ClientSessionContext.Provider value={{ client, ready, saveClient, clearClient }}>
+    <ClientSessionContext.Provider value={{ client, ready, saveClient, clearClient, pendientes, setPendientes }}>
       {children}
     </ClientSessionContext.Provider>
   );

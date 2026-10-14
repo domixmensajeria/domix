@@ -1,8 +1,10 @@
 'use client';
 
-import { useRouter, usePathname } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Icon } from './ui';
 import { useIdioma } from '../context/IdiomaProvider';
+import { useClientSession } from '../context/ClientSessionProvider';
 
 const TABS = [
   { clave: 'inicio', path: '/', icon: 'home' },
@@ -11,33 +13,40 @@ const TABS = [
   { clave: 'cuenta', path: '/cuenta', icon: 'person' },
 ];
 
-/* Barra flotante tipo píldora, como la de Turapp. */
+/* Barra flotante tipo píldora, con navegación ultra rápida prefetch y sin parpadeos. */
 export default function BottomNav({ badges = {} }) {
-  const router = useRouter();
   const pathname = usePathname();
   const { t } = useIdioma();
+  const session = useClientSession();
+  const pendientesGlobal = session?.pendientes || 0;
 
   return (
-    <div
+    <nav
+      aria-label="Navegación principal"
       style={{
         position: 'absolute', bottom: 16, left: 12, right: 12, height: 62,
         borderRadius: 99, background: 'var(--bg)',
         boxShadow: 'var(--sh3), 0 0 0 1px var(--bd2)',
         display: 'flex', alignItems: 'center', padding: 5, zIndex: 50,
+        contain: 'layout style paint',
       }}
     >
       {TABS.map((tab) => {
-        const active = pathname === tab.path;
-        const badge = badges[tab.path];
+        const active = pathname === tab.path || (tab.path === '/servicios' && pathname.startsWith('/servicios'));
+        const badge = badges[tab.path] !== undefined ? badges[tab.path] : (tab.path === '/pedidos' ? pendientesGlobal : 0);
         return (
-          <button
+          <Link
             key={tab.path}
-            onClick={() => router.push(tab.path)}
+            href={tab.path}
+            prefetch={true}
+            className="dx-toque"
             style={{
               flex: 1, height: 52, borderRadius: 99, position: 'relative',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
               background: active ? 'var(--sf2)' : 'transparent',
               color: active ? 'var(--tx)' : 'var(--mu)',
+              textDecoration: 'none',
+              transition: 'background .15s ease, color .15s ease',
             }}
           >
             <Icon name={tab.icon} size={21} fill={active} />
@@ -47,9 +56,9 @@ export default function BottomNav({ badges = {} }) {
                 {badge}
               </span>
             )}
-          </button>
+          </Link>
         );
       })}
-    </div>
+    </nav>
   );
 }

@@ -14,7 +14,7 @@ import DetallePedido from '../../components/DetallePedido';
 import CaliAcceso from '../../components/CaliAcceso';
 import { useCourierSession } from '../../context/CourierSessionProvider';
 import { useAppMode } from '../../context/AppModeProvider';
-import { ROL_TRABAJO, fetchNearbyRequests, fetchTodayEarnings, fetchCourierDeliveries, acceptRequest, updateRequestStatus, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
+import { ROL_TRABAJO, fetchNearbyRequests, fetchTodayEarnings, fetchCourierDeliveries, acceptRequest, updateRequestStatus, cancelRequest, subscribeServiceRequests, serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
 import { money, etaMinutes } from '../../lib/pricing';
 import { requestNotificationPermission, notificationPermission, pushNotify } from '../../lib/notify';
 import { routeBetween } from '../../lib/geo';
@@ -32,7 +32,11 @@ const CLAVE_SIGUIENTE = { assigned: 'yaLoRecogi', picked_up: 'voyEnCamino', in_p
 function HomeContent() {
   const { t } = useIdioma();
   const router = useRouter();
-  const { tipoConductor, profile, courierProfile, gpsEstado, setOnlineStatus, courierId, demoRequests, demoAccept, demoAdvance, demoInject } = useCourierSession();
+  const {
+    tipoConductor, profile, courierProfile, gpsEstado, setOnlineStatus,
+    courierId, demoRequests, demoAccept, demoAdvance, demoCancel, demoInject,
+    activarParaPruebas, isOnboardingComplete, isPerfilActivo,
+  } = useCourierSession();
   const { isDemo } = useAppMode();
 
   const [live, setLive] = useState([]);
@@ -44,6 +48,7 @@ function HomeContent() {
   const [pinPara, setPinPara] = useState(null);
   const [detallePedido, setDetallePedido] = useState(null);
   const [chat, setChat] = useState(false);
+  const [mostrarDisponibles, setMostrarDisponibles] = useState(false);
   const seen = useRef(new Map());
   const [latido, setLatido] = useState(0);
 
@@ -54,11 +59,17 @@ function HomeContent() {
   // Placa blanca: su trabajo son las salidas a Cali, no los domicilios
   useEffect(() => { if (tipoConductor === 'placa_blanca' && !isDemo) router.replace('/cali'); }, [tipoConductor, isDemo, router]);
 
+  const onlineSinceRef = useRef(Date.now());
+  useEffect(() => {
+    if (isOnline) onlineSinceRef.current = Date.now();
+  }, [isOnline]);
+
   /* ---- Origen de datos según el modo ---- */
   const rows = isDemo ? demoRequests : live;
   const mine = rows.filter((r) => r.courier_id === courierId);
   const active = mine.filter((r) => ACTIVE.includes(r.status));
-  const open = rows.filter((r) => r.status === 'requested');
+  const MAX_EDAD_PEDIDO_MS = 15 * 60 * 1000;
+  const open = rows.filter((r) => r.status === 'requested' && (Date.now() - new Date(r.created_at).getTime() < MAX_EDAD_PEDIDO_MS));
   const today = new Date().toDateString();
   const deliveredToday = mine.filter((r) => r.status === 'delivered' && r.delivered_at && new Date(r.delivered_at).toDateString() === today);
   const earnings = deliveredToday.reduce((s, r) => s + Number(r.price || 0) + Number(r.tip || 0), 0);
@@ -75,11 +86,40 @@ function HomeContent() {
   }, [isDemo, courierId, isOnline]);
 
   useEffect(() => { if (isDemo) setLoading(false); else loadLive(); }, [isDemo, loadLive]);
+
+  /* ---- Suscripción Supabase Realtime (INSERT y UPDATE en tiempo real) ---- */
   useEffect(() => {
     if (isDemo || !isOnline) return;
-    const t = setInterval(loadLive, 10000);
+    const unsub = subscribeServiceRequests((payload) => {
+      loadLive();
+      if (payload?.eventType === 'INSERT' && payload.new?.status === 'requested') {
+        pushNotify('¡Nuevo pedido disponible!', {
+          body: `${serviceLabel(payload.new?.service_type)} - ${money(payload.new?.price)}`,
+          tag: `req-${payload.new?.id}`,
+        });
+      }
+    });
+    return () => unsub();
+  }, [isDemo, isOnline, loadLive]);
+
+  /* Respaldo cada 25 s por si la conexión sufre microcortes */
+  useEffect(() => {
+    if (isDemo || !isOnline) return;
+    const t = setInterval(loadLive, 25000);
     return () => clearInterval(t);
   }, [isDemo, isOnline, loadLive]);
+
+  /* Destrabar o cancelar un viaje activo de prueba */
+  const cancelarViajeActivo = async (req) => {
+    if (!window.confirm('¿Seguro que deseas cancelar o destrabar este pedido? Volverás a estar disponible.')) return;
+    if (isDemo) {
+      demoCancel(req.id);
+    } else {
+      await cancelRequest(req.id, 'Cancelado / destrabado por conductor');
+    }
+    setLive((prev) => prev.filter((r) => r.id !== req.id));
+    loadLive();
+  };
 
   /* ---- Un pedido nuevo abre la oferta a pantalla completa ----
      `seen` guarda hasta cuándo NO volver a ofrecer cada pedido. Un pedido
@@ -92,7 +132,9 @@ function HomeContent() {
     const ahora = Date.now();
     const fresh = open.find((r) => {
       const hasta = seen.current.get(r.id);
-      return hasta === undefined || ahora >= hasta;
+      const creado = new Date(r.created_at).getTime();
+      const creadoMientrasOnline = isNaN(creado) || creado >= (onlineSinceRef.current - 60000);
+      return creadoMientrasOnline && (hasta === undefined || ahora >= hasta);
     });
     if (fresh) {
       seen.current.set(fresh.id, ahora + RECHAZO_MS);
@@ -217,6 +259,52 @@ function HomeContent() {
         <div style={hoja}>
           {asa}
 
+          {/* Banner de alerta: perfil incompleto o documentos pendientes */}
+          {!isOnboardingComplete && (
+            <div style={{
+              margin: '0 0 14px',
+              padding: '13px 15px',
+              borderRadius: 18,
+              background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(217, 119, 6, 0.08))',
+              border: '1.5px solid rgba(245, 158, 11, 0.4)',
+              color: 'var(--on-surface)',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
+                <Icon name="warning" size={20} color="#f59e0b" fill />
+                <span style={{ font: '800 13.5px Manrope,sans-serif', color: '#d97706' }}>
+                  Completa tus documentos para empezar a recibir pedidos
+                </span>
+              </div>
+              <p style={{ font: '500 12px/1.45 Manrope,sans-serif', color: 'var(--on-surface-variant)', margin: '0 0 10px' }}>
+                {!isPerfilActivo
+                  ? 'Tu cuenta está pendiente de activación por el equipo de Domix.'
+                  : 'Te falta subir cédula, foto y documentos del vehículo para habilitar la recepción de servicios en tiempo real.'}
+              </p>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => router.push('/cuenta')}
+                  className="dx-toque"
+                  style={{ flex: 1, height: 38, borderRadius: 12, background: '#f59e0b', color: '#fff', font: '800 12.5px Manrope,sans-serif', border: 'none' }}
+                >
+                  Completar documentos
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await activarParaPruebas();
+                    loadLive();
+                  }}
+                  className="dx-toque"
+                  style={{ height: 38, padding: '0 12px', borderRadius: 12, background: 'var(--surface-container)', color: 'var(--on-surface)', font: '700 11.5px Manrope,sans-serif', border: '1px solid var(--outline-variant)' }}
+                  title="Habilitar perfil para pruebas locales"
+                >
+                  Activar para pruebas
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* ---- Con un pedido en marcha ---- */}
           {current && (
             <>
@@ -298,6 +386,73 @@ function HomeContent() {
                   </button>
                 )}
               </div>
+
+              {/* Botón para destrabar o cancelar viaje de prueba */}
+              <button
+                type="button"
+                onClick={() => cancelarViajeActivo(current)}
+                className="dx-toque"
+                style={{
+                  width: '100%',
+                  height: 42,
+                  marginTop: 10,
+                  borderRadius: 14,
+                  border: '1.5px solid rgba(239, 68, 68, 0.45)',
+                  background: 'rgba(239, 68, 68, 0.08)',
+                  color: '#ef4444',
+                  font: '800 12.5px Manrope,sans-serif',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                }}
+              >
+                <Icon name="cancel" size={17} color="#ef4444" />
+                Cancelar / Destrabar servicio de prueba
+              </button>
+
+              {/* Desplegable de pedidos disponibles mientras se lleva una carrera */}
+              {open.length > 0 && (
+                <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--outline-variant)' }}>
+                  <button
+                    type="button"
+                    onClick={() => setMostrarDisponibles((v) => !v)}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      background: 'transparent',
+                      border: 'none',
+                      padding: '4px 0',
+                      color: 'var(--on-surface)',
+                      font: '800 12.5px Manrope,sans-serif',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e', animation: 'dxGlow 1.4s infinite' }} />
+                      Pedidos disponibles cerca ({open.length})
+                    </span>
+                    <span style={{ font: '800 11.5px Manrope,sans-serif', color: acentoTxt }}>
+                      {mostrarDisponibles ? 'Ocultar ▲' : 'Ver lista ▼'}
+                    </span>
+                  </button>
+                  {mostrarDisponibles && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10, maxHeight: 180, overflowY: 'auto' }}>
+                      {open.map((req) => (
+                        <div key={req.id} style={{ padding: '10px 12px', borderRadius: 14, background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div style={{ minWidth: 0, flex: 1, paddingRight: 8 }}>
+                            <div style={{ font: '800 13px Manrope,sans-serif', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{serviceLabel(req.service_type)}</div>
+                            <div style={{ font: '500 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{req.pickup_address}</div>
+                          </div>
+                          <span className="num" style={{ font: '800 14px Manrope,sans-serif', color: acentoTxt, flex: 'none' }}>{money(req.price)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
 
@@ -378,6 +533,7 @@ function HomeContent() {
           request={pinPara}
           onClose={() => setPinPara(null)}
           onConfirmado={() => { setPinPara(null); loadLive(); }}
+          onCancelado={() => { setPinPara(null); loadLive(); }}
         />
       )}
 

@@ -176,7 +176,7 @@ function CaliContent() {
                     <div style={{ flex: 1 }}>
                       <div style={{ font: '600 11px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Por pasajero</div>
                       <div className="num" style={{ font: '800 16px Manrope,sans-serif' }}>{dinero(s.ganancia_por_pasajero)}</div>
-                      <div style={{ font: '500 10.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 1 }}>{dinero(s.precio)} − {dinero(s.comision_playero)} playero</div>
+                      <div style={{ font: '500 10.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 1 }}>{dinero(s.precio)} − {dinero(s.comision_playero)} despacho</div>
                     </div>
                     <div style={{ width: 1, background: 'var(--outline-variant)' }} />
                     <div style={{ flex: 1 }}>

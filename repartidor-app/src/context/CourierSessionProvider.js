@@ -17,6 +17,8 @@ export function CourierSessionProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [courierProfile, setCourierProfile] = useState(null);
   const [vehiculoTipo, setVehiculoTipo] = useState(null);
+  const [vehicle, setVehicle] = useState(null);
+  const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [demoRequests, setDemoRequests] = useState([]);
   const positionStop = useRef(null);
@@ -37,20 +39,25 @@ export function CourierSessionProvider({ children }) {
       setProfile(null);
       setCourierProfile(null);
     }
+    setDocuments(DEMO_DOCS);
+    setVehicle(DEMO_VEHICLE);
     setDemoRequests(buildDemoData());
     setLoading(false);
   }, [isDemo, modeReady]);
 
   /* ---------- Modo EN VIVO: datos reales de Supabase ---------- */
   const loadReal = useCallback(async (id) => {
-    const [{ data: p }, { data: c }, { data: v }] = await Promise.all([
+    const [{ data: p }, { data: c }, { data: v }, { data: docs }] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', id).maybeSingle(),
       supabase.from('courier_profiles').select('*').eq('id', id).maybeSingle(),
-      supabase.from('vehicles').select('vehicle_type').eq('courier_id', id).order('is_active', { ascending: false }).limit(1).maybeSingle(),
+      supabase.from('vehicles').select('*').eq('courier_id', id).order('is_active', { ascending: false }).limit(1).maybeSingle(),
+      supabase.from('courier_documents').select('*').eq('courier_id', id),
     ]);
     setVehiculoTipo(v?.vehicle_type || null);
+    setVehicle(v || null);
     setProfile(p || null);
     setCourierProfile(c || null);
+    setDocuments(docs || []);
   }, []);
 
   useEffect(() => {
@@ -157,11 +164,30 @@ export function CourierSessionProvider({ children }) {
     setDemoRequests((rows) => rows.map((r) => (r.id === id ? { ...r, status, ...(stamps[status] || {}) } : r)));
   }, []);
 
+  const demoCancel = useCallback((id) => {
+    setDemoRequests((rows) => rows.map((r) => (r.id === id ? { ...r, status: 'cancelled', cancelled_at: new Date().toISOString() } : r)));
+  }, []);
+
   const demoInject = useCallback((opts) => {
     const req = makeIncomingRequest(opts);
     setDemoRequests((rows) => [req, ...rows]);
     return req;
   }, []);
+
+  /* Activar perfil de conductor para pruebas si está inactivo en base de datos */
+  const activarParaPruebas = useCallback(async () => {
+    if (!courierId || isDemo) return { ok: true };
+    try {
+      await Promise.all([
+        supabase.from('profiles').update({ is_active: true }).eq('id', courierId),
+        supabase.from('courier_profiles').update({ is_active: true }).eq('id', courierId),
+      ]);
+      await loadReal(courierId);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }, [courierId, isDemo, loadReal]);
 
   const signOut = useCallback(() => {
     try { localStorage.removeItem(KEY); localStorage.removeItem('domix_sesion'); } catch { /* ignorar */ }
@@ -170,16 +196,23 @@ export function CourierSessionProvider({ children }) {
     setCourierProfile(null);
   }, []);
 
+  const aprobadosCount = (documents || []).filter((d) => d.status === 'approved').length;
+  const isPerfilActivo = profile?.is_active !== false && courierProfile?.is_active !== false;
+  const isOnboardingComplete = isDemo || (isPerfilActivo && (documents || []).length > 0 && !!vehicle);
+
   return (
     <CourierSessionContext.Provider
       value={{
         courierId,
         session: courierId ? { user: { id: courierId } } : courierId === null ? null : undefined,
-        profile, courierProfile, loading, gpsEstado,
+        profile, courierProfile, vehicle, documents, loading, gpsEstado,
+        isOnboardingComplete,
+        isPerfilActivo,
+        aprobadosCount,
         /* La misma app se adapta al perfil: placa blanca (viajes a Cali), taxi o repartidor */
         tipoConductor: vehiculoTipo === 'placa_blanca' || vehiculoTipo === 'camioneta_platon' ? 'placa_blanca' : vehiculoTipo === 'taxi' ? 'taxi' : 'repartidor',
         selectCourier, setOnlineStatus, signOut,
-        demoRequests, demoAccept, demoAdvance, demoInject,
+        demoRequests, demoAccept, demoAdvance, demoCancel, demoInject, activarParaPruebas,
         reload: () => (courierId && !courierId.startsWith('demo-') ? loadReal(courierId) : null),
       }}
     >

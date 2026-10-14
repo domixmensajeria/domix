@@ -61,7 +61,6 @@ export default function ServicioDetalle({ params }) {
           <Button onClick={() => router.push(s.ruta)} icon="arrow_forward">{s.cta}</Button>
         </div>
       </div>
-      <BottomNav />
     </>
   );
 }

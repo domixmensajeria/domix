@@ -62,14 +62,25 @@ export function OpsProvider({ children }) {
       prevRequestsRef.current = r || [];
 
       setRequests(r);
-      setCouriers(c.map((x) => ({
-        id: x.id,
-        first_name: x.profiles?.first_name, last_name: x.profiles?.last_name, phone_number: x.profiles?.phone_number,
-        status: x.status, work_zone: x.work_zone, rating: x.rating, total_deliveries: x.total_deliveries,
-        payout_account: x.payout_account, branch_id: x.branch_id,
-        vehiculo: (x.vehicles || []).find((v) => v.is_active) || (x.vehicles || [])[0] || null, activo: x.is_active,
-        lat: x.last_lat, lon: x.last_lon,
-      })));
+      setCouriers((c || []).map((x) => {
+        const vehs = Array.isArray(x.vehicles) ? x.vehicles : x.vehicles ? [x.vehicles] : [];
+        return {
+          id: x.id,
+          first_name: x.profiles?.first_name || 'Conductor',
+          last_name: x.profiles?.last_name || '',
+          phone_number: x.profiles?.phone_number || '',
+          status: x.status || 'offline',
+          work_zone: x.work_zone || 'Centro',
+          rating: x.rating || 5,
+          total_deliveries: x.total_deliveries || 0,
+          payout_account: x.payout_account,
+          branch_id: x.branch_id,
+          vehiculo: vehs.find((v) => v.is_active) || vehs[0] || null,
+          activo: Boolean(x.is_active),
+          lat: x.last_lat,
+          lon: x.last_lon,
+        };
+      }));
       setBranches(b.length ? b : [HOME_BRANCH]);
       if (b[0]?.pricing_rules && Object.keys(b[0].pricing_rules).length > 0) {
         setRules((prev) => ({ ...prev, ...b[0].pricing_rules }));

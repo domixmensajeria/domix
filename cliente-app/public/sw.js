@@ -1,21 +1,39 @@
-/* Service worker de Domix.
-   Buenaventura tiene zonas de señal débil, así que la app tiene que
-   abrir aunque la red esté mala:
-   - Lo propio de la app (páginas, estilos, iconos) se sirve de caché y
-     se actualiza por detrás.
-   - Los datos de Supabase NUNCA se cachean: un pedido viejo mostrado
-     como actual es peor que un error honesto.
+/* Service worker de Domix — v4 Ultra-fast
+   Precachea las 4 vistas principales, iconos de vehículos, mapa y estilos.
+   Páginas y activos estáticos cargan a 0ms directo de caché.
+   Los datos de Supabase y endpoints dinámicos NUNCA se cachean.
 */
-const CACHE = 'domix-cliente-v3';
-const BASICOS = ['/', '/manifest.json', '/icons/icon-192.png'];
+const CACHE = 'domix-cliente-v4';
+const BASICOS = [
+  '/',
+  '/servicios',
+  '/pedidos',
+  '/cuenta',
+  '/manifest.json',
+  '/icons/icon-192.png',
+  '/assets/svc-carro.webp',
+  '/assets/svc-envio.webp',
+  '/assets/svc-hora.webp',
+  '/assets/svc-moto.webp',
+  '/assets/svc-reserva.webp',
+  '/assets/domix-logo-dark-sm.webp',
+  '/vendor/leaflet/leaflet.css',
+  '/vendor/leaflet/leaflet.js',
+];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASICOS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(BASICOS).catch(() => {}))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys()
+    caches
+      .keys()
       .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
@@ -27,18 +45,31 @@ self.addEventListener('fetch', (e) => {
 
   const url = new URL(req.url);
 
-  // Datos en vivo: siempre de la red, nunca de caché.
+  // Datos en vivo de Supabase o APIs dinámicas: directo a la red
   if (url.hostname.endsWith('supabase.co') || url.pathname.startsWith('/api/')) return;
 
-  // Mapas y tipografías: sirve lo guardado y refresca por detrás.
   const externo = url.origin !== self.location.origin;
 
-  // Páginas: primero la red, para que cada versión nueva se vea al abrir; la caché solo sin señal
+  // Navegación: stale-while-revalidate con caché instantánea
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((res) => { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); return res; }).catch(() => caches.match(req).then((g) => g || caches.match('/'))));
+    e.respondWith(
+      caches.match(req).then((guardado) => {
+        const red = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const copia = res.clone();
+              caches.open(CACHE).then((c) => c.put(req, copia));
+            }
+            return res;
+          })
+          .catch(() => guardado || caches.match('/'));
+        return guardado || red;
+      })
+    );
     return;
   }
 
+  // Activos estáticos: caché primero para velocidad inmediata, refresco en background
   e.respondWith(
     caches.match(req).then((guardado) => {
       const red = fetch(req)

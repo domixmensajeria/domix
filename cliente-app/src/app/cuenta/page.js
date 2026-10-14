@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import BottomNav from '../../components/BottomNav';
 import { Icon, Field, Button } from '../../components/ui';
 import CampoTelefono from '../../components/CampoTelefono';
 import { useClientSession } from '../../context/ClientSessionProvider';
@@ -227,8 +226,6 @@ export default function CuentaPage() {
           {t('cuenta.acercaDe')}
         </div>
       </div>
-
-      <BottomNav />
     </>
   );
 }

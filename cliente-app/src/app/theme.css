@@ -230,10 +230,9 @@ a{color:var(--green);text-decoration:none}
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);
 }
 
-/* Entrada escalonada: las secciones aparecen en orden, no todas de
-   golpe. Da la sensación de que la pantalla se arma sola. */
-@keyframes dxSube{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.dx-entra{animation:dxSube .34s cubic-bezier(.2,.8,.2,1) both}
+/* Entrada ultra rápida sin parpadeo: parte en 0.88 de opacidad */
+@keyframes dxSube{from{opacity:0.88;transform:translateY(4px)}to{opacity:1;transform:none}}
+.dx-entra{animation:dxSube .18s cubic-bezier(.2,.8,.2,1) both}
 
 /* Respuesta al toque. Uber, DiDi y Yango hunden la tarjeta un poco al
    presionarla; sin eso el toque se siente muerto en un celular. */

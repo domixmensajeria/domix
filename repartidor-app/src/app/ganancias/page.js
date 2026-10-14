@@ -123,7 +123,7 @@ function GananciasContent() {
                 ))}
               </div>
               <div style={{ marginTop: 14, font: '500 12px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
-                Por pasajero te quedan $63.000: el pasaje de $70.000 menos la comisión del playero. De ahí pagas planilla, combustible y peajes.
+                Por pasajero te quedan $63.000: el pasaje de $70.000 menos la comisión de despacho. De ahí pagas planilla, combustible y peajes.
               </div>
             </Tarjeta>
           </Seccion>
