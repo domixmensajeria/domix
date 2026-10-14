@@ -61,12 +61,12 @@ export default function CaliAdminPage() {
         supabase.rpc('cali_conductores_elegibles'),
       ]);
       const t = await supabase.rpc('cali_tarifas_encomienda');
-      if (t.data) setTarifasEnc(t.data);
+      if (t.data && typeof t.data === 'object' && !Array.isArray(t.data)) setTarifasEnc(t.data);
 
-      if (resSalidas.data) setSalidas(resSalidas.data);
-      if (resReservas.data) setReservas(resReservas.data);
-      if (resEncomiendas.data) setEncomiendas(resEncomiendas.data);
-      if (resChoferes.data) setConductores(resChoferes.data);
+      if (Array.isArray(resSalidas.data)) setSalidas(resSalidas.data);
+      if (Array.isArray(resReservas.data)) setReservas(resReservas.data);
+      if (Array.isArray(resEncomiendas.data)) setEncomiendas(resEncomiendas.data);
+      if (Array.isArray(resChoferes.data)) setConductores(resChoferes.data);
     } catch (e) {
       console.error('Error cargando datos de Cali:', e);
     } finally {
@@ -189,8 +189,15 @@ export default function CaliAdminPage() {
 
       <div className="dx-page sc" style={{ padding: '24px 32px' }}>
         <GuiaSeccion
+          id="cali"
+          tono="navy"
           titulo="Viajes a Cali: Vans Placa Blanca & Encomiendas"
-          subtitulo="Control de turnos, cupos por camioneta, traslado de pasajeros por urgencia y liquidación de despacho."
+          frase="Control de turnos, cupos por camioneta, traslado de pasajeros por urgencia y liquidación de despacho."
+          puntos={[
+            { i: 'directions_bus', t: 'Vans en Turno', s: 'Salidas organizadas por cupo' },
+            { i: 'local_shipping', t: 'Encomiendas', s: 'Envíos en camionetas platón' },
+            { i: 'payments', t: 'Liquidación', s: 'Pago de comisiones de despacho' },
+          ]}
         />
 
         {msg && (

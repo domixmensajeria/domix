@@ -9,10 +9,13 @@ import { Icon } from './ui';
 
    No es un tutorial aparte: es la misma pantalla con una capa que enseña
    lo que importa. */
-export default function GuiaSeccion({ id, titulo, frase, puntos, tono = 'green' }) {
+export default function GuiaSeccion({ id = 'general', titulo = '', frase = '', subtitulo = '', puntos = [], tono = 'green' }) {
   const KEY = `domix_guia_${id}`;
   const [abierta, setAbierta] = useState(false);
   const [montado, setMontado] = useState(false);
+
+  const descripcion = frase || subtitulo;
+  const listaPuntos = Array.isArray(puntos) ? puntos : [];
 
   useEffect(() => {
     setMontado(true);
@@ -69,25 +72,27 @@ export default function GuiaSeccion({ id, titulo, frase, puntos, tono = 'green' 
 
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ font: '800 15px Manrope,sans-serif', letterSpacing: '-.02em' }}>{titulo}</div>
-          <div style={{ font: '500 12.5px/1.55 Manrope,sans-serif', color: 'var(--mu)', marginTop: 5 }}>{frase}</div>
+          {descripcion && <div style={{ font: '500 12.5px/1.55 Manrope,sans-serif', color: 'var(--mu)', marginTop: 5 }}>{descripcion}</div>}
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 13 }}>
-            {puntos.map((p) => (
-              <span
-                key={p.t}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 7, padding: '8px 12px',
-                  borderRadius: 10, background: 'var(--sf)', maxWidth: '100%',
-                }}
-              >
-                <Icon name={p.i} size={16} color={color} />
-                <span style={{ minWidth: 0 }}>
-                  <span style={{ display: 'block', font: '700 11.5px Manrope,sans-serif' }}>{p.t}</span>
-                  <span style={{ display: 'block', font: '500 10.5px Manrope,sans-serif', color: 'var(--mu)', marginTop: 1 }}>{p.s}</span>
+          {listaPuntos.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 13 }}>
+              {listaPuntos.map((p) => (
+                <span
+                  key={p.t}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 7, padding: '8px 12px',
+                    borderRadius: 10, background: 'var(--sf)', maxWidth: '100%',
+                  }}
+                >
+                  <Icon name={p.i} size={16} color={color} />
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', font: '700 11.5px Manrope,sans-serif' }}>{p.t}</span>
+                    <span style={{ display: 'block', font: '500 10.5px Manrope,sans-serif', color: 'var(--mu)', marginTop: 1 }}>{p.s}</span>
+                  </span>
                 </span>
-              </span>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <button
