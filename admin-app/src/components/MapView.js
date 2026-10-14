@@ -2,16 +2,25 @@
 
 import { useEffect, useRef } from 'react';
 
-/* Mapa con Leaflet + teselas gratuitas de OpenStreetMap (sin API key).
-   Leaflet se carga por CDN al montar, para no depender del bundler. */
+/* =====================================================================
+   MAPVIEW ULTRA PRO: CARTO Retinal Tiles + Apple Glassmorphic Markers
+   Diseñado especialmente para la geografía de Buenaventura e Isla Cascajal.
+   ===================================================================== */
 
-const CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-const JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-/* OpenStreetMap, que no pide clave ni cuota. Para el modo oscuro no se
-   cambia de proveedor: se le aplica un filtro a las teselas claras, así
-   el mapa acompaña el tema sin depender de un servicio de pago. */
-const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTR = '&copy; OpenStreetMap';
+const LEAFLET_CDN = {
+  css: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
+  js: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
+  fallbackCss: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+  fallbackJs: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+};
+
+// CartoDB Voyager: cartografía moderna, limpia, retina-ready y libre de publicidad
+const TILES_LIGHT = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const TILES_DARK = 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png';
+const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+// Coordenadas oficiales de Buenaventura (Punto neurálgico entre Isla Cascajal y Continente)
+const CENTRO_BUENAVENTURA = { lat: 3.8828, lon: -77.0385 };
 
 function esOscuro() {
   if (typeof document === 'undefined') return false;
@@ -21,51 +30,72 @@ function esOscuro() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches || false;
 }
 
-let loader = null;
+let loaderPromise = null;
 export function loadLeaflet() {
-  if (typeof window === 'undefined') return Promise.reject(new Error('sin ventana'));
+  if (typeof window === 'undefined') return Promise.reject(new Error('Sin entorno de navegador'));
   if (window.L) return Promise.resolve(window.L);
-  if (loader) return loader;
-  loader = new Promise((resolve, reject) => {
-    if (!document.querySelector(`link[href="${CSS_URL}"]`)) {
+  if (loaderPromise) return loaderPromise;
+
+  loaderPromise = new Promise((resolve, reject) => {
+    // Inyectar CSS
+    if (!document.querySelector(`link[data-leaflet="1"]`)) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = CSS_URL;
+      link.href = LEAFLET_CDN.css;
+      link.setAttribute('data-leaflet', '1');
+      link.onerror = () => { link.href = LEAFLET_CDN.fallbackCss; };
       document.head.appendChild(link);
     }
+
+    // Inyectar JS
     const script = document.createElement('script');
-    script.src = JS_URL;
+    script.src = LEAFLET_CDN.js;
     script.async = true;
     script.onload = () => resolve(window.L);
-    script.onerror = () => reject(new Error('No se pudo cargar Leaflet'));
+    script.onerror = () => {
+      const fb = document.createElement('script');
+      fb.src = LEAFLET_CDN.fallbackJs;
+      fb.onload = () => resolve(window.L);
+      fb.onerror = () => reject(new Error('No se pudo cargar Leaflet'));
+      document.head.appendChild(fb);
+    };
     document.head.appendChild(script);
   });
-  return loader;
+
+  return loaderPromise;
 }
 
-/* Marcador con halo. El del repartidor late, para que se note que la
-   posición es de verdad y no una foto vieja. */
-function pinIcon(L, { color, icon, pulse, size = 34 }) {
+/* Iconos de pines y vehículos Ultra PRO con halo y sombra de profundidad */
+function crearPinIcon(L, { color, icon, pulse, size = 36, label, sublabel }) {
   const halo = pulse
-    ? `<span style="position:absolute;inset:-9px;border-radius:50%;background:${color};opacity:.22;animation:dxLate 1.9s ease-out infinite"></span>`
+    ? `<span style="position:absolute;inset:-10px;border-radius:50%;background:${color};opacity:.3;animation:dxLate 1.8s ease-out infinite;pointer-events:none"></span>`
     : '';
+
+  const pill = label
+    ? `<div style="position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(15,23,42,0.85);backdrop-filter:blur(8px);color:#fff;padding:3px 8px;border-radius:8px;font:700 11px Manrope,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,0.25);pointer-events:none;border:1px solid rgba(255,255,255,0.2)">
+        ${label}
+        ${sublabel ? `<span style="display:block;font-size:9.5px;font-weight:500;opacity:0.8">${sublabel}</span>` : ''}
+       </div>`
+    : '';
+
   return L.divIcon({
-    className: '',
+    className: 'dx-map-marker',
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     html: `<div style="position:relative;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center">
+             ${pill}
              ${halo}
-             <span style="position:relative;width:${size}px;height:${size}px;border-radius:50%;background:${color};
+             <div style="position:relative;width:${size}px;height:${size}px;border-radius:50%;background:${color};
                           display:flex;align-items:center;justify-content:center;
-                          box-shadow:0 4px 14px rgba(10,10,10,.45);border:2.5px solid #fff">
-               <span class="mi mi-fill" style="font-size:${Math.round(size * 0.53)}px;color:#fff">${icon}</span>
-             </span>
+                          box-shadow:0 6px 18px rgba(0,0,0,0.35);border:2.5px solid #ffffff">
+               <span class="mi mi-fill" style="font-size:${Math.round(size * 0.52)}px;color:#ffffff;line-height:1">${icon}</span>
+             </div>
            </div>`,
   });
 }
 
 export default function MapView({
-  height = 220,
+  height = 240,
   center,
   pickup,
   dropoff,
@@ -79,58 +109,84 @@ export default function MapView({
   const nodeRef = useRef(null);
   const mapRef = useRef(null);
   const layersRef = useRef([]);
-  const observerRef = useRef(null);
-  const tileRef = useRef(null);
-  const courierMarkerRef = useRef(null);
+  const tileLayerRef = useRef(null);
 
-  /* El mapa vive mientras la app cambia de claro a oscuro: se le
-     reemplazan las teselas en vez de volverlo a construir. */
-  useEffect(() => {
-    const obs = new MutationObserver(() => {
-      nodeRef.current?.classList.toggle('dx-mapa-oscuro', esOscuro());
-    });
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => obs.disconnect();
-  }, []);
+  const isCoord = (p) => p && typeof Number(p.lat) === 'number' && !isNaN(Number(p.lat)) && typeof Number(p.lon) === 'number' && !isNaN(Number(p.lon)) && Number(p.lat) !== 0 && Number(p.lon) !== 0;
+
+  // Cambiar capa de teselas si cambia el tema claro/oscuro
+  const actualizarTemaMapa = (map) => {
+    if (!map || !window.L) return;
+    const oscuro = esOscuro();
+    const url = oscuro ? TILES_DARK : TILES_LIGHT;
+
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+    }
+
+    tileLayerRef.current = window.L.tileLayer(url, {
+      subdomains: 'abcd',
+      maxZoom: 20,
+      attribution: ATTR,
+    }).addTo(map);
+  };
 
   useEffect(() => {
     let cancelled = false;
+
     loadLeaflet().then((L) => {
       if (cancelled || !nodeRef.current || mapRef.current) return;
-      const start = center || pickup || dropoff || { lat: 3.8801, lon: -77.0312 };
+
+      const pInicial = center || pickup || dropoff || CENTRO_BUENAVENTURA;
+      const lat = isCoord(pInicial) ? Number(pInicial.lat) : CENTRO_BUENAVENTURA.lat;
+      const lon = isCoord(pInicial) ? Number(pInicial.lon) : CENTRO_BUENAVENTURA.lon;
+
       const map = L.map(nodeRef.current, {
-        center: [start.lat, start.lon],
+        center: [lat, lon],
         zoom: 14,
         zoomControl: interactive,
         dragging: interactive,
         scrollWheelZoom: false,
-        attributionControl: true,
+        attributionControl: false,
       });
-      const capa = L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(map);
-      tileRef.current = capa;
-      nodeRef.current.classList.toggle('dx-mapa-oscuro', esOscuro());
+
+      actualizarTemaMapa(map);
       mapRef.current = map;
       draw();
 
-      // Leaflet mide el contenedor al crearse; si aún no tenía su tamaño
-      // final (animaciones, layouts flex), las teselas quedan corridas.
-      const fix = () => map.invalidateSize({ animate: false });
-      requestAnimationFrame(fix);
-      setTimeout(fix, 250);
-      const ro = new ResizeObserver(fix);
+      const ajustarTamano = () => {
+        try { map.invalidateSize({ animate: false }); } catch {}
+      };
+      requestAnimationFrame(ajustarTamano);
+      setTimeout(ajustarTamano, 250);
+
+      const ro = new ResizeObserver(ajustarTamano);
       ro.observe(nodeRef.current);
-      observerRef.current = ro;
-    }).catch(() => {});
+
+      return () => {
+        ro.disconnect();
+      };
+    }).catch((err) => {
+      console.warn('Error iniciando mapa Leaflet:', err);
+    });
+
     return () => {
       cancelled = true;
-      observerRef.current?.disconnect();
-      mapRef.current?.remove();
-      mapRef.current = null;
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isCoord = (p) => p && typeof Number(p.lat) === 'number' && !isNaN(Number(p.lat)) && typeof Number(p.lon) === 'number' && !isNaN(Number(p.lon)) && Number(p.lat) !== 0 && Number(p.lon) !== 0;
+  // Observar cambios de tema en el documento
+  useEffect(() => {
+    const obs = new MutationObserver(() => {
+      if (mapRef.current) actualizarTemaMapa(mapRef.current);
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
+  }, []);
 
   const draw = () => {
     try {
@@ -138,72 +194,147 @@ export default function MapView({
       const map = mapRef.current;
       if (!L || !map) return;
 
-      layersRef.current.forEach((l) => { try { map.removeLayer(l); } catch {} });
+      layersRef.current.forEach((l) => {
+        try { map.removeLayer(l); } catch {}
+      });
       layersRef.current = [];
-      const add = (layer) => { layer.addTo(map); layersRef.current.push(layer); return layer; };
+
+      const add = (layer) => {
+        layer.addTo(map);
+        layersRef.current.push(layer);
+        return layer;
+      };
+
       const bounds = [];
 
+      // 1. Trazado de Ruta
       if (route?.length > 1) {
         const latlngs = route.filter(isCoord).map((p) => [Number(p.lat), Number(p.lon)]);
         if (latlngs.length > 1) {
           const oscuro = esOscuro();
-          add(L.polyline(latlngs, { color: oscuro ? '#0a0a0a' : '#17140F', weight: 7, opacity: .28, lineCap: 'round' }));
-          add(L.polyline(latlngs, { color: oscuro ? '#f7f7f8' : '#17140F', weight: 4, opacity: .9, lineCap: 'round' }));
-          const guion = L.polyline(latlngs, { color: '#5FBF45', weight: 2.5, opacity: .95, dashArray: '2 12', lineCap: 'round', className: 'dx-ruta' });
-          add(guion);
+          // Sombra de fondo
+          add(L.polyline(latlngs, {
+            color: oscuro ? '#0f172a' : '#1e293b',
+            weight: 7,
+            opacity: 0.25,
+            lineCap: 'round',
+          }));
+          // Trazo principal
+          add(L.polyline(latlngs, {
+            color: oscuro ? '#38bdf8' : '#0284c7',
+            weight: 4.5,
+            opacity: 0.9,
+            lineCap: 'round',
+          }));
+          // Guión animado de flujo
+          add(L.polyline(latlngs, {
+            color: '#22c55e',
+            weight: 2.5,
+            opacity: 0.95,
+            dashArray: '3 10',
+            lineCap: 'round',
+            className: 'dx-ruta-viva',
+          }));
           latlngs.forEach((p) => bounds.push(p));
         }
       }
 
+      // 2. Punto de Recogida
       if (isCoord(pickup)) {
-        add(L.marker([Number(pickup.lat), Number(pickup.lon)], { icon: pinIcon(L, { color: '#17140F', icon: 'store' }) }));
+        add(L.marker([Number(pickup.lat), Number(pickup.lon)], {
+          icon: crearPinIcon(L, { color: '#0f172a', icon: 'storefront', size: 34, label: 'Recogida' }),
+        }));
         bounds.push([Number(pickup.lat), Number(pickup.lon)]);
       }
+
+      // 3. Punto de Entrega
       if (isCoord(dropoff)) {
-        add(L.marker([Number(dropoff.lat), Number(dropoff.lon)], { icon: pinIcon(L, { color: '#2F7A24', icon: 'location_on' }) }));
+        add(L.marker([Number(dropoff.lat), Number(dropoff.lon)], {
+          icon: crearPinIcon(L, { color: '#16a34a', icon: 'flag', size: 34, label: 'Destino' }),
+        }));
         bounds.push([Number(dropoff.lat), Number(dropoff.lon)]);
       }
+
+      // 4. Conductor asignado
       if (isCoord(courier)) {
-        add(L.marker([Number(courier.lat), Number(courier.lon)], { icon: pinIcon(L, { color: '#1B4F8F', icon: 'two_wheeler', pulse: true }) }));
+        add(L.marker([Number(courier.lat), Number(courier.lon)], {
+          icon: crearPinIcon(L, { color: '#2563eb', icon: 'two_wheeler', pulse: true, size: 38, label: 'En camino' }),
+        }));
         bounds.push([Number(courier.lat), Number(courier.lon)]);
       }
+
+      // 5. Flota activa en Buenaventura
       (couriers || []).forEach((c) => {
         if (!isCoord(c)) return;
-        add(L.marker([Number(c.lat), Number(c.lon)], {
-          icon: pinIcon(L, { color: c.status === 'online' ? '#2F7A24' : c.status === 'busy' ? '#1B4F8F' : '#B6AFA4', icon: 'two_wheeler' }),
-        })).bindTooltip(c.name || 'Repartidor', { direction: 'top', offset: [0, -16] });
+        const color = c.status === 'online' ? '#16a34a' : c.status === 'busy' ? '#2563eb' : '#94a3b8';
+        const icono = c.vehicle_type === 'taxi' ? 'local_taxi' : c.vehicle_type === 'placa_blanca' ? 'airport_shuttle' : 'two_wheeler';
+        const estadoTexto = c.status === 'online' ? '🟢 Libre' : c.status === 'busy' ? '🔵 En servicio' : '⚪ Offline';
+
+        const marker = add(L.marker([Number(c.lat), Number(c.lon)], {
+          icon: crearPinIcon(L, {
+            color,
+            icon: icono,
+            pulse: c.status === 'online',
+            size: 32,
+          }),
+        }));
+
+        marker.bindPopup(`
+          <div style="font-family:Manrope,sans-serif;padding:4px">
+            <strong style="display:block;font-size:13px;color:#0f172a">${c.name || 'Conductor'}</strong>
+            <span style="display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:${color}">${estadoTexto}</span>
+            <span style="display:block;font-size:10.5px;color:#64748b;margin-top:2px">Buenaventura · ${c.vehicle_type || 'Moto'}</span>
+          </div>
+        `, { closeButton: false, offset: [0, -10] });
+
         bounds.push([Number(c.lat), Number(c.lon)]);
       });
 
+      // 6. Círculo de cobertura de la sede
       if (radiusKm && isCoord(center)) {
         add(L.circle([Number(center.lat), Number(center.lon)], {
-          radius: Number(radiusKm) * 1000, color: '#2F7A24', weight: 1.5, fillColor: '#2F7A24', fillOpacity: .07,
+          radius: Number(radiusKm) * 1000,
+          color: '#16a34a',
+          weight: 1.5,
+          dashArray: '4 6',
+          fillColor: '#16a34a',
+          fillOpacity: 0.04,
         }));
       }
 
+      // 7. Auto-encuadre inteligente
       if (bounds.length > 1) {
-        try { map.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 }); } catch {}
+        try { map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 }); } catch {}
       } else if (bounds.length === 1) {
         map.setView(bounds[0], 15);
       } else if (isCoord(center)) {
-        map.setView([Number(center.lat), Number(center.lon)], radiusKm ? 12 : 14);
+        map.setView([Number(center.lat), Number(center.lon)], radiusKm ? 13 : 14);
+      } else {
+        map.setView([CENTRO_BUENAVENTURA.lat, CENTRO_BUENAVENTURA.lon], 14);
       }
     } catch (err) {
       console.warn('MapView draw catch:', err);
     }
   };
 
-  useEffect(() => { draw(); });
+  useEffect(() => {
+    draw();
+  });
 
   return (
     <div
       ref={nodeRef}
       style={{
-        height, width: '100%', borderRadius: 'var(--sh-lg)', overflow: 'hidden',
-        background: 'var(--surface-container)', border: '1px solid var(--outline-variant)',
-        // Leaflet usa z-index 400+ en sus paneles internos; sin un contexto de
-        // apilamiento propio, el mapa se pinta encima de overlays como la oferta.
-        position: 'relative', zIndex: 0, isolation: 'isolate',
+        height,
+        width: '100%',
+        borderRadius: '18px',
+        overflow: 'hidden',
+        background: 'var(--sf, #f8fafc)',
+        border: '1px solid var(--bd2, rgba(226, 232, 240, 0.8))',
+        position: 'relative',
+        zIndex: 0,
+        isolation: 'isolate',
+        boxShadow: '0 4px 20px -4px rgba(0,0,0,0.06)',
         ...style,
       }}
     />
