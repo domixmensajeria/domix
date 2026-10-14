@@ -5,9 +5,9 @@ import { useEffect, useRef } from 'react';
 /* Mapa con Leaflet local + teselas de CartoDB Voyager (sin bloqueo por adblocker).
    Leaflet está instalado localmente en el paquete para máxima velocidad y cero fallos. */
 
-// Teselas de alta velocidad en CDN global, no bloqueadas por adblockers
-const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+// Teselas de OpenStreetMap: 100% gratuitas, ultra detalladas, sin API key ni marcas de agua
+const TILES = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 function esOscuro() {
   if (typeof document === 'undefined') return false;
@@ -122,9 +122,10 @@ export default function MapView({
       });
 
       const capa = L.tileLayer(TILES, {
-        subdomains: 'abcd',
-        maxZoom: 20,
+        subdomains: 'abc',
+        maxZoom: 19,
         detectRetina: true,
+        attribution: ATTR,
       }).addTo(map);
 
       tileRef.current = capa;

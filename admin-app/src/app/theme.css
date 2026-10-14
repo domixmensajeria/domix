@@ -311,3 +311,9 @@ a{color:var(--green);text-decoration:none}
   border:1px dashed var(--bd);
   font:500 11.5px/1.5 Manrope,sans-serif;color:var(--mu);
 }
+
+/* OpenStreetMap teselas oscuras sin API Key */
+.osm-dark-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
+}
+

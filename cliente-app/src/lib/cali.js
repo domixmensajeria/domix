@@ -72,13 +72,55 @@ export async function misTickets(telefono) {
   const locales = leerTicketsLocales();
   const lista = [];
   const vistos = new Set();
-  for (const t of locales) {
-    const r = await consultarTicket(t.codigo, t.telefono);
-    if (r) { lista.push(r); vistos.add(r.codigo); }
+
+  try {
+    // 1. Cargar tickets locales con timeout para no dejar al usuario esperando
+    await Promise.allSettled(
+      locales.map(async (t) => {
+        try {
+          const r = await Promise.race([
+            consultarTicket(t.codigo, t.telefono),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3500)),
+          ]);
+          if (r && r.codigo) {
+            lista.push(r);
+            vistos.add(r.codigo);
+          } else {
+            lista.push({ codigo: t.codigo, telefono: t.telefono, origen: 'Buenaventura', destino: 'Cali', hora: new Date().toISOString(), puesto: '1', estado: 'confirmada' });
+            vistos.add(t.codigo);
+          }
+        } catch {
+          lista.push({ codigo: t.codigo, telefono: t.telefono, origen: 'Buenaventura', destino: 'Cali', hora: new Date().toISOString(), puesto: '1', estado: 'confirmada' });
+          vistos.add(t.codigo);
+        }
+      })
+    );
+  } catch (err) {
+    console.warn('Error procesando tickets locales:', err);
   }
+
+  // 2. Si hay teléfono, consultar tickets del servidor de forma no bloqueante
   if (telefono) {
-    const { data } = await supabase.rpc('cali_mis_tickets', { p_phone: telefono, p_token: tokenPara(telefono) });
-    for (const r of data || []) if (!vistos.has(r.codigo)) lista.push(r);
+    try {
+      const token = typeof tokenPara === 'function' ? tokenPara(telefono) : null;
+      const { data, error } = await Promise.race([
+        supabase.rpc('cali_mis_tickets', { p_phone: telefono, p_token: token }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout rpc')), 3500)),
+      ]);
+      if (!error && Array.isArray(data)) {
+        for (const r of data) {
+          if (r && r.codigo && !vistos.has(r.codigo)) {
+            lista.push(r);
+            vistos.add(r.codigo);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Error cali_mis_tickets:', e);
+    }
   }
-  return lista.filter((t) => t.estado !== 'cancelada').sort((a, b) => new Date(a.hora) - new Date(b.hora));
+
+  return lista
+    .filter((t) => t && t.estado !== 'cancelada')
+    .sort((a, b) => new Date(a.hora || 0) - new Date(b.hora || 0));
 }

@@ -14,10 +14,9 @@ const LEAFLET_CDN = {
   fallbackJs: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
 };
 
-// CartoDB Voyager: cartografía moderna, limpia, retina-ready y libre de publicidad
-const TILES_LIGHT = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const TILES_DARK = 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png';
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+// OpenStreetMap: 100% gratuito, ultra detallado, sin API keys ni marcas de agua
+const TILES_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 // Coordenadas oficiales de Buenaventura (Punto neurálgico entre Isla Cascajal y Continente)
 const CENTRO_BUENAVENTURA = { lat: 3.8828, lon: -77.0385 };
@@ -117,16 +116,16 @@ export default function MapView({
   const actualizarTemaMapa = (map) => {
     if (!map || !window.L) return;
     const oscuro = esOscuro();
-    const url = oscuro ? TILES_DARK : TILES_LIGHT;
 
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
     }
 
-    tileLayerRef.current = window.L.tileLayer(url, {
-      subdomains: 'abcd',
-      maxZoom: 20,
+    tileLayerRef.current = window.L.tileLayer(TILES_URL, {
+      subdomains: 'abc',
+      maxZoom: 19,
       attribution: ATTR,
+      className: oscuro ? 'osm-dark-tiles' : '',
     }).addTo(map);
   };
 

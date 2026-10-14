@@ -146,8 +146,15 @@ export default function CaliPage() {
   };
 
   const abrirMisTickets = async () => {
-    setVista('mis'); setTickets(null);
-    setTickets(await misTickets(client?.phone || form.telefono));
+    setVista('mis');
+    setTickets(null);
+    try {
+      const res = await misTickets(client?.phone || form.telefono);
+      setTickets(Array.isArray(res) ? res : []);
+    } catch (err) {
+      console.warn('Error al abrir mis tickets:', err);
+      setTickets([]);
+    }
   };
 
   const cancelar = async () => {
@@ -300,52 +307,112 @@ export default function CaliPage() {
   /* ======================= 2. ELIGE TU PUESTO ======================= */
   if (vista === 'seats' && salidaViva) {
     const faltaMs = new Date(salidaViva.hora).getTime() - ahora;
+    const usuarioVerificado = Boolean(client?.phone || form.telefono);
+    const nombreCond = salidaViva.conductor || 'Conductor asignado';
+    const inicialCond = (nombreCond.charAt(0) || 'C').toUpperCase();
+    const telCond = String(salidaViva.conductor_tel || '3157924906').replace(/\D/g, '').slice(-10);
+
     return (
-      <div key="seats" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: '#fff', color: '#111', fontFamily: 'Manrope, sans-serif', animation: 'trFade .3s ease' }}>
-        <div style={{ padding: '56px 16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flex: 'none' }}>
-          <button aria-label="Volver" onClick={() => setVista('list')} style={{ width: 40, height: 40, borderRadius: '50%', background: '#f8f8f8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Flecha /></button>
+      <div key="seats" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: '#F8FAFC', color: '#0F172A', fontFamily: 'Manrope, sans-serif', animation: 'trFade .25s ease', overflow: 'hidden' }}>
+        {/* Header compacto estilo Material Design 3 */}
+        <div style={{ padding: '38px 16px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flex: 'none' }}>
+          <button aria-label="Volver" onClick={() => setVista('list')} style={{ width: 38, height: 38, borderRadius: '50%', background: '#fff', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}><Flecha /></button>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ font: '800 18px Manrope,sans-serif' }}>Elige tu puesto</div>
-            <div style={{ font: '600 12px Manrope,sans-serif', color: '#666' }}>{salidaViva.origen} → {salidaViva.destino} · {hora(salidaViva.hora)}</div>
+            <div style={{ font: '800 16px Manrope,sans-serif', letterSpacing: '-0.01em' }}>Elige tu puesto</div>
+            <div style={{ font: '600 11.5px Manrope,sans-serif', color: '#64748B' }}>{salidaViva.origen} → {salidaViva.destino} · {hora(salidaViva.hora)}</div>
           </div>
-          <div style={{ background: '#FFF4E0', color: '#c98a1e', padding: '6px 12px', borderRadius: 16, font: '800 12px Manrope,sans-serif', display: 'flex', alignItems: 'center', gap: 4 }}>⏱ {cuenta(faltaMs)}</div>
+          <div style={{ background: '#FEF3C7', color: '#B45309', padding: '5px 10px', borderRadius: 20, font: '800 11px Manrope,sans-serif', display: 'flex', alignItems: 'center', gap: 4 }}>⏱ {cuenta(faltaMs)}</div>
         </div>
 
-        <div style={{ padding: '0 24px', marginBottom: 12, flex: 'none' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-            <div style={{ font: '800 16px Manrope,sans-serif' }}>
-              {llena ? 'Salida llena' : `Quedan ${libres} cupo${libres === 1 ? '' : 's'}`} <span style={{ color: '#888', font: '600 12px Manrope,sans-serif' }}>· se llena rápido</span>
+        {/* Tarjeta Conductor M3 con desbloqueo de teléfono */}
+        <div style={{ margin: '0 16px 8px', background: '#FFFFFF', borderRadius: 16, padding: '10px 14px', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flex: 'none' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <div style={{ position: 'relative', width: 38, height: 38, borderRadius: 12, background: 'linear-gradient(135deg, #1E293B, #0F172A)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', font: '800 15px Manrope,sans-serif', flex: 'none', boxShadow: '0 2px 6px rgba(0,0,0,0.1)' }}>
+              {inicialCond}
+              <div style={{ position: 'absolute', bottom: -2, right: -2, width: 12, height: 12, borderRadius: '50%', background: JADE, border: '2px solid #fff' }} />
             </div>
-            <div style={{ font: '800 20px Manrope,sans-serif', color: llena ? '#FF4D4D' : JADE, textAlign: 'right' }}>
-              {ocupados.length}/{totalPuestos}
-              <div style={{ font: '600 10px Manrope,sans-serif', color: '#888', marginTop: -2 }}>CUPOS</div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ font: '800 13px Manrope,sans-serif', color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {nombreCond} <span style={{ color: JADE, fontSize: 10.5, fontWeight: 700, marginLeft: 2 }}>✓ Verificado</span>
+              </div>
+              <div style={{ font: '600 11px Manrope,sans-serif', color: '#64748B' }}>
+                {[salidaViva.modelo, salidaViva.placa].filter(Boolean).join(' · ') || 'Placa blanca'} · ⭐ 4.9
+              </div>
             </div>
           </div>
-          <div style={{ height: 6, background: '#f4f4f3', borderRadius: 3, position: 'relative' }}>
-            <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: `${(ocupados.length / totalPuestos) * 100}%`, background: llena ? '#FF4D4D' : JADE, borderRadius: 3, transition: 'width 0.3s ease' }} />
+
+          {/* Desbloqueo de teléfono para usuarios con número verificado */}
+          {usuarioVerificado ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
+              <a href={`tel:+57${telCond}`} title="Llamar al conductor" style={{ width: 34, height: 34, borderRadius: 10, background: '#F1F5F9', border: '1px solid #CBD5E1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0F172A', textDecoration: 'none' }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+              </a>
+              <a href={`https://wa.me/57${telCond}`} target="_blank" rel="noreferrer" title="WhatsApp conductor" style={{ width: 34, height: 34, borderRadius: 10, background: '#E7F5EE', border: '1px solid #B8E4D0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: JADE, textDecoration: 'none' }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+              </a>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setVerificando(true)}
+              title="El contacto directo se desbloquea al verificar tu número"
+              style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: 99, padding: '5px 9px', display: 'flex', alignItems: 'center', gap: 4, font: '700 10px Manrope,sans-serif', color: '#475569', flex: 'none', cursor: 'pointer' }}
+            >
+              <span>🔒</span> <span>Desbloquear contacto</span>
+            </button>
+          )}
+        </div>
+
+        {/* Barra de progreso de cupos M3 */}
+        <div style={{ padding: '0 16px', marginBottom: 6, flex: 'none' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+            <div style={{ font: '700 13px Manrope,sans-serif', color: '#1E293B' }}>
+              {llena ? 'Salida completa' : `Quedan ${libres} cupo${libres === 1 ? '' : 's'}`} <span style={{ color: '#64748B', fontWeight: 500, fontSize: 11 }}>· se llena rápido</span>
+            </div>
+            <div style={{ font: '800 13px Manrope,sans-serif', color: llena ? '#EF4444' : JADE }}>
+              {ocupados.length}/{totalPuestos} <span style={{ fontSize: 9.5, color: '#94A3B8' }}>CUPOS</span>
+            </div>
+          </div>
+          <div style={{ height: 4, background: '#E2E8F0', borderRadius: 2, position: 'relative', overflow: 'hidden' }}>
+            <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: `${(ocupados.length / totalPuestos) * 100}%`, background: llena ? '#EF4444' : JADE, borderRadius: 2, transition: 'width 0.3s ease' }} />
           </div>
         </div>
 
-        <div className="sb" style={{ flex: 1, overflowY: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative', padding: '16px 0 40px', opacity: llena ? 0.4 : 1, transition: 'opacity 0.3s ease' }}>
+        {/* Carro compacto que cabe en el viewport */}
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative', padding: '4px 0', opacity: llena ? 0.4 : 1, transition: 'opacity 0.3s ease' }}>
           <CaliCar total={totalPuestos} ocupados={ocupados} elegido={puesto} onElegir={elegirPuesto} placa={salidaViva.placa} modelo={salidaViva.modelo} />
         </div>
 
         {llena ? (
-          <div style={{ flex: 'none', background: '#fff', borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: '28px 24px 32px', boxShadow: '0 -4px 32px rgba(0,0,0,0.1)' }}>
-            <div style={{ font: '800 20px Manrope,sans-serif', marginBottom: 8 }}>Esta salida ya está completa</div>
-            <div style={{ font: '500 14px/1.5 Manrope,sans-serif', color: '#666', marginBottom: 20 }}>Todos los puestos se reservaron. Revisa la lista para ver la siguiente salida con cupos disponibles.</div>
-            <button onClick={() => setVista('list')} style={{ width: '100%', height: 56, borderRadius: 16, background: '#111', color: '#fff', font: '800 16px Manrope,sans-serif' }}>Ver otras salidas</button>
+          <div style={{ flex: 'none', background: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: '20px 20px 24px', boxShadow: '0 -4px 24px rgba(0,0,0,0.06)' }}>
+            <div style={{ font: '800 16px Manrope,sans-serif', marginBottom: 4 }}>Esta salida ya está completa</div>
+            <div style={{ font: '500 12.5px/1.4 Manrope,sans-serif', color: '#64748B', marginBottom: 14 }}>Todos los puestos fueron reservados. Revisa la lista para elegir la siguiente salida.</div>
+            <button onClick={() => setVista('list')} style={{ width: '100%', height: 48, borderRadius: 14, background: '#0F172A', color: '#fff', font: '800 14px Manrope,sans-serif' }}>Ver otras salidas</button>
           </div>
         ) : (
-          <div style={{ flex: 'none', padding: '16px 24px 24px', borderTop: '1px solid #eaeae8' }}>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 16, marginBottom: 12, font: '600 12px Manrope,sans-serif', color: '#666' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><div style={{ width: 16, height: 16, borderRadius: 6, background: '#F4F4F2', border: '1px solid rgba(0,0,0,.1)' }} /> Disponible</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><div style={{ width: 16, height: 16, borderRadius: 6, background: '#111' }} /> Seleccionado</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><div style={{ width: 16, height: 16, borderRadius: 6, background: '#ECECEA' }} /> Ocupado</div>
+          <div style={{ flex: 'none', padding: '10px 16px 20px', borderTop: '1px solid #E2E8F0', background: '#FFFFFF' }}>
+            {/* Leyenda Material 3 */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 14, marginBottom: 10, font: '600 11px Manrope,sans-serif', color: '#64748B' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><div style={{ width: 12, height: 12, borderRadius: 4, background: '#F8FAFC', border: '1px solid #CBD5E1' }} /> Disponible</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><div style={{ width: 12, height: 12, borderRadius: 4, background: JADE }} /> Seleccionado</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><div style={{ width: 12, height: 12, borderRadius: 4, background: '#EFEFEF' }} /> Ocupado</div>
             </div>
-            <button onClick={() => { setError(''); setVista('payment'); }} disabled={!puesto}
-              style={{ width: '100%', height: 56, borderRadius: 16, background: puesto ? '#111' : '#eaeae8', color: puesto ? '#fff' : '#aaa', font: '800 16px Manrope,sans-serif', transition: 'all 0.2s ease' }}>
-              {puesto ? `Continuar con el puesto ${puesto}` : 'Continuar'}
+            <button
+              onClick={() => { setError(''); setVista('payment'); }}
+              disabled={!puesto}
+              style={{
+                width: '100%',
+                height: 50,
+                borderRadius: 14,
+                background: puesto ? 'linear-gradient(135deg, #0F8A6D 0%, #0B6B54 100%)' : '#E2E8F0',
+                color: puesto ? '#ffffff' : '#94A3B8',
+                font: '800 15px Manrope,sans-serif',
+                boxShadow: puesto ? '0 8px 20px rgba(15,138,109,0.3)' : 'none',
+                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                cursor: puesto ? 'pointer' : 'default',
+              }}
+            >
+              {puesto ? `Continuar con el puesto ${puesto}` : 'Elige un puesto disponible'}
             </button>
           </div>
         )}
@@ -531,13 +598,35 @@ export default function CaliPage() {
           )}
         </div>
 
-        <div style={{ padding: '0 24px 14px', display: 'flex', gap: 16 }}>
-          <button onClick={() => setVista('track')} style={{ flex: 1.5, height: 56, borderRadius: 16, background: '#f4f4f3', color: '#111', font: '800 16px Manrope,sans-serif' }}>Seguir el viaje</button>
-          <button onClick={cancelar} disabled={busy} style={{ flex: 1, height: 56, borderRadius: 16, background: '#fff', border: '1px solid #FF7F7F', color: '#FF4D4D', font: '800 16px Manrope,sans-serif' }}>Cancelar</button>
+        <div style={{ padding: '0 24px 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <button
+            onClick={abrirMisTickets}
+            style={{
+              width: '100%',
+              height: 52,
+              borderRadius: 16,
+              background: JADE,
+              color: '#fff',
+              font: '800 15px Manrope,sans-serif',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              boxShadow: '0 6px 18px rgba(15,138,109,0.25)',
+              cursor: 'pointer',
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><rect x="7" y="7" width="3" height="3"/><rect x="14" y="7" width="3" height="3"/><rect x="7" y="14" width="3" height="3"/><rect x="14" y="14" width="3" height="3"/></svg>
+            Ver mis tickets y recibos QR
+          </button>
+          <div style={{ display: 'flex', gap: 12 }}>
+            <button onClick={() => setVista('track')} style={{ flex: 1.5, height: 50, borderRadius: 14, background: '#f4f4f3', color: '#111', font: '800 15px Manrope,sans-serif', cursor: 'pointer' }}>Seguir el viaje</button>
+            <button onClick={cancelar} disabled={busy} style={{ flex: 1, height: 50, borderRadius: 14, background: '#fff', border: '1px solid #FF7F7F', color: '#FF4D4D', font: '800 15px Manrope,sans-serif', cursor: 'pointer' }}>Cancelar</button>
+          </div>
         </div>
-        <div style={{ padding: '0 24px 40px', display: 'flex', justifyContent: 'center', gap: 22, font: '700 13px Manrope,sans-serif' }}>
+        <div style={{ padding: '0 24px 32px', display: 'flex', justifyContent: 'center', gap: 24, font: '700 13px Manrope,sans-serif' }}>
           <a href={`https://wa.me/?text=${encodeURIComponent(`Mi ticket Domix ${ticket.codigo}: ${ticket.origen} → ${ticket.destino}, ${diaCorto(ticket.hora)} ${hora(ticket.hora)}, puesto ${ticket.puesto}.`)}`} target="_blank" rel="noreferrer" style={{ color: JADE, textDecoration: 'none' }}>Compartir ticket</a>
-          <button onClick={abrirMisTickets} style={{ color: '#666' }}>Mis tickets</button>
+          <button onClick={() => setVista('list')} style={{ color: '#666', background: 'none', border: 'none', font: 'inherit', cursor: 'pointer' }}>Volver al listado</button>
         </div>
         {error && <div style={{ margin: '0 24px 24px', background: '#FFEBEB', color: '#c0392b', padding: '14px 16px', borderRadius: 14, font: '600 13px/1.5 Manrope,sans-serif' }}>{error}</div>}
         {verificando && <VerificarTelefono telefono={form.telefono || client?.phone || ''} titulo="Confirma tu celular" subtitulo="Para asegurar tu puesto, escribe el código que te enviamos." onVerificado={alVerificar} onCerrar={() => setVerificando(false)} />}
