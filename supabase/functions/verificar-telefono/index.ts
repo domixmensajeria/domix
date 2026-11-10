@@ -21,6 +21,9 @@ const DIAS_RECORDAR = 365;
 const MAX_ENVIOS_HORA = 5;
 const CODIGO_MIN_VIDA = 10;
 const MAX_INTENTOS_CODIGO = 5;
+// Tope global de SMS (cada uno cuesta): protege el saldo contra quien pruebe números al azar
+const MAX_SMS_HORA = 150;
+const MAX_SMS_DIA = 600;
 const MAX_INTENTOS_PROVISIONAL = 10; // por hora y celular, para que 1234 no se pruebe a ciegas por fuerza bruta
 
 Deno.serve(async (req) => {
@@ -154,6 +157,16 @@ Deno.serve(async (req) => {
     if ((count ?? 0) >= MAX_ENVIOS_HORA) return json({ ok: false, error: 'demasiados_envios' }, 429);
 
     if (Deno.env.get('INALAMBRIA_API_KEY')) {
+      const hace1h = new Date(Date.now() - 3600_000).toISOString();
+      const hace1d = new Date(Date.now() - 86400_000).toISOString();
+      const [{ count: h }, { count: d }] = await Promise.all([
+        db.from('verificacion_envios').select('id', { count: 'exact', head: true }).gte('created_at', hace1h),
+        db.from('verificacion_envios').select('id', { count: 'exact', head: true }).gte('created_at', hace1d),
+      ]);
+      if ((h ?? 0) >= MAX_SMS_HORA || (d ?? 0) >= MAX_SMS_DIA) {
+        console.warn('[verificar-telefono] tope global de SMS alcanzado', { h, d });
+        return json({ ok: false, error: 'servicio_ocupado' }, 429);
+      }
       // Código propio por Inalambria: se guarda solo su hash y vence en 10 minutos.
       const codigo = codigoNumerico(6);
       const r = await inalambriaEnviar(e164, `${codigo} es tu código de Domix. Vence en ${CODIGO_MIN_VIDA} minutos. No lo compartas con nadie.

@@ -63,6 +63,9 @@ export const MENSAJES = {
   codigo_incorrecto: 'Ese código no es correcto. Revísalo e intenta de nuevo.',
   codigo_vencido: 'El código venció. Pide uno nuevo.',
   codigo_invalido: 'Escribe el código completo.',
+  servicio_ocupado: 'Hay mucha demanda en este momento. Intenta en unos minutos o escríbenos por WhatsApp.',
+  sin_saldo_sms: 'El envío de SMS no está disponible ahora. Escríbenos por WhatsApp y confirmamos tu pedido.',
+  sms_fallo: 'No pudimos enviar el SMS. Intenta de nuevo en un momento.',
   red: 'No hay conexión. Intenta de nuevo.',
 };
 export const mensajeDe = (e) => MENSAJES[e] || 'No pudimos completar la verificación. Intenta de nuevo.';
