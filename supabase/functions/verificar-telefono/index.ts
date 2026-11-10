@@ -13,12 +13,14 @@
 //   'provisional' -> sin SMS: el código es app_config.verificacion_codigo_provisional
 //                    (1234 por defecto), mientras Twilio aprueba el perfil de cumplimiento
 import {
-  CORS, json, admin, norm10, aE164, sha256Hex, tokenAleatorio, verifyEnviar, verifyComprobar, enviarCorreo, SITE_URL,
+  CORS, json, admin, norm10, aE164, sha256Hex, tokenAleatorio, verifyEnviar, verifyComprobar, enviarCorreo, SITE_URL, inalambriaEnviar, codigoNumerico,
 } from '../_shared/comun.ts';
 import { htmlBienvenidaCliente } from '../_shared/correos.ts';
 
 const DIAS_RECORDAR = 365;
 const MAX_ENVIOS_HORA = 5;
+const CODIGO_MIN_VIDA = 10;
+const MAX_INTENTOS_CODIGO = 5;
 const MAX_INTENTOS_PROVISIONAL = 10; // por hora y celular, para que 1234 no se pruebe a ciegas por fuerza bruta
 
 Deno.serve(async (req) => {
@@ -135,6 +137,16 @@ Deno.serve(async (req) => {
       .eq('phone10', tel10).gte('created_at', desde);
     if ((count ?? 0) >= MAX_ENVIOS_HORA) return json({ ok: false, error: 'demasiados_envios' }, 429);
 
+    if (Deno.env.get('INALAMBRIA_API_KEY')) {
+      // Código propio por Inalambria: se guarda solo su hash y vence en 10 minutos.
+      const codigo = codigoNumerico(6);
+      const r = await inalambriaEnviar(e164, `Tu código de Domix es ${codigo}. Vence en ${CODIGO_MIN_VIDA} minutos. No lo compartas.`);
+      if (!r.ok) return json({ ok: false, error: r.error }, 502);
+      await db.from('codigos_sms').insert({ phone10: tel10, code_hash: await sha256Hex(codigo), expires_at: new Date(Date.now() + CODIGO_MIN_VIDA * 60_000).toISOString() });
+      await db.from('verificacion_envios').insert({ phone10: tel10 });
+      return json({ ok: true, longitud: 6 });
+    }
+
     const r = await verifyEnviar(e164);
     if (!r.ok) return json({ ok: false, error: r.error }, r.error === 'twilio_no_configurado' ? 503 : 502);
     await db.from('verificacion_envios').insert({ phone10: tel10 });
@@ -144,6 +156,20 @@ Deno.serve(async (req) => {
   if (b.accion === 'comprobar') {
     const codigo = String(b.codigo ?? '').replace(/\D/g, '');
     if (codigo.length < 4) return json({ ok: false, error: 'codigo_invalido' }, 400);
+
+    if (Deno.env.get('INALAMBRIA_API_KEY')) {
+      const { data: c } = await db.from('codigos_sms').select('id, code_hash, intentos')
+        .eq('phone10', tel10).eq('usado', false).gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (!c) return json({ ok: false, error: 'codigo_vencido' }, 400);
+      if (c.intentos >= MAX_INTENTOS_CODIGO) return json({ ok: false, error: 'demasiados_intentos' }, 429);
+      if (c.code_hash !== await sha256Hex(codigo)) {
+        await db.from('codigos_sms').update({ intentos: c.intentos + 1 }).eq('id', c.id);
+        return json({ ok: false, error: 'codigo_incorrecto' }, 400);
+      }
+      await db.from('codigos_sms').update({ usado: true }).eq('id', c.id);
+      return await emitirToken();
+    }
 
     const r = await verifyComprobar(e164, codigo);
     if (!r.ok) return json({ ok: false, error: r.error ?? 'codigo_incorrecto' }, 400);

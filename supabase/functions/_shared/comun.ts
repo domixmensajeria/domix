@@ -119,3 +119,27 @@ export async function enviarCorreo(to: string, subject: string, html: string, te
   const d = await res.json().catch(() => ({}));
   return res.ok ? { ok: true, id: d.id } : { ok: false, error: d?.message ?? 'resend_error' };
 }
+
+/* ---------- SMS por Inalambria (código propio, sin Twilio Verify) ---------- */
+export async function inalambriaEnviar(e164: string, texto: string): Promise<{ ok: boolean; error?: string }> {
+  const key = Deno.env.get('INALAMBRIA_API_KEY');
+  if (!key) return { ok: false, error: 'inalambria_no_configurado' };
+  try {
+    const r = await fetch('https://api.inalambria.express/v1/messages/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ content: texto, recipients: [e164], async: true }),
+    });
+    if (r.ok) return { ok: true };
+    console.warn('[inalambria] http', r.status, (await r.text()).slice(0, 200));
+    return { ok: false, error: r.status === 402 ? 'sin_saldo_sms' : 'sms_fallo' };
+  } catch (e) {
+    console.warn('[inalambria] red', e);
+    return { ok: false, error: 'sms_fallo' };
+  }
+}
+
+export function codigoNumerico(largo = 6): string {
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 10 ** largo;
+  return String(n).padStart(largo, '0');
+}
