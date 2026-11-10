@@ -42,7 +42,7 @@ Idempotente por `(service_id, tipo='comision')` único. Cobrar en "usuario a bor
 Cuando la comisión ya se cobró de la wallet, el cálculo viejo de "efectivo debe 30 %" se retira de `saldo_repartidor_impl` (no cobrar dos veces).
 
 ## 3. Recargas
-- **Manual validada (semana 1, sin costo de pasarela):** el conductor envía comprobante Nequi/Bancolombia desde la app → fila `recargas_pendientes` → el admin la aprueba en "Pagos" → se inserta el movimiento `recarga`. Reutiliza el flujo de revisión de documentos.
+- **Todos los pagos son por Wompi (decisión del dueño).** El conductor elige el monto, la app lo manda a Wompi (Nequi, tarjeta o PSE) y el saldo se acredita solo cuando Wompi confirma: función `wompi-firma` (firma el cobro), `wompi-webhook` (valida firma del evento, consulta el estado real a Wompi y compara monto y referencia), tabla `recargas_wompi` y RPC `wompi_acreditar` (migración 47). El flujo manual con comprobante quedó solo como herramienta interna del admin (ajustes).
 - **Pasarela (Wompi, semana 2-3):** Edge Function que crea la transacción y un webhook firmado que inserta la `recarga` al estado APPROVED. Costo pasarela por recarga ≈ $700 + 2,65 % + IVA 19 % sobre esa comisión; por eso se incentivan recargas **grandes** (una sola comisión de pasarela).
 - **Peldaños:** $20.000 · **$30.000 (≈31 carreras mínimas)** · $50.000 · $100.000 · monto libre. En la app: tarjeta "Tu saldo" con barra de "carreras que te alcanzan" (`saldo / comisión mínima`), aviso a las 5 carreras restantes y botón de recarga fijo cuando está bajo.
 

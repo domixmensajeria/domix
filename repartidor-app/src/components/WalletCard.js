@@ -1,35 +1,54 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Icon } from './ui';
+import { Icon, Spinner } from './ui';
 import { Tarjeta, Seccion, Aviso, dinero } from './pro';
-import { fetchWallet, solicitarRecarga } from '../lib/cuenta';
+import { fetchWallet, iniciarRecargaWompi, estadoRecargaWompi } from '../lib/cuenta';
 
 const PELDANOS = [20000, 30000, 50000, 100000];
 
 /* "Tu saldo" del conductor de taxi / placa blanca: con la wallet prendida, Domix descuenta su
-   comisión al recoger al pasajero y sin saldo no se aceptan servicios. Si está apagada no aparece. */
+   comisión al recoger al pasajero y sin saldo no se aceptan servicios.
+   Todas las recargas se pagan por Wompi (el conductor elige Nequi, tarjeta o PSE allá) y se acreditan solas. */
 export default function WalletCard({ courierId, acento }) {
   const [w, setW] = useState(null);
   const [abierta, setAbierta] = useState(false);
   const [monto, setMonto] = useState(30000);
-  const [ref, setRef] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [confirmando, setConfirmando] = useState(false);
 
   const cargar = useCallback(async () => { if (courierId) setW(await fetchWallet(courierId)); }, [courierId]);
   useEffect(() => { cargar(); }, [cargar]);
 
+  // Al volver de Wompi (?recarga=DX-...): se espera la confirmación y se muestra el resultado
+  useEffect(() => {
+    if (typeof window === 'undefined' || !courierId) return undefined;
+    const referencia = new URLSearchParams(window.location.search).get('recarga');
+    if (!referencia) return undefined;
+    let vivo = true; let intentos = 0;
+    setConfirmando(true);
+    const limpiar = () => { try { window.history.replaceState({}, '', window.location.pathname); } catch { /* ignorar */ } };
+    const ciclo = async () => {
+      const e = await estadoRecargaWompi(referencia);
+      if (!vivo) return;
+      if (e.estado === 'aprobada') { setConfirmando(false); setMsg({ tipo: 'info', t: `¡Recarga de ${dinero(e.monto)} acreditada! Ya puedes recibir servicios.` }); limpiar(); return cargar(); }
+      if (e.estado === 'rechazada') { setConfirmando(false); setMsg({ tipo: 'error', t: 'El pago no fue aprobado. No se te cobró. Intenta de nuevo.' }); limpiar(); return; }
+      if (++intentos >= 20) { setConfirmando(false); setMsg({ tipo: 'info', t: 'Tu pago sigue en proceso. Apenas Wompi lo confirme, el saldo se acredita solo.' }); limpiar(); return; }
+      setTimeout(ciclo, 3000);
+    };
+    ciclo();
+    return () => { vivo = false; };
+  }, [courierId, cargar]);
+
   if (!w?.activo) return null;
   const bajo = !w.puede_recibir || w.carreras <= 5;
 
-  const enviar = async () => {
+  const pagarWompi = async () => {
     setBusy(true); setMsg(null);
-    const r = await solicitarRecarga(courierId, Number(monto), ref.trim());
-    setBusy(false);
-    if (!r.ok) return setMsg({ tipo: 'error', t: r.mensaje });
-    setMsg({ tipo: 'info', t: 'Listo. Domix revisa tu pago y te carga el saldo en minutos.' });
-    setRef(''); setAbierta(false); cargar();
+    const r = await iniciarRecargaWompi(courierId, Number(monto));
+    if (!r.ok) { setBusy(false); return setMsg({ tipo: 'error', t: r.mensaje }); }
+    window.location.assign(r.url);   // se sale a Wompi; vuelve a /ganancias?recarga=...
   };
 
   return (
@@ -44,7 +63,10 @@ export default function WalletCard({ courierId, acento }) {
         <div style={{ height: 8, borderRadius: 99, background: 'var(--surface-container)', marginTop: 12, overflow: 'hidden' }}>
           <div style={{ width: `${Math.min(100, (w.carreras / 30) * 100)}%`, height: '100%', background: bajo ? 'var(--error)' : acento, borderRadius: 99 }} />
         </div>
-        {bajo && (
+        {confirmando && (
+          <div style={{ marginTop: 12, display: 'flex', gap: 10, alignItems: 'center', font: '700 13.5px Manrope,sans-serif' }}><Spinner size={18} /> Confirmando tu pago con Wompi…</div>
+        )}
+        {bajo && !confirmando && (
           <div style={{ marginTop: 12 }}>
             <Aviso tipo={w.puede_recibir ? 'aviso' : 'error'}>
               {w.puede_recibir ? 'Te quedan pocas carreras. Recarga para no quedarte sin servicios.' : `Recarga para seguir recibiendo servicios (mínimo ${dinero(w.minimo)}).`}
@@ -59,20 +81,19 @@ export default function WalletCard({ courierId, acento }) {
             <Icon name="add_card" size={19} fill color="#fff" /> Recargar saldo
           </button>
         ) : (
-          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ font: '700 13px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>¿Cuánto quieres recargar?</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {PELDANOS.map((p) => (
-                <button key={p} type="button" onClick={() => setMonto(p)} className="dx-toque" style={{ height: 38, padding: '0 14px', borderRadius: 99, font: '800 13px Manrope,sans-serif', background: monto === p ? acento : 'var(--surface-container)', color: monto === p ? '#fff' : 'var(--on-surface)' }}>{dinero(p)}</button>
+                <button key={p} type="button" onClick={() => setMonto(p)} className="dx-toque" style={{ height: 40, padding: '0 15px', borderRadius: 99, font: '800 13.5px Manrope,sans-serif', background: monto === p ? acento : 'var(--surface-container)', color: monto === p ? '#fff' : 'var(--on-surface)' }}>{dinero(p)}</button>
               ))}
             </div>
-            <div style={{ font: '600 12.5px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
-              Transfiere el valor por Nequi o Bancolombia al <b>315 792 4906</b> y escribe aquí el número del comprobante.
-            </div>
-            <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Número del comprobante" aria-label="Número del comprobante" style={{ height: 50, borderRadius: 14, background: 'var(--surface-container)', padding: '0 14px', font: '700 14px Manrope,sans-serif' }} />
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={() => setAbierta(false)} className="dx-toque" style={{ flex: 1, height: 48, borderRadius: 14, background: 'var(--surface-container)', font: '800 14px Manrope,sans-serif' }}>Cancelar</button>
-              <button type="button" disabled={busy || ref.trim().length < 4} onClick={enviar} className="dx-toque" style={{ flex: 2, height: 48, borderRadius: 14, background: acento, color: '#fff', font: '800 14px Manrope,sans-serif', opacity: busy || ref.trim().length < 4 ? 0.5 : 1 }}>{busy ? 'Enviando…' : `Enviar recarga de ${dinero(monto)}`}</button>
-            </div>
+
+            <button type="button" disabled={busy} onClick={pagarWompi} className="dx-toque" style={{ height: 54, borderRadius: 16, background: acento, color: '#fff', font: '800 15px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9, opacity: busy ? 0.6 : 1 }}>
+              {busy ? <Spinner size={20} /> : <Icon name="lock" size={18} fill color="#fff" />} {busy ? 'Abriendo el pago…' : `Pagar ${dinero(monto)}`}
+            </button>
+            <div style={{ font: '500 12px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>Eliges cómo pagar en Wompi: Nequi, tarjeta o PSE. El saldo se acredita solo, en segundos.</div>
+            <button type="button" onClick={() => setAbierta(false)} style={{ font: '700 13px Manrope,sans-serif', padding: 6 }}>Cancelar</button>
           </div>
         )}
 

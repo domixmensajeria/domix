@@ -212,3 +212,21 @@ export async function solicitarRecarga(courierId, monto, referencia) {
   };
   return data?.ok ? { ok: true } : { ok: false, mensaje: mensajes[data?.error] || 'No se pudo enviar la recarga.' };
 }
+
+/* ---------- Recarga con Wompi (Nequi, tarjeta, PSE) ---------- */
+
+export async function iniciarRecargaWompi(courierId, monto) {
+  const { data: ref, error } = await supabase.rpc('wompi_crear_recarga', { p_courier_id: courierId, p_monto: monto });
+  if (error || !ref) {
+    const m = String(error?.message || '');
+    return { ok: false, mensaje: /demasiados/.test(m) ? 'Intentaste muchas veces seguidas. Espera un momento.' : /monto/.test(m) ? 'Elige un monto entre $10.000 y $2.000.000.' : 'No pudimos iniciar el pago. Intenta de nuevo.' };
+  }
+  const { data, error: e2 } = await supabase.functions.invoke('wompi-firma', { body: { reference: ref } });
+  if (e2 || !data?.url) return { ok: false, mensaje: 'No pudimos abrir el pago. Intenta de nuevo.' };
+  return { ok: true, url: data.url, reference: ref };
+}
+
+export async function estadoRecargaWompi(reference) {
+  const { data } = await supabase.rpc('wompi_estado', { p_reference: reference });
+  return data || { ok: false };
+}

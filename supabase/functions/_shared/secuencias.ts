@@ -113,7 +113,7 @@ export function correoPaso(rol: Rol, paso: PasoId, c: Ctx): { asunto: string; ht
     cuerpo: (wallet
       ? pasos([
         { t: 'La comisión sale de tu saldo', s: 'Se descuenta al recoger al pasajero. Lo que te paga el cliente es completo para ti.' },
-        { t: 'Recargas cuando quieras', s: 'Ganancias, Recargar saldo, y pagas por Nequi o Bancolombia.' },
+        { t: 'Recargas cuando quieras', s: 'Ganancias, Recargar saldo, y pagas con Nequi, tarjeta o PSE. Se acredita solo.' },
         { t: 'Te avisamos antes de que se acabe', s: 'Cuando te queden pocas carreras lo ves en la app, para que no te quedes sin servicios.' },
       ])
       : pasos([
@@ -211,7 +211,7 @@ export function htmlConductorAprobado(o: { nombre?: string | null; categoria: st
       { t: 'Entra con tu celular', s: 'Abre la app, escribe tu número y te llega un código por SMS.' },
       { t: 'Ponte en línea', s: 'Cuando estés disponible, activa el interruptor y empiezan a llegar servicios.' },
       o.wallet
-        ? { t: 'Mira tu saldo', s: 'La comisión se descuenta de tu saldo al recoger al pasajero. Recarga desde Ganancias con Nequi o Bancolombia.' }
+        ? { t: 'Mira tu saldo', s: 'La comisión se descuenta de tu saldo al recoger al pasajero. Recarga desde Ganancias con Nequi, tarjeta o PSE, y se acredita solo.' }
         : { t: 'Retira tus ganancias', s: 'Desde Ganancias pides tu retiro cuando quieras.' },
     ]) + boton('Abrir la app', o.app) +
       pequeno('¿Dudas? Escríbenos al 315 792 4906, respondemos rápido.') + firma(),
