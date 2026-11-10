@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
 
   const { data: cfg } = await db.from('app_config').select('value').eq('key', 'wallet_modo').maybeSingle();
   const wallet = cfg?.value === 'on' && (s.tipo === 'taxi' || s.tipo === 'placa_blanca');
-  const html = htmlConductorAprobado({ nombre: s.nombre, categoria: ETIQUETA[s.tipo] || 'conductor', app: 'https://app.domixmensajeria.com', sitio: SITE_URL, wallet });
+  const html = htmlConductorAprobado({ nombre: s.nombre, categoria: ETIQUETA[s.tipo] || 'conductor', app: 'https://app.domixmensajeria.com', sitio: SITE_URL, wallet, tipo: s.tipo });
   const r = await enviarCorreo(s.email, 'Tu inscripción en Domix fue aprobada', html, 'Tu inscripción en Domix fue aprobada. Entra a https://app.domixmensajeria.com con tu celular: te llega un código por SMS.');
   return json({ ok: true, enviado: !!(r as { ok?: boolean })?.ok });
 });
