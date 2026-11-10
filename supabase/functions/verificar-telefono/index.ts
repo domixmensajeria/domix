@@ -140,7 +140,9 @@ Deno.serve(async (req) => {
     if (Deno.env.get('INALAMBRIA_API_KEY')) {
       // Código propio por Inalambria: se guarda solo su hash y vence en 10 minutos.
       const codigo = codigoNumerico(6);
-      const r = await inalambriaEnviar(e164, `Tu código de Domix es ${codigo}. Vence en ${CODIGO_MIN_VIDA} minutos. No lo compartas.`);
+      const r = await inalambriaEnviar(e164, `${codigo} es tu código de Domix. Vence en ${CODIGO_MIN_VIDA} minutos. No lo compartas con nadie.
+
+@domixmensajeria.com #${codigo}`);
       if (!r.ok) return json({ ok: false, error: r.error }, 502);
       await db.from('codigos_sms').insert({ phone10: tel10, code_hash: await sha256Hex(codigo), expires_at: new Date(Date.now() + CODIGO_MIN_VIDA * 60_000).toISOString() });
       await db.from('verificacion_envios').insert({ phone10: tel10 });

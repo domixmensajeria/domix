@@ -128,7 +128,7 @@ export async function inalambriaEnviar(e164: string, texto: string): Promise<{ o
     const r = await fetch('https://api.inalambria.express/v1/messages/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ content: texto, recipients: [e164], async: true }),
+      body: JSON.stringify({ content: texto, recipients: [e164], async: false }),
     });
     if (r.ok) return { ok: true };
     console.warn('[inalambria] http', r.status, (await r.text()).slice(0, 200));
