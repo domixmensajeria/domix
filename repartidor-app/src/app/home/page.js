@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { fetchWallet } from '../../lib/cuenta';
 import RequireSession from '../../components/RequireSession';
 import BottomNav from '../../components/BottomNav';
 import { useIdioma } from '../../context/IdiomaProvider';
@@ -54,6 +55,19 @@ function HomeContent() {
 
   const isOnline = courierProfile?.status === 'online';
   const rol = ROL_TRABAJO[tipoConductor] || ROL_TRABAJO.repartidor;
+
+  /* Wallet prepago (taxi / placa blanca): sin saldo mínimo la base no deja aceptar servicios.
+     Se consulta al abrir y cada minuto para avisar ANTES de que toque "Aceptar". */
+  const [wallet, setWallet] = useState(null);
+  useEffect(() => {
+    if (isDemo || !courierId) return undefined;
+    let vivo = true;
+    const cargar = () => fetchWallet(courierId).then((w) => { if (vivo) setWallet(w); }).catch(() => {});
+    cargar();
+    const t = setInterval(cargar, 60000);
+    return () => { vivo = false; clearInterval(t); };
+  }, [courierId, isDemo]);
+  const sinSaldo = Boolean(wallet?.activo && wallet.tipos?.includes(tipoConductor) && !wallet.puede_recibir);
   const parte = usePartes();
 
   useEffect(() => { setPerm(notificationPermission()); }, []);
@@ -167,6 +181,11 @@ function HomeContent() {
     setOffer(null);
     if (isDemo) return demoAccept(req.id);
     const { data, error } = await acceptRequest(req.id, courierId);
+    if (error && /saldo_insuficiente/.test(error.message || '')) {
+      pushNotify('Recarga tu saldo', { body: 'Necesitas saldo para aceptar servicios. Recarga desde Ganancias.', tag: `saldo-${req.id}` });
+      fetchWallet(courierId).then(setWallet).catch(() => {});
+      return;
+    }
     if (error || !data) {
       pushNotify('Pedido no disponible', { body: 'Este pedido ya fue asignado a otro repartidor.', tag: `taken-${req.id}` });
     }
@@ -221,6 +240,15 @@ function HomeContent() {
   return (
     <>
       <AvisoRed />
+      {sinSaldo && (
+        <button type="button" onClick={() => router.push('/ganancias')} className="dx-toque"
+          style={{ position: 'absolute', top: 'calc(12px + env(safe-area-inset-top,0px))', left: 12, right: 12, zIndex: 40, display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', borderRadius: 20, background: 'var(--error-container)', color: 'var(--on-error-container)', boxShadow: '0 8px 28px rgba(0,0,0,.2)', textAlign: 'left' }}>
+          <span style={{ flex: 1, font: '700 13.5px/1.4 Manrope,sans-serif' }}>
+            Sin saldo para recibir servicios.<br /><span style={{ fontWeight: 500 }}>Recarga para volver a aceptar ({'$'}{Math.round(wallet.minimo).toLocaleString('es-CO')} mínimo).</span>
+          </span>
+          <span style={{ font: '800 13px Manrope,sans-serif', textDecoration: 'underline' }}>Recargar</span>
+        </button>
+      )}
       {/* El mapa manda: ocupa toda la pantalla y todo lo demás flota encima */}
       <div className="dx-mapa-pantalla" style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
         <MapView

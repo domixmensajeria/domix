@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AddressField from './AddressField';
+import GoogleBoton from './GoogleBoton';
 import BottomNav from './BottomNav';
 import MapView from './MapView';
 import VerificarTelefono from './VerificarTelefono';
@@ -435,8 +436,10 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
 
                 {mostrarContacto && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, margin: '12px 0' }}>
+                    <GoogleBoton onPerfil={({ nombre, email }) => setForm((f) => ({ ...f, contact_name: nombre || f.contact_name, cliente_email: email || f.cliente_email }))} />
                     <Field required label={t('pedir.tuNombre')} icon="person" placeholder={t('pedir.tuNombre')} value={form.contact_name} onChange={set('contact_name')} autoComplete="name" name="name" />
                     <CampoTelefono label={t('pedir.tuCelular')} value={form.contact_phone} onChange={(v) => setForm((f) => ({ ...f, contact_phone: v }))} />
+                    <Field label="Correo (opcional)" icon="mail" type="email" placeholder="Para tu recibo y avisos del servicio" value={form.cliente_email} onChange={set('cliente_email')} autoComplete="email" name="email" />
                   </div>
                 )}
               </div>
