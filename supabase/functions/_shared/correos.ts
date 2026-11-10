@@ -26,7 +26,7 @@ export function htmlCodigoCorreo(o: { nombre: string; codigo: string; sitio: str
 const PASOS = [
   ['Solicitud recibida', 'Ya tienes tu ticket. Guárdalo con una captura de pantalla.', true],
   ['Revisión de documentos', 'Domix verifica tus papeles y tu vehículo. Toma cerca de 24 horas.', false],
-  ['Cuenta aprobada', 'Entras con tu celular y la contraseña que creaste.', false],
+  ['Cuenta aprobada', 'Entras con tu celular: te mandamos un código por SMS.', false],
   ['Empiezas a recibir viajes', 'Te llegan los servicios que corresponden a tu categoría.', false],
 ] as const;
 
@@ -51,7 +51,7 @@ export function htmlTicketInscripcion(o: { nombre: string; ticket: string; categ
       `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${pasos}</table>` +
       separador(6) +
       boton('Ver el estado de mi solicitud', `${o.app}/registro`, 'primario') +
-      nota('Para consultarla necesitas este ticket y el celular con el que te inscribiste. Cuando te aprueben, entras con tu celular y tu contraseña en <b>app.domixmensajeria.com</b>.'),
+      nota('Para consultarla necesitas este ticket y el celular con el que te inscribiste. Cuando te aprueben, entras con tu celular (te llega un código por SMS) en <b>app.domixmensajeria.com</b>.'),
     pie: 'Recibiste este correo porque te inscribiste como conductor en Domix.',
   });
 }
@@ -83,5 +83,61 @@ export function htmlAvisoOperaciones(o: {
       boton('Escribirle por WhatsApp', `https://wa.me/57${tel}`, 'tonal') +
       nota('Revisa que los documentos se vean claros y estén vigentes (licencia, SOAT, técnico-mecánica). Si falta algo, usa “Pedir cambios”: el conductor ve tu nota al consultar su ticket.'),
     pie: 'Aviso interno de operaciones de Domix.',
+  });
+}
+
+const tarjetaBeneficio = (icono: string, titulo: string, detalle: string) => `
+  <tr><td width="46" valign="top" style="padding:0 0 16px;">
+    <div style="width:36px;height:36px;border-radius:12px;background:#EAF3E6;text-align:center;font:400 18px/36px ${FUENTE};">${icono}</div></td>
+    <td valign="top" style="padding:0 0 16px;">
+      <div class="ink" style="font:700 14.5px/1.35 ${FUENTE};color:${T.texto};">${titulo}</div>
+      <div class="muted" style="font:500 13px/1.5 ${FUENTE};color:${T.gris};margin-top:2px;">${detalle}</div></td></tr>`;
+
+/** Bienvenida al crearse la cuenta del cliente (se creó solo con su celular). */
+export function htmlBienvenidaCliente(o: { nombre?: string | null; sitio: string }) {
+  const nom = o.nombre ? esc(o.nombre) : '';
+  return armazon({
+    sitio: o.sitio,
+    preheader: 'Tu cuenta de Domix ya está lista. Pide tu primer servicio en un toque.',
+    etiqueta: 'Bienvenido a Domix',
+    titulo: nom ? `Hola ${nom}, tu cuenta está lista` : 'Tu cuenta está lista',
+    subtitulo: 'La creamos con tu número de celular. No necesitas contraseña ni más datos para empezar.',
+    cuerpo:
+      parrafo('Con Domix pides en segundos y ves el precio <b>antes</b> de confirmar:') +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">` +
+      tarjetaBeneficio('🚕', 'Taxi y viajes a Cali', 'Taxi en Buenaventura y puestos Buenaventura ⇄ Cali con salidas programadas.') +
+      tarjetaBeneficio('📦', 'Encomiendas y mandados', 'Envíos dentro de la ciudad y entre Buenaventura y Cali, con seguimiento en vivo.') +
+      tarjetaBeneficio('💬', 'Chat con tu conductor', 'Escríbele o mándale una nota de voz sin compartir tu número.') +
+      `</table>` +
+      separador(8) +
+      boton('Pedir mi primer servicio', o.sitio, 'primario') +
+      nota('Más adelante puedes completar tu nombre y correo desde <b>Cuenta</b>. Tu historial siempre te acompaña: basta con verificar este mismo número en otro teléfono.'),
+    pie: 'Recibiste este correo porque creaste tu cuenta en Domix con este correo.',
+  });
+}
+
+/** Al terminar el primer servicio: agradece, enseña a sacarle más provecho y abre la puerta a ganar con Domix. */
+export function htmlPrimerServicio(o: { nombre?: string | null; sitio: string; app: string }) {
+  const nom = o.nombre ? esc(o.nombre) : '';
+  return armazon({
+    sitio: o.sitio,
+    preheader: 'Terminó tu primer servicio con Domix. Gracias por confiar en nosotros.',
+    etiqueta: 'Tu primer servicio',
+    titulo: nom ? `¡Gracias, ${nom}!` : '¡Gracias por tu primer servicio!',
+    subtitulo: 'Así empieza una buena costumbre: pedir fácil, con precio claro y seguimiento en vivo.',
+    cuerpo:
+      parrafo('Te dejamos tres cosas para que la próxima vez sea aún más rápida:') +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">` +
+      tarjetaBeneficio('📲', 'Instala Domix', 'Agrégala a tu pantalla de inicio y pide en un toque, sin buscar el navegador.') +
+      tarjetaBeneficio('📍', 'Guarda tus lugares', 'Tus últimas direcciones quedan a la mano para repetir un pedido en segundos.') +
+      tarjetaBeneficio('🔔', 'Activa los avisos', 'Te enteramos cuando tu conductor llega o te escribe por el chat.') +
+      `</table>` +
+      separador(6) +
+      boton('Pedir otra vez', o.sitio, 'primario') +
+      separador(14) +
+      tonal(`<div class="ink" style="font:800 15px/1.3 ${FUENTE};color:${T.texto};">¿Tienes carro, taxi o moto?</div>` +
+        `<div class="muted" style="font:500 13px/1.55 ${FUENTE};color:${T.gris};margin:4px 0 12px;">Genera ingresos con Domix. Te inscribes desde el celular, paso a paso.</div>` +
+        boton('Quiero ganar con Domix', `${o.app}/registro`, 'verde')),
+    pie: 'Recibiste este correo porque terminó tu primer servicio en Domix.',
   });
 }

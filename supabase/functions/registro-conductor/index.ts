@@ -19,7 +19,7 @@
 //
 // El perfil nace con is_active=false: no puede iniciar sesión hasta que un admin
 // apruebe (RPC aprobar_solicitud_conductor).
-import { CORS, json, admin, norm10, enviarCorreo, sha256Hex, SITE_URL } from '../_shared/comun.ts';
+import { CORS, json, admin, norm10, enviarCorreo, sha256Hex, tokenAleatorio, SITE_URL } from '../_shared/comun.ts';
 import { esc } from '../_shared/emailkit.ts';
 import { htmlCodigoCorreo, htmlTicketInscripcion, htmlAvisoOperaciones } from '../_shared/correos.ts';
 
@@ -27,7 +27,7 @@ type Tipo = 'taxi' | 'placa_blanca' | 'motorraton' | 'camioneta_platon' | 'moto'
 
 const DOCS_REQUERIDOS: Record<Tipo, string[]> = {
   taxi: ['cedula', 'licencia', 'soat', 'tarjeta_propiedad', 'tecnomecanica', 'tarjeta_operacion', 'selfie'],
-  placa_blanca: ['cedula', 'licencia', 'soat', 'tarjeta_propiedad', 'tecnomecanica', 'selfie'],
+  placa_blanca: ['cedula', 'licencia', 'soat', 'tarjeta_propiedad', 'tecnomecanica', 'extracto_contrato', 'selfie'],
   motorraton: ['cedula', 'licencia', 'soat', 'tarjeta_propiedad', 'tecnomecanica', 'selfie'],
   camioneta_platon: ['cedula', 'licencia', 'soat', 'tarjeta_propiedad', 'tecnomecanica', 'selfie'],
   moto: ['cedula', 'licencia', 'soat', 'tarjeta_propiedad', 'selfie'],
@@ -183,6 +183,40 @@ Deno.serve(async (req) => {
     return json({ ok: true, ticket, necesita_correo: exige, requeridos: DOCS_REQUERIDOS[tipo], subidas });
   }
 
+  /* ------------------------------------------------------------ verificación previa por correo (Resend) */
+  if (b.accion === 'codigo_correo') {
+    const email = String(b.email ?? '').trim().toLowerCase();
+    if (!/^[^@s]+@[^@s]+.[^@s]+$/.test(email)) return json({ ok: false, error: 'correo_invalido' }, 400);
+    const { count } = await db.from('codigos_registro').select('id', { count: 'exact', head: true })
+      .eq('destino', email).gte('created_at', new Date(Date.now() - 3600_000).toISOString());
+    if ((count ?? 0) >= 5) return json({ ok: false, error: 'demasiados_envios' }, 429);
+    const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+    await db.from('codigos_registro').insert({
+      destino: email, code_hash: await sha256Hex(codigo + ':' + email),
+      expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
+    });
+    const nombre = String(b.nombre ?? '').trim().split(/s+/)[0] || 'conductor';
+    const m = await enviarCorreo(email, `${codigo} es tu código de Domix`, htmlCodigoCorreo({ nombre, codigo, sitio: SITE_URL }),
+      `Tu código de Domix es ${codigo}. Vence en 30 minutos.`);
+    return m.ok ? json({ ok: true }) : json({ ok: false, error: 'correo_no_enviado', detalle: m.error }, 502);
+  }
+
+  if (b.accion === 'comprobar_correo') {
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const { data: row } = await db.from('codigos_registro').select('*')
+      .eq('destino', email).is('verificado_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!row || new Date(row.expires_at).getTime() < Date.now()) return json({ ok: false, error: 'codigo_vencido' }, 400);
+    if (row.intentos >= MAX_INTENTOS_CORREO) return json({ ok: false, error: 'demasiados_intentos' }, 429);
+    const intento = await sha256Hex(String(b.codigo ?? '').replace(/D/g, '') + ':' + email);
+    if (intento !== row.code_hash) {
+      await db.from('codigos_registro').update({ intentos: row.intentos + 1 }).eq('id', row.id);
+      return json({ ok: false, error: 'codigo_incorrecto' }, 400);
+    }
+    const token = tokenAleatorio();
+    await db.from('codigos_registro').update({ token_hash: await sha256Hex(token), verificado_at: new Date().toISOString() }).eq('id', row.id);
+    return json({ ok: true, token });
+  }
+
   /* ------------------------------------------------------------ iniciar_rapido */
   if (b.accion === 'iniciar_rapido') {
     const tipo = b.tipo as Tipo;
@@ -194,7 +228,23 @@ Deno.serve(async (req) => {
     const clave = String(b.clave ?? '');
     if (nombre.length < 2) return json({ ok: false, error: 'nombre_invalido' }, 400);
     if (tel.length !== 10 || !tel.startsWith('3')) return json({ ok: false, error: 'celular_invalido' }, 400);
-    if (clave.length < 6) return json({ ok: false, error: 'clave_corta' }, 400);
+
+    // Con código verificado (SMS o correo) no hay contraseña. Sin canal, sigue el camino anterior.
+    const canal = b.canal === 'sms' || b.canal === 'correo' ? b.canal : null;
+    let emailVerificado: string | null = null;
+    let filaCodigo: number | null = null;
+    if (canal === 'sms') {
+      const { data: ok } = await db.from('telefonos_verificados').select('id').eq('phone10', tel)
+        .eq('token_hash', await sha256Hex(String(b.token ?? ''))).is('revoked_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
+      if (!ok) return json({ ok: false, error: 'verificacion_invalida' }, 401);
+    } else if (canal === 'correo') {
+      const email = String(b.email ?? '').trim().toLowerCase();
+      const { data: row } = await db.from('codigos_registro').select('id').eq('destino', email)
+        .eq('token_hash', await sha256Hex(String(b.token ?? ''))).not('verificado_at', 'is', null).is('usado_at', null)
+        .gt('created_at', new Date(Date.now() - 3600_000).toISOString()).maybeSingle();
+      if (!row) return json({ ok: false, error: 'verificacion_invalida' }, 401);
+      emailVerificado = email; filaCodigo = row.id;
+    } else if (clave.length < 6) return json({ ok: false, error: 'clave_corta' }, 400);
 
     const { count: recientes } = await db.from('solicitudes_conductor').select('id', { count: 'exact', head: true })
       .gte('created_at', new Date(Date.now() - 10 * 60_000).toISOString());
@@ -216,6 +266,7 @@ Deno.serve(async (req) => {
     if (!profileId) {
       const { data: nuevo, error: e1 } = await db.from('profiles').insert({
         phone_number: tel, first_name: nombre, last_name: apellido || null, role: 'courier', is_active: false,
+        ...(emailVerificado ? { email: emailVerificado, email_confirmado: true } : {}),
       }).select('id').single();
       if (e1 || !nuevo) return json({ ok: false, error: 'no_se_pudo_crear' }, 500);
       profileId = nuevo.id;
@@ -223,7 +274,8 @@ Deno.serve(async (req) => {
     } else {
       await db.from('profiles').update({ first_name: nombre, last_name: apellido || null }).eq('id', profileId);
     }
-    await db.rpc('asignar_clave', { p_profile_id: profileId, p_clave: clave });
+    if (clave.length >= 6) await db.rpc('asignar_clave', { p_profile_id: profileId, p_clave: clave });
+    if (filaCodigo) await db.from('codigos_registro').update({ usado_at: new Date().toISOString() }).eq('id', filaCodigo);
 
     let ticket = previa?.ticket as string | undefined;
     if (previa) {
@@ -232,6 +284,7 @@ Deno.serve(async (req) => {
       ticket = nuevoTicket();
       const { error: e2 } = await db.from('solicitudes_conductor').insert({
         ticket, tipo, nombre, apellido, telefono: tel, cedula: '', vehiculo: {}, profile_id: profileId, estado: 'borrador',
+        ...(emailVerificado ? { email: emailVerificado, email_confirmado: true } : {}),
       });
       if (e2) return json({ ok: false, error: 'no_se_pudo_crear' }, 500);
     }

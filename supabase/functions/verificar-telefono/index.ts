@@ -13,8 +13,9 @@
 //   'provisional' -> sin SMS: el código es app_config.verificacion_codigo_provisional
 //                    (1234 por defecto), mientras Twilio aprueba el perfil de cumplimiento
 import {
-  CORS, json, admin, norm10, aE164, sha256Hex, tokenAleatorio, verifyEnviar, verifyComprobar,
+  CORS, json, admin, norm10, aE164, sha256Hex, tokenAleatorio, verifyEnviar, verifyComprobar, enviarCorreo, SITE_URL,
 } from '../_shared/comun.ts';
+import { htmlBienvenidaCliente } from '../_shared/correos.ts';
 
 const DIAS_RECORDAR = 365;
 const MAX_ENVIOS_HORA = 5;
@@ -86,7 +87,20 @@ Deno.serve(async (req) => {
       expires_at: new Date(Date.now() + DIAS_RECORDAR * 86400_000).toISOString(),
     });
     const activados = await activarPendientes();
+    await bienvenida();
     return json({ ok: true, token, dias: DIAS_RECORDAR, pedidos: activados.map((p) => p.tracking_code) });
+  };
+
+  // Primera vez que este celular verifica: la cuenta ya existe (se creó con su primer pedido)
+  // y, si dejó correo, recibe la bienvenida. Nunca puede romper la verificación.
+  const bienvenida = async () => {
+    try {
+      const { data: c } = await db.from('clientes').select('nombre, email, bienvenida_at').eq('phone10', tel10).maybeSingle();
+      if (!c?.email || c.bienvenida_at) return;
+      const r = await enviarCorreo(c.email, '¡Bienvenido a Domix! Tu cuenta está lista', htmlBienvenidaCliente({ nombre: c.nombre, sitio: SITE_URL }),
+        'Tu cuenta de Domix ya está lista. Pide tu primer servicio en ' + SITE_URL);
+      if (r.ok) await db.from('clientes').update({ bienvenida_at: new Date().toISOString() }).eq('phone10', tel10);
+    } catch (e) { console.warn('[verificar-telefono] bienvenida', e); }
   };
 
   if (!activa) {

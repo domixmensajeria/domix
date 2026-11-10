@@ -7,6 +7,8 @@
 import { CORS, json, admin, aE164, enviarCorreo, enviarSms } from '../_shared/comun.ts';
 import { mapaRecorrido } from '../_shared/mapa.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
+import { htmlPrimerServicio } from '../_shared/correos.ts';
+import { SITE_URL, norm10 } from '../_shared/comun.ts';
 import { asuntoRecibo, htmlRecibo, puntosViaje, smsAgradecimiento, textoRecibo, type Viaje } from '../_shared/recibo.ts';
 
 Deno.serve(async (req) => {
@@ -72,7 +74,27 @@ Deno.serve(async (req) => {
   }
 
   if (resultado.ok) await db.from('service_requests').update({ trip_notificado_at: new Date().toISOString() }).eq('id', r.id);
+  if (resultado.ok && canal === 'correo') await primerServicio(db, r);
   else console.warn('[notificar-viaje] no se pudo avisar', r.tracking_code, canal, resultado.error);
 
   return json({ ok: resultado.ok, canal, mapa_bytes: bytesMapa, error: resultado.error });
 });
+
+/** Si este fue el primer servicio terminado de ese celular, un correo aparte lo celebra y le muestra qué sigue.
+ *  Nunca debe romper el recibo: cualquier falla se ignora. */
+async function primerServicio(db: ReturnType<typeof admin>, r: Record<string, any>) {
+  try {
+    const tel = norm10(r.contact_phone ?? '');
+    if (tel.length !== 10 || !r.cliente_email) return;
+    const { data: c } = await db.from('clientes').select('nombre, primer_servicio_at').eq('phone10', tel).maybeSingle();
+    if (c?.primer_servicio_at) return;
+    const { data: previos } = await db.from('service_requests').select('id, contact_phone')
+      .eq('status', 'delivered').neq('id', r.id).ilike('contact_phone', '%' + tel.slice(-7) + '%').limit(50);
+    if ((previos ?? []).some((p) => norm10(p.contact_phone ?? '') === tel)) return; // ya había terminado otro antes
+    const nombre = c?.nombre ?? String(r.contact_name ?? '').split(' ')[0];
+    const res = await enviarCorreo(r.cliente_email, '¡Gracias por tu primer servicio con Domix!',
+      htmlPrimerServicio({ nombre, sitio: SITE_URL, app: 'https://app.domixmensajeria.com' }),
+      'Gracias por tu primer servicio con Domix. Pide otra vez en ' + SITE_URL);
+    if (res.ok) await db.from('clientes').update({ primer_servicio_at: new Date().toISOString() }).eq('phone10', tel);
+  } catch (e) { console.warn('[notificar-viaje] primer servicio', e); }
+}
