@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import TopBar from '../../components/TopBar';
 import GuiaSeccion from '../../components/GuiaSeccion';
 import { Icon, Card, HeroCard, Overline, Button, Chip, Switch } from '../../components/ui';
@@ -43,6 +43,7 @@ function ToggleRow({ icon, title, body, checked, onChange, right }) {
 export default function DespachoPage() {
   const { rules, saveRules, effectiveRules, suggestedSurge, stats } = useOps();
   const [draft, setDraft] = useState(rules);
+  useEffect(() => { setDraft(rules); }, [rules]);
   const [saved, setSaved] = useState(false);
   const [sim, setSim] = useState({ km: 3.8, service: 'domicilio', turbo: false });
 

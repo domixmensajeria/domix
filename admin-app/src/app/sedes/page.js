@@ -7,7 +7,9 @@ import MapView from '../../components/MapView';
 import { Icon, Card, Overline, Button, Chip, Field, EmptyState } from '../../components/ui';
 import { useOps } from '../../context/OpsProvider';
 import { CITY_PRESETS, findCityPreset, zonesFor } from '../../lib/cities';
-import { createBranch, toggleBranch, OPEN_STATUSES } from '../../lib/ops';
+import { createBranch, toggleBranch, saveBranchRules, OPEN_STATUSES } from '../../lib/ops';
+
+const SERVICIOS_SEDE = [['taxi', 'Taxi'], ['placa_blanca', 'Placa blanca'], ['encomienda', 'Encomiendas'], ['mandado', 'Mandados'], ['mensajeria', 'Mensajería'], ['domicilio', 'Domicilios']];
 import { money } from '../../lib/pricing';
 
 function NuevaSede({ onClose, onCreated, isDemo, setBranches }) {
@@ -90,6 +92,12 @@ export default function SedesPage() {
     reload();
   };
 
+  const cambiarServicio = async (b, id, on) => {
+    const pricing_rules = { ...(b.pricing_rules || {}), servicios: { ...(b.pricing_rules?.servicios || {}), [id]: on } };
+    setBranches((rows) => rows.map((x) => (x.id === b.id ? { ...x, pricing_rules } : x)));
+    if (!isDemo) { await saveBranchRules(b.id, pricing_rules); reload(); }
+  };
+
   return (
     <>
       <TopBar
@@ -162,6 +170,21 @@ export default function SedesPage() {
                       <span style={{ display: 'block', fontSize: 10, fontWeight: 700, color: 'var(--on-surface-variant)', marginTop: 2 }}>{s.l}</span>
                     </span>
                   ))}
+                </div>
+
+                <div style={{ marginTop: 15, paddingTop: 15, borderTop: '1px solid var(--outline-variant)' }}>
+                  <span style={{ display: 'block', fontSize: 10.5, fontWeight: 800, color: 'var(--on-surface-variant)', marginBottom: 8 }}>SERVICIOS EN ESTA SEDE</span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {SERVICIOS_SEDE.map(([id, nombre]) => {
+                      const on = b.pricing_rules?.servicios?.[id] !== false;
+                      return (
+                        <button key={id} type="button" onClick={() => cambiarServicio(b, id, !on)} aria-pressed={on} style={{ height: 30, padding: '0 11px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, cursor: 'pointer', background: on ? 'var(--secondary-container)' : 'var(--surface-container)', color: on ? 'var(--on-secondary-container)' : 'var(--on-surface-variant)', textDecoration: on ? 'none' : 'line-through' }}>
+                          {nombre}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span style={{ display: 'block', fontSize: 10.5, color: 'var(--on-surface-variant)', marginTop: 7 }}>Las tarifas de esta sede se editan en Despacho, eligiendo la sede arriba.</span>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 15, flexWrap: 'wrap' }}>

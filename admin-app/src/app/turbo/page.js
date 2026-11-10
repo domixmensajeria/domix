@@ -19,6 +19,7 @@ const PASOS = [
 export default function TurboPage() {
   const { rules, saveRules, requests } = useOps();
   const [draft, setDraft] = useState(rules);
+  useEffect(() => { setDraft(rules); }, [rules]);
   const [saved, setSaved] = useState(false);
   const [seconds, setSeconds] = useState(PROMESA_MIN * 60 - 365);
 

@@ -290,7 +290,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
             {!sinMapa && <div style={{ font: '800 25px Manrope,sans-serif', letterSpacing: '-.04em', marginBottom: 10 }}>{t('pedir.donde')}</div>}
 
             {!sinMapa && <div className="sb" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 12px', padding: '0 16px' }}>
-              {SERVICES.filter((s) => TIPOS_VISIBLES.includes(s.value)).map((s) => (
+              {SERVICES.filter((s) => TIPOS_VISIBLES.includes(s.value) && rules?.servicios?.[s.value] !== false).map((s) => (
                 <button key={s.value} type="button" onClick={() => (s.value === 'placa_blanca' ? router.push('/cali') : setTipo(s.value))} className="dx-toque" style={{ ...chip(tipo === s.value), display: 'flex', alignItems: 'center', gap: 7 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={s.img} alt="" width={22} height={22} style={{ objectFit: 'contain' }} />

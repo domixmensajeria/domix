@@ -45,11 +45,27 @@ export function OpsProvider({ children }) {
   const saveRules = useCallback((next) => {
     setRules(next);
     try { localStorage.setItem(RULES_KEY, JSON.stringify(next)); } catch { /* ignorar */ }
-    const sedeId = branches[0]?.id;
-    if (sedeId && !String(sedeId).startsWith('demo-')) {
-      saveBranchRules(sedeId, next).catch(() => {});
+    /* Las tarifas son de la sede que se está viendo (o de la primera si se ven todas). */
+    const destino = (sedeSel !== 'todas' && branches.find((b) => b.id === sedeSel)) || branches[0];
+    if (destino?.id && !String(destino.id).startsWith('demo-')) {
+      saveBranchRules(destino.id, next).then(() => {
+        setBranches((rows) => rows.map((b) => (b.id === destino.id ? { ...b, pricing_rules: next } : b)));
+      }).catch(() => {});
     }
-  }, [branches]);
+  }, [branches, sedeSel]);
+
+  /* Al cambiar de sede se cargan SUS tarifas (cada ciudad tiene las suyas). */
+  const destinoRules = (sedeSel !== 'todas' && branches.find((b) => b.id === sedeSel)) || branches[0];
+  const reglasClave = destinoRules ? `${destinoRules.id}|${JSON.stringify(destinoRules.pricing_rules || {})}` : '';
+  useEffect(() => {
+    if (!destinoRules) return;
+    let guardadas = {};
+    try { guardadas = JSON.parse(localStorage.getItem(RULES_KEY) || '{}'); } catch { /* ignorar */ }
+    const deSede = destinoRules.pricing_rules && Object.keys(destinoRules.pricing_rules).length > 0
+      ? destinoRules.pricing_rules : (String(destinoRules.id).startsWith('demo-') ? guardadas : {});
+    setRules({ ...DEFAULT_RULES, ...deSede });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reglasClave]);
 
   /* ---------- Carga según el modo ---------- */
   const loadLive = useCallback(async () => {
@@ -92,9 +108,6 @@ export function OpsProvider({ children }) {
         };
       }));
       setBranches(b.length ? b : [HOME_BRANCH]);
-      if (b[0]?.pricing_rules && Object.keys(b[0].pricing_rules).length > 0) {
-        setRules((prev) => ({ ...prev, ...b[0].pricing_rules }));
-      }
     } catch { /* sin red */ } finally { setLoading(false); }
   }, []);
 
