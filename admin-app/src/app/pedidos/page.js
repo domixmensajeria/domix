@@ -10,6 +10,7 @@ import { useOps } from '../../context/OpsProvider';
 import { SERVICE_LABELS, SERVICE_ICON, STATUS_META, BOARD_COLUMNS, OPEN_STATUSES, fetchDeliveryPin } from '../../lib/ops';
 import { money, quote, etaMinutes } from '../../lib/pricing';
 import { routeBetween } from '../../lib/geo';
+import { usePct } from '../../lib/pct';
 
 const NEXT = { requested: 'assigned', assigned: 'picked_up', picked_up: 'in_progress', in_progress: 'delivered' };
 const NEXT_LABEL = { assigned: 'Recoger pedido', picked_up: 'En camino', in_progress: 'Entregar' };
@@ -392,6 +393,7 @@ function ProOrderCard({ req, couriers, onAssign, onAdvance, onOpen }) {
    DETALLE LATERAL CON MAPA (Apple Glassmorphic Drawer)
    ===================================================================== */
 function OrderDrawer({ req, couriers, onClose, onAdvance }) {
+  const pct = usePct();
   const [route, setRoute] = useState([]);
   const pickup = req.pickup_point || (req.pickup_lat != null ? { lat: req.pickup_lat, lon: req.pickup_lon } : null);
   const dropoff = req.dropoff_point || (req.dropoff_lat != null ? { lat: req.dropoff_lat, lon: req.dropoff_lon } : null);
@@ -408,8 +410,8 @@ function OrderDrawer({ req, couriers, onClose, onAdvance }) {
   const [pin, setPin] = useState(null);
   const verPin = async () => setPin(await fetchDeliveryPin(req.id) || '----');
 
-  const parteRepartidor = Math.round(Number(req.price || 0) * 0.70);
-  const parteDomix = Math.round(Number(req.price || 0) * 0.30);
+  const parteRepartidor = Math.round(Number(req.price || 0) * pct(req.service_type) / 100);
+  const parteDomix = Math.round(Number(req.price || 0)) - parteRepartidor;
 
   return (
     <div
@@ -642,6 +644,7 @@ function OrderDrawer({ req, couriers, onClose, onAdvance }) {
    NUEVO PEDIDO MODAL (Apple Glassmorphic Form)
    ===================================================================== */
 function NuevoPedidoModal({ onClose, onCreate, rules }) {
+  const pct = usePct();
   const [form, setForm] = useState({
     service_type: 'mensajeria',
     contact_name: '',
@@ -664,8 +667,8 @@ function NuevoPedidoModal({ onClose, onCreate, rules }) {
     ? Number(form.precio_personalizado)
     : precioSistema;
 
-  const parteRepartidor = Math.round(precioFinal * 0.70);
-  const parteDomix = Math.round(precioFinal * 0.30);
+  const parteRepartidor = Math.round(precioFinal * pct(form.service_type) / 100);
+  const parteDomix = Math.round(precioFinal) - parteRepartidor;
 
   const submit = async (e) => {
     e.preventDefault();

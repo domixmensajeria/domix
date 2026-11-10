@@ -8,6 +8,7 @@ import { Icon, Card, CardTitle, Kpi, Pill, Button, QueueRow, MixBar, Spinner } f
 import { useOps } from '../context/OpsProvider';
 import { SERVICE_LABELS, SERVICE_ICON, STATUS_META, OPEN_STATUSES } from '../lib/ops';
 import { money } from '../lib/pricing';
+import { usePct } from '../lib/pct';
 
 /* Franjas horarias del día operativo en Buenaventura (07:00 a 21:00) */
 const HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
@@ -33,6 +34,7 @@ function hace(iso) {
 export default function DashboardPage() {
   const router = useRouter();
   const { requests, couriers, branches, loading, stats, effectiveRules, suggestedSurge, isDemo } = useOps();
+  const pct = usePct();
 
   if (loading) {
     return (
@@ -50,8 +52,9 @@ export default function DashboardPage() {
   const entregadosHoy = hoy.filter((r) => r.status === 'delivered');
   const canceladosHoy = hoy.filter((r) => r.status === 'cancelled');
   const ingresoHoy = entregadosHoy.reduce((s, r) => s + Number(r.price || 0), 0);
-  const pagoConductores = Math.round(ingresoHoy * 0.70); // 70% Conductor
-  const margenDomix = ingresoHoy - pagoConductores; // 30% Domix
+  // Parte del conductor según el porcentaje de cada servicio (Pagos → Porcentajes y saldo)
+  const pagoConductores = Math.round(entregadosHoy.reduce((s, r) => s + Number(r.price || 0) * pct(r.service_type) / 100, 0));
+  const margenDomix = ingresoHoy - pagoConductores;
   const ticket = entregadosHoy.length ? Math.round(ingresoHoy / entregadosHoy.length) : 0;
   const tasaCancel = hoy.length ? ((canceladosHoy.length / hoy.length) * 100).toFixed(1) : '0,0';
 
@@ -99,7 +102,7 @@ export default function DashboardPage() {
         ...c,
         entregas: suyos.length,
         generado: suyos.reduce((s, r) => s + Number(r.price || 0), 0),
-        gananciaConductor: Math.round(suyos.reduce((s, r) => s + Number(r.price || 0), 0) * 0.70),
+        gananciaConductor: Math.round(suyos.reduce((s, r) => s + Number(r.price || 0) * pct(r.service_type) / 100, 0)),
       };
     })
     .sort((a, b) => b.entregas - a.entregas || b.generado - a.generado)
