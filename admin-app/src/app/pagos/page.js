@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import TopBar from '../../components/TopBar';
 import GuiaSeccion from '../../components/GuiaSeccion';
+import Comisiones from '../../components/Comisiones';
 import { Icon, Card, Overline, Button, Pill, Field, EmptyState, Spinner } from '../../components/ui';
 import { useAppMode } from '../../context/AppModeProvider';
 import {
@@ -270,6 +271,7 @@ export default function PagosPage() {
           {[
             { id: 'retiros', label: 'Retiros', n: porPagar.length },
             { id: 'documentos', label: 'Documentos', n: porRevisar.length },
+            { id: 'porcentajes', label: 'Porcentajes y saldo', n: 0 },
           ].map((t) => {
             const on = pestana === t.id;
             return (
@@ -294,7 +296,9 @@ export default function PagosPage() {
           })}
         </div>
 
-        {cargando && <Spinner />}
+        {pestana === 'porcentajes' && <Comisiones />}
+
+        {cargando && pestana !== 'porcentajes' && <Spinner />}
 
         {/* ---------- Retiros ---------- */}
         {!cargando && pestana === 'retiros' && (

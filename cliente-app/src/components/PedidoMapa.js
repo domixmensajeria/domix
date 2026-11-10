@@ -447,7 +447,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
       </form>
 
       {(hayRuta || !embebido) && (
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: embebido ? 86 : 0, padding: embebido ? '12px 16px 12px' : '12px 16px 20px', background: 'var(--bg)', borderTop: '1px solid var(--bd2)', zIndex: 40 }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: embebido ? 86 : 0, padding: embebido ? '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))' : '12px 16px calc(20px + env(safe-area-inset-bottom, 0px))', background: 'var(--bg)', borderTop: '1px solid var(--bd2)', zIndex: 40 }}>
           {error && (
             <div role="alert" style={{ display: 'flex', gap: 9, padding: '11px 13px', borderRadius: 13, background: 'var(--redS)', color: 'var(--red)', font: '600 12.5px Manrope,sans-serif', marginBottom: 10 }}>
               <Icon name="error" size={18} fill /> {error}

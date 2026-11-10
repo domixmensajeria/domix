@@ -9,7 +9,7 @@ const WHATSAPP_NEGOCIO = 'https://wa.me/573157924906?text=' + encodeURIComponent
 /* Explorar: todo lo que se puede hacer con Domix, en tarjetas. */
 export default function ServiciosPage() {
   return (
-    <div className="sb" style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '14px 16px 104px' }}>
+    <div className="sb" style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: 'max(14px, env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px))' }}>
       <h1 style={{ font: '800 27px/1.15 Manrope,sans-serif', letterSpacing: '-.04em', margin: '0 0 16px', animation: 'dxSube .18s both' }}>
         Explora lo que puedes hacer con Domix
       </h1>

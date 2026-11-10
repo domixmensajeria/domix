@@ -18,7 +18,7 @@ import { ROL_TRABAJO, fetchNearbyRequests, fetchTodayEarnings, fetchCourierDeliv
 import { money, etaMinutes } from '../../lib/pricing';
 import { requestNotificationPermission, notificationPermission, pushNotify } from '../../lib/notify';
 import { routeBetween } from '../../lib/geo';
-import { ROLES, puntoDe, urlNavegar, AvisoRed } from '../../components/pro';
+import { ROLES, puntoDe, urlNavegar, AvisoRed, usePartes } from '../../components/pro';
 
 const ACTIVE = ['assigned', 'picked_up', 'in_progress'];
 
@@ -54,6 +54,7 @@ function HomeContent() {
 
   const isOnline = courierProfile?.status === 'online';
   const rol = ROL_TRABAJO[tipoConductor] || ROL_TRABAJO.repartidor;
+  const parte = usePartes();
 
   useEffect(() => { setPerm(notificationPermission()); }, []);
   // Placa blanca: su trabajo son las salidas a Cali, no los domicilios
@@ -72,7 +73,7 @@ function HomeContent() {
   const open = rows.filter((r) => r.status === 'requested' && (Date.now() - new Date(r.created_at).getTime() < MAX_EDAD_PEDIDO_MS));
   const today = new Date().toDateString();
   const deliveredToday = mine.filter((r) => r.status === 'delivered' && r.delivered_at && new Date(r.delivered_at).toDateString() === today);
-  const earnings = deliveredToday.reduce((s, r) => s + Number(r.price || 0) + Number(r.tip || 0), 0);
+  const earnings = deliveredToday.reduce((s, r) => s + parte(r), 0);
 
   const loadLive = useCallback(async () => {
     if (isDemo || !courierId) return;
@@ -177,7 +178,7 @@ function HomeContent() {
     if (!next) return;
     if (isDemo) {
       demoAdvance(req.id, next);
-      if (next === 'delivered') pushNotify(t('inicio.entregaCompletada'), { body: t('inicio.sumadosATuDia', { monto: money(req.price) }), tag: `fin-${req.id}` });
+      if (next === 'delivered') pushNotify(t('inicio.entregaCompletada'), { body: t('inicio.sumadosATuDia', { monto: money(parte(req)) }), tag: `fin-${req.id}` });
       return;
     }
     // El último paso no se hace con un toque: sin el PIN que dicta el
@@ -338,7 +339,7 @@ function HomeContent() {
                     <div style={{ font: '700 11.5px Manrope,sans-serif', color: 'var(--tertiary)', marginTop: 1 }}>★ {current.servicio_especial === 'polarizado' ? 'Vidrios polarizados' : current.servicio_especial === 'bodega' ? 'Con bodega' : current.servicio_especial}</div>
                   )}
                 </div>
-                <span className="num" style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-.03em' }}>{money(current.price)}</span>
+                <span className="num" style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-.03em' }}>{money(parte(current))}</span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, margin: '16px 0', padding: '14px 0', borderTop: '1px solid var(--outline-variant)', borderBottom: '1px solid var(--outline-variant)' }}>
@@ -446,7 +447,7 @@ function HomeContent() {
                             <div style={{ font: '800 13px Manrope,sans-serif', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{serviceLabel(req.service_type)}</div>
                             <div style={{ font: '500 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{req.pickup_address}</div>
                           </div>
-                          <span className="num" style={{ font: '800 14px Manrope,sans-serif', color: acentoTxt, flex: 'none' }}>{money(req.price)}</span>
+                          <span className="num" style={{ font: '800 14px Manrope,sans-serif', color: acentoTxt, flex: 'none' }}>{money(parte(req))}</span>
                         </div>
                       ))}
                     </div>

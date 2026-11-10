@@ -10,7 +10,7 @@ import { useIdioma } from '../context/IdiomaProvider';
 /* Muchas direcciones de Buenaventura no están en OpenStreetMap. En vez de
    inventarles coordenadas, el cliente arrastra el mapa hasta su casa y el
    punto queda exacto. */
-export default function MarcarEnMapa({ titulo, inicial, onConfirmar, onCerrar }) {
+export default function MarcarEnMapa({ titulo, inicial, texto = '', onConfirmar, onCerrar }) {
   const { t } = useIdioma();
   const nodo = useRef(null);
   const mapa = useRef(null);
@@ -27,7 +27,7 @@ export default function MarcarEnMapa({ titulo, inicial, onConfirmar, onCerrar })
 
       const m = L.map(nodo.current, { zoomControl: true, attributionControl: true })
         .setView([centro.lat, centro.lon], 16);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      L.tileLayer('/api/tiles/{z}/{x}/{y}', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap',
       }).addTo(m);
@@ -70,7 +70,9 @@ export default function MarcarEnMapa({ titulo, inicial, onConfirmar, onCerrar })
     setBuscandoRef(true);
     // Se intenta nombrar el punto; si OSM no lo conoce, vale la referencia
     // que escribió el cliente.
-    let etiqueta = referencia.trim();
+    // Lo que el cliente escribió manda: el número de casa o apto no se pierde
+    const ref = referencia.trim();
+    let etiqueta = texto.trim() ? (ref ? `${texto.trim()} · ${ref}` : texto.trim()) : ref;
     if (!etiqueta) {
       const encontrado = await reverseGeocode(centro).catch(() => null);
       etiqueta = encontrado?.label || `Punto marcado (${centro.lat.toFixed(4)}, ${centro.lon.toFixed(4)})`;

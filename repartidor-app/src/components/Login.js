@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { iniciarSesion } from '../lib/auth';
+import { iniciarSesion, iniciarSesionConToken, llamarVerificacionSms } from '../lib/auth';
 
 /* Pantalla de acceso. Se usa igual en el panel y en la app de repartidor;
    cambian el título, el color y los roles que se admiten. */
@@ -18,10 +18,46 @@ export default function Login({
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
   const [ver, setVer] = useState(false);
+  // Entrada con código SMS (sin contraseña): celular → código
+  const [modo, setModo] = useState('sms');
+  const [etapa, setEtapa] = useState('celular');
+  const [cod, setCod] = useState('');
+  const [pista, setPista] = useState(null);
+  const [largo, setLargo] = useState(6);
+  const esperado = pista ? pista.length : largo;
+
+  const completar = (res) => {
+    setCargando(false);
+    if (!res.ok) return setError(res.mensaje);
+    if (rolesPermitidos && !rolesPermitidos.includes(res.sesion.rol)) return setError('Esta cuenta no tiene acceso aquí.');
+    onEntrar(res.sesion);
+  };
+
+  const enviarSms = async () => {
+    const cel = usuario.replace(/\D/g, '').slice(-10);
+    if (cel.length !== 10) return setError('Escribe tu celular de 10 dígitos.');
+    setCargando(true);
+    const r = await llamarVerificacionSms({ accion: 'enviar', telefono: cel });
+    if (r?.omitido || r?.error === 'twilio_no_configurado') { setCargando(false); setModo('clave'); return setError('El código por SMS aún no está disponible. Entra con tu clave.'); }
+    if (!r?.ok) { setCargando(false); return setError(r?.error === 'demasiados_envios' ? 'Pediste demasiados códigos. Intenta en una hora.' : 'No pudimos enviar el SMS. Intenta de nuevo.'); }
+    setLargo(r.longitud || 6);
+    setPista(r.provisional ? (r.pista || '1234') : null);
+    setCod(''); setEtapa('codigo'); setCargando(false);
+  };
+
+  const comprobarSms = async (valor = cod) => {
+    if (valor.length < esperado || cargando) return;
+    const cel = usuario.replace(/\D/g, '').slice(-10);
+    setError(''); setCargando(true);
+    const v = await llamarVerificacionSms({ accion: 'comprobar', telefono: cel, codigo: valor, dispositivo: navigator.userAgent.slice(0, 100) });
+    if (!v?.ok || !v.token) { setCargando(false); setCod(''); return setError('Ese código no es correcto.'); }
+    completar(await iniciarSesionConToken(cel, v.token));
+  };
 
   const enviar = async (e) => {
     e.preventDefault();
     setError('');
+    if (modo === 'sms') return etapa === 'celular' ? enviarSms() : comprobarSms();
     setCargando(true);
 
     const res = await iniciarSesion(usuario.trim(), clave);
@@ -66,6 +102,33 @@ export default function Login({
             <div style={{ font: '500 12.5px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 5 }}>{subtitulo}</div>
           </div>
 
+          <div style={{ display: 'flex', padding: 4, borderRadius: 15, background: 'var(--surface-container)', marginBottom: 16 }}>
+            {[['sms', 'Con código SMS'], ['clave', 'Con clave']].map(([id, txt]) => (
+              <button key={id} type="button" onClick={() => { setModo(id); setError(''); setEtapa('celular'); }} style={{ flex: 1, height: 38, borderRadius: 11, border: 0, font: '800 12.5px Manrope,sans-serif', cursor: 'pointer', background: modo === id ? 'var(--surface-lowest)' : 'transparent', color: modo === id ? 'var(--on-surface)' : 'var(--on-surface-variant)', boxShadow: modo === id ? '0 2px 8px rgba(0,0,0,.1)' : 'none' }}>{txt}</button>
+            ))}
+          </div>
+
+          {modo === 'sms' ? (
+            etapa === 'celular' ? (
+              <label style={{ display: 'block', marginBottom: 18 }}>
+                <span style={etiqueta}>TU CELULAR</span>
+                <input required value={usuario} onChange={(e) => setUsuario(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="315 792 4906" style={campo} />
+                <span style={{ display: 'block', font: '500 11.5px/1.4 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 7 }}>Te enviamos un código por SMS. Sin contraseñas.</span>
+              </label>
+            ) : (
+              <label style={{ display: 'block', marginBottom: 18 }}>
+                <span style={etiqueta}>CÓDIGO ENVIADO A {usuario.replace(/\D/g, '').slice(-10)}</span>
+                {pista && <span style={{ display: 'block', font: '800 12px Manrope,sans-serif', marginBottom: 8 }}>Código de prueba: {pista}</span>}
+                <input
+                  autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={esperado} value={cod} placeholder={'·'.repeat(esperado)}
+                  onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, esperado); setCod(v); if (v.length === esperado) comprobarSms(v); }}
+                  style={{ ...campo, height: 62, textAlign: 'center', font: "800 28px 'IBM Plex Mono',monospace", letterSpacing: '.4em', paddingLeft: '.4em' }}
+                />
+                <button type="button" onClick={() => { setEtapa('celular'); setError(''); }} style={{ marginTop: 8, border: 0, background: 'none', color: acento, font: '700 12px Manrope,sans-serif', cursor: 'pointer' }}>Cambiar número</button>
+              </label>
+            )
+          ) : (
+            <>
           <label style={{ display: 'block', marginBottom: 13 }}>
             <span style={etiqueta}>CELULAR O CORREO</span>
             <input
@@ -91,6 +154,9 @@ export default function Login({
             </span>
           </label>
 
+            </>
+          )}
+
           {error && (
             <div style={{ padding: '11px 14px', borderRadius: 12, marginBottom: 14, background: 'rgba(240,112,94,.14)', color: '#F0705E', font: '600 12.5px/1.45 Manrope,sans-serif' }}>
               {error}
@@ -106,7 +172,7 @@ export default function Login({
               boxShadow: `0 10px 26px ${acento}66`,
             }}
           >
-            {cargando ? 'Entrando…' : 'Entrar'}
+            {cargando ? 'Un momento…' : modo === 'sms' && etapa === 'celular' ? 'Enviarme el código' : 'Entrar'}
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0 14px', color: 'var(--on-surface-variant)', font: '600 11px Manrope,sans-serif' }}>
@@ -121,7 +187,7 @@ export default function Login({
           </a>
 
           <div style={{ textAlign: 'center', font: '500 11px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 16 }}>
-            ¿Olvidaste tu clave? Escríbele a Domix al 315 792 4906
+            ¿Problemas para entrar? Escríbele a Domix al 315 792 4906
           </div>
         </form>
       </div>

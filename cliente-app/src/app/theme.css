@@ -197,7 +197,8 @@ a{color:var(--green);text-decoration:none}
 @media (max-width:639px){
   .dx-device{display:contents}
   .dx-island,.dx-status,.dx-homebar{display:none}
-  .dx-screen{position:relative;inset:auto;width:100%;height:100dvh;padding:0}
+  .dx-screen{position:relative;inset:auto;width:100%;height:100dvh;min-height:-webkit-fill-available;padding:0;overflow:hidden}
+  .dx-scroll-container{padding-top:max(14px, env(safe-area-inset-top, 0px)) !important;padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px)) !important}
 }
 
 @media (min-width:640px){

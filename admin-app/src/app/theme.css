@@ -174,7 +174,82 @@ a{color:var(--green);text-decoration:none}
 
 @media (max-width:980px){
   .dx-sidebar{display:none}
-  .dx-content{padding:16px}
+  .dx-content{padding:14px 14px 88px}
+  .dx-hamburger-btn{display:flex !important}
+}
+
+/* Navegación inferior flotante para admin en móvil */
+.dx-admin-bottom-nav{
+  display:none;
+}
+@media (max-width:980px){
+  .dx-admin-bottom-nav{
+    display:flex;
+    position:fixed;
+    bottom:max(10px, env(safe-area-inset-bottom));
+    left:12px;
+    right:12px;
+    height:60px;
+    border-radius:20px;
+    background:color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter:blur(20px) saturate(180%);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+    border:1px solid var(--bd2);
+    box-shadow:0 10px 30px rgba(0,0,0,.15);
+    z-index:500;
+    align-items:center;
+    padding:4px;
+  }
+  .dx-admin-bottom-item{
+    flex:1;
+    height:50px;
+    border-radius:14px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    position:relative;
+    color:var(--mu);
+    font:700 10px Manrope,sans-serif;
+    background:transparent;
+    transition:all .15s ease;
+  }
+  .dx-admin-bottom-item[data-active="true"]{
+    color:var(--green);
+    background:color-mix(in srgb, var(--greenS) 60%, transparent);
+    font-weight:800;
+  }
+}
+
+/* Cajón móvil de navegación completa para admin */
+.dx-mobile-drawer-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.5);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  z-index:900;
+  animation:dxFadeIn .2s ease;
+}
+.dx-mobile-drawer{
+  position:fixed;
+  top:0;
+  bottom:0;
+  left:0;
+  width:min(300px, 85vw);
+  background:var(--side);
+  color:#fff;
+  z-index:910;
+  display:flex;
+  flex-direction:column;
+  padding:20px 14px 20px;
+  box-shadow:10px 0 40px rgba(0,0,0,.4);
+  animation:dxDrawerLeft .24s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes dxDrawerLeft{
+  from{transform:translateX(-100%)}
+  to{transform:none}
 }
 
 /* Mapa en vivo: halo que late bajo el marcador del repartidor y guion
@@ -199,10 +274,17 @@ a{color:var(--green);text-decoration:none}
   display:flex; gap:14px; align-items:flex-start;
   overflow-x:auto; padding-bottom:8px;
   scroll-snap-type:x proximity;
+  -webkit-overflow-scrolling:touch;
 }
 .dx-columna{
   flex:none; width:288px; scroll-snap-align:start;
   display:flex; flex-direction:column; gap:10px;
+}
+@media (max-width:640px){
+  .dx-columna{
+    width:calc(100vw - 44px);
+    max-width:320px;
+  }
 }
 
 .dx-col-cabeza{

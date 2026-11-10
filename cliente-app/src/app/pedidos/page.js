@@ -96,7 +96,7 @@ export default function ActividadPage() {
 
   return (
     <>
-      <div className="sb" style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '10px 0 104px' }}>
+      <div className="sb" style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: 'max(14px, env(safe-area-inset-top, 0px)) 0 calc(96px + env(safe-area-inset-bottom, 0px))' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px 4px', animation: 'dxSube .34s cubic-bezier(.2,.8,.2,1) both' }}>
           <div style={{ font: '800 26px Manrope,sans-serif', letterSpacing: '-.035em' }}>{t('actividad.titulo')}</div>
         </div>

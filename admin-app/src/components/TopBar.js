@@ -12,7 +12,7 @@ import { requestNotificationPermission, notificationPermission } from '../lib/no
 /* Barra superior fija, con buscador global y estado de la flota,
    como la del panel de Turapp. */
 export default function TopBar({ title, subtitle, actions, onSearch, searchPlaceholder }) {
-  const { simulateIncoming, stats, branches } = useOps();
+  const { simulateIncoming, stats, branches, setMobileNavOpen } = useOps();
   const { isDemo } = useAppMode();
   const [perm, setPerm] = useState('default');
   const [open, setOpen] = useState(false);
@@ -26,53 +26,75 @@ export default function TopBar({ title, subtitle, actions, onSearch, searchPlace
   return (
     <div style={{ flex: 'none', background: 'var(--bg)', borderBottom: '1px solid var(--bd2)' }}>
       {/* Fila superior: buscador + estado */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 22px' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 9, height: 38, padding: '0 14px', borderRadius: 99, background: 'var(--sf)', flex: 1, maxWidth: 420 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen?.(true)}
+          className="dx-hamburger-btn"
+          aria-label="Abrir menú de navegación"
+          style={{
+            display: 'none',
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            background: 'var(--sf)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flex: 'none',
+            cursor: 'pointer',
+            border: 'none',
+          }}
+        >
+          <Icon name="menu" size={20} color="var(--tx)" />
+        </button>
+
+        <span style={{ display: 'flex', alignItems: 'center', gap: 9, height: 38, padding: '0 12px', borderRadius: 99, background: 'var(--sf)', flex: '1 1 180px', maxWidth: 420 }}>
           <Icon name="search" size={17} color="var(--mu)" />
           <input
             value={query}
             onChange={(e) => { setQuery(e.target.value); onSearch?.(e.target.value); }}
             placeholder={searchPlaceholder || t('comun.buscar')}
-            style={{ flex: 1, font: '600 12.5px Manrope,sans-serif' }}
+            style={{ flex: 1, minWidth: 0, font: '600 12.5px Manrope,sans-serif' }}
           />
         </span>
 
         <span style={{ flex: 1 }} />
 
-        {activeBranches.length > 0 && (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 99, background: 'var(--sf)', flex: 'none' }}>
-            <Icon name="location_city" size={14} color="var(--mu)" />
-            <span style={{ font: '700 11.5px Manrope,sans-serif', color: 'var(--mu)', whiteSpace: 'nowrap' }}>
-              {activeBranches.length === 1 ? activeBranches[0].city : `${activeBranches.length} sedes`}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
+          {activeBranches.length > 0 && (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 99, background: 'var(--sf)', flex: 'none' }}>
+              <Icon name="location_city" size={14} color="var(--mu)" />
+              <span style={{ font: '700 11.5px Manrope,sans-serif', color: 'var(--mu)', whiteSpace: 'nowrap' }}>
+                {activeBranches.length === 1 ? activeBranches[0].city : `${activeBranches.length} sedes`}
+              </span>
+            </span>
+          )}
+
+          <span title={`${stats.online} repartidores en línea`} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 99, background: stats.online ? 'var(--greenS)' : 'var(--sf)', flex: 'none' }}>
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: stats.online ? 'var(--green)' : 'var(--mu)', animation: stats.online ? 'trBlink 1.6s ease-in-out infinite' : 'none' }} />
+            <span style={{ font: '700 11.5px Manrope,sans-serif', color: stats.online ? 'var(--green)' : 'var(--mu)', whiteSpace: 'nowrap' }}>
+              {stats.online} <span style={{ display: 'none' }}>en línea</span>
             </span>
           </span>
-        )}
 
-        <span style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '6px 12px', borderRadius: 99, background: stats.online ? 'var(--greenS)' : 'var(--sf)', flex: 'none' }}>
-          <span style={{ width: 7, height: 7, borderRadius: '50%', background: stats.online ? 'var(--green)' : 'var(--mu)', animation: stats.online ? 'trBlink 1.6s ease-in-out infinite' : 'none' }} />
-          <span style={{ font: '700 11.5px Manrope,sans-serif', color: stats.online ? 'var(--green)' : 'var(--mu)', whiteSpace: 'nowrap' }}>
-            {stats.online} repartidores en línea
-          </span>
-        </span>
+          <IdiomaToggle compact />
+          <ThemeToggle compact />
 
-        <IdiomaToggle compact />
-        <ThemeToggle compact />
-
-        <button
-          onClick={async () => setPerm(await requestNotificationPermission())}
-          title={perm === 'granted' ? 'Alertas activas' : 'Activar alertas'}
-          style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--sf)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', flex: 'none' }}
-        >
-          <Icon name={perm === 'granted' ? 'notifications' : 'notifications_off'} size={17} color="var(--tx)" />
-          {perm !== 'granted' && (
-            <span style={{ position: 'absolute', top: 6, right: 7, width: 7, height: 7, borderRadius: '50%', background: 'var(--red)', border: '1.5px solid var(--sf)' }} />
-          )}
-        </button>
-
+          <button
+            onClick={async () => setPerm(await requestNotificationPermission())}
+            title={perm === 'granted' ? 'Alertas activas' : 'Activar alertas'}
+            style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--sf)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', flex: 'none' }}
+          >
+            <Icon name={perm === 'granted' ? 'notifications' : 'notifications_off'} size={17} color="var(--tx)" />
+            {perm !== 'granted' && (
+              <span style={{ position: 'absolute', top: 6, right: 7, width: 7, height: 7, borderRadius: '50%', background: 'var(--red)', border: '1.5px solid var(--sf)' }} />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Fila del título + acciones de la pantalla */}
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', padding: '4px 22px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '4px 14px 14px' }}>
         <div style={{ minWidth: 0 }}>
           <h1 style={{ font: '800 24px Manrope,sans-serif', letterSpacing: '-.035em', margin: 0 }}>{title}</h1>
           {subtitle && <div style={{ font: '500 12.5px Manrope,sans-serif', color: 'var(--mu)', marginTop: 4 }}>{subtitle}</div>}

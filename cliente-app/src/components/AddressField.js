@@ -18,6 +18,8 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
   const [locating, setLocating] = useState(false);
   const [marcando, setMarcando] = useState(false);
   const [recientes, setRecientes] = useState([]);
+  const [detalle, setDetalle] = useState('');   // número de casa, apto o referencia
+  const baseRef = useRef('');                    // dirección sin el detalle
   const { t } = useIdioma();
 
   useEffect(() => { setRecientes(leerRecientes()); }, []);
@@ -25,7 +27,16 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
   const controller = useRef(null);
   const secuencia = useRef(0);
 
-  useEffect(() => { setText(value || ''); }, [value]);
+  useEffect(() => {
+    const b = baseRef.current;
+    setText(b && value?.startsWith(b + ' · ') ? b : (value || ''));
+  }, [value]);
+
+  const cambiarDetalle = (d) => {
+    setDetalle(d);
+    const b = baseRef.current;
+    if (b && point) onChange({ address: d.trim() ? `${b} · ${d.trim()}` : b, point });
+  };
 
   /* Dos velocidades: el listado local de Buenaventura aparece con la
      primera letra, sin esperar nada; la búsqueda en el mapa, que sí sale
@@ -34,6 +45,7 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
   const handleType = (e) => {
     const v = e.target.value;
     setText(v);
+    baseRef.current = ''; setDetalle('');
     onChange({ address: v, point: null });
     clearTimeout(timer.current);
     controller.current?.abort();
@@ -67,6 +79,7 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
       return setMarcando(true);
     }
     setText(item.label);
+    baseRef.current = item.label; setDetalle('');
     onChange({ address: item.label, point: { lat: item.lat, lon: item.lon } });
     guardarReciente({ address: item.label, point: { lat: item.lat, lon: item.lon } });
   };
@@ -74,6 +87,7 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
   const confirmarPin = ({ address, point: p }) => {
     setMarcando(false);
     setText(address);
+    baseRef.current = address; setDetalle('');
     onChange({ address, point: p });
     guardarReciente({ address, point: p });
   };
@@ -92,6 +106,17 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
       setLocating(false);
     }
   };
+
+  const campoDetalle = (point && baseRef.current) ? (
+    <input
+      value={detalle}
+      onChange={(e) => cambiarDetalle(e.target.value)}
+      placeholder="Número, apto o referencia (opcional)"
+      aria-label="Número, apto o referencia"
+      style={{ width: '100%', height: 38, marginTop: 8, padding: '0 12px', borderRadius: 11, background: 'var(--sf)', fontSize: 13, fontWeight: 600 }}
+    />
+  ) : null;
+  const inicialPin = point || (items.find((i) => i.lat != null) ? { lat: items.find((i) => i.lat != null).lat, lon: items.find((i) => i.lat != null).lon } : null);
 
   if (plano) {
     return (
@@ -115,12 +140,13 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
             </button>
           )}
         </div>
+        {campoDetalle}
         {text.trim().length >= 3 && !point && !busy && (
           <button type="button" onClick={() => setMarcando(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2, fontSize: 11.5, fontWeight: 800, color: 'var(--secondary)' }}>
             <Icon name="add_location_alt" size={15} fill /> {t('direccion.noAparece')}
           </button>
         )}
-        {marcando && <MarcarEnMapa titulo={label || t('direccion.marcarDireccion')} inicial={point} onConfirmar={confirmarPin} onCerrar={() => setMarcando(false)} />}
+        {marcando && <MarcarEnMapa titulo={label || t('direccion.marcarDireccion')} inicial={inicialPin} texto={text} onConfirmar={confirmarPin} onCerrar={() => setMarcando(false)} />}
         {open && items.length > 0 && (
           <div style={{ position: 'absolute', left: -50, right: -16, top: '100%', marginTop: 8, zIndex: 80, background: 'var(--surface-lowest)', borderRadius: 16, boxShadow: 'var(--elev-3)', border: '1px solid var(--outline-variant)', overflow: 'hidden' }}>
             {items.map((it, i) => (
@@ -161,6 +187,7 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
         {point && !busy && <Icon name="check_circle" size={18} fill color="var(--secondary)" />}
       </span>
 
+      {campoDetalle}
       {text.trim().length >= 3 && !point && !busy && (
         <button
           type="button"
@@ -175,7 +202,8 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
       {marcando && (
         <MarcarEnMapa
           titulo={label || t('direccion.marcarDireccion')}
-          inicial={point}
+          inicial={inicialPin}
+          texto={text}
           onConfirmar={confirmarPin}
           onCerrar={() => setMarcando(false)}
         />

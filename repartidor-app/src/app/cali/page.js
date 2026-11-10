@@ -236,9 +236,9 @@ function CaliContent() {
           );
         })}
 
-        {/* Encomiendas Cali → Buenaventura */}
+        {/* Encomiendas entre Buenaventura y Cali, en los dos sentidos */}
         {(datos?.encomiendas || []).length > 0 && (
-          <Seccion titulo="Encomiendas" derecha={<span style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Cali → Buenaventura</span>}>
+          <Seccion titulo="Encomiendas" derecha={<span style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Buenaventura ⇄ Cali</span>}>
             {datos.encomiendas.map((e) => (
               <Tarjeta key={e.id} style={{ marginTop: 0, marginBottom: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -250,14 +250,14 @@ function CaliContent() {
                   <span style={{ padding: '5px 11px', borderRadius: 99, background: `${rol.acento}1f`, color: rol.txt, font: '800 11px Manrope,sans-serif' }}>{ESTADO_ENC[e.estado] || e.estado}</span>
                 </div>
                 <div style={{ marginTop: 14, padding: 14, borderRadius: 18, background: 'var(--surface-container)', font: '500 13px/1.5 Manrope,sans-serif' }}>
-                  <div><b>Recoger en Cali:</b> {e.recogida}{e.ref_recogida ? ` (${e.ref_recogida})` : ''}</div>
+                  <div><b>Recoger en {e.tipo_ruta === 'enviar_a_cali' ? 'Buenaventura' : 'Cali'}:</b> {e.recogida}{e.ref_recogida ? ` (${e.ref_recogida})` : ''}</div>
                   <div style={{ marginTop: 3, fontSize: 12, color: 'var(--on-surface-variant)' }}>Entrega: {e.remitente} · <a href={wa(e.remitente_tel)} target="_blank" rel="noreferrer" style={{ color: '#16a34a', fontWeight: 800 }}>WhatsApp</a></div>
-                  <div style={{ marginTop: 10 }}><b>Entregar en Buenaventura:</b> {e.entrega}{e.ref_entrega ? ` (${e.ref_entrega})` : ''}</div>
+                  <div style={{ marginTop: 10 }}><b>Entregar en {e.tipo_ruta === 'enviar_a_cali' ? 'Cali' : 'Buenaventura'}:</b> {e.entrega}{e.ref_entrega ? ` (${e.ref_entrega})` : ''}</div>
                   <div style={{ marginTop: 3, fontSize: 12, color: 'var(--on-surface-variant)' }}>Recibe: {e.destinatario} · <a href={wa(e.destinatario_tel)} target="_blank" rel="noreferrer" style={{ color: '#16a34a', fontWeight: 800 }}>WhatsApp</a></div>
                 </div>
                 <div style={{ marginTop: 12, display: 'flex', gap: 9, flexWrap: 'wrap' }}>
                   {e.estado !== 'recolectada' && e.estado !== 'en_transito' && (
-                    <button disabled={busy === `e${e.id}`} onClick={() => accion(`e${e.id}`, 'cali_encomienda_avanzar', { p_id: e.id, p_estado: 'recolectada' })} className="dx-toque" style={{ flex: 1, height: 50, borderRadius: 16, background: rol.acento, color: '#fff', font: '800 14px Manrope,sans-serif' }}>La recogí en Cali</button>
+                    <button disabled={busy === `e${e.id}`} onClick={() => accion(`e${e.id}`, 'cali_encomienda_avanzar', { p_id: e.id, p_estado: 'recolectada' })} className="dx-toque" style={{ flex: 1, height: 50, borderRadius: 16, background: rol.acento, color: '#fff', font: '800 14px Manrope,sans-serif' }}>La recogí en {e.tipo_ruta === 'enviar_a_cali' ? 'Buenaventura' : 'Cali'}</button>
                   )}
                   {e.estado === 'recolectada' && (
                     <button disabled={busy === `e${e.id}`} onClick={() => accion(`e${e.id}`, 'cali_encomienda_avanzar', { p_id: e.id, p_estado: 'en_transito' })} className="dx-toque" style={{ flex: 1, height: 50, borderRadius: 16, background: rol.acento, color: '#fff', font: '800 14px Manrope,sans-serif' }}>Voy en camino</button>

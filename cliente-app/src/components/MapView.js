@@ -109,6 +109,14 @@ export default function MapView({
       });
       const capa = L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19, keepBuffer: 3, updateWhenZooming: false, updateWhenIdle: false }).addTo(map);
       capa.once('load', () => setLista(true));
+      // Un cuadro que no llegó se pide de nuevo (hasta 3 veces) en vez de quedar gris
+      capa.on('tileerror', (ev) => {
+        const t = ev.tile; const n = Number(t.dataset.reintento || 0);
+        if (n >= 3) return;
+        t.dataset.reintento = String(n + 1);
+        const limpia = (t.src || '').split('?')[0];
+        setTimeout(() => { if (t.isConnected) t.src = `${limpia}?r=${n + 1}`; }, 900 * (n + 1));
+      });
       setTimeout(() => setLista(true), 2500); // si las teselas tardan, igual se muestra el mapa
       tileRef.current = capa;
       nodeRef.current.classList.toggle('dx-mapa-oscuro', esOscuro());
@@ -119,7 +127,9 @@ export default function MapView({
       // final (animaciones, layouts flex), las teselas quedan corridas.
       const fix = () => map.invalidateSize({ animate: false });
       requestAnimationFrame(fix);
-      setTimeout(fix, 250);
+      [250, 700, 1500].forEach((ms) => setTimeout(() => { if (mapRef.current) { fix(); draw(); } }, ms));
+      window.addEventListener('resize', fix);
+      window.addEventListener('orientationchange', fix);
       const ro = new ResizeObserver(fix);
       ro.observe(nodeRef.current);
       observerRef.current = ro;

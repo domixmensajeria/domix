@@ -24,7 +24,7 @@ export default function BottomNav({ badges = {} }) {
     <nav
       aria-label="Navegación principal"
       style={{
-        position: 'absolute', bottom: 16, left: 12, right: 12, height: 62,
+        position: 'absolute', bottom: 'calc(10px + env(safe-area-inset-bottom, 0px))', left: 12, right: 12, height: 62,
         borderRadius: 99, background: 'var(--bg)',
         boxShadow: 'var(--sh3), 0 0 0 1px var(--bd2)',
         display: 'flex', alignItems: 'center', padding: 5, zIndex: 50,

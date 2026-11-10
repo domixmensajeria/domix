@@ -29,6 +29,32 @@ export async function iniciarSesion(usuario, clave) {
   return { ok: true, sesion };
 }
 
+/* Entrada de conductores con el código que llegó por SMS: verificar-telefono entrega un token de
+   dispositivo y la base lo cambia por una sesión (solo para cuentas de conductor, nunca admin). */
+export async function iniciarSesionConToken(celular, token) {
+  const { data, error } = await supabase.rpc('iniciar_sesion_verificada', { p_usuario: celular, p_token: token });
+  if (error) return { ok: false, mensaje: 'No hay conexión. Intenta de nuevo.' };
+  const r = data?.[0];
+  if (!r?.ok) {
+    const mensajes = {
+      usuario_no_existe: 'No encontramos una cuenta con ese celular. Inscríbete como conductor.',
+      inactivo: 'Tu cuenta aún no está activa. Si te acabas de inscribir, Domix está revisando tus documentos: consulta tu ticket en "Nuevo conductor".',
+      solo_conductores: 'Esta cuenta entra con clave.',
+      codigo_invalido: 'El código no es válido. Pide uno nuevo.',
+    };
+    return { ok: false, motivo: r?.motivo, mensaje: mensajes[r?.motivo] || 'No se pudo entrar.' };
+  }
+  const sesion = { token: r.token, id: r.profile_id, nombre: r.nombre, rol: r.rol };
+  guardarSesion(sesion);
+  return { ok: true, sesion };
+}
+
+export async function llamarVerificacionSms(body) {
+  const { data, error } = await supabase.functions.invoke('verificar-telefono', { body });
+  if (!error) return data;
+  try { return await error.context.json(); } catch { return { ok: false, error: 'red' }; }
+}
+
 export function guardarSesion(sesion) {
   try { localStorage.setItem(KEY, JSON.stringify(sesion)); } catch { /* ignorar */ }
 }

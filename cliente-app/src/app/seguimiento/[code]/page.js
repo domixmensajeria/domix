@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import MapView from '../../../components/MapView';
 import { useClientSession } from '../../../context/ClientSessionProvider';
@@ -10,7 +10,7 @@ import { useIdioma } from '../../../context/IdiomaProvider';
 import { trackRequest, loadDemoRequest, serviceInfo, STATUS_STEPS } from '../../../lib/services';
 import { routeBetween } from '../../../lib/geo';
 import { money } from '../../../lib/pricing';
-import { pushNotify } from '../../../lib/notify';
+import { pushNotify, notificationPermission, requestNotificationPermission } from '../../../lib/notify';
 import ChatPedido, { useChatNoLeidos } from '../../../components/ChatPedido';
 import { tokenPara } from '../../../lib/verificacion';
 import VerificarTelefono from '../../../components/VerificarTelefono';
@@ -87,6 +87,22 @@ export default function SeguimientoPage() {
   const info = req ? serviceInfo(req.service_type) : null;
   const chatActivo = !!(req?.courier_name && paso >= 1 && !cancelado && !sinVerificar);
   const { noLeidos, recargar: recargarChat } = useChatNoLeidos({ codigo: code, phone: telefono, token: tokenPara(telefono), activo: chatActivo });
+
+  /* Mensaje nuevo del conductor: suena, vibra, sale como notificación y marca el título de la pestaña.
+     Antes solo cambiaba el numerito del botón, y si el cliente no miraba la pantalla no se enteraba. */
+  const [permiso, setPermiso] = useState('granted');
+  useEffect(() => { setPermiso(notificationPermission()); }, []);
+  const previo = useRef(null);
+  useEffect(() => {
+    if (previo.current !== null && noLeidos > previo.current && !chat) {
+      pushNotify('Tu conductor te escribió', { body: 'Toca para responder en el chat del pedido.', tag: `chat-${code}`, onClick: () => setChat(true) });
+    }
+    previo.current = noLeidos;
+    const base = 'Domix';
+    document.title = noLeidos > 0 ? `(${noLeidos}) Mensaje nuevo · ${base}` : base;
+    return () => { document.title = base; };
+  }, [noLeidos, chat, code]);
+
   const esTaxi = req?.service_type === 'taxi';
   const clave0 = CLAVE[req?.status] || 'buscando';
   const TAXI_K = ['buscando', 'asignado', 'recogido', 'enCamino', 'entregado'];
@@ -277,6 +293,18 @@ export default function SeguimientoPage() {
                       <Icon name="chat" size={18} fill color="var(--green)" />
                     </a>
                   </div>
+
+                  {chatActivo && permiso === 'default' && (
+                    <button
+                      type="button"
+                      onClick={async () => setPermiso(await requestNotificationPermission())}
+                      className="dx-toque"
+                      style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', marginTop: 12, padding: '10px 12px', borderRadius: 12, background: 'var(--amberS)', color: 'var(--amber)', font: '700 12.5px/1.35 Manrope,sans-serif', textAlign: 'left' }}
+                    >
+                      <Icon name="notifications_active" size={18} fill color="var(--amber)" />
+                      Activa los avisos para enterarte cuando tu conductor te escriba.
+                    </button>
+                  )}
 
                   {/* Placa y modelo del vehículo */}
                   {req.vehicle_plate && (

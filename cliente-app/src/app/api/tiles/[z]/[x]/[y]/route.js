@@ -38,11 +38,17 @@ export async function GET(request, { params }) {
   }
 
   try {
-    const r = await fetch(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`, {
-      headers: { 'User-Agent': 'DomixMapas/1.0 (https://domixmensajeria.com; domixmensajeriasas@gmail.com)' },
-      cf: { cacheTtl: 604800, cacheEverything: true },
-    });
-    if (!r.ok) throw new Error(`osm ${r.status}`);
+    // Si el primer servidor de teselas rechaza (límite de uso), se prueba con otro antes de rendirse
+    const servidores = ['tile', 'a.tile', 'b.tile'];
+    let r = null;
+    for (const s of servidores) {
+      r = await fetch(`https://${s}.openstreetmap.org/${z}/${x}/${y}.png`, {
+        headers: { 'User-Agent': 'DomixMapas/1.0 (https://domixmensajeria.com; domixmensajeriasas@gmail.com)' },
+        cf: { cacheTtl: 604800, cacheEverything: true },
+      }).catch(() => null);
+      if (r?.ok) break;
+    }
+    if (!r?.ok) throw new Error(`osm ${r?.status}`);
     const bytes = await r.arrayBuffer();
     const res = new Response(bytes, {
       headers: {
@@ -54,7 +60,7 @@ export async function GET(request, { params }) {
     if (cache) await cache.put(clave, res.clone());
     return res;
   } catch {
-    // Un cuadro que no llegó se ve como cuadro vacío, no como imagen rota.
-    return new Response(TRANSPARENTE, { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=30' } });
+    // Se responde con error y sin guardar: el mapa lo detecta y vuelve a pedir el cuadro.
+    return new Response(TRANSPARENTE, { status: 503, headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' } });
   }
 }

@@ -8,7 +8,7 @@ import MapView from './MapView';
 import { money, etaMinutes } from '../lib/pricing';
 import { serviceLabel, SERVICE_ICON } from '../lib/serviceRequests';
 import { pushNotify } from '../lib/notify';
-import { ROLES, puntoDe } from './pro';
+import { ROLES, puntoDe, usePartes } from './pro';
 
 const SECONDS = 40;
 
@@ -42,6 +42,7 @@ export default function IncomingOffer({ request, onAccept, onExpire, onReject })
   const { t } = useIdioma();
   const { tipoConductor } = useCourierSession();
   const rol = ROLES[tipoConductor] || ROLES.repartidor;
+  const parte = usePartes();
   const [left, setLeft] = useState(SECONDS);
   const notified = useRef(false);
 
@@ -49,7 +50,7 @@ export default function IncomingOffer({ request, onAccept, onExpire, onReject })
     if (notified.current || !request) return;
     notified.current = true;
     avisar();
-    pushNotify(`Nuevo pedido · ${money(request.price)}`, {
+    pushNotify(`Nuevo pedido · ganas ${money(parte(request))}`, {
       body: `${serviceLabel(request.service_type)} — ${request.pickup_address}`,
       tag: `pedido-${request.id}`,
     });
@@ -69,7 +70,7 @@ export default function IncomingOffer({ request, onAccept, onExpire, onReject })
 
   if (!request) return null;
 
-  const total = Number(request.price || 0) + Number(request.tip || 0);
+  const total = parte(request); // lo que gana el conductor, no el precio completo
   const km = Number(request.distance_km) || 0;
   const eta = request.eta_minutes || (km ? etaMinutes(km, request.turbo) : null);
   const a = puntoDe(request, 'pickup');

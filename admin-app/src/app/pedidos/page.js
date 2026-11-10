@@ -742,7 +742,7 @@ function NuevoPedidoModal({ onClose, onCreate, rules }) {
         </div>
 
         <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
             <Field label="Tipo de Servicio">
               <select value={form.service_type} onChange={set('service_type')}>
                 {Object.keys(SERVICE_LABELS).map((k) => (
@@ -759,7 +759,7 @@ function NuevoPedidoModal({ onClose, onCreate, rules }) {
             </Field>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
             <Field label="Nombre del Cliente">
               <input required placeholder="Ej: Diana Hurtado" value={form.contact_name} onChange={set('contact_name')} />
             </Field>
@@ -776,7 +776,7 @@ function NuevoPedidoModal({ onClose, onCreate, rules }) {
             <input required placeholder="Ej: Cra 4 # 5-20 Bellavista" value={form.dropoff_address} onChange={set('dropoff_address')} />
           </Field>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
             <Field label="Distancia Estimada (km)">
               <input type="number" min="0.5" max="35" step="0.5" value={form.distance_km} onChange={set('distance_km')} />
             </Field>
@@ -1051,7 +1051,7 @@ function PedidosContent() {
             <div style={{ height: 16, width: 1, background: 'var(--bd2, #cbd5e1)' }} />
 
             {/* Micro KPIs */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 12.5, fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12, fontWeight: 700, flexWrap: 'wrap' }}>
               <span>
                 <b style={{ color: '#ea580c' }}>{sinAsignar.length}</b> en cola
               </span>
@@ -1059,16 +1059,16 @@ function PedidosContent() {
                 <b style={{ color: '#2563eb' }}>{enRuta.length}</b> en ruta
               </span>
               <span>
-                <b style={{ color: '#16a34a' }}>{libres.length}</b> conductores libres
+                <b style={{ color: '#16a34a' }}>{libres.length}</b> libres
               </span>
               <span>
-                <b style={{ color: 'var(--tx, #0f172a)' }}>{entregadosHoy.length}</b> entregados hoy
+                <b style={{ color: 'var(--tx, #0f172a)' }}>{entregadosHoy.length}</b> hoy
               </span>
             </div>
           </div>
 
           {/* Selector de Vista: Kanban vs Notion Table */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--sf, rgba(0,0,0,0.05))', padding: 3, borderRadius: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--sf, rgba(0,0,0,0.05))', padding: 3, borderRadius: 12, flexWrap: 'nowrap' }}>
             <button
               type="button"
               onClick={() => setVista('kanban')}
@@ -1120,7 +1120,7 @@ function PedidosContent() {
           {/* Input con Icono */}
           <div
             style={{
-              flex: '1 1 260px',
+              flex: '1 1 240px',
               display: 'flex',
               alignItems: 'center',
               gap: 10,
@@ -1158,8 +1158,8 @@ function PedidosContent() {
             )}
           </div>
 
-          {/* Filtros rápidos por tipo (Pills) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          {/* Filtros rápidos por tipo (Pills con scroll horizontal táctil) */}
+          <div className="sb" style={{ display: 'flex', alignItems: 'center', gap: 6, overflowX: 'auto', maxWidth: '100%', WebkitOverflowScrolling: 'touch', padding: '2px 0' }}>
             {[
               { id: 'todos', label: 'Todos los servicios', icon: 'apps' },
               { id: 'encomienda', label: 'Encomiendas', icon: 'inventory_2' },

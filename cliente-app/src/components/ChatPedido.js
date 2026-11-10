@@ -271,7 +271,8 @@ export function useChatNoLeidos({ codigo, phone = null, token = null, activo = t
   useEffect(() => {
     if (!activo || !codigo) return undefined;
     recargar();
-    const id = setInterval(() => { if (document.visibilityState === 'visible') recargar(); }, 8000);
+    // También con la pestaña en segundo plano (el navegador la frena a ~1 vez por minuto): así el aviso de mensaje nuevo llega
+    const id = setInterval(() => recargar(), 8000);
     return () => clearInterval(id);
   }, [activo, codigo, recargar]);
   return { noLeidos: n, abierto, recargar };

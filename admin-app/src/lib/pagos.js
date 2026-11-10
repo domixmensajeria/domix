@@ -105,3 +105,30 @@ export async function contarPendientes() {
   ]);
   return (retiros || 0) + (documentos || 0);
 }
+
+/* ---------- Porcentaje del conductor por servicio y ajustes de saldo ---------- */
+
+export async function listarComisiones() {
+  const { data, error } = await supabase.rpc('listar_comisiones');
+  return { data: data || [], error };
+}
+
+export async function guardarComision(tipo, pct) {
+  const { error } = await supabase.rpc('set_comision', { p_tipo: tipo, p_pct: Number(pct) });
+  return { error };
+}
+
+export async function quitarComision(tipo) {
+  const { error } = await supabase.rpc('quitar_comision', { p_tipo: tipo });
+  return { error };
+}
+
+export async function ajustarSaldo(courierId, monto, motivo) {
+  const { error } = await supabase.rpc('ajustar_saldo', { p_courier_id: courierId, p_monto: Number(monto), p_motivo: motivo });
+  return { error };
+}
+
+export async function listarAjustes() {
+  const { data } = await supabase.rpc('listar_ajustes', { p_courier_id: null });
+  return data || [];
+}

@@ -8,7 +8,7 @@ import ThemeToggle from '../../components/ThemeToggle';
 /* Inscripción de conductores y repartidores, paso a paso, dentro de la app.
 
    Flujo (como Uber, Rappi, DiDi o Yango):
-     elegir perfil → bienvenida → cuenta mínima (nombre, celular y clave)
+     elegir perfil → bienvenida → celular + código (SMS o correo)
        → TU INSCRIPCIÓN: tus datos · tu vehículo · tus documentos → enviar → ticket
 
    La cuenta se crea de una vez, con casi nada. Lo demás se completa a su ritmo y
@@ -51,6 +51,7 @@ const DOCS = {
   tarjeta_propiedad: { label: 'Tarjeta de propiedad', ayuda: 'La del vehículo con el que trabajas.', icon: 'description' },
   tecnomecanica: { label: 'Revisión técnico-mecánica', ayuda: 'Vigente.', icon: 'build' },
   tarjeta_operacion: { label: 'Tarjeta de operación', ayuda: 'Tarjetón del taxi.', icon: 'local_taxi' },
+  extracto_contrato: { label: 'Extracto de contrato (planilla)', ayuda: 'El de tu empresa transportadora, vigente.', icon: 'description' },
   selfie: { label: 'Selfie con tu rostro', ayuda: 'De frente, con buena luz y sin gafas.', icon: 'face', camara: 'user' },
 };
 
@@ -61,8 +62,11 @@ const ERRORES = {
   cedula_invalida: 'Revisa el número de cédula.',
   correo_invalido: 'Ese correo no parece válido.',
   clave_corta: 'La contraseña debe tener al menos 6 caracteres.',
+  verificacion_invalida: 'No pudimos confirmar tu código. Pide uno nuevo.',
+  demasiados_envios: 'Pediste demasiados códigos. Intenta de nuevo en una hora.',
+  twilio_no_configurado: 'El envío de SMS aún no está disponible. Verifícate con tu correo.',
   placa_invalida: 'Revisa la placa (ejemplo: WBG123 o ABC12D).',
-  telefono_registrado: 'Ese celular ya tiene una cuenta. Entra con tu clave desde Inicio de sesión.',
+  telefono_registrado: 'Ese celular ya tiene una cuenta. Entra con un código SMS desde Inicio de sesión.',
   correo_registrado: 'Ese correo ya está registrado.',
   demasiadas_solicitudes: 'Hay muchas solicitudes ahora mismo. Intenta en unos minutos.',
   faltan_documentos: 'Aún faltan documentos por subir.',
@@ -97,6 +101,12 @@ const fmtCel = (v) => {
 const soloDigitos = (v, max = 12) => String(v).replace(/\D/g, '').slice(0, max);
 const fmtPlaca = (v) => String(v).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const placaOk = (p) => /^[A-Z]{3}\d{2}[A-Z0-9]$/.test(String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+
+async function invocarSms(body) {
+  const { data, error } = await supabase.functions.invoke('verificar-telefono', { body });
+  if (!error) return data;
+  try { return await error.context.json(); } catch { return { ok: false, error: 'red' }; }
+}
 
 async function invocar(body) {
   const { data, error } = await supabase.functions.invoke('registro-conductor', { body });
@@ -175,8 +185,11 @@ export default function RegistroConductorPage() {
   const [tipo, setTipo] = useState('taxi');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [cuenta, setCuenta] = useState({ nombre: '', celular: '', clave: '' });
-  const [verClave, setVerClave] = useState(false);
+  const [cuenta, setCuenta] = useState({ nombre: '', celular: '', email: '' });
+  const [canal, setCanal] = useState('sms');          // sms | correo: cómo confirma que es suyo
+  const [cod, setCod] = useState('');
+  const [pista, setPista] = useState(null);           // modo de prueba: código fijo, sin SMS
+  const [largo, setLargo] = useState(6);
   const [datos, setDatos] = useState({ apellido: '', cedula: '', email: '' });
   const [veh, setVeh] = useState({ placa: '', marca: '', modelo: '', anio: '', color: '', puestos: '4' });
   const [masVehiculo, setMasVehiculo] = useState(false);
@@ -243,16 +256,46 @@ export default function RegistroConductorPage() {
     retomar(sol.ticket, sol.celular, true);
   }, [paso, sol, subidas, retomar]);
 
-  /* ---------------- Cuenta mínima ---------------- */
-  const crearCuenta = async (e) => {
+  /* ---------------- Cuenta: celular + código (SMS o correo), sin contraseña ---------------- */
+  const celLimpio = () => cuenta.celular.replace(/\D/g, '').slice(-10);
+
+  const enviarCodigo = async (e) => {
     e?.preventDefault();
     setError('');
-    const cel = cuenta.celular.replace(/\D/g, '').slice(-10);
+    const cel = celLimpio();
     if (cuenta.nombre.trim().length < 2) return setError(ERRORES.nombre_invalido);
     if (cel.length !== 10 || !cel.startsWith('3')) return setError(ERRORES.celular_invalido);
-    if (cuenta.clave.length < 6) return setError(ERRORES.clave_corta);
+    if (canal === 'correo' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cuenta.email.trim())) return setError(ERRORES.correo_invalido);
     setBusy(true);
-    const r = await invocar({ accion: 'iniciar_rapido', tipo, nombre: cuenta.nombre, telefono: cel, clave: cuenta.clave });
+    if (canal === 'sms') {
+      const r = await invocarSms({ accion: 'enviar', telefono: cel });
+      if (r?.omitido || r?.error === 'twilio_no_configurado') { setBusy(false); setCanal('correo'); return setError(ERRORES.twilio_no_configurado); }
+      if (!r?.ok) { setBusy(false); return setError(ERRORES[r?.error] || 'No pudimos enviar el SMS. Intenta de nuevo.'); }
+      setLargo(r.longitud || 6);
+      setPista(r.provisional ? (r.pista || '1234') : null);
+    } else {
+      const r = await invocar({ accion: 'codigo_correo', email: cuenta.email.trim(), nombre: cuenta.nombre });
+      if (!r?.ok) { setBusy(false); return setError(ERRORES[r?.error] || 'No pudimos enviar el correo. Intenta de nuevo.'); }
+      setPista(null); setLargo(6);
+    }
+    setBusy(false);
+    setCod('');
+    setEspera(30);
+    setPaso('codigo');
+  };
+
+  const verificarCodigo = async (valor = cod) => {
+    const esperado = pista ? pista.length : largo;
+    if (valor.length < esperado || busy) return;
+    setError('');
+    setBusy(true);
+    const cel = celLimpio();
+    const email = cuenta.email.trim().toLowerCase();
+    const v = canal === 'sms'
+      ? await invocarSms({ accion: 'comprobar', telefono: cel, codigo: valor, dispositivo: navigator.userAgent.slice(0, 100) })
+      : await invocar({ accion: 'comprobar_correo', email, codigo: valor });
+    if (!v?.ok || !v.token) { setBusy(false); setCod(''); return setError(ERRORES[v?.error] || 'Ese código no es correcto.'); }
+    const r = await invocar({ accion: 'iniciar_rapido', tipo, nombre: cuenta.nombre, telefono: cel, canal, token: v.token, email: canal === 'correo' ? email : undefined });
     if (!r?.ok) { setBusy(false); return setError(ERRORES[r?.error] || 'No pudimos crear tu cuenta. Intenta de nuevo.'); }
     const ok = await retomar(r.ticket, cel);
     setBusy(false);
@@ -486,19 +529,59 @@ export default function RegistroConductorPage() {
     );
   }
 
-  /* ---- Cuenta mínima ---- */
+  /* ---- Cuenta: celular + código ---- */
   if (paso === 'cuenta') {
     return (
-      <Pantalla ctx={ctx} titulo="Crea tu cuenta" sub={`${info.label} · solo 3 datos. Lo demás lo completas después.`} atras={() => setPaso('intro')} accion={crearCuenta} textoAccion="Crear mi cuenta" iconoAccion="check">
-        <form onSubmit={crearCuenta} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Pantalla ctx={ctx} titulo="Crea tu cuenta" sub={`${info.label} · te enviamos un código para confirmar que eres tú. Sin contraseñas.`} atras={() => setPaso('intro')} accion={enviarCodigo} textoAccion="Enviarme el código" iconoAccion="send">
+        <form onSubmit={enviarCodigo} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Field label="Tu nombre" icon="person" value={cuenta.nombre} onChange={(e) => setCuenta((c) => ({ ...c, nombre: e.target.value }))} placeholder="Yeison Mosquera" autoComplete="name" name="nombre" />
-          <Field label="Tu celular (será tu usuario)" icon="call" type="tel" value={cuenta.celular} onChange={(e) => setCuenta((c) => ({ ...c, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" inputMode="tel" autoComplete="tel" name="tel" maxLength={13} />
-          <Field label="Crea una contraseña" icon="lock" type={verClave ? 'text' : 'password'} value={cuenta.clave} onChange={(e) => setCuenta((c) => ({ ...c, clave: e.target.value }))} placeholder="Mínimo 6 caracteres" autoComplete="new-password" name="clave" />
-          <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, fontWeight: 600, color: 'var(--on-surface-variant)' }}>
-            <input type="checkbox" checked={verClave} onChange={(e) => setVerClave(e.target.checked)} /> Mostrar contraseña
-          </label>
+          <Field label="Tu celular" icon="call" type="tel" value={cuenta.celular} onChange={(e) => setCuenta((c) => ({ ...c, celular: fmtCel(e.target.value) }))} placeholder="315 792 4906" inputMode="tel" autoComplete="tel" name="tel" maxLength={13} />
+          <div style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 4 }}>¿Dónde te mandamos el código?</div>
+          <div style={{ display: 'flex', padding: 4, borderRadius: 16, background: 'var(--surface-container)' }}>
+            {[['sms', 'sms', 'Por SMS'], ['correo', 'mail', 'Por correo']].map(([id, icono, txt]) => (
+              <button key={id} type="button" onClick={() => { setCanal(id); setError(''); }} className="dx-toque" style={{ flex: 1, height: 42, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, font: '800 13px Manrope,sans-serif', background: canal === id ? 'var(--surface-lowest)' : 'transparent', color: canal === id ? acento : 'var(--on-surface-variant)', boxShadow: canal === id ? '0 2px 8px rgba(0,0,0,.1)' : 'none' }}>
+                <Icon name={icono} size={17} fill color={canal === id ? acento : 'var(--on-surface-variant)'} /> {txt}
+              </button>
+            ))}
+          </div>
+          {canal === 'correo' && (
+            <Field label="Tu correo" icon="mail" type="email" value={cuenta.email} onChange={(e) => setCuenta((c) => ({ ...c, email: e.target.value }))} placeholder="tucorreo@gmail.com" autoComplete="email" name="email" />
+          )}
           <button type="submit" style={{ display: 'none' }} />
         </form>
+      </Pantalla>
+    );
+  }
+
+  /* ---- Código de verificación ---- */
+  if (paso === 'codigo') {
+    const esperado = pista ? pista.length : largo;
+    const destino = canal === 'sms' ? `al ${cuenta.celular}` : `a ${cuenta.email.trim()}`;
+    return (
+      <Pantalla ctx={ctx} titulo="Escribe tu código" sub={`Lo enviamos ${destino}.`} atras={() => { setError(''); setPaso('cuenta'); }} accion={() => verificarCodigo()} textoAccion="Verificar y continuar" iconoAccion="verified_user" desactivar={cod.length < esperado}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {pista && (
+            <div style={{ alignSelf: 'flex-start', padding: '6px 12px', borderRadius: 99, background: 'var(--surface-container)', font: '800 12.5px Manrope,sans-serif' }}>
+              Código de prueba: <span style={{ fontFamily: "'IBM Plex Mono',monospace", letterSpacing: '.1em' }}>{pista}</span>
+            </div>
+          )}
+          <input
+            autoFocus
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={esperado}
+            value={cod}
+            onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, esperado); setCod(v); if (v.length === esperado) verificarCodigo(v); }}
+            placeholder={'·'.repeat(esperado)}
+            aria-label="Código de verificación"
+            style={{ width: '100%', height: 64, borderRadius: 18, background: 'var(--surface-container)', textAlign: 'center', font: "800 30px 'IBM Plex Mono',monospace", letterSpacing: '.45em', paddingLeft: '.45em', border: error ? '1.5px solid var(--error)' : '1.5px solid transparent' }}
+          />
+          {!pista && (
+            <button type="button" disabled={espera > 0 || busy} onClick={() => enviarCodigo()} style={{ alignSelf: 'center', font: '700 13px Manrope,sans-serif', color: espera > 0 ? 'var(--on-surface-variant)' : acento, padding: 8 }}>
+              {espera > 0 ? `Reenviar en ${espera}s` : 'Reenviar el código'}
+            </button>
+          )}
+        </div>
       </Pantalla>
     );
   }
@@ -721,7 +804,7 @@ export default function RegistroConductorPage() {
               {[
                 { i: 'task_alt', t: 'Solicitud recibida', d: 'Ya tienes tu ticket. Guárdalo con una captura de pantalla.', ok: true },
                 { i: 'fact_check', t: 'Revisión de documentos', d: 'Domix verifica tus papeles y tu vehículo (cerca de 24 horas).' },
-                { i: 'verified', t: 'Cuenta aprobada', d: 'Entras con tu celular y la contraseña que creaste.' },
+                { i: 'verified', t: 'Cuenta aprobada', d: 'Entras con tu celular: te mandamos un código por SMS.' },
                 { i: info.icon, t: `Empiezas a recibir ${p.trabajo === 'entrega' ? 'entregas' : p.trabajo === 'carrera' ? 'carreras' : 'salidas'}`, d: tipo === 'placa_blanca' ? 'Te programamos salidas a Cali por turno.' : 'Te llegan los servicios cercanos.' },
               ].map((s) => (
                 <div key={s.t} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -761,7 +844,7 @@ export default function RegistroConductorPage() {
             <div>
               <div style={{ font: '800 16px Manrope,sans-serif', color: (ESTADOS[resultado.estado] || ESTADOS.pendiente).color }}>{(ESTADOS[resultado.estado] || ESTADOS.pendiente).texto}</div>
               <div style={{ font: '500 13px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 4 }}>
-                {resultado.estado === 'aprobada' && '¡Listo! Ya puedes iniciar sesión con tu celular y tu contraseña.'}
+                {resultado.estado === 'aprobada' && '¡Listo! Ya puedes iniciar sesión con tu celular: te llega un código por SMS.'}
                 {resultado.estado === 'pendiente' && 'Estamos revisando tus documentos. Te avisamos por WhatsApp.'}
                 {resultado.estado === 'rechazada' && (resultado.notas ? `Domix pidió cambios: ${resultado.notas}` : 'Domix pidió cambios en tu solicitud. Escríbenos por WhatsApp.')}
                 {resultado.estado === 'borrador' && 'Tu inscripción quedó incompleta: puedes continuar donde la dejaste.'}

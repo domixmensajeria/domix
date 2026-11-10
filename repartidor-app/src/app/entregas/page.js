@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import RequireSession from '../../components/RequireSession';
 import BottomNav from '../../components/BottomNav';
-import { Pantalla, Hero, KpisHero, useRol, urlNavegar } from '../../components/pro';
+import { Pantalla, Hero, KpisHero, useRol, urlNavegar, usePartes } from '../../components/pro';
 import { useIdioma } from '../../context/IdiomaProvider';
 import { Icon, Card, Overline, Button, Chip, EmptyState } from '../../components/ui';
 import { useCourierSession } from '../../context/CourierSessionProvider';
@@ -36,6 +36,7 @@ const FILTERS = [
 
 function EntregasContent() {
   const { t } = useIdioma();
+  const parte = usePartes();
   const { courierProfile, courierId, demoRequests, demoAdvance, demoCancel, tipoConductor } = useCourierSession();
   const { isDemo } = useAppMode();
   const [liveItems, setLiveItems] = useState([]);
@@ -87,7 +88,7 @@ function EntregasContent() {
   const acento = ACENTO[tipoConductor] || ACENTO.repartidor;
   const hoy = new Date().toDateString();
   const deHoy = items.filter((d) => d.status === 'delivered' && d.delivered_at && new Date(d.delivered_at).toDateString() === hoy);
-  const gHoy = deHoy.reduce((s, d) => s + Number(d.price || 0) + Number(d.tip || 0), 0);
+  const gHoy = deHoy.reduce((s, d) => s + parte(d), 0);
   const cuenta = (f) => items.filter((d) => f.match(d.status)).length;
 
   return (
@@ -149,7 +150,7 @@ function EntregasContent() {
                       #{req.tracking_code} · {new Date(req.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · {new Date(req.created_at).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: false })}
                     </span>
                   </span>
-                  <span className="num" style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>{money(req.price)}</span>
+                  <span className="num" style={{ font: '800 20px Manrope,sans-serif', letterSpacing: '-.03em' }}>{money(parte(req))}</span>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, margin: '14px 0', padding: '12px 0', borderTop: '1px solid var(--outline-variant)', borderBottom: '1px solid var(--outline-variant)' }}>

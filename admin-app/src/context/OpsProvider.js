@@ -24,6 +24,7 @@ export function OpsProvider({ children }) {
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [rules, setRules] = useState(DEFAULT_RULES);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -229,6 +230,7 @@ export function OpsProvider({ children }) {
         rules, effectiveRules, saveRules, suggestedSurge,
         assign, advance, createRequest, simulateIncoming, reload: loadLive,
         setBranches, setCouriers,
+        mobileNavOpen, setMobileNavOpen,
         stats: { online, busy, pending, porResolver, open: requests.filter((r) => OPEN_STATUSES.includes(r.status)).length },
       }}
     >

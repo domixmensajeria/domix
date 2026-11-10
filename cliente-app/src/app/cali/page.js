@@ -773,12 +773,21 @@ export default function CaliPage() {
         </div>
       )}
 
-      {vista === 'encomienda' && !encListo && (
+      {vista === 'encomienda' && !encListo && (() => {
+        const aCali = enc.tipo_ruta === 'enviar_a_cali';
+        const origenC = aCali ? 'Buenaventura' : 'Cali';
+        const destinoC = aCali ? 'Cali' : 'Buenaventura';
+        return (
         <form onSubmit={enviarEncomienda} style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', padding: 4, borderRadius: 16, background: 'var(--sf)' }}>
+            {[['enviar_a_cali', 'Buenaventura → Cali'], ['traer_de_cali', 'Cali → Buenaventura']].map(([v, t]) => (
+              <button key={v} type="button" onClick={() => setEnc((f) => ({ ...f, tipo_ruta: v }))} style={{ flex: 1, height: 42, borderRadius: 12, font: '800 13px Manrope,sans-serif', background: enc.tipo_ruta === v ? 'var(--inv)' : 'transparent', color: enc.tipo_ruta === v ? 'var(--invtx)' : 'var(--mu)' }}>{t}</button>
+            ))}
+          </div>
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 14, borderRadius: 16, background: 'var(--sf)' }}>
             <span style={{ width: 44, height: 44, borderRadius: 13, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="local_shipping" size={22} fill /></span>
             <span style={{ font: '500 12.5px/1.5 Manrope,sans-serif', color: 'var(--mu)' }}>
-              Una <b style={{ color: 'var(--tx)' }}>camioneta de platón</b> recoge tu encomienda en <b style={{ color: 'var(--tx)' }}>Cali</b> y la entrega en la <b style={{ color: 'var(--tx)' }}>dirección exacta</b> que indiques en <b style={{ color: 'var(--tx)' }}>Buenaventura</b>.
+              Una <b style={{ color: 'var(--tx)' }}>camioneta de platón</b> recoge tu encomienda en <b style={{ color: 'var(--tx)' }}>{origenC}</b> y la entrega en la <b style={{ color: 'var(--tx)' }}>dirección exacta</b> que indiques en <b style={{ color: 'var(--tx)' }}>{destinoC}</b>.
             </span>
           </div>
 
@@ -795,14 +804,14 @@ export default function CaliPage() {
           </div>
           <Field label="Valor declarado (opcional)" icon="payments" type="number" value={enc.declarado_valor} onChange={setE('declarado_valor')} placeholder="0" />
 
-          <div style={{ font: '800 14px Manrope,sans-serif', marginTop: 6 }}>Recogida en Cali</div>
+          <div style={{ font: '800 14px Manrope,sans-serif', marginTop: 6 }}>Recogida en {origenC}</div>
           <Field required label="Dirección exacta donde recogemos" icon="trip_origin" value={enc.direccion_recogida} onChange={setE('direccion_recogida')} placeholder="Calle, número, barrio" />
           <Field label="Referencias (local, portería, piso, quién entrega)" icon="info" value={enc.referencia_recogida} onChange={setE('referencia_recogida')} placeholder="Ej: local 12, pregunta por Marta" />
-          <Field required label="Nombre de quien entrega en Cali" icon="person" value={enc.remitente_nombre} onChange={setE('remitente_nombre')} />
+          <Field required label={`Nombre de quien entrega en ${origenC}`} icon="person" value={enc.remitente_nombre} onChange={setE('remitente_nombre')} />
           <CampoTelefono label="Celular de quien entrega" value={enc.remitente_telefono} onChange={(v) => setEnc((f) => ({ ...f, remitente_telefono: v }))} />
           <Field label="Tu correo (opcional)" icon="mail" type="email" value={enc.remitente_email} onChange={setE('remitente_email')} />
 
-          <div style={{ font: '800 14px Manrope,sans-serif', marginTop: 6 }}>Entrega en Buenaventura</div>
+          <div style={{ font: '800 14px Manrope,sans-serif', marginTop: 6 }}>Entrega en {destinoC}</div>
           <Field required label="Dirección exacta de entrega" icon="location_on" value={enc.direccion_entrega} onChange={setE('direccion_entrega')} placeholder="Barrio, calle y número de la casa" />
           <Field label="Referencias (color de la casa, punto cercano)" icon="info" value={enc.referencia_entrega} onChange={setE('referencia_entrega')} placeholder="Ej: casa azul frente a la tienda" />
           <Field required label="Quién recibe" icon="person_pin" value={enc.destinatario_nombre} onChange={setE('destinatario_nombre')} />
@@ -812,7 +821,8 @@ export default function CaliPage() {
           <AvisoError />
           <Button type="submit" variant="green" icon="send" disabled={busy}>{busy ? 'Enviando…' : 'Solicitar encomienda'}</Button>
         </form>
-      )}
+        );
+      })()}
 
       {vista === 'encomienda' && encListo && (
         <div style={{ padding: '0 16px', textAlign: 'center' }}>

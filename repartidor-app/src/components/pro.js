@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './ui';
 import { useCourierSession } from '../context/CourierSessionProvider';
+import { supabase } from '../lib/supabaseClient';
 
 /* Lenguaje visual de las pantallas del conductor y el repartidor.
 
@@ -33,6 +34,23 @@ export function useRol() {
   const { tipoConductor, profile } = useCourierSession();
   const rol = ROLES[tipoConductor] || ROLES.repartidor;
   return { tipo: tipoConductor || 'repartidor', ...rol, nombre: (profile?.first_name || '').split(' ')[0] };
+}
+
+/* Lo que el conductor se queda de cada servicio.
+   El porcentaje lo define el admin por tipo de servicio (por defecto 70%); aquí se lee una vez y
+   se guarda. Si la base aún no lo tiene, se usa 70%, que era la regla fija de antes. */
+let PORCENTAJES = { '*': 70 };
+let pidiendo = null;
+export function usePartes() {
+  const [, nuevo] = useState(0);
+  useEffect(() => {
+    if (!pidiendo) {
+      pidiendo = supabase.rpc('porcentajes_conductor').then(({ data }) => { if (data && typeof data === 'object') PORCENTAJES = data; }).catch(() => {});
+    }
+    pidiendo.then(() => nuevo((n) => n + 1));
+  }, []);
+  /** Lo que gana el conductor por este pedido: su parte del precio + la propina completa */
+  return (r) => Math.round(Number(r?.price || 0) * Number(PORCENTAJES[r?.service_type] ?? PORCENTAJES['*'] ?? 70) / 100) + Number(r?.tip || 0);
 }
 
 export const dinero = (n) => `$${Math.round(Number(n) || 0).toLocaleString('es-CO')}`;

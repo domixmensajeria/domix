@@ -81,7 +81,7 @@ export default function InicioPage() {
 
   return (
     <>
-      <div className="sb" style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '4px 0 104px' }}>
+      <div className="sb" style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: 'max(14px, env(safe-area-inset-top, 0px)) 0 calc(96px + env(safe-area-inset-bottom, 0px))' }}>
 
         {/* Marca y ajustes */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 16px 16px', ...entra(0) }}>
@@ -147,7 +147,7 @@ export default function InicioPage() {
             {t('inicio.paraTi')}
           </SectionTitle>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, padding: '0 16px 24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, padding: '0 16px 24px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
             {PARA_TI.map((it, i) => (
               <ForYouItem
                 key={`${it.tipo}-${i}`}
