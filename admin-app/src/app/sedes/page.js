@@ -78,7 +78,7 @@ function NuevaSede({ onClose, onCreated, isDemo, setBranches }) {
 }
 
 export default function SedesPage() {
-  const { branches, couriers, requests, isDemo, setBranches, reload } = useOps();
+  const { branches, allCouriers: couriers, allRequests: requests, isDemo, setBranches, reload } = useOps();
   const [nueva, setNueva] = useState(false);
 
   const toggle = async (b) => {

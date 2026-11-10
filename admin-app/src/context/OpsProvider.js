@@ -25,6 +25,15 @@ export function OpsProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [rules, setRules] = useState(DEFAULT_RULES);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sedeSel, setSedeSelState] = useState('todas');
+
+  useEffect(() => {
+    try { const g = localStorage.getItem('domix_sede'); if (g) setSedeSelState(g); } catch { /* ignorar */ }
+  }, []);
+  const setSedeSel = useCallback((id) => {
+    setSedeSelState(id);
+    try { localStorage.setItem('domix_sede', id); } catch { /* ignorar */ }
+  }, []);
 
   useEffect(() => {
     try {
@@ -213,11 +222,20 @@ export function OpsProvider({ children }) {
   }, []);
 
   /* Surge automático a partir de la carga real de la flota. */
-  const online = couriers.filter((c) => c.status === 'online').length;
-  const busy = couriers.filter((c) => c.status === 'busy').length;
-  const pending = requests.filter((r) => r.status === 'requested').length;
+  /* Sede elegida en la barra superior: 'todas' o el id de una sede. Lo que no
+     tiene sede guardada es de Buenaventura (la operación original). */
+  const sedeActual = sedeSel === 'todas' ? null : branches.find((b) => b.id === sedeSel) || null;
+  const deSede = (x) => !sedeActual || (x.branch_id ? x.branch_id === sedeActual.id : sedeActual.city === 'Buenaventura');
+  const allRequests = requests;
+  const allCouriers = couriers;
+  const requestsV = sedeActual ? requests.filter(deSede) : requests;
+  const couriersV = sedeActual ? couriers.filter(deSede) : couriers;
+
+  const online = couriersV.filter((c) => c.status === 'online').length;
+  const busy = couriersV.filter((c) => c.status === 'busy').length;
+  const pending = requestsV.filter((r) => r.status === 'requested').length;
   /* Espejo de la flota para poder comparar dentro de los avisos en vivo
-     sin volver a suscribirse cada vez que cambia. */
+     sin volver a suscribirse cada vez que cambia (siempre la completa). */
   flotaRef.current = couriers;
 
   const suggestedSurge = autoSurgeFor({ online, busy, pending });
@@ -226,12 +244,13 @@ export function OpsProvider({ children }) {
   return (
     <OpsContext.Provider
       value={{
-        requests, couriers, branches, loading, isDemo,
+        requests: requestsV, couriers: couriersV, allRequests, allCouriers, branches, loading, isDemo,
+        sedeSel, setSedeSel, sedeActual,
         rules, effectiveRules, saveRules, suggestedSurge,
         assign, advance, createRequest, simulateIncoming, reload: loadLive,
         setBranches, setCouriers,
         mobileNavOpen, setMobileNavOpen,
-        stats: { online, busy, pending, porResolver, open: requests.filter((r) => OPEN_STATUSES.includes(r.status)).length },
+        stats: { online, busy, pending, porResolver, open: requestsV.filter((r) => OPEN_STATUSES.includes(r.status)).length },
       }}
     >
       {children}

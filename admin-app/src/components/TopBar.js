@@ -12,7 +12,7 @@ import { requestNotificationPermission, notificationPermission } from '../lib/no
 /* Barra superior fija, con buscador global y estado de la flota,
    como la del panel de Turapp. */
 export default function TopBar({ title, subtitle, actions, onSearch, searchPlaceholder }) {
-  const { simulateIncoming, stats, branches, setMobileNavOpen } = useOps();
+  const { simulateIncoming, stats, branches, setMobileNavOpen, sedeSel, setSedeSel } = useOps();
   const { isDemo } = useAppMode();
   const [perm, setPerm] = useState('default');
   const [open, setOpen] = useState(false);
@@ -20,8 +20,6 @@ export default function TopBar({ title, subtitle, actions, onSearch, searchPlace
   const { t } = useIdioma();
 
   useEffect(() => { setPerm(notificationPermission()); }, []);
-
-  const activeBranches = branches.filter((b) => b.is_active);
 
   return (
     <div style={{ flex: 'none', background: 'var(--bg)', borderBottom: '1px solid var(--bd2)' }}>
@@ -61,13 +59,14 @@ export default function TopBar({ title, subtitle, actions, onSearch, searchPlace
         <span style={{ flex: 1 }} />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
-          {activeBranches.length > 0 && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 99, background: 'var(--sf)', flex: 'none' }}>
-              <Icon name="location_city" size={14} color="var(--mu)" />
-              <span style={{ font: '700 11.5px Manrope,sans-serif', color: 'var(--mu)', whiteSpace: 'nowrap' }}>
-                {activeBranches.length === 1 ? activeBranches[0].city : `${activeBranches.length} sedes`}
-              </span>
-            </span>
+          {branches.length > 1 && (
+            <label title="Ver una sede o todas" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px', height: 34, borderRadius: 99, background: sedeSel === 'todas' ? 'var(--sf)' : 'var(--greenS)', flex: 'none' }}>
+              <Icon name="location_city" size={14} color={sedeSel === 'todas' ? 'var(--mu)' : 'var(--green)'} />
+              <select value={sedeSel} onChange={(e) => setSedeSel(e.target.value)} aria-label="Sede" style={{ font: '700 11.5px Manrope,sans-serif', background: 'transparent', color: 'var(--tx)', cursor: 'pointer', maxWidth: 130 }}>
+                <option value="todas">Todas las sedes</option>
+                {branches.map((b) => <option key={b.id} value={b.id}>{b.city}{b.is_active ? '' : ' (por abrir)'}</option>)}
+              </select>
+            </label>
           )}
 
           <span title={`${stats.online} repartidores en línea`} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 99, background: stats.online ? 'var(--greenS)' : 'var(--sf)', flex: 'none' }}>
