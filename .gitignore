@@ -15,3 +15,5 @@ scratch_*
 
 # Claves generadas: nunca se suben
 .credenciales*
+
+.claude/settings.local.json

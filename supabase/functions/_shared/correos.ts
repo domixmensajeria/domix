@@ -141,3 +141,28 @@ export function htmlPrimerServicio(o: { nombre?: string | null; sitio: string; a
     pie: 'Recibiste este correo porque terminó tu primer servicio en Domix.',
   });
 }
+
+/** Al aprobar la inscripción del conductor: bienvenida, cómo entrar (SMS, sin contraseña) y primeros pasos. */
+export function htmlConductorAprobado(o: { nombre?: string | null; categoria: string; app: string; sitio: string; wallet?: boolean }) {
+  const nom = o.nombre ? esc(o.nombre) : '';
+  return armazon({
+    sitio: o.sitio,
+    preheader: 'Tu inscripción fue aprobada. Ya puedes entrar y empezar a recibir servicios.',
+    etiqueta: 'Inscripción aprobada',
+    titulo: nom ? `¡Bienvenido a Domix, ${nom}!` : '¡Bienvenido a Domix!',
+    subtitulo: `Revisamos tus documentos y ya eres parte del equipo como ${esc(o.categoria)}.`,
+    cuerpo:
+      parrafo('Estos son tus primeros pasos:') +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">` +
+      tarjetaBeneficio('📱', 'Entra con tu celular', 'Abre la app, escribe tu número y te llega un código por SMS. Sin contraseñas.') +
+      tarjetaBeneficio('🟢', 'Ponte en línea', 'Cuando estés disponible, activa el interruptor y empiezan a llegarte servicios.') +
+      (o.wallet
+        ? tarjetaBeneficio('💳', 'Tu saldo Domix', 'La comisión se descuenta de tu saldo al recoger al pasajero. Recarga desde Ganancias con Nequi o Bancolombia para no quedarte sin servicios.')
+        : tarjetaBeneficio('💰', 'Retira tus ganancias', 'Desde Ganancias pides tu retiro cuando quieras.')) +
+      `</table>` +
+      separador(8) +
+      boton('Abrir la app de conductores', o.app, 'verde') +
+      nota('¿Dudas? Escríbele a Domix al 315 792 4906.'),
+    pie: 'Recibiste este correo porque tu inscripción como conductor en Domix fue aprobada.',
+  });
+}

@@ -4,18 +4,18 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, Button } from './ui';
 import { loadLeaflet } from './MapView';
-import { BUENAVENTURA, reverseGeocode } from '../lib/geo';
+import { BUENAVENTURA, CIUDADES, reverseGeocode } from '../lib/geo';
 import { useIdioma } from '../context/IdiomaProvider';
 
 /* Muchas direcciones de Buenaventura no están en OpenStreetMap. En vez de
    inventarles coordenadas, el cliente arrastra el mapa hasta su casa y el
    punto queda exacto. */
-export default function MarcarEnMapa({ titulo, inicial, texto = '', onConfirmar, onCerrar }) {
+export default function MarcarEnMapa({ titulo, inicial, texto = '', onConfirmar, onCerrar, ciudad = 'Buenaventura' }) {
   const { t } = useIdioma();
   const nodo = useRef(null);
   const mapa = useRef(null);
   const limpieza = useRef(null);
-  const [centro, setCentro] = useState(inicial || BUENAVENTURA);
+  const [centro, setCentro] = useState(inicial || (CIUDADES[ciudad] ? { lat: CIUDADES[ciudad].lat, lon: CIUDADES[ciudad].lon } : BUENAVENTURA));
   const [referencia, setReferencia] = useState('');
   const [buscandoRef, setBuscandoRef] = useState(false);
 

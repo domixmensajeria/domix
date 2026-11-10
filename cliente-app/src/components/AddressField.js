@@ -10,7 +10,7 @@ import { leerRecientes, guardarReciente } from '../lib/recientes';
 
 /* Campo de dirección con autocompletado de OpenStreetMap y botón
    "usar mi ubicación". Devuelve texto + coordenadas para calcular tarifa. */
-export default function AddressField({ label, icon = 'location_on', placeholder, value, point, onChange, allowLocate = false, required, autoFocus = false, plano = false, onFoco }) {
+export default function AddressField({ label, icon = 'location_on', placeholder, value, point, onChange, allowLocate = false, required, autoFocus = false, plano = false, onFoco, ciudad = 'Buenaventura' }) {
   const [text, setText] = useState(value || '');
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
@@ -50,7 +50,7 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
     clearTimeout(timer.current);
     controller.current?.abort();
 
-    const locales = buscarLugaresLocales(v);
+    const locales = ciudad === 'Buenaventura' ? buscarLugaresLocales(v) : [];
     setItems(locales);
     setOpen(locales.length > 0);
 
@@ -60,7 +60,7 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
     const mio = ++secuencia.current;
     timer.current = setTimeout(async () => {
       controller.current = new AbortController();
-      const res = await searchAddress(v, { signal: controller.current.signal });
+      const res = await searchAddress(v, { signal: controller.current.signal, ciudad });
       // Una búsqueda cancelada o ya superada no puede pisar a la vigente.
       if (res === null || mio !== secuencia.current) return;
       setItems(res);
@@ -146,7 +146,7 @@ export default function AddressField({ label, icon = 'location_on', placeholder,
             <Icon name="add_location_alt" size={15} fill /> {t('direccion.noAparece')}
           </button>
         )}
-        {marcando && <MarcarEnMapa titulo={label || t('direccion.marcarDireccion')} inicial={inicialPin} texto={text} onConfirmar={confirmarPin} onCerrar={() => setMarcando(false)} />}
+        {marcando && <MarcarEnMapa ciudad={ciudad} titulo={label || t('direccion.marcarDireccion')} inicial={inicialPin} texto={text} onConfirmar={confirmarPin} onCerrar={() => setMarcando(false)} />}
         {open && items.length > 0 && (
           <div style={{ position: 'absolute', left: -50, right: -16, top: '100%', marginTop: 8, zIndex: 80, background: 'var(--surface-lowest)', borderRadius: 16, boxShadow: 'var(--elev-3)', border: '1px solid var(--outline-variant)', overflow: 'hidden' }}>
             {items.map((it, i) => (

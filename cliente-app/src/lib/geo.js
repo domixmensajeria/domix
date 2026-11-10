@@ -43,6 +43,14 @@ export function haversineKm(a, b) {
    afina el pin del mapa.
    ------------------------------------------------------------ */
 const PHOTON = 'https://photon.komoot.io/api/';
+
+/* Ciudades donde Domix recibe direcciones. Cada una tiene su centro y su caja de búsqueda
+   (minLon,minLat,maxLon,maxLat) para que "Calle 5 # 38-70" se busque en la ciudad correcta. */
+export const CIUDADES = {
+  Buenaventura: { nombre: 'Buenaventura', lat: 3.8801, lon: -77.0312, bbox: '-77.20,3.78,-76.88,3.98' },
+  Cali: { nombre: 'Cali', lat: 3.4516, lon: -76.5320, bbox: '-76.62,3.33,-76.45,3.55' },
+  Palmira: { nombre: 'Palmira', lat: 3.5394, lon: -76.3036, bbox: '-76.38,3.47,-76.22,3.62' },
+};
 const BBOX = '-77.20,3.78,-76.88,3.98'; // minLon,minLat,maxLon,maxLat
 const cache = new Map();
 
@@ -70,17 +78,17 @@ function conTiempo(signal, ms) {
   return { signal: c.signal, fin: () => clearTimeout(t) };
 }
 
-async function buscarPhoton(calle, numero, signal) {
+async function buscarPhoton(calle, numero, signal, ciudad = CIUDADES.Buenaventura) {
   const { signal: sg, fin } = conTiempo(signal, 5000);
   try {
-    const res = await fetch(`${PHOTON}?q=${encodeURIComponent(calle)}&lat=3.88&lon=-77.03&limit=7&bbox=${BBOX}`, { signal: sg });
+    const res = await fetch(`${PHOTON}?q=${encodeURIComponent(calle)}&lat=${ciudad.lat}&lon=${ciudad.lon}&limit=7&bbox=${ciudad.bbox}`, { signal: sg });
     if (!res.ok) return null;
     const data = await res.json();
     return (data.features || []).map((f) => {
       const p = f.properties || {};
       const base = p.name || [p.street, p.housenumber].filter(Boolean).join(' ');
       const zona = [p.district, p.suburb, p.locality].find((z) => z && !/^Localidad /i.test(z)) || p.district || '';
-      const partes = [`${base}${numero ? ' ' + numero : ''}`, zona && zona !== 'Buenaventura' ? zona : null, 'Buenaventura'];
+      const partes = [`${base}${numero ? ' ' + numero : ''}`, zona && zona !== ciudad.nombre ? zona : null, ciudad.nombre];
       return {
         label: partes.filter(Boolean).join(', '),
         full: partes.filter(Boolean).join(', '),
@@ -93,11 +101,13 @@ async function buscarPhoton(calle, numero, signal) {
   } finally { fin(); }
 }
 
-async function buscarNominatim(calle, numero, signal) {
+async function buscarNominatim(calle, numero, signal, ciudad = CIUDADES.Buenaventura) {
   const { signal: sg, fin } = conTiempo(signal, 6000);
+  const [x0, y0, x1, y1] = ciudad.bbox.split(',');
+  const vb = `${x0},${y1},${x1},${y0}`;
   try {
     const res = await fetch(`${NOMINATIM}/search?format=jsonv2&limit=5&countrycodes=co&addressdetails=1`
-      + `&viewbox=-77.20,3.98,-76.88,3.78&q=${encodeURIComponent(calle + ', Buenaventura')}`, { signal: sg, headers: { Accept: 'application/json' } });
+      + `&viewbox=${vb}${ciudad.nombre === 'Buenaventura' ? '' : '&bounded=1'}&q=${encodeURIComponent(`${calle}${numero ? ' ' + numero : ''}, ${ciudad.nombre}`)}`, { signal: sg, headers: { Accept: 'application/json' } });
     if (!res.ok) return null;
     return (await res.json()).map((r) => {
       const label = `${shortLabel(r.display_name)}${numero ? ' ' + numero : ''}`;
@@ -108,22 +118,23 @@ async function buscarNominatim(calle, numero, signal) {
   } finally { fin(); }
 }
 
-export async function searchAddress(query, { signal } = {}) {
+export async function searchAddress(query, { signal, ciudad: nombreCiudad = 'Buenaventura' } = {}) {
   const q = (query || '').trim();
   if (q.length < 2) return [];
+  const ciudad = CIUDADES[nombreCiudad] || CIUDADES.Buenaventura;
 
-  const locales = buscarLugaresLocales(q);
+  const locales = ciudad.nombre === 'Buenaventura' ? buscarLugaresLocales(q) : [];
   if (q.length < 3) return locales;
 
   const { calle, numero } = separarDireccion(q);
-  const clave = `${calle}|${numero}`.toLowerCase();
+  const clave = `${ciudad.nombre}|${calle}|${numero}`.toLowerCase();
   let remotos = cache.get(clave);
 
   if (!remotos) {
-    remotos = await buscarPhoton(calle, numero, signal);
+    remotos = await buscarPhoton(calle, numero, signal, ciudad);
     if (signal?.aborted) return null;                       // se siguió escribiendo: no cuenta
     if (!remotos || !remotos.length) {
-      const respaldo = await buscarNominatim(calle, numero, signal);
+      const respaldo = await buscarNominatim(calle, numero, signal, ciudad);
       if (signal?.aborted) return null;
       remotos = respaldo || remotos || [];
     }
@@ -138,7 +149,7 @@ export async function searchAddress(query, { signal } = {}) {
     const k = r.label.toLowerCase();
     if (!vistos.has(k)) { vistos.add(k); lista.push(r); }
   }
-  lista.push({ label: q, lat: null, lon: null, requierePin: true, libre: true });
+  lista.push({ label: ciudad.nombre === 'Buenaventura' ? q : `${q}, ${ciudad.nombre}`, lat: null, lon: null, requierePin: true, libre: true });
   return lista;
 }
 

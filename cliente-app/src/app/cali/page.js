@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import CaliCar from '../../components/CaliCar';
 import MapView from '../../components/MapView';
+import AddressField from '../../components/AddressField';
 import CampoTelefono, { telefonoValido } from '../../components/CampoTelefono';
 import VerificarTelefono from '../../components/VerificarTelefono';
 import { ofrecerInstalar } from '../../lib/instalar';
@@ -805,14 +806,14 @@ export default function CaliPage() {
           <Field label="Valor declarado (opcional)" icon="payments" type="number" value={enc.declarado_valor} onChange={setE('declarado_valor')} placeholder="0" />
 
           <div style={{ font: '800 14px Manrope,sans-serif', marginTop: 6 }}>Recogida en {origenC}</div>
-          <Field required label="Dirección exacta donde recogemos" icon="trip_origin" value={enc.direccion_recogida} onChange={setE('direccion_recogida')} placeholder="Calle, número, barrio" />
+          <AddressField required label="Dirección exacta donde recogemos" icon="trip_origin" ciudad={aCali ? 'Buenaventura' : 'Cali'} placeholder={aCali ? 'Barrio, calle y número' : 'Ej: Calle 5 # 38-70, San Fernando'} value={enc.direccion_recogida} onChange={({ address }) => setEnc((f) => ({ ...f, direccion_recogida: address }))} />
           <Field label="Referencias (local, portería, piso, quién entrega)" icon="info" value={enc.referencia_recogida} onChange={setE('referencia_recogida')} placeholder="Ej: local 12, pregunta por Marta" />
           <Field required label={`Nombre de quien entrega en ${origenC}`} icon="person" value={enc.remitente_nombre} onChange={setE('remitente_nombre')} />
           <CampoTelefono label="Celular de quien entrega" value={enc.remitente_telefono} onChange={(v) => setEnc((f) => ({ ...f, remitente_telefono: v }))} />
           <Field label="Tu correo (opcional)" icon="mail" type="email" value={enc.remitente_email} onChange={setE('remitente_email')} />
 
           <div style={{ font: '800 14px Manrope,sans-serif', marginTop: 6 }}>Entrega en {destinoC}</div>
-          <Field required label="Dirección exacta de entrega" icon="location_on" value={enc.direccion_entrega} onChange={setE('direccion_entrega')} placeholder="Barrio, calle y número de la casa" />
+          <AddressField required label="Dirección exacta de entrega" icon="location_on" ciudad={aCali ? 'Cali' : 'Buenaventura'} placeholder={aCali ? 'Ej: Carrera 100 # 5-30, Ciudad Jardín' : 'Barrio, calle y número'} value={enc.direccion_entrega} onChange={({ address }) => setEnc((f) => ({ ...f, direccion_entrega: address }))} />
           <Field label="Referencias (color de la casa, punto cercano)" icon="info" value={enc.referencia_entrega} onChange={setE('referencia_entrega')} placeholder="Ej: casa azul frente a la tienda" />
           <Field required label="Quién recibe" icon="person_pin" value={enc.destinatario_nombre} onChange={setE('destinatario_nombre')} />
           <CampoTelefono label="Celular de quien recibe" value={enc.destinatario_telefono} onChange={(v) => setEnc((f) => ({ ...f, destinatario_telefono: v }))} />
