@@ -6,6 +6,7 @@ import BottomNav from '../../components/BottomNav';
 import { Icon, Spinner } from '../../components/ui';
 import { useCourierSession } from '../../context/CourierSessionProvider';
 import HojaRetiro from '../../components/HojaRetiro';
+import WalletCard from '../../components/WalletCard';
 import { Pantalla, Hero, Tarjeta, Seccion, Segmentos, GraficoBarras, FilaPro, Aviso, useRol, dinero, hora, diaCorto } from '../../components/pro';
 import { serviceLabel, SERVICE_ICON } from '../../lib/serviceRequests';
 import { fetchSaldo, fetchRetiros, ESTADO_RETIRO, METODOS_RETIRO } from '../../lib/cuenta';
@@ -81,6 +82,8 @@ function GananciasContent() {
           )}
           {error && <div style={{ marginTop: 12 }}><Aviso tipo="error">{error}</Aviso></div>}
         </div>
+
+        <WalletCard courierId={id} acento={rol.acento} />
 
         {/* Rango y gráfica */}
         <Seccion titulo="Tus ingresos">

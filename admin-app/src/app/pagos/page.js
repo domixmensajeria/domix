@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import TopBar from '../../components/TopBar';
 import GuiaSeccion from '../../components/GuiaSeccion';
 import Comisiones from '../../components/Comisiones';
+import WalletAdmin from '../../components/WalletAdmin';
 import { Icon, Card, Overline, Button, Pill, Field, EmptyState, Spinner } from '../../components/ui';
 import { useAppMode } from '../../context/AppModeProvider';
 import {
@@ -272,6 +273,7 @@ export default function PagosPage() {
             { id: 'retiros', label: 'Retiros', n: porPagar.length },
             { id: 'documentos', label: 'Documentos', n: porRevisar.length },
             { id: 'porcentajes', label: 'Porcentajes y saldo', n: 0 },
+            { id: 'wallet', label: 'Wallet conductores', n: 0 },
           ].map((t) => {
             const on = pestana === t.id;
             return (
@@ -297,8 +299,9 @@ export default function PagosPage() {
         </div>
 
         {pestana === 'porcentajes' && <Comisiones />}
+        {pestana === 'wallet' && <WalletAdmin />}
 
-        {cargando && pestana !== 'porcentajes' && <Spinner />}
+        {cargando && pestana !== 'porcentajes' && pestana !== 'wallet' && <Spinner />}
 
         {/* ---------- Retiros ---------- */}
         {!cargando && pestana === 'retiros' && (

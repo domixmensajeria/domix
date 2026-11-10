@@ -192,3 +192,23 @@ export function enlaceSoporte(perfil, nombre) {
   const texto = `Hola, soy ${nombre || 'un repartidor'} de Domix. Necesito ayuda con`;
   return `https://wa.me/573157924906?text=${encodeURIComponent(texto)}`;
 }
+
+/* ---------- Wallet prepago (taxi / placa blanca) ---------- */
+
+export async function fetchWallet(courierId) {
+  const { data, error } = await supabase.rpc('wallet_estado', { p_courier_id: courierId });
+  if (error || !data) return null;
+  return data;
+}
+
+export async function solicitarRecarga(courierId, monto, referencia) {
+  const { data, error } = await supabase.rpc('solicitar_recarga', { p_courier_id: courierId, p_monto: monto, p_referencia: referencia });
+  if (error) return { ok: false, mensaje: 'No hay conexión. Intenta de nuevo.' };
+  const mensajes = {
+    monto_bajo: 'La recarga mínima es de $1.000.',
+    referencia_corta: 'Escribe el número del comprobante de tu pago.',
+    demasiadas_pendientes: 'Ya tienes recargas esperando revisión. Espera a que Domix las apruebe.',
+    comprobante_repetido: 'Ese comprobante ya fue enviado.',
+  };
+  return data?.ok ? { ok: true } : { ok: false, mensaje: mensajes[data?.error] || 'No se pudo enviar la recarga.' };
+}

@@ -132,3 +132,26 @@ export async function listarAjustes() {
   const { data } = await supabase.rpc('listar_ajustes', { p_courier_id: null });
   return data || [];
 }
+
+/* ---------- Wallet prepago de conductores ---------- */
+
+export async function walletResumen() {
+  const { data, error } = await supabase.rpc('wallet_resumen');
+  return { data, error };
+}
+export async function listarRecargas(estado = 'pendiente') {
+  const { data, error } = await supabase.rpc('listar_recargas', { p_estado: estado });
+  return { data: data || [], error };
+}
+export async function resolverRecarga(id, aprobar, nota) {
+  const { data, error } = await supabase.rpc('resolver_recarga', { p_id: id, p_aprobar: aprobar, p_nota: nota || null });
+  return { data, error };
+}
+export async function ajustarWallet(courierId, monto, motivo) {
+  const { data, error } = await supabase.rpc('ajustar_wallet', { p_courier_id: courierId, p_monto: Number(monto), p_motivo: motivo });
+  return { data, error };
+}
+export async function guardarWalletConfig(modo, tipos, minimo) {
+  const { data, error } = await supabase.rpc('set_wallet_config', { p_modo: modo, p_tipos: tipos, p_minimo: Number(minimo) });
+  return { data, error };
+}
