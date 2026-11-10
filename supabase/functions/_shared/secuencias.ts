@@ -218,3 +218,32 @@ export function htmlConductorAprobado(o: { nombre?: string | null; categoria: st
     pie: 'Recibiste este correo porque tu inscripción como conductor en Domix fue aprobada.',
   });
 }
+
+/** Encomienda entre Buenaventura y Cali entregada. */
+export function htmlEncomiendaEntregada(o: { nombre?: string | null; destinatario?: string | null; ruta?: string | null; sitio: string }) {
+  const nom = primerNombre(o.nombre);
+  const sentido = o.ruta === 'enviar_a_cali' ? 'a Cali' : o.ruta === 'traer_de_cali' ? 'a Buenaventura' : '';
+  return shellFino({
+    sitio: o.sitio, acento: 'verde',
+    preheader: 'Tu encomienda ya fue entregada.',
+    etiqueta: 'Encomienda entregada', titulo: nom ? `${nom}, tu encomienda llegó` : 'Tu encomienda llegó',
+    entrada: `Entregamos tu paquete ${sentido ? sentido + ' ' : ''}${o.destinatario ? 'a ' + esc(o.destinatario) : 'al destinatario'}.`.replace('  ', ' '),
+    cuerpo: parrafo('Gracias por confiarnos tu envío. Si algo no quedó como esperabas, respóndenos o escríbenos por WhatsApp y lo resolvemos.') +
+      boton('Hacer otro envío', `${o.sitio}/cali`) + pequeno('Guardamos el historial de este envío en tu cuenta, ligado a tu número de celular.') + firma(),
+    pie: 'Recibiste este correo porque dejaste tu correo al pedir esta encomienda en Domix.',
+  });
+}
+
+/** Viaje en puesto Buenaventura ⇄ Cali terminado. */
+export function htmlViajeCali(o: { nombre?: string | null; sitio: string }) {
+  const nom = primerNombre(o.nombre);
+  return shellFino({
+    sitio: o.sitio, acento: 'pizarra', marca: 'Placa blanca',
+    preheader: 'Llegaste. Gracias por viajar con Domix.',
+    etiqueta: 'Viaje terminado', titulo: nom ? `Llegaste, ${nom}` : 'Llegaste a tu destino',
+    entrada: 'Gracias por viajar con nosotros entre Buenaventura y Cali.',
+    cuerpo: parrafo('Esperamos que el viaje haya sido cómodo. Si quieres repetirlo, apartar tu puesto toma un minuto.') +
+      boton('Apartar otro puesto', `${o.sitio}/cali`) + pequeno('Si tuviste algún problema durante el viaje, escríbenos por WhatsApp al 315 792 4906.') + firma(),
+    pie: 'Recibiste este correo porque dejaste tu correo al apartar tu puesto en Domix.',
+  });
+}

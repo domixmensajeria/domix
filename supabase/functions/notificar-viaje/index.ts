@@ -8,6 +8,7 @@ import { CORS, json, admin, aE164, enviarCorreo, enviarSms } from '../_shared/co
 import { mapaRecorrido } from '../_shared/mapa.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { htmlPrimerServicio } from '../_shared/correos.ts';
+import { htmlEncomiendaEntregada, htmlViajeCali } from '../_shared/secuencias.ts';
 import { SITE_URL, norm10 } from '../_shared/comun.ts';
 import { asuntoRecibo, htmlRecibo, puntosViaje, smsAgradecimiento, textoRecibo, type Viaje } from '../_shared/recibo.ts';
 
@@ -18,8 +19,34 @@ Deno.serve(async (req) => {
   const esperado = Deno.env.get('WEBHOOK_SECRET');
   if (!esperado || req.headers.get('x-domix-secret') !== esperado) return json({ ok: false, error: 'no_autorizado' }, 401);
 
-  let body: { request_id?: string; forzar?: boolean };
+  let body: { request_id?: string; forzar?: boolean; cali_encomienda_id?: string; cali_salida_id?: string };
   try { body = await req.json(); } catch { return json({ ok: false, error: 'json_invalido' }, 400); }
+
+  // Cali: encomienda entregada o salida completada (un correo por pasajero)
+  if (body.cali_encomienda_id) {
+    const d = admin();
+    const { data: e } = await d.from('cali_encomiendas').select('id, estado, remitente_nombre, remitente_email, destinatario_nombre, tipo_ruta, aviso_fin_at').eq('id', body.cali_encomienda_id).maybeSingle();
+    if (!e || e.estado !== 'entregada' || !e.remitente_email || e.aviso_fin_at) return json({ ok: true, omitido: 'n/a' });
+    const r = await enviarCorreo(e.remitente_email, 'Tu encomienda fue entregada', htmlEncomiendaEntregada({ nombre: e.remitente_nombre, destinatario: e.destinatario_nombre, ruta: e.tipo_ruta, sitio: SITE_URL }),
+      'Tu encomienda de Domix fue entregada. Gracias por confiar en nosotros.') as { ok?: boolean };
+    if (r?.ok) await d.from('cali_encomiendas').update({ aviso_fin_at: new Date().toISOString() }).eq('id', e.id);
+    return json({ ok: true, enviado: !!r?.ok });
+  }
+  if (body.cali_salida_id) {
+    const d = admin();
+    const { data: sal } = await d.from('cali_salidas').select('estado').eq('id', body.cali_salida_id).maybeSingle();
+    if (!sal || sal.estado !== 'completada') return json({ ok: true, omitido: 'no_completada' });
+    const { data: rs } = await d.from('cali_reservas').select('id, pasajero_nombre, pasajero_email')
+      .eq('salida_id', body.cali_salida_id).in('estado', ['abordado', 'confirmada']).is('aviso_fin_at', null).not('pasajero_email', 'is', null);
+    let n = 0;
+    for (const p of rs ?? []) {
+      const r = await enviarCorreo(p.pasajero_email, 'Llegaste: gracias por viajar con Domix', htmlViajeCali({ nombre: p.pasajero_nombre, sitio: SITE_URL }),
+        'Tu viaje con Domix terminó. Gracias por viajar con nosotros.') as { ok?: boolean };
+      if (r?.ok) { await d.from('cali_reservas').update({ aviso_fin_at: new Date().toISOString() }).eq('id', p.id); n++; }
+    }
+    return json({ ok: true, enviados: n });
+  }
+
   if (!body.request_id) return json({ ok: false, error: 'falta_request_id' }, 400);
 
   const db = admin();

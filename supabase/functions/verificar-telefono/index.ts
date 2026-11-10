@@ -98,8 +98,24 @@ Deno.serve(async (req) => {
   const bienvenida = async () => {
     try {
       const { data: c } = await db.from('clientes').select('nombre, email, bienvenida_at').eq('phone10', tel10).maybeSingle();
-      if (!c?.email || c.bienvenida_at) return;
-      const r = await enviarCorreo(c.email, '¡Bienvenido a Domix! Tu cuenta está lista', htmlBienvenidaCliente({ nombre: c.nombre, sitio: SITE_URL }),
+      if (c?.bienvenida_at) return;
+      let email: string | null = c?.email ?? null;
+      let nombre: string | null = c?.nombre ?? null;
+      if (!email) {
+        // El correo pudo quedar en un viaje o una encomienda de Cali
+        const desde = new Date(Date.now() - 30 * 86400_000).toISOString();
+        const { data: rs } = await db.from('cali_reservas').select('pasajero_nombre, pasajero_telefono, pasajero_email').gte('created_at', desde).not('pasajero_email', 'is', null).order('created_at', { ascending: false }).limit(50);
+        const m = (rs ?? []).find((r) => norm10(r.pasajero_telefono) === tel10);
+        if (m) { email = m.pasajero_email; nombre = nombre ?? m.pasajero_nombre; }
+        else {
+          const { data: es } = await db.from('cali_encomiendas').select('remitente_nombre, remitente_telefono, remitente_email').gte('created_at', desde).not('remitente_email', 'is', null).order('created_at', { ascending: false }).limit(50);
+          const e2 = (es ?? []).find((r) => norm10(r.remitente_telefono) === tel10);
+          if (e2) { email = e2.remitente_email; nombre = nombre ?? e2.remitente_nombre; }
+        }
+        if (email) await db.from('clientes').upsert({ phone10: tel10, nombre, email }, { onConflict: 'phone10' });
+      }
+      if (!email) return;
+      const r = await enviarCorreo(email, '¡Bienvenido a Domix! Tu cuenta está lista', htmlBienvenidaCliente({ nombre, sitio: SITE_URL }),
         'Tu cuenta de Domix ya está lista. Pide tu primer servicio en ' + SITE_URL);
       if (r.ok) await db.from('clientes').update({ bienvenida_at: new Date().toISOString() }).eq('phone10', tel10);
     } catch (e) { console.warn('[verificar-telefono] bienvenida', e); }
