@@ -1,19 +1,37 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Icon, Spinner } from './ui';
 import { Tarjeta, Seccion, Aviso, dinero } from './pro';
 import { fetchWallet, iniciarRecargaWompi, estadoRecargaWompi } from '../lib/cuenta';
 
-const PELDANOS = [20000, 30000, 50000, 100000];
+const PELDANOS = [
+  { monto: 20000, tag: null },
+  { monto: 30000, tag: 'Recomendado' },
+  { monto: 50000, tag: null },
+  { monto: 100000, tag: null },
+];
 
-/* "Tu saldo" del conductor de taxi / placa blanca: con la wallet prendida, Domix descuenta su
-   comisión al recoger al pasajero y sin saldo no se aceptan servicios.
-   Todas las recargas se pagan por Wompi (el conductor elige Nequi, tarjeta o PSE allá) y se acreditan solas. */
+const FILTROS = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'recarga', label: 'Recargas' },
+  { id: 'comision', label: 'Comisiones' },
+];
+
+function fechaCorta(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+  } catch { return ''; }
+}
+
+/* "Tu saldo" del conductor (taxi / placa blanca): diseño tipo fintech.
+   Todas las recargas se pagan por Wompi (Nequi, tarjeta, PSE o Bancolombia) y se acreditan solas. */
 export default function WalletCard({ courierId, acento }) {
   const [w, setW] = useState(null);
   const [abierta, setAbierta] = useState(false);
   const [monto, setMonto] = useState(30000);
+  const [filtro, setFiltro] = useState('todos');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const [confirmando, setConfirmando] = useState(false);
@@ -41,70 +59,209 @@ export default function WalletCard({ courierId, acento }) {
     return () => { vivo = false; };
   }, [courierId, cargar]);
 
+  const movimientos = useMemo(() => {
+    const lista = w?.movimientos || [];
+    if (filtro === 'todos') return lista.slice(0, 10);
+    return lista.filter((m) => m.tipo === filtro).slice(0, 10);
+  }, [w?.movimientos, filtro]);
+
   if (!w?.activo) return null;
-  const bajo = !w.puede_recibir || w.carreras <= 5;
+
+  const critico = !w.puede_recibir;
+  const bajo = w.puede_recibir && w.carreras <= 5;
+  const colorEstado = critico ? 'var(--error)' : bajo ? 'var(--tertiary)' : 'var(--secondary)';
+  const textoEstado = critico ? 'Recarga requerida' : bajo ? 'Saldo bajo' : 'Activo';
+  const carrerasPorMonto = Math.max(1, Math.floor(Number(monto || 0) / Math.max(Number(w.minimo || 960), 1)));
 
   const pagarWompi = async () => {
     setBusy(true); setMsg(null);
     const r = await iniciarRecargaWompi(courierId, Number(monto));
     if (!r.ok) { setBusy(false); return setMsg({ tipo: 'error', t: r.mensaje }); }
-    window.location.assign(r.url);   // se sale a Wompi; vuelve a /ganancias?recarga=...
+    window.location.assign(r.url);
   };
 
   return (
-    <Seccion titulo="Tu saldo">
+    <Seccion titulo="Billetera Domix">
       <Tarjeta style={{ marginTop: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-          <span className="num" style={{ font: '800 30px Manrope,sans-serif', letterSpacing: '-.04em', color: w.puede_recibir ? 'inherit' : 'var(--error)' }}>{dinero(w.saldo)}</span>
-          <span style={{ font: '600 13px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
-            {w.puede_recibir ? `te alcanza para ~${w.carreras} carreras` : 'sin saldo para recibir servicios'}
+        {/* Cabecera: estado + saldo */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+          <span style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+            Saldo disponible
+          </span>
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 99,
+            background: 'var(--surface-container)', color: colorEstado, font: '800 11.5px Manrope,sans-serif',
+          }}>
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: colorEstado }} />
+            {textoEstado}
           </span>
         </div>
-        <div style={{ height: 8, borderRadius: 99, background: 'var(--surface-container)', marginTop: 12, overflow: 'hidden' }}>
-          <div style={{ width: `${Math.min(100, (w.carreras / 30) * 100)}%`, height: '100%', background: bajo ? 'var(--error)' : acento, borderRadius: 99 }} />
+
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <span className="num" style={{ font: '800 34px/1.1 Manrope,sans-serif', letterSpacing: '-.04em', color: critico ? 'var(--error)' : 'inherit' }}>
+            {dinero(w.saldo)}
+          </span>
+          <span style={{ font: '600 13px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+            {w.puede_recibir ? `~${w.carreras} carreras disponibles` : `mínimo ${dinero(w.minimo)}`}
+          </span>
         </div>
+
+        <div style={{ height: 8, borderRadius: 99, background: 'var(--surface-container)', marginTop: 14, overflow: 'hidden' }}>
+          <div style={{
+            width: `${Math.min(100, Math.max(critico ? 4 : 8, (w.carreras / 30) * 100))}%`,
+            height: '100%', background: critico ? 'var(--error)' : bajo ? 'var(--tertiary)' : acento,
+            borderRadius: 99, transition: 'width .3s ease',
+          }} />
+        </div>
+
         {confirmando && (
-          <div style={{ marginTop: 12, display: 'flex', gap: 10, alignItems: 'center', font: '700 13.5px Manrope,sans-serif' }}><Spinner size={18} /> Confirmando tu pago con Wompi…</div>
+          <div style={{ marginTop: 12, display: 'flex', gap: 10, alignItems: 'center', font: '700 13.5px Manrope,sans-serif' }}>
+            <Spinner size={18} /> Confirmando tu pago con Wompi…
+          </div>
         )}
-        {bajo && !confirmando && (
+
+        {(critico || bajo) && !confirmando && (
           <div style={{ marginTop: 12 }}>
-            <Aviso tipo={w.puede_recibir ? 'aviso' : 'error'}>
-              {w.puede_recibir ? 'Te quedan pocas carreras. Recarga para no quedarte sin servicios.' : `Recarga para seguir recibiendo servicios (mínimo ${dinero(w.minimo)}).`}
+            <Aviso tipo={critico ? 'error' : 'aviso'}>
+              {critico
+                ? `Recarga al menos ${dinero(w.minimo)} para volver a recibir servicios.`
+                : 'Te quedan pocas carreras. Recarga ahora para no desconectarte en hora pico.'}
             </Aviso>
           </div>
         )}
-        {w.pendientes > 0 && <div style={{ marginTop: 10, font: '700 12.5px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Recarga en revisión: {dinero(w.pendientes)}</div>}
+
+        {w.pendientes > 0 && (
+          <div style={{ marginTop: 10, font: '700 12.5px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+            Recarga en proceso: {dinero(w.pendientes)}
+          </div>
+        )}
         {msg && <div style={{ marginTop: 10 }}><Aviso tipo={msg.tipo}>{msg.t}</Aviso></div>}
 
         {!abierta ? (
-          <button type="button" onClick={() => setAbierta(true)} className="dx-toque" style={{ width: '100%', height: 50, marginTop: 14, borderRadius: 16, background: acento, color: '#fff', font: '800 14.5px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Icon name="add_card" size={19} fill color="#fff" /> Recargar saldo
+          <button
+            type="button"
+            onClick={() => setAbierta(true)}
+            className="dx-toque"
+            style={{
+              width: '100%', height: 52, marginTop: 16, borderRadius: 16, background: acento, color: '#fff',
+              font: '800 14.5px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+            }}
+          >
+            <Icon name="add_card" size={19} fill color="#fff" /> Recargar saldo con Wompi
           </button>
         ) : (
-          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ font: '700 13px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>¿Cuánto quieres recargar?</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {PELDANOS.map((p) => (
-                <button key={p} type="button" onClick={() => setMonto(p)} className="dx-toque" style={{ height: 40, padding: '0 15px', borderRadius: 99, font: '800 13.5px Manrope,sans-serif', background: monto === p ? acento : 'var(--surface-container)', color: monto === p ? '#fff' : 'var(--on-surface)' }}>{dinero(p)}</button>
-              ))}
+          <div style={{ marginTop: 16, padding: 14, borderRadius: 18, background: 'var(--surface-container)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ font: '800 13.5px Manrope,sans-serif' }}>Elige cuánto recargar</span>
+              <button type="button" onClick={() => setAbierta(false)} style={{ font: '700 12.5px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+                Cerrar
+              </button>
             </div>
 
-            <button type="button" disabled={busy} onClick={pagarWompi} className="dx-toque" style={{ height: 54, borderRadius: 16, background: acento, color: '#fff', font: '800 15px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9, opacity: busy ? 0.6 : 1 }}>
-              {busy ? <Spinner size={20} /> : <Icon name="lock" size={18} fill color="#fff" />} {busy ? 'Abriendo el pago…' : `Pagar ${dinero(monto)}`}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+              {PELDANOS.map((p) => {
+                const sel = monto === p.monto;
+                return (
+                  <button
+                    key={p.monto}
+                    type="button"
+                    onClick={() => setMonto(p.monto)}
+                    className="dx-toque"
+                    style={{
+                      padding: '10px 12px', borderRadius: 14, textAlign: 'left',
+                      background: sel ? acento : 'var(--surface)', color: sel ? '#fff' : 'var(--on-surface)',
+                      border: sel ? 'none' : '1px solid var(--outline-variant)',
+                    }}
+                  >
+                    <div className="num" style={{ font: '800 15px Manrope,sans-serif' }}>{dinero(p.monto)}</div>
+                    {p.tag && (
+                      <div style={{ font: '700 10.5px Manrope,sans-serif', opacity: sel ? 0.92 : 0.75, marginTop: 2 }}>
+                        {p.tag}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ font: '600 12.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>
+              Equivale a <b style={{ color: 'var(--on-surface)' }}>~{carrerasPorMonto} carreras mínimas</b>
+            </div>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={pagarWompi}
+              className="dx-toque"
+              style={{
+                height: 52, borderRadius: 16, background: acento, color: '#fff',
+                font: '800 15px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
+                opacity: busy ? 0.6 : 1,
+              }}
+            >
+              {busy ? <Spinner size={20} /> : <Icon name="lock" size={18} fill color="#fff" />}
+              {busy ? 'Abriendo Wompi…' : `Pagar ${dinero(monto)}`}
             </button>
-            <div style={{ font: '500 12px/1.5 Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>Eliges cómo pagar en Wompi: Nequi, tarjeta o PSE. El saldo se acredita solo, en segundos.</div>
-            <button type="button" onClick={() => setAbierta(false)} style={{ font: '700 13px Manrope,sans-serif', padding: 6 }}>Cancelar</button>
+
+            <div style={{ font: '500 11.5px/1.45 Manrope,sans-serif', color: 'var(--on-surface-variant)', textAlign: 'center' }}>
+              Nequi · PSE · Tarjeta · Bancolombia · Acreditación automática en segundos
+            </div>
           </div>
         )}
 
+        {/* Extracto de movimientos */}
         {w.movimientos?.length > 0 && (
-          <div style={{ marginTop: 16, borderTop: '1px solid var(--outline-variant)', paddingTop: 8 }}>
-            {w.movimientos.slice(0, 6).map((m, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 0', font: '600 12.5px Manrope,sans-serif' }}>
-                <span style={{ color: 'var(--on-surface-variant)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.referencia || m.tipo}</span>
-                <b className="num" style={{ color: m.monto > 0 ? 'var(--secondary)' : 'inherit' }}>{m.monto > 0 ? '+' : ''}{dinero(m.monto)}</b>
+          <div style={{ marginTop: 18, borderTop: '1px solid var(--outline-variant)', paddingTop: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+              <span style={{ font: '800 12.5px Manrope,sans-serif' }}>Movimientos</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {FILTROS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFiltro(f.id)}
+                    style={{
+                      padding: '4px 10px', borderRadius: 99, font: '700 11.5px Manrope,sans-serif',
+                      background: filtro === f.id ? acento : 'var(--surface-container)',
+                      color: filtro === f.id ? '#fff' : 'var(--on-surface-variant)',
+                    }}
+                  >
+                    {f.label}
+                  </button>
+                ))}
               </div>
-            ))}
+            </div>
+
+            {movimientos.length === 0 ? (
+              <div style={{ padding: '12px 0', font: '500 12.5px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+                Sin movimientos en esta categoría.
+              </div>
+            ) : (
+              movimientos.map((m, i) => {
+                const pos = m.monto > 0;
+                return (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: i > 0 ? '1px solid var(--outline-variant)' : 'none' }}>
+                    <span style={{
+                      width: 30, height: 30, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none',
+                      background: 'var(--surface-container)', color: pos ? 'var(--secondary)' : 'var(--on-surface-variant)',
+                    }}>
+                      <Icon name={pos ? 'add_circle' : 'receipt_long'} size={16} />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ font: '700 12.5px Manrope,sans-serif', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {m.referencia || m.tipo}
+                      </div>
+                      <div style={{ font: '500 11px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+                        {fechaCorta(m.created_at)}
+                      </div>
+                    </div>
+                    <b className="num" style={{ font: '800 13px Manrope,sans-serif', color: pos ? 'var(--secondary)' : 'inherit' }}>
+                      {pos ? '+' : ''}{dinero(m.monto)}
+                    </b>
+                  </div>
+                );
+              })
+            )}
           </div>
         )}
       </Tarjeta>
