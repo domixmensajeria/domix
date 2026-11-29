@@ -12,9 +12,10 @@ const TABS_BASE = [
   { clave: 'cuenta', path: '/cuenta', icon: 'person' },
 ];
 
+/* Barra flotante tipo píldora (estilo Rappi), centrada en cualquier pantalla. */
 export default function BottomNav({ badges = {} }) {
   const { tipoConductor } = useCourierSession();
-  const acento = { taxi: '#c98a1e', placa_blanca: '#0f8a6d' }[tipoConductor] || '#1B4F8F';
+  const acento = { taxi: '#f3b13c', placa_blanca: '#2fbf99' }[tipoConductor] || '#5FBF45';
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useIdioma();
@@ -26,14 +27,24 @@ export default function BottomNav({ badges = {} }) {
 
   return (
     <nav
+      aria-label="Navegación principal"
       style={{
-        position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 80,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-around',
-        height: 'calc(74px + env(safe-area-inset-bottom))', paddingBottom: 'calc(8px + env(safe-area-inset-bottom))',
-        /* Con un color claro fijo, en modo oscuro la barra salía blanca
-           al pie de una pantalla negra. Va por variable de tema. */
-        background: 'var(--dx-nav-fondo)', backdropFilter: 'blur(18px)',
-        borderTop: '1px solid var(--outline-variant)',
+        position: 'absolute',
+        bottom: 'calc(14px + env(safe-area-inset-bottom, 0px))',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: 'min(calc(100% - 24px), 460px)',
+        height: 64,
+        borderRadius: 999,
+        zIndex: 80,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 4,
+        padding: '6px 8px',
+        background: 'rgba(20, 20, 24, 0.88)',
+        backdropFilter: 'blur(20px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+        boxShadow: '0 14px 36px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.12)',
       }}
     >
       {TABS.map((tab) => {
@@ -42,28 +53,41 @@ export default function BottomNav({ badges = {} }) {
         return (
           <button
             key={tab.path}
+            type="button"
             onClick={() => router.push(tab.path)}
-            style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, paddingTop: 8, background: 'transparent' }}
+            className="dx-toque"
+            style={{
+              flex: 1,
+              height: 50,
+              borderRadius: 999,
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 2,
+              background: active ? 'rgba(255, 255, 255, 0.14)' : 'transparent',
+              color: active ? '#fff' : 'rgba(255, 255, 255, 0.62)',
+              transition: 'background .15s ease, color .15s ease',
+            }}
           >
-            {/* Indicador píldora de Material 3 */}
-            <span
-              style={{
-                position: 'relative', width: 60, height: 32, borderRadius: 'var(--sh-full)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: active ? `${acento}24` : 'transparent',
-                transition: 'background .2s var(--ease)',
-              }}
-            >
-              <Icon name={tab.icon} size={22} fill={active} color={active ? acento : 'var(--on-surface-variant)'} />
-              {badge > 0 && (
-                <span style={{ position: 'absolute', top: 1, right: 11, minWidth: 16, height: 16, padding: '0 4px', borderRadius: 'var(--sh-full)', background: 'var(--error)', color: '#fff', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {badge}
-                </span>
-              )}
-            </span>
-            <span style={{ fontSize: 11, fontWeight: active ? 800 : 600, color: active ? 'var(--on-surface)' : 'var(--on-surface-variant)' }}>
+            <Icon name={tab.icon} size={20} fill={active} color={active ? '#fff' : 'rgba(255, 255, 255, 0.62)'} />
+            <span style={{ font: active ? '800 10.5px Manrope,sans-serif' : '600 10.5px Manrope,sans-serif' }}>
               {t(`nav.${tab.clave}`)}
             </span>
+            {active && (
+              <span style={{ width: 4, height: 4, borderRadius: '50%', background: acento, marginTop: 1 }} />
+            )}
+            {badge > 0 && (
+              <span style={{
+                position: 'absolute', top: 5, right: '50%', marginRight: -20,
+                minWidth: 16, height: 16, padding: '0 4px', borderRadius: 99,
+                background: 'var(--error)', color: '#fff', fontSize: 10, fontWeight: 800,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                {badge}
+              </span>
+            )}
           </button>
         );
       })}
