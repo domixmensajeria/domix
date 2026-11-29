@@ -1,24 +1,7 @@
 import { NextResponse } from 'next/server';
-import { openApiSpec } from '../../../lib/openapi-spec';
 
-export async function GET() {
-  return NextResponse.json(openApiSpec, {
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-domix-token',
-      'Cache-Control': 'public, max-age=60',
-    },
-  });
-}
+/* Documentación interna desactivada en producción para no exponer rutas ni esquemas. */
+const gone = () => NextResponse.json({ error: 'Ruta desactivada' }, { status: 410 });
 
-export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-domix-token',
-    },
-  });
-}
+export const GET = gone;
+export const OPTIONS = gone;

@@ -17,3 +17,4 @@ scratch_*
 .credenciales*
 
 .claude/settings.local.json
+supabase/.temp/

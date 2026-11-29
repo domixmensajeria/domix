@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
   /* ------------------------------------------------------------ verificación previa por correo (Resend) */
   if (b.accion === 'codigo_correo') {
     const email = String(b.email ?? '').trim().toLowerCase();
-    if (!/^[^@s]+@[^@s]+.[^@s]+$/.test(email)) return json({ ok: false, error: 'correo_invalido' }, 400);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'correo_invalido' }, 400);
     const { count } = await db.from('codigos_registro').select('id', { count: 'exact', head: true })
       .eq('destino', email).gte('created_at', new Date(Date.now() - 3600_000).toISOString());
     if ((count ?? 0) >= 5) return json({ ok: false, error: 'demasiados_envios' }, 429);
@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
       destino: email, code_hash: await sha256Hex(codigo + ':' + email),
       expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
     });
-    const nombre = String(b.nombre ?? '').trim().split(/s+/)[0] || 'conductor';
+    const nombre = String(b.nombre ?? '').trim().split(/\s+/)[0] || 'conductor';
     const m = await enviarCorreo(email, `${codigo} es tu código de Domix`, htmlCodigoCorreo({ nombre, codigo, sitio: SITE_URL }),
       `Tu código de Domix es ${codigo}. Vence en 30 minutos.`);
     return m.ok ? json({ ok: true }) : json({ ok: false, error: 'correo_no_enviado', detalle: m.error }, 502);
@@ -207,7 +207,7 @@ Deno.serve(async (req) => {
       .eq('destino', email).is('verificado_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (!row || new Date(row.expires_at).getTime() < Date.now()) return json({ ok: false, error: 'codigo_vencido' }, 400);
     if (row.intentos >= MAX_INTENTOS_CORREO) return json({ ok: false, error: 'demasiados_intentos' }, 429);
-    const intento = await sha256Hex(String(b.codigo ?? '').replace(/D/g, '') + ':' + email);
+    const intento = await sha256Hex(String(b.codigo ?? '').replace(/\D/g, '') + ':' + email);
     if (intento !== row.code_hash) {
       await db.from('codigos_registro').update({ intentos: row.intentos + 1 }).eq('id', row.id);
       return json({ ok: false, error: 'codigo_incorrecto' }, 400);

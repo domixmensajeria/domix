@@ -80,7 +80,7 @@ export async function POST(request) {
 
   try {
     const client = new Anthropic();
-    const model = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-20241022';
+    const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-5';
     const respuesta = await client.messages.parse({
       model,
       max_tokens: 4000,
