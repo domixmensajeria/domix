@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    Domix Cliente — sistema de diseño estilo Turapp
    Fondo blanco, texto casi negro, CTA negro y acento verde Domix.
    Tipografía Manrope, la misma familia de Turapp.
@@ -145,28 +145,26 @@ a{color:var(--green);text-decoration:none}
 .dx-shell{position:relative;width:100%;height:100dvh;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
 
 .dx-device{
-  position:relative;flex:none;overflow:hidden;background:var(--bg);border-radius:58px;
-  box-shadow:0 0 0 12px #1B1A18,0 0 0 13.5px #6A645B,0 0 0 15px #131211,0 46px 100px rgba(0,0,0,.4);
+  position:relative;width:100%;height:100dvh;overflow:hidden;background:var(--bg);
 }
 .dx-device .dx-shell{height:100%}
-.dx-island{
-  position:absolute;top:12px;left:50%;transform:translateX(-50%);
-  width:126px;height:36px;border-radius:99px;background:#050506;z-index:900;
-  display:flex;align-items:center;justify-content:flex-end;padding-right:12px;
-}
-.dx-island::after{content:'';width:9px;height:9px;border-radius:50%;background:#16161A;box-shadow:inset 0 0 0 1.5px #0E0E11}
-.dx-status{
-  position:absolute;top:0;left:0;right:0;height:58px;z-index:850;
-  display:flex;align-items:flex-end;justify-content:space-between;padding:0 34px 8px;
-  pointer-events:none;color:#fff;mix-blend-mode:difference;
-}
-.dx-screen{position:absolute;inset:0;padding-top:58px;padding-bottom:8px;display:flex;flex-direction:column;overflow:hidden}
+.dx-island,.dx-status,.dx-homebar{display:none}
+.dx-screen{position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
 .dx-screen > *{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
-.dx-homebar{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);width:144px;height:5px;border-radius:99px;background:var(--tx);opacity:.2;z-index:900;pointer-events:none}
 
-@media (min-width:640px){
-  body{display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(120% 90% at 50% 0%,#F4F4F3,#DCDCDA)}
-  :root[data-theme="dark"] body{background:radial-gradient(120% 90% at 50% 0%,#151517,#050506)}
+@media (min-width:768px){
+  body{display:flex;align-items:stretch;justify-content:center;background:#F4F4F3}
+  :root[data-theme="dark"] body{background:#0B0B0D}
+  .dx-device{
+    max-width:720px;
+    border-left:1px solid var(--bd2);
+    border-right:1px solid var(--bd2);
+    box-shadow:0 12px 48px rgba(0,0,0,.08);
+  }
+}
+
+@media (min-width:1024px){
+  .dx-device{max-width:960px}
 }
 
 /* Mapa en vivo: halo que late bajo el marcador del repartidor y guion
@@ -195,18 +193,27 @@ a{color:var(--green);text-decoration:none}
    solos sin tener que deshacerlos uno por uno.
    ------------------------------------------------------------------ */
 @media (max-width:639px){
-  .dx-device{display:contents}
-  .dx-island,.dx-status,.dx-homebar{display:none}
-  .dx-screen{position:relative;inset:auto;width:100%;height:100dvh;min-height:-webkit-fill-available;padding:0;overflow:hidden}
-  .dx-scroll-container{padding-top:max(14px, env(safe-area-inset-top, 0px)) !important;padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px)) !important}
+  .dx-device{
+  position:relative;width:100%;height:100dvh;overflow:hidden;background:var(--bg);
+}
+.dx-device .dx-shell{height:100%}
+.dx-island,.dx-status,.dx-homebar{display:none}
+.dx-screen{position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.dx-screen > *{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
+
+@media (min-width:768px){
+  body{display:flex;align-items:stretch;justify-content:center;background:#F4F4F3}
+  :root[data-theme="dark"] body{background:#0B0B0D}
+  .dx-device{
+    max-width:720px;
+    border-left:1px solid var(--bd2);
+    border-right:1px solid var(--bd2);
+    box-shadow:0 12px 48px rgba(0,0,0,.08);
+  }
 }
 
-@media (min-width:640px){
-  .dx-device{
-    width:440px;height:956px;
-    transform:scale(var(--dx-fit,.8));transform-origin:top center;
-    margin:20px var(--dx-hueco-x,0) var(--dx-hueco-y,0);
-  }
+@media (min-width:1024px){
+  .dx-device{max-width:960px}
 }
 
 /* ------------------------------------------------------------------
