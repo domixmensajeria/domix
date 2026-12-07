@@ -38,7 +38,7 @@ const SECCIONES = [
   {
     t: '5. Con quién compartimos tus datos',
     p: [
-      'Compartimos lo estrictamente necesario con el conductor o repartidor asignado (tu nombre, celular, direcciones y el detalle del pedido) y con proveedores que nos prestan infraestructura: alojamiento y base de datos (Supabase), distribución web (Cloudflare), envío de correos (Resend) y de SMS (Twilio). Estos proveedores pueden almacenar datos en servidores fuera de Colombia, con medidas de seguridad adecuadas.',
+      'Compartimos lo estrictamente necesario con el conductor o repartidor asignado (tu nombre, celular, direcciones y el detalle del pedido) y con proveedores que nos prestan infraestructura: alojamiento y base de datos (Supabase), distribución web (Cloudflare), envío de correos (Resend) y de SMS (Inalambria), pagos en línea (Wompi) y, solo si lo aceptas, medición del uso del sitio (Google Analytics y Google Tag Manager). Los datos de pago los recibe directamente Wompi; Domix no guarda tarjetas. Estos proveedores pueden almacenar datos en servidores fuera de Colombia, con medidas de seguridad adecuadas.',
       'No vendemos tus datos.',
     ],
   },
@@ -69,11 +69,18 @@ const SECCIONES = [
     p: ['Domix no está dirigido a menores de 18 años y no recoge sus datos de forma intencional.'],
   },
   {
-    t: '10. Cambios a esta política',
+    t: '10. Medición del uso (cookies)',
+    p: [
+      'Con tu permiso usamos Google Analytics para saber qué pantallas se usan y dónde se complica un pedido. No le enviamos tu nombre, celular, correo, direcciones ni códigos de pedido, y no se usa para publicidad.',
+      'La primera vez te preguntamos y puedes decir que no: Domix funciona igual. Para cambiar tu respuesta, borra los datos del sitio en tu navegador.',
+    ],
+  },
+  {
+    t: '11. Cambios a esta política',
     p: ['Si cambiamos esta política publicaremos la nueva versión en esta página con su fecha de actualización.'],
   },
 ];
 
 export default function Privacidad() {
-  return <Legal titulo="Política de privacidad" actualizado="12 de octubre de 2026" secciones={SECCIONES} />;
+  return <Legal titulo="Política de privacidad" actualizado="7 de diciembre de 2026" secciones={SECCIONES} />;
 }

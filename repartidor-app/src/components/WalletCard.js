@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Icon, Spinner } from './ui';
 import { Tarjeta, Seccion, Aviso, dinero } from './pro';
 import { fetchWallet, iniciarRecargaWompi, estadoRecargaWompi } from '../lib/cuenta';
+import { medir } from '../lib/medir';
 
 const PELDANOS = [
   { monto: 20000, tag: null },
@@ -50,7 +51,7 @@ export default function WalletCard({ courierId, acento }) {
     const ciclo = async () => {
       const e = await estadoRecargaWompi(referencia);
       if (!vivo) return;
-      if (e.estado === 'aprobada') { setConfirmando(false); setMsg({ tipo: 'info', t: `¡Recarga de ${dinero(e.monto)} acreditada! Ya puedes recibir servicios.` }); limpiar(); return cargar(); }
+      if (e.estado === 'aprobada') { medir('recarga_aprobada', { valor: Number(e.monto), currency: 'COP' }); setConfirmando(false); setMsg({ tipo: 'info', t: `¡Recarga de ${dinero(e.monto)} acreditada! Ya puedes recibir servicios.` }); limpiar(); return cargar(); }
       if (e.estado === 'rechazada') { setConfirmando(false); setMsg({ tipo: 'error', t: 'El pago no fue aprobado. No se te cobró. Intenta de nuevo.' }); limpiar(); return; }
       if (++intentos >= 20) { setConfirmando(false); setMsg({ tipo: 'info', t: 'Tu pago sigue en proceso. Apenas Wompi lo confirme, el saldo se acredita solo.' }); limpiar(); return; }
       setTimeout(ciclo, 3000);
@@ -77,6 +78,7 @@ export default function WalletCard({ courierId, acento }) {
     setBusy(true); setMsg(null);
     const r = await iniciarRecargaWompi(courierId, Number(monto));
     if (!r.ok) { setBusy(false); return setMsg({ tipo: 'error', t: r.mensaje }); }
+    medir('recarga_iniciada', { valor: Number(monto), currency: 'COP' });
     window.location.assign(r.url);
   };
 

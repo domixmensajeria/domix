@@ -7,6 +7,7 @@ import { IdiomaProvider } from '../context/IdiomaProvider';
 import { CourierSessionProvider } from '../context/CourierSessionProvider';
 import PhoneFrame from '../components/PhoneFrame';
 import Splash from '../components/Splash';
+import Medicion from '../components/Medicion';
 
 /* Tipografías, pedidas al mínimo.
 
@@ -64,6 +65,7 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <RegistrarSW />
+        <Medicion />
         <ThemeProvider>
           <IdiomaProvider>
           <AppModeProvider>

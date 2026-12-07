@@ -8,6 +8,7 @@ import { IdiomaProvider } from '../context/IdiomaProvider';
 import { ClientSessionProvider } from '../context/ClientSessionProvider';
 import PhoneFrame from '../components/PhoneFrame';
 import Splash from '../components/Splash';
+import Medicion from '../components/Medicion';
 import AppShell from '../components/AppShell';
 
 const FUENTES = 'https://fonts.googleapis.com/css2?family=Manrope:wght@500..800&family=IBM+Plex+Mono:wght@600;700&display=swap';
@@ -159,6 +160,7 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <RegistrarSW />
+        <Medicion />
         <ThemeProvider>
           <IdiomaProvider>
             <AppModeProvider>

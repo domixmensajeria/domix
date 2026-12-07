@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import CaliCar from '../../components/CaliCar';
 import MapView from '../../components/MapView';
 import AddressField from '../../components/AddressField';
+import { medir } from '../../lib/medir';
 import CampoTelefono, { telefonoValido } from '../../components/CampoTelefono';
 import VerificarTelefono from '../../components/VerificarTelefono';
 import { ofrecerInstalar } from '../../lib/instalar';
@@ -130,6 +131,7 @@ export default function CaliPage() {
       return setError(r.mensaje);
     }
     saveClient({ ...(client || {}), name: form.nombre.trim(), phone: form.telefono.trim() });
+    medir('cali_puesto_reservado');
     setTicket(r.ticket);
     setVista('confirmed');
     if (r.ticket.estado === 'por_verificar') setVerificando(true); else ofrecerInstalar();
@@ -174,6 +176,7 @@ export default function CaliPage() {
     const r = await crearEncomienda({ ...enc, declarado_valor: Number(enc.declarado_valor) || 0 });
     setBusy(false);
     if (!r.ok) return setError(r.mensaje);
+    medir('cali_encomienda_creada', { tamano: enc.tamano, sentido: enc.tipo_ruta });
     setEncListo(r.encomienda);
     if (r.encomienda.estado === 'por_verificar') setVerificando(true); else ofrecerInstalar();
   };

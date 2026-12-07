@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Button, Field, Spinner } from '../../components/ui';
 import { supabase } from '../../lib/supabaseClient';
+import { medir } from '../../lib/medir';
 import ThemeToggle from '../../components/ThemeToggle';
 
 /* Inscripción de conductores y repartidores, paso a paso, dentro de la app.
@@ -297,6 +298,7 @@ export default function RegistroConductorPage() {
     if (!v?.ok || !v.token) { setBusy(false); setCod(''); return setError(ERRORES[v?.error] || 'Ese código no es correcto.'); }
     const r = await invocar({ accion: 'iniciar_rapido', tipo, nombre: cuenta.nombre, telefono: cel, canal, token: v.token, email: canal === 'correo' ? email : undefined });
     if (!r?.ok) { setBusy(false); return setError(ERRORES[r?.error] || 'No pudimos crear tu cuenta. Intenta de nuevo.'); }
+    medir('registro_conductor_inicio', { tipo });
     const ok = await retomar(r.ticket, cel);
     setBusy(false);
     if (!ok?.ok) return setError('No pudimos abrir tu inscripción. Intenta de nuevo.');
@@ -412,6 +414,7 @@ export default function RegistroConductorPage() {
     setBusy(false);
     if (!r?.ok) return setError(ERRORES[r?.error] || 'No pudimos enviar tu solicitud. Intenta de nuevo.');
     setSol((s) => ({ ...s, estado: 'pendiente' }));
+    medir('registro_conductor_enviado', { tipo });
     setPaso('listo');
   };
 

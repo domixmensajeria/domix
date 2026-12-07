@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Spinner } from './ui';
 import { enviarCodigo, comprobarCodigo, mensajeDe } from '../lib/verificacion';
 import { mostrarTelefono } from './CampoTelefono';
+import { medir } from '../lib/medir';
 
 /* Verificación del celular por SMS, a pantalla completa (estilo Uber / DiDi / Rappi).
    El pedido ya quedó guardado: aquí solo se confirma que el número es de quien pide.
@@ -61,6 +62,7 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
     if (r.longitud) setLongitud(r.longitud);
     if (r.provisional) setPista(r.pista || '1234'); else setEspera(ESPERA_REENVIO);
     setFase('listo');
+    medir('sms_enviado');
     setTimeout(() => campo.current?.focus(), 60);
   }, [telefono, onVerificado]);
 
@@ -84,6 +86,7 @@ export default function VerificarTelefono({ telefono, titulo, subtitulo, onVerif
       resultado.current = r;
       setComprobando(false);
       setFase('exito');
+      medir('sms_verificado');
       return setTimeout(() => onVerificado?.(r), 900);
     }
     setComprobando(false);

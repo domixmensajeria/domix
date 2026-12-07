@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AddressField from './AddressField';
 import GoogleBoton from './GoogleBoton';
+import { medir } from '../lib/medir';
 import BottomNav from './BottomNav';
 import MapView from './MapView';
 import VerificarTelefono from './VerificarTelefono';
@@ -189,6 +190,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
     const { data, error: err } = await createRequest(payload);
     setBusy(false);
     if (err) return setError(t('pedir.errorEnvio'));
+    medir('pedido_creado', { servicio: tipo, valor: Number(payload.price) || 0, currency: 'COP' });
 
     /* El cliente siempre llega hasta el final. Si el dispositivo no está
        verificado, el pedido ya quedó guardado como pendiente (los
