@@ -10,6 +10,7 @@ export const SERVICES = [
   { value: 'encomienda', label: 'Encomiendas', desc: 'Envío de paquetes y mercancías a nivel local', icon: 'inventory_2', img: '/assets/svc-envio.webp', from: 8000 },
   { value: 'domicilio', label: 'Domicilios', desc: 'Restaurantes, tiendas virtuales, maquillaje y más', icon: 'moped', img: '/assets/svc-moto.webp', from: 6000 },
   { value: 'mandado', label: 'Mandados', desc: 'Compras, pagos, recados y diligencias con instrucciones detalladas', icon: 'shopping_bag', img: '/assets/svc-reserva.webp', from: 7000 },
+  { value: 'masiva', label: 'Entrega masiva', desc: 'Programación por lotes hoy o mañana para comercios y tiendas', icon: 'local_shipping', img: '/assets/svc-envio.webp', from: 4000 },
 ];
 
 /* Promesa para negocios: "Nosotros somos tu domiciliario". */

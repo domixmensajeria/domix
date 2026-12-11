@@ -9,8 +9,53 @@ import { Icon, Card, Overline, Button, Pill, Field, EmptyState, Spinner } from '
 import { useAppMode } from '../../context/AppModeProvider';
 import {
   fetchRetiros, resolverRetiro, fetchDocumentos, revisarDocumento, enlaceDocumento,
+  fetchRetiros48h, registrarDispersion48h,
   ESTADO_RETIRO, METODOS, DOC_LABEL, DOC_ESTADO, money, haceCuanto,
 } from '../../lib/pagos';
+
+function Dispersar48h({ conductor, onClose, onListo }) {
+  const [monto, setMonto] = useState(String(Math.round(conductor.disponible || 0)));
+  const [ref, setRef] = useState(`WOMPI-48H-${Date.now().toString().slice(-5)}`);
+  const [nota, setNota] = useState('Dispersión automática cada 48h');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const enviar = async () => {
+    setBusy(true);
+    setError('');
+    const { error: err } = await registrarDispersion48h(conductor.id, monto, ref, nota);
+    setBusy(false);
+    if (err) return setError(err.message || 'No se pudo registrar la dispersión.');
+    onListo();
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <button aria-label="Cerrar" onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(6,10,16,.58)', backdropFilter: 'blur(4px)' }} />
+      <Card elevation={3} style={{ position: 'relative', width: 'min(440px,100%)', padding: 22 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+          <span className="dsp" style={{ font: '800 18px Manrope,sans-serif' }}>Dispersar a {conductor.nombre}</span>
+          <button aria-label="Cerrar" onClick={onClose} style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--sf)' }}>
+            <Icon name="close" size={17} color="var(--mu)" />
+          </button>
+        </div>
+        <div style={{ fontSize: 12.5, color: 'var(--mu)', marginBottom: 12 }}>
+          {METODOS[conductor.payout_method] || conductor.payout_method || 'Nequi'} · {conductor.payout_account || 'Cuenta pendiente'}
+        </div>
+        <div style={{ display: 'grid', gap: 11 }}>
+          <Field label="Monto a dispersar ($)" icon="payments" type="number" value={monto} onChange={(e) => setMonto(e.target.value)} />
+          <Field label="Referencia Wompi" icon="receipt" value={ref} onChange={(e) => setRef(e.target.value)} />
+          <Field label="Nota" icon="edit_note" value={nota} onChange={(e) => setNota(e.target.value)} />
+        </div>
+        {error && <div style={{ color: 'var(--red)', fontSize: 12, fontWeight: 700, marginTop: 10 }}>{error}</div>}
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 16 }}>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button icon="check" onClick={enviar} disabled={busy}>{busy ? 'Registrando…' : 'Marcar enviado'}</Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
 
 /* Ventana para consignar un retiro. Se pide la referencia porque es lo
    único que le sirve al repartidor cuando pregunta "¿y mi plata?". */
@@ -178,18 +223,21 @@ function RevisarDoc({ doc, nombre, onClose, onListo }) {
 export default function PagosPage() {
   const { isDemo } = useAppMode();
   const [retiros, setRetiros] = useState([]);
+  const [panel48h, setPanel48h] = useState([]);
   const [docs, setDocs] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [pagando, setPagando] = useState(null);
+  const [dispersando, setDispersando] = useState(null);
   const [revisando, setRevisando] = useState(null);
   const [pestana, setPestana] = useState('retiros');
 
   const recargar = useCallback(async () => {
     if (isDemo) { setCargando(false); return; }
     setCargando(true);
-    const [r, d] = await Promise.all([fetchRetiros(), fetchDocumentos()]);
+    const [r, d, p48] = await Promise.all([fetchRetiros(), fetchDocumentos(), fetchRetiros48h()]);
     setRetiros(r);
     setDocs(d);
+    setPanel48h(p48.data || []);
     setCargando(false);
   }, [isDemo]);
 
@@ -306,11 +354,70 @@ export default function PagosPage() {
         {/* ---------- Retiros ---------- */}
         {!cargando && pestana === 'retiros' && (
           <>
-            {porPagar.length === 0 && resueltos.length === 0 && (
+            {/* Dispersión automática cada 48h con Wompi (todos los conductores) */}
+            {panel48h.length > 0 && (
+              <Card style={{ padding: 18, marginBottom: 18 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+                  <div>
+                    <Overline>Dispersión automática cada 48 horas · Wompi</Overline>
+                    <div style={{ font: '500 12px/1.45 Manrope,sans-serif', color: 'var(--mu)', marginTop: 3 }}>
+                      No es necesario que el conductor presione &quot;Retirar&quot;: aquí ves el saldo real que se le debe a cada conductor y su ventana de 48h.
+                    </div>
+                  </div>
+                </div>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid var(--bd)', color: 'var(--mu)', fontSize: 11.5 }}>
+                        <th style={{ padding: '8px 10px' }}>Conductor</th>
+                        <th style={{ padding: '8px 10px' }}>Cuenta destino</th>
+                        <th style={{ padding: '8px 10px' }}>Por pagar</th>
+                        <th style={{ padding: '8px 10px' }}>Estado Wompi 48h</th>
+                        <th style={{ padding: '8px 10px' }}>Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {panel48h.map((c) => {
+                        const debe = Number(c.disponible || 0) > 0;
+                        const h = Number(c.horas_restantes || 0);
+                        const estadoTxt = !debe ? 'Consignado / Al día' : h > 0 ? `En trámite · faltan ${h}h` : 'Listo para dispersar (48h)';
+                        const estadoTone = !debe ? 'green' : h > 0 ? 'amber' : 'navy';
+                        return (
+                          <tr key={c.id} style={{ borderTop: '1px solid var(--bd2)' }}>
+                            <td style={{ padding: '10px' }}>
+                              <div style={{ fontWeight: 800 }}>{c.nombre}</div>
+                              <div style={{ fontSize: 11, color: 'var(--mu)' }}>{c.work_zone || 'Todas las áreas'} · {c.phone_number}</div>
+                            </td>
+                            <td style={{ padding: '10px', fontSize: 12, color: 'var(--mu)' }}>
+                              {c.payout_account ? `${METODOS[c.payout_method] || c.payout_method || ''} · ${c.payout_account}` : 'Sin cuenta registrada'}
+                            </td>
+                            <td style={{ padding: '10px', fontWeight: 800 }} className="num">{money(c.disponible)}</td>
+                            <td style={{ padding: '10px' }}><Pill tone={estadoTone}>{estadoTxt}</Pill></td>
+                            <td style={{ padding: '10px' }}>
+                              {debe ? (
+                                <Button style={{ height: 30, fontSize: 11.5, padding: '0 10px' }} onClick={() => setDispersando(c)}>
+                                  Dispersar
+                                </Button>
+                              ) : (
+                                <span style={{ fontSize: 11.5, color: 'var(--mu)' }}>
+                                  {c.ultimo_pago_at ? `Últ. ${new Date(c.ultimo_pago_at).toLocaleDateString('es-CO')}` : '—'}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+
+            {porPagar.length === 0 && resueltos.length === 0 && panel48h.length === 0 && (
               <EmptyState
                 icon="account_balance_wallet"
                 title="Nadie ha pedido retiro"
-                body="Cuando un repartidor solicite su plata desde el app, aparece aquí para que la consignes."
+                body="Cuando haya saldos por dispersar o solicitudes de retiro, aparecen aquí."
               />
             )}
 
@@ -437,6 +544,9 @@ export default function PagosPage() {
 
       {pagando && (
         <Consignar retiro={pagando} onClose={() => setPagando(null)} onListo={() => { setPagando(null); recargar(); }} />
+      )}
+      {dispersando && (
+        <Dispersar48h conductor={dispersando} onClose={() => setDispersando(null)} onListo={() => { setDispersando(null); recargar(); }} />
       )}
       {revisando && (
         <RevisarDoc

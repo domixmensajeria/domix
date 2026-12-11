@@ -332,6 +332,12 @@ export default function BandejaPage() {
                             borderBottomRightRadius: mio ? 4 : 14,
                             borderBottomLeftRadius: mio ? 14 : 4,
                           }}>
+                            {m.media_type && (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 4, padding: '2px 8px', borderRadius: 99, background: 'var(--bg)', font: '800 10px Manrope,sans-serif', color: 'var(--teal)' }}>
+                                <Icon name={m.media_type === 'audio' ? 'mic' : m.media_type === 'location' ? 'location_on' : m.media_type === 'image' ? 'image' : 'attach_file'} size={13} />
+                                {m.media_type === 'audio' ? 'Nota de voz' : m.media_type === 'location' ? 'Ubicación' : m.media_type === 'image' ? 'Foto' : m.media_type}
+                              </div>
+                            )}
                             <div style={{ font: '500 12.5px/1.5 Manrope,sans-serif' }}>{m.body}</div>
                             <div className="num" style={{ font: "500 9.5px 'IBM Plex Mono',monospace", color: 'var(--mu)', marginTop: 4, textAlign: 'right' }}>
                               {m.author === 'ia' ? 'IA · ' : ''}{hace(m.created_at)}

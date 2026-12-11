@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+import { extraerBorradorConIA } from '../../../lib/iaWhatsapp';
 
 /* Webhook de WhatsApp Business (Meta Cloud API).
 
@@ -88,19 +89,26 @@ export async function POST(request) {
         const conversacion = await conversacionDe(supabase, msg.from, nombres.get(msg.from));
         if (!conversacion) continue;
 
+        const mediaId = msg.audio?.id || msg.image?.id || msg.video?.id || msg.document?.id || null;
+        const mediaUrl = mediaId ? await obtenerUrlMediaMeta(mediaId) : null;
+
         const { error } = await supabase.from('whatsapp_messages').insert({
           conversation_id: conversacion.id,
           wa_message_id: msg.id,
           direction: 'entrante',
           author: 'cliente',
           body: textoDe(msg),
+          media_url: mediaUrl,
           media_type: msg.type !== 'text' ? msg.type : null,
           status: 'recibido',
         });
 
         // wa_message_id es único: si Meta reintenta el mismo mensaje, el
         // choque es la señal de que ya lo teníamos, no un fallo.
-        if (!error) guardados += 1;
+        if (!error) {
+          guardados += 1;
+          await autoAnalizarConversacion(supabase, conversacion.id);
+        }
       }
     }
   }
@@ -131,17 +139,60 @@ async function conversacionDe(supabase, waId, nombre) {
   return data;
 }
 
+/* Consulta la URL temporal del archivo (audio/foto/documento) en Meta Graph API. */
+async function obtenerUrlMediaMeta(mediaId) {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  if (!token || !mediaId) return null;
+  try {
+    const res = await fetch(`https://graph.facebook.com/v21.0/${mediaId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.url || null;
+  } catch {
+    return null;
+  }
+}
+
+/* Ejecuta extracción automática de borrador con IA apenas llega un mensaje,
+   para que el coordinador abra la bandeja con la orden ya pre-llenada. */
+async function autoAnalizarConversacion(supabase, conversationId) {
+  if (!process.env.ANTHROPIC_API_KEY) return;
+  try {
+    const { data: msgs } = await supabase
+      .from('whatsapp_messages')
+      .select('direction, body')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true })
+      .limit(12);
+    if (!msgs?.length) return;
+    const borrador = await extraerBorradorConIA(msgs);
+    if (borrador) {
+      await supabase
+        .from('whatsapp_conversations')
+        .update({ ai_draft: borrador, ai_draft_at: new Date().toISOString() })
+        .eq('id', conversationId);
+    }
+  } catch (e) {
+    console.warn('[webhook whatsapp auto-IA]', e?.message || e);
+  }
+}
+
 /* Meta manda cada tipo de mensaje con una forma distinta. Lo que no es
-   texto se deja anotado para que el despachador sepa que hay algo que
-   mirar en WhatsApp. */
+   texto se deja anotado para que el coordinador y la IA sepan qué envió el cliente. */
 function textoDe(msg) {
   switch (msg.type) {
     case 'text': return msg.text?.body || '';
-    case 'image': return msg.image?.caption || '[Envió una foto]';
+    case 'image': return msg.image?.caption ? `[Foto] ${msg.image.caption}` : '[Envió una foto]';
     case 'document': return msg.document?.caption || `[Envió un archivo: ${msg.document?.filename || 'sin nombre'}]`;
-    case 'audio': return '[Envió una nota de voz]';
+    case 'audio': return msg.audio?.voice ? '[Envió una nota de voz — revisar audio]' : '[Envió un audio]';
     case 'video': return msg.video?.caption || '[Envió un video]';
-    case 'location': return `[Compartió su ubicación: ${msg.location?.latitude}, ${msg.location?.longitude}]`;
+    case 'location': {
+      const loc = msg.location || {};
+      const desc = [loc.name, loc.address].filter(Boolean).join(' · ');
+      return `[Compartió ubicación${desc ? `: ${desc}` : ''} (${loc.latitude}, ${loc.longitude})]`;
+    }
     case 'contacts': return '[Compartió un contacto]';
     case 'button': return msg.button?.text || '[Tocó un botón]';
     case 'interactive': return msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || '[Respondió una opción]';

@@ -27,6 +27,7 @@ const PARA_TI = [
   { tipo: 'placa_blanca', img: '/assets/svc-reserva.webp', ruta: '/cali' },
   { tipo: 'encomienda', img: '/assets/svc-envio.webp' },
   { tipo: 'mandado', img: '/assets/svc-moto.webp' },
+  { tipo: 'masiva', img: '/assets/svc-hora.webp', ruta: '/masiva' },
 ];
 
 const ATAJOS = [
@@ -70,7 +71,11 @@ export default function InicioPage() {
     return () => clearInterval(t3);
   }, [ready, client?.phone, isDemo, setGlobalPendientes]);
 
-  const go = (tipo, destino = null) => (tipo === 'placa_blanca' ? router.push('/cali') : setPedido({ tipo, destino, sinMapa: true }));
+  const go = (tipo, destino = null) => {
+    if (tipo === 'placa_blanca') return router.push('/cali');
+    if (tipo === 'masiva') return router.push('/masiva');
+    return setPedido({ tipo, destino, sinMapa: true });
+  };
   const irAtajo = (nombre) => {
     const l = LUGARES_BUENAVENTURA.find((x) => x.nombre === nombre);
     go('taxi', l ? { address: `${l.nombre}, Buenaventura`, point: { lat: l.lat, lon: l.lon } } : null);

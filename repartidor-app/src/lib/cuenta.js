@@ -225,3 +225,17 @@ export async function estadoRecargaWompi(reference) {
   const { data } = await supabase.rpc('wompi_estado', { p_reference: reference });
   return data || { ok: false };
 }
+
+/* ---------- Bonos y ajustes de saldo visibles en pantalla ---------- */
+
+export async function fetchBonosNoLeidos(courierId) {
+  if (!courierId) return [];
+  const { data, error } = await supabase.rpc('courier_bonos_no_leidos', { p_courier_id: courierId });
+  if (error || !Array.isArray(data)) return [];
+  return data;
+}
+
+export async function marcarBonosLeidos(courierId) {
+  if (!courierId) return;
+  await supabase.rpc('courier_marcar_bonos_leidos', { p_courier_id: courierId });
+}

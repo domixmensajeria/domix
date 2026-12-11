@@ -1,17 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import TopBar from '../../components/TopBar';
 import GuiaSeccion from '../../components/GuiaSeccion';
 import { Icon, Card, CardTitle, Overline, Button, Chip, Switch } from '../../components/ui';
 import { useTheme } from '../../context/ThemeProvider';
 import { useIdioma } from '../../context/IdiomaProvider';
 import { useOps } from '../../context/OpsProvider';
+import { supabase } from '../../lib/supabaseClient';
 import { notificationPermission, requestNotificationPermission } from '../../lib/notify';
 
 const ROLES = [
-  { id: 'admin', label: 'Administrador', icon: 'shield_person', desc: 'Control total: tarifas, sedes, repartidores y pagos.', color: 'var(--primary-container)', fg: 'var(--on-primary-container)' },
-  { id: 'despachador', label: 'Despachador', icon: 'headset_mic', desc: 'Recibe pedidos, los asigna y hace seguimiento. No cambia tarifas.', color: 'var(--tertiary-container)', fg: 'var(--on-tertiary-container)' },
+  { id: 'admin', label: 'Administrador', icon: 'shield_person', desc: 'Control total: tarifas, sedes, billeteras, repartidores y pagos.', color: 'var(--primary-container)', fg: 'var(--on-primary-container)' },
+  { id: 'coordinador', label: 'Coordinador', icon: 'headset_mic', desc: 'Opera pedidos, Viajes a Cali, WhatsApp IA y Entrega Masiva. Sin acceso a finanzas ni tarifas.', color: 'var(--tertiary-container)', fg: 'var(--on-tertiary-container)' },
   { id: 'courier', label: 'Repartidor', icon: 'two_wheeler', desc: 'Solo su app: ve sus pedidos, su ruta y sus ganancias.', color: 'var(--secondary-container)', fg: 'var(--on-secondary-container)' },
 ];
 
@@ -26,20 +27,65 @@ export default function EquipoPage() {
   const { couriers, isDemo } = useOps();
   const [perm, setPerm] = useState('default');
   const [sound, setSound] = useState(true);
+  const [panelUsers, setPanelUsers] = useState([]);
+  const [form, setForm] = useState({ nombre: '', apellido: '', celular: '', correo: '', clave: '', rol: 'coordinador' });
+  const [creando, setCreando] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
-  useEffect(() => { setPerm(notificationPermission()); }, []);
+  const cargarEquipo = useCallback(async () => {
+    if (isDemo) return;
+    const { data } = await supabase.rpc('listar_equipo_panel');
+    if (Array.isArray(data)) setPanelUsers(data);
+  }, [isDemo]);
+
+  useEffect(() => {
+    setPerm(notificationPermission());
+    cargarEquipo();
+  }, [cargarEquipo]);
+
+  const crearCoordinador = async (e) => {
+    e.preventDefault();
+    if (!form.nombre.trim() || (!form.celular.trim() && !form.correo.trim()) || form.clave.length < 6) {
+      return setFeedback({ ok: false, texto: 'Ingresa nombre, celular o correo y una clave de mínimo 6 caracteres.' });
+    }
+    setCreando(true);
+    setFeedback(null);
+    const { data, error } = await supabase.rpc('crear_cuenta_panel', {
+      p_nombre: form.nombre.trim(),
+      p_apellido: form.apellido.trim(),
+      p_celular: form.celular.trim(),
+      p_correo: form.correo.trim() || null,
+      p_clave: form.clave,
+      p_rol: form.rol,
+    });
+    setCreando(false);
+    if (error || data?.ok === false) {
+      return setFeedback({ ok: false, texto: data?.error || error?.message || 'No se pudo crear la cuenta.' });
+    }
+    setFeedback({ ok: true, texto: `Cuenta ${form.rol === 'admin' ? 'Administrador' : 'Coordinador'} creada para ${form.nombre}.` });
+    setForm({ nombre: '', apellido: '', celular: '', correo: '', clave: '', rol: 'coordinador' });
+    cargarEquipo();
+  };
+
+  const toggleActivo = async (u) => {
+    await supabase.rpc('toggle_usuario_panel', { p_profile_id: u.id, p_activo: !u.is_active });
+    cargarEquipo();
+  };
+
+  const countAdmins = panelUsers.filter((u) => u.role === 'admin' && u.is_active).length || 1;
+  const countCoords = panelUsers.filter((u) => (u.role === 'coordinador' || u.role === 'despachador') && u.is_active).length;
 
   return (
     <>
-      <TopBar title="Seguridad y equipo" subtitle="Quién entra al panel, cómo se ve y qué alertas recibe" />
+      <TopBar title="Seguridad y equipo" subtitle="Quién entra al panel, cuentas de Coordinador, apariencia y alertas" />
 
       <div className="dx-content sb" style={{ animation: 'trFade .3s ease' }}>
         <GuiaSeccion
           id="equipo"
           tono="navy"
           titulo="Quién entra y qué puede tocar"
-          frase="Cada persona ve solo lo suyo. El despachador mueve pedidos pero no cambia tarifas; el repartidor solo ve su app."
-          puntos={[{ i: 'shield_person', t: 'Por rol', s: 'Administrador, despachador, repartidor' }, { i: 'dark_mode', t: 'Apariencia', s: 'Claro, oscuro o automático' }, { i: 'notifications_active', t: 'Alertas', s: 'Para no perderse un pedido' }]}
+          frase="Cada persona ve solo lo suyo. El Coordinador opera pedidos, Cali, WhatsApp y Entrega masiva sin ver finanzas ni tarifas; el repartidor solo ve su app."
+          puntos={[{ i: 'shield_person', t: 'Por rol', s: 'Administrador, coordinador, repartidor' }, { i: 'dark_mode', t: 'Apariencia', s: 'Claro, oscuro o automático' }, { i: 'notifications_active', t: 'Alertas', s: 'Para no perderse un pedido' }]}
         />
 
 
@@ -55,7 +101,7 @@ export default function EquipoPage() {
 
           <div style={{ marginTop: 16 }}>
             {ROLES.map((r, i) => {
-              const count = r.id === 'courier' ? couriers.length : r.id === 'admin' ? 1 : 0;
+              const count = r.id === 'courier' ? couriers.length : r.id === 'admin' ? countAdmins : countCoords;
               return (
                 <div key={r.id} style={{ display: 'flex', gap: 13, padding: '14px 0', borderTop: i ? '1px solid var(--outline-variant)' : 'none' }}>
                   <span style={{ width: 42, height: 42, borderRadius: 'var(--sh-sm)', background: r.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
@@ -71,12 +117,66 @@ export default function EquipoPage() {
             })}
           </div>
 
-          <div style={{ marginTop: 16, padding: 14, borderRadius: 'var(--sh-md)', background: 'var(--surface-container)', display: 'flex', gap: 10 }}>
-            <Icon name="info" size={18} fill color="var(--on-surface-variant)" />
-            <span style={{ flex: 1, fontSize: 11.5, color: 'var(--on-surface-variant)', lineHeight: 1.5 }}>
-              Hoy el sistema opera sin inicio de sesión para simplificar el arranque. Antes de salir a producción
-              con dinero real hay que activar claves de acceso por rol.
-            </span>
+          {/* Gestión real de cuentas de Coordinadores y Administradores */}
+          <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--outline-variant)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+              <div>
+                <div style={{ fontSize: 13.5, fontWeight: 800 }}>Cuentas de Coordinadores (Practicantes)</div>
+                <div style={{ fontSize: 11.5, color: 'var(--on-surface-variant)' }}>Acceso exclusivo a operación (sin pagos, billeteras ni tarifas).</div>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <Button
+                  variant="ghost"
+                  onClick={() => setForm({ nombre: 'Practicante 1', apellido: 'Domix', celular: '', correo: 'coordinador1@domixmensajeria.com', clave: '', rol: 'coordinador' })}
+                >
+                  Plantilla 1
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => setForm({ nombre: 'Practicante 2', apellido: 'Domix', celular: '', correo: 'coordinador2@domixmensajeria.com', clave: '', rol: 'coordinador' })}
+                >
+                  Plantilla 2
+                </Button>
+              </div>
+            </div>
+
+            {panelUsers.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
+                {panelUsers.map((u) => (
+                  <div key={u.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 12px', borderRadius: 'var(--sh-md)', background: 'var(--surface-container)' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 800 }}>
+                        {u.first_name} {u.last_name} <span style={{ color: 'var(--on-surface-variant)', fontWeight: 600 }}>· {u.role === 'admin' ? 'Administrador' : 'Coordinador'}</span>
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--on-surface-variant)' }}>{u.email || u.phone_number}</div>
+                    </div>
+                    <Button variant={u.is_active ? 'ghost' : 'primary'} onClick={() => toggleActivo(u)}>
+                      {u.is_active ? 'Activa · Pausar' : 'Inactiva · Activar'}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form onSubmit={crearCoordinador} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+              <input value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Nombre *" style={{ height: 38, padding: '0 10px', borderRadius: 10, border: '1px solid var(--outline-variant)', background: 'var(--surface)', fontSize: 12.5 }} />
+              <input value={form.apellido} onChange={(e) => setForm({ ...form, apellido: e.target.value })} placeholder="Apellido" style={{ height: 38, padding: '0 10px', borderRadius: 10, border: '1px solid var(--outline-variant)', background: 'var(--surface)', fontSize: 12.5 }} />
+              <input value={form.celular} onChange={(e) => setForm({ ...form, celular: e.target.value })} placeholder="Celular (ej: 315...)" style={{ height: 38, padding: '0 10px', borderRadius: 10, border: '1px solid var(--outline-variant)', background: 'var(--surface)', fontSize: 12.5 }} />
+              <input value={form.correo} onChange={(e) => setForm({ ...form, correo: e.target.value })} placeholder="Correo corporativo" style={{ height: 38, padding: '0 10px', borderRadius: 10, border: '1px solid var(--outline-variant)', background: 'var(--surface)', fontSize: 12.5 }} />
+              <input type="password" value={form.clave} onChange={(e) => setForm({ ...form, clave: e.target.value })} placeholder="Clave (mín. 6) *" style={{ height: 38, padding: '0 10px', borderRadius: 10, border: '1px solid var(--outline-variant)', background: 'var(--surface)', fontSize: 12.5 }} />
+              <select value={form.rol} onChange={(e) => setForm({ ...form, rol: e.target.value })} style={{ height: 38, padding: '0 10px', borderRadius: 10, border: '1px solid var(--outline-variant)', background: 'var(--surface)', fontSize: 12.5 }}>
+                <option value="coordinador">Coordinador</option>
+                <option value="admin">Administrador</option>
+              </select>
+              <Button type="submit" disabled={creando || isDemo} icon="person_add" style={{ gridColumn: '1 / -1', height: 40, justifyContent: 'center' }}>
+                {creando ? 'Creando cuenta…' : 'Crear acceso al panel'}
+              </Button>
+            </form>
+            {feedback && (
+              <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: feedback.ok ? 'var(--secondary)' : 'var(--error)' }}>
+                {feedback.texto}
+              </div>
+            )}
           </div>
         </Card>
 

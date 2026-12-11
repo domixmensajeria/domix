@@ -32,6 +32,14 @@ export const CATALOGO = [
     pasos: [['Cuéntanos qué hacer', 'Una línea basta: qué recoger y dónde.'], ['Un repartidor lo hace', 'Te avisamos cuando lo recoge y va en camino.'], ['Lo recibes y pagas', 'Código de entrega y pago en efectivo.']],
     cta: 'Pedir un mandado',
   },
+  {
+    id: 'masiva', nombre: 'Entrega masiva B2B', etiqueta: 'COMERCIOS', img: '/assets/svc-envio.webp', ruta: '/masiva',
+    corto: 'Programa lotes diarios o para mañana con tarifa preferencial por volumen.',
+    largo: 'Ideal para tiendas virtuales, farmacias y empresas con múltiples envíos al día. Agenda recogida hoy o mañana con precio escalonado desde $4.000 por unidad.',
+    datos: [['Desde', '$4.000/u'], ['Agenda', 'Hoy / Mañana'], ['Soporte', 'Coordinador']],
+    pasos: [['Programa tu lote', 'Indica fecha, franja horaria, número de paquetes y lista de destinos.'], ['Confirmación inmediata', 'Recibes código MAS- y tarifa por volumen al instante.'], ['Recolección y entregas', 'Domix recoge todo en tu local y despacha cada ruta.']],
+    cta: 'Programar entrega masiva',
+  },
 ];
 
 export const servicioPorId = (id) => CATALOGO.find((s) => s.id === id) || null;

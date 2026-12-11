@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Icon, Card, Button, Field, Spinner, Overline } from './ui';
 import { useOps } from '../context/OpsProvider';
-import { walletResumen, listarRecargas, resolverRecarga, ajustarWallet, guardarWalletConfig, money, haceCuanto } from '../lib/pagos';
+import {
+  walletResumen, listarRecargas, resolverRecarga, ajustarWallet, guardarWalletConfig,
+  taxiPilotoConfig, guardarTaxiPiloto, money, haceCuanto,
+} from '../lib/pagos';
 
 /* Wallet prepago de los conductores de taxi y placa blanca: apagar/encender, aprobar recargas,
    ver saldos, conductores en riesgo y ajustes manuales. Los saldos los calcula la base. */
@@ -21,12 +24,14 @@ export default function WalletAdmin() {
   const [msg, setMsg] = useState(null);
   const [minimo, setMinimo] = useState('');
   const [aj, setAj] = useState({ id: '', monto: '', motivo: '' });
+  const [piloto, setPiloto] = useState({ activo: false, monto: 20000, viajes: 150 });
 
   const cargar = useCallback(async () => {
-    const [r, p] = await Promise.all([walletResumen(), listarRecargas('pendiente')]);
+    const [r, p, tp] = await Promise.all([walletResumen(), listarRecargas('pendiente'), taxiPilotoConfig()]);
     if (r.data) { setRes(r.data); setMinimo((m) => m || String(r.data.minimo)); }
     else setMsg({ tono: 'red', t: 'No pudimos cargar la wallet. ¿Ya se aplicó la migración 39?' });
     setRecargas(p.data || []);
+    if (tp.data) setPiloto(tp.data);
     setCargando(false);
   }, []);
   useEffect(() => { cargar(); }, [cargar]);
@@ -76,12 +81,50 @@ export default function WalletAdmin() {
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', marginTop: 14, flexWrap: 'wrap' }}>
           <div style={{ width: 220 }}>
-            <Field label="Saldo mínimo para recibir ($)" icon="paid" type="number" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
+            <Field label="Saldo mínimo opcional ($ · 0 = no bloquea)" icon="paid" type="number" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
           </div>
           <Button variant="outline" icon="save" onClick={() => guardarCfg(res?.modo || 'off')}>Guardar mínimo</Button>
         </div>
         <div style={{ font: '500 11.5px/1.5 Manrope,sans-serif', color: 'var(--mu)', marginTop: 10 }}>
-          La comisión sale del porcentaje del conductor en "Porcentajes y saldo": con taxi y placa blanca al 88 % de conductor, Domix cobra 12 %.
+          La recarga de conductores es opcional (si fijamos mínimo $0 no se bloquean viajes mientras liquidan cada 48h). Placa blanca opera al 90% conductor / 10% Domix.
+        </div>
+      </Card>
+
+      <Card style={{ padding: 18 }}>
+        <Overline>Plan Piloto Taxis (Bolsa de viajes · 2 meses)</Overline>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 10 }}>
+          <span className="dsp" style={{ fontWeight: 800, fontSize: 17 }}>{piloto.activo ? 'Piloto ACTIVO' : 'Piloto inactivo'}</span>
+          <span style={{ font: '500 12.5px Manrope,sans-serif', color: 'var(--mu)', flex: 1, minWidth: 220 }}>
+            Al recargar {money(piloto.monto)}, el taxista recibe {piloto.viajes} viajes disponibles (competitivo frente a suscripciones de $40.000/mes).
+          </span>
+          <Button
+            variant={piloto.activo ? 'outline' : undefined}
+            icon={piloto.activo ? 'pause' : 'local_taxi'}
+            onClick={async () => {
+              const next = !piloto.activo;
+              const { data, error } = await guardarTaxiPiloto(next, piloto.monto, piloto.viajes);
+              if (error) return setMsg({ tono: 'red', t: error.message });
+              if (data) setPiloto(data);
+              setMsg({ tono: 'green', t: next ? 'Plan piloto de taxis activado.' : 'Plan piloto de taxis pausado.' });
+            }}
+          >
+            {piloto.activo ? 'Desactivar piloto' : 'Activar piloto'}
+          </Button>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 10, marginTop: 14, alignItems: 'end' }}>
+          <Field label="Valor recarga piloto ($)" icon="payments" type="number" value={piloto.monto} onChange={(e) => setPiloto((p) => ({ ...p, monto: e.target.value }))} />
+          <Field label="Viajes incluidos (100–200)" icon="local_taxi" type="number" min="100" max="200" value={piloto.viajes} onChange={(e) => setPiloto((p) => ({ ...p, viajes: e.target.value }))} />
+          <Button
+            variant="outline" icon="save"
+            onClick={async () => {
+              const { data, error } = await guardarTaxiPiloto(piloto.activo, piloto.monto, piloto.viajes);
+              if (error) return setMsg({ tono: 'red', t: error.message });
+              if (data) setPiloto(data);
+              setMsg({ tono: 'green', t: 'Configuración de piloto de taxis guardada.' });
+            }}
+          >
+            Guardar piloto
+          </Button>
         </div>
       </Card>
 

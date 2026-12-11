@@ -7,6 +7,7 @@ import { ThemeProvider } from '../context/ThemeProvider';
 import { IdiomaProvider } from '../context/IdiomaProvider';
 import { OpsProvider } from '../context/OpsProvider';
 import Sidebar from '../components/Sidebar';
+import AdminGuard from '../components/AdminGuard';
 import Onboarding from '../components/Onboarding';
 
 /* Tipografías, pedidas al mínimo.
@@ -72,7 +73,7 @@ export default function RootLayout({ children }) {
           <OpsProvider>
             <div className="dx-admin">
               <Sidebar />
-              <main className="dx-main">{children}</main>
+              <main className="dx-main"><AdminGuard>{children}</AdminGuard></main>
             </div>
             <Onboarding />
           </OpsProvider>

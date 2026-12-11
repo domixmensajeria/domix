@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { fetchWallet } from '../../lib/cuenta';
+import { fetchWallet, fetchBonosNoLeidos, marcarBonosLeidos } from '../../lib/cuenta';
 import RequireSession from '../../components/RequireSession';
 import BottomNav from '../../components/BottomNav';
 import { useIdioma } from '../../context/IdiomaProvider';
@@ -59,10 +59,14 @@ function HomeContent() {
   /* Wallet prepago (taxi / placa blanca): sin saldo mínimo la base no deja aceptar servicios.
      Se consulta al abrir y cada minuto para avisar ANTES de que toque "Aceptar". */
   const [wallet, setWallet] = useState(null);
+  const [bonos, setBonos] = useState([]);
   useEffect(() => {
     if (isDemo || !courierId) return undefined;
     let vivo = true;
-    const cargar = () => fetchWallet(courierId).then((w) => { if (vivo) setWallet(w); }).catch(() => {});
+    const cargar = () => {
+      fetchWallet(courierId).then((w) => { if (vivo) setWallet(w); }).catch(() => {});
+      fetchBonosNoLeidos(courierId).then((b) => { if (vivo) setBonos(b); }).catch(() => {});
+    };
     cargar();
     const t = setInterval(cargar, 60000);
     return () => { vivo = false; clearInterval(t); };
@@ -287,6 +291,45 @@ function HomeContent() {
 
         <div style={hoja}>
           {asa}
+
+          {/* Notificación en pantalla cuando Domix acredita un bono o incentivo */}
+          {bonos.length > 0 && (
+            <div style={{
+              margin: '0 0 14px',
+              padding: '13px 15px',
+              borderRadius: 18,
+              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.08))',
+              border: '1.5px solid rgba(16, 185, 129, 0.45)',
+              color: 'var(--on-surface)',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Icon name="redeem" size={20} color="#059669" fill />
+                  <span style={{ font: '800 13.5px Manrope,sans-serif', color: '#059669' }}>
+                    {bonos.length === 1 ? '¡Bono acreditado en tu cuenta!' : `¡${bonos.length} bonos acreditados!`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    marcarBonosLeidos(courierId).catch(() => {});
+                    setBonos([]);
+                  }}
+                  style={{ border: 'none', background: '#059669', color: '#fff', borderRadius: 99, padding: '4px 10px', font: '800 11px Manrope,sans-serif', cursor: 'pointer' }}
+                >
+                  Entendido
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {bonos.map((b) => (
+                  <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', font: '600 12.5px/1.35 Manrope,sans-serif' }}>
+                    <span>{b.motivo || 'Incentivo Domix'}</span>
+                    <b className="num" style={{ color: '#059669' }}>+{money(b.monto)}</b>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Banner de alerta: perfil incompleto o documentos pendientes */}
           {!isOnboardingComplete && (

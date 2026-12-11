@@ -9,6 +9,9 @@ import { useTheme } from '../../context/ThemeProvider';
 import { useIdioma } from '../../context/IdiomaProvider';
 import { olvidarDispositivo, leerDispositivo } from '../../lib/verificacion';
 import { notificationPermission, requestNotificationPermission } from '../../lib/notify';
+import {
+  fetchWalletCliente, marcarBonosClienteLeidos, iniciarRecargaClienteWompi, estadoWompiCliente, dinero,
+} from '../../lib/wallet';
 
 const WHATSAPP = 'https://wa.me/573157924906';
 const APP_REPARTIDOR = 'https://app.domixmensajeria.com';
@@ -144,12 +147,57 @@ export default function CuentaPage() {
   const [saved, setSaved] = useState(false);
   const [perm, setPerm] = useState('default');
   const [verificado, setVerificado] = useState(false);
+  const [wallet, setWallet] = useState({ saldo: 0, movimientos: [], bonos_no_leidos: [] });
+  const [recargaOpen, setRecargaOpen] = useState(false);
+  const [recargaMonto, setRecargaMonto] = useState(50000);
+  const [recargando, setRecargando] = useState(false);
+  const [walletMsg, setWalletMsg] = useState('');
 
   useEffect(() => {
     setForm({ name: client?.name || '', phone: client?.phone || '', email: client?.email || '' });
     setPerm(notificationPermission());
     setVerificado(!!(client?.phone && leerDispositivo()));
   }, [client]);
+
+  useEffect(() => {
+    if (!client?.phone) return undefined;
+    let vivo = true;
+    fetchWalletCliente(client.phone).then((w) => {
+      if (vivo && w?.ok) setWallet(w);
+    });
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const ref = params?.get('recarga');
+    if (ref && ref.startsWith('DXC-')) {
+      let n = 0;
+      const poll = setInterval(async () => {
+        n += 1;
+        const st = await estadoWompiCliente(ref);
+        if (!vivo) return;
+        if (st?.estado === 'aprobada') {
+          clearInterval(poll);
+          setWalletMsg(`¡Recarga aprobada de ${dinero(st.monto)}! Ya puedes usar tu saldo.`);
+          try { window.history.replaceState({}, '', window.location.pathname); } catch { /* ignorar */ }
+          fetchWalletCliente(client.phone).then((w) => { if (vivo && w?.ok) setWallet(w); });
+        } else if (st?.estado === 'rechazada' || n >= 10) {
+          clearInterval(poll);
+          try { window.history.replaceState({}, '', window.location.pathname); } catch { /* ignorar */ }
+          if (st?.estado === 'rechazada') setWalletMsg('La recarga fue rechazada por Wompi.');
+        }
+      }, 2500);
+      return () => { vivo = false; clearInterval(poll); };
+    }
+    return () => { vivo = false; };
+  }, [client?.phone]);
+
+  const lanzarRecargaWompi = async () => {
+    if (!client?.phone) return setWalletMsg('Guarda primero tu número de celular en "Mis datos".');
+    setRecargando(true);
+    setWalletMsg('');
+    const r = await iniciarRecargaClienteWompi(client.phone, client.name, recargaMonto);
+    setRecargando(false);
+    if (!r.ok) return setWalletMsg(r.mensaje);
+    window.location.href = r.url;
+  };
 
   const guardar = (e) => {
     e.preventDefault();
@@ -175,6 +223,98 @@ export default function CuentaPage() {
           <span style={{ width: 84, height: 84, borderRadius: '50%', background: 'var(--sf)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: '800 30px Manrope,sans-serif', color: 'var(--mu)', flex: 'none' }}>
             {client?.name ? client.name[0].toUpperCase() : <Icon name="person" size={44} fill />}
           </span>
+        </div>
+
+        {/* Bonos o abonos recibidos desde Domix */}
+        {(wallet.bonos_no_leidos || []).length > 0 && (
+          <div style={{ marginTop: 14, padding: 14, borderRadius: 18, background: 'linear-gradient(135deg,#0f8a6d,#14532d)', color: '#fff', ...entra(1) }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <div style={{ font: '800 14px Manrope,sans-serif' }}>🎁 ¡Domix abonó saldo a tu billetera!</div>
+              <button
+                type="button"
+                onClick={async () => {
+                  await marcarBonosClienteLeidos(client.phone);
+                  setWallet((w) => ({ ...w, bonos_no_leidos: [] }));
+                }}
+                style={{ font: '700 11.5px Manrope,sans-serif', background: 'rgba(255,255,255,.2)', color: '#fff', padding: '4px 10px', borderRadius: 99 }}
+              >
+                Entendido
+              </button>
+            </div>
+            {wallet.bonos_no_leidos.map((b) => (
+              <div key={b.id} style={{ font: '600 13px/1.45 Manrope,sans-serif', marginTop: 6 }}>
+                +{dinero(b.monto)} · {b.motivo}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Billetera Domix Cliente (recarga con Wompi para pagar sin efectivo) */}
+        <div style={{ marginTop: 16, padding: 18, borderRadius: 22, background: 'linear-gradient(145deg,#111827,#1e293b)', color: '#fff', boxShadow: '0 14px 32px rgba(15,23,42,.2)', ...entra(1) }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div>
+              <div style={{ font: '700 10.5px Manrope,sans-serif', letterSpacing: '.1em', opacity: 0.7 }}>BILLETERA DOMIX</div>
+              <div className="num" style={{ font: '800 32px/1.1 Manrope,sans-serif', marginTop: 4 }}>{dinero(wallet.saldo)}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRecargaOpen((v) => !v)}
+              className="dx-toque"
+              style={{ height: 42, padding: '0 16px', borderRadius: 14, background: '#5FBF45', color: '#052e16', font: '800 13px Manrope,sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}
+            >
+              <Icon name="add_card" size={17} fill color="#052e16" /> Recargar
+            </button>
+          </div>
+          <div style={{ font: '500 12px/1.45 Manrope,sans-serif', opacity: 0.75, marginTop: 8 }}>
+            Recarga por Nequi, PSE o tarjeta con Wompi y paga tus servicios con 1 toque sin manejar efectivo.
+          </div>
+
+          {walletMsg && (
+            <div style={{ marginTop: 10, padding: '9px 12px', borderRadius: 12, background: 'rgba(255,255,255,.12)', font: '700 12.5px Manrope,sans-serif' }}>
+              {walletMsg}
+            </div>
+          )}
+
+          {recargaOpen && (
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,.15)', display: 'grid', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {[20000, 50000, 100000].map((v) => (
+                  <button
+                    key={v} type="button" onClick={() => setRecargaMonto(v)}
+                    style={{ flex: 1, height: 38, borderRadius: 12, font: '800 12.5px Manrope,sans-serif', background: Number(recargaMonto) === v ? '#fff' : 'rgba(255,255,255,.14)', color: Number(recargaMonto) === v ? '#111' : '#fff' }}
+                  >
+                    {dinero(v)}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  type="number" min="10000" max="2000000" step="5000"
+                  value={recargaMonto} onChange={(e) => setRecargaMonto(e.target.value)}
+                  style={{ flex: 1, height: 42, borderRadius: 12, background: 'rgba(255,255,255,.12)', color: '#fff', padding: '0 12px', font: '700 14px Manrope,sans-serif' }}
+                />
+                <button
+                  type="button" disabled={recargando} onClick={lanzarRecargaWompi}
+                  style={{ height: 42, padding: '0 16px', borderRadius: 12, background: '#5FBF45', color: '#052e16', font: '800 13px Manrope,sans-serif' }}
+                >
+                  {recargando ? 'Abriendo…' : 'Ir a Wompi'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {wallet.movimientos?.length > 0 && (
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,.12)', display: 'grid', gap: 5 }}>
+              {wallet.movimientos.slice(0, 4).map((m) => (
+                <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', font: '600 11.5px Manrope,sans-serif', opacity: 0.85 }}>
+                  <span>{m.motivo || m.tipo}</span>
+                  <span className="num" style={{ color: Number(m.monto) > 0 ? '#86efac' : '#fca5a5' }}>
+                    {Number(m.monto) > 0 ? '+' : ''}{dinero(m.monto)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Cuatro accesos */}

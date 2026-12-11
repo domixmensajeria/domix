@@ -25,6 +25,7 @@ import { quote, etaMinutes, money, DEFAULT_RULES, mergeRules } from '../lib/pric
 import { routeBetween, estimarRuta, BUENAVENTURA } from '../lib/geo';
 import { pushNotify } from '../lib/notify';
 import { supabase } from '../lib/supabaseClient';
+import { fetchWalletCliente, iniciarPagoServicioWompi } from '../lib/wallet';
 
 /* Pedir en dos pasos, no en un formulario de ocho campos.
 
@@ -67,6 +68,20 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
   const [oferta, setOferta] = useState(0); // extra que el cliente suma para que lo recojan primero
   const [editContacto, setEditContacto] = useState(false);
   const [verDesglose, setVerDesglose] = useState(false);
+  const [metodoPago, setMetodoPago] = useState('cash'); // 'wallet' | 'wompi' | 'cash'
+  const [walletSaldo, setWalletSaldo] = useState(0);
+
+  useEffect(() => {
+    const tel = telefonoValido(form.contact_phone) ? form.contact_phone : client?.phone;
+    if (isDemo || !tel) return undefined;
+    let vivo = true;
+    const tmr = setTimeout(() => {
+      fetchWalletCliente(tel).then((w) => {
+        if (vivo && w?.ok) setWalletSaldo(Number(w.saldo || 0));
+      });
+    }, 300);
+    return () => { vivo = false; clearTimeout(tmr); };
+  }, [client?.phone, form.contact_phone, isDemo]);
 
   const set =(k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -161,6 +176,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
       instrucciones_detalladas: detalleCompleto || null,
       servicio_especial: form.servicio_especial || 'ninguno',
       price: totalFinal,
+      payment_method: metodoPago === 'wallet' ? 'wallet' : metodoPago === 'wompi' ? 'transfer' : 'cash',
       source: 'app',
       turbo,
       distance_km: route.distanceKm || null,
@@ -188,17 +204,31 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
     }
 
     const { data, error: err } = await createRequest(payload);
-    setBusy(false);
-    if (err) return setError(t('pedir.errorEnvio'));
+    if (err) {
+      setBusy(false);
+      return setError(err.message || t('pedir.errorEnvio'));
+    }
     medir('pedido_creado', { servicio: tipo, valor: Number(payload.price) || 0, currency: 'COP' });
 
     /* El cliente siempre llega hasta el final. Si el dispositivo no está
        verificado, el pedido ya quedó guardado como pendiente (los
-       repartidores no lo ven) y aquí se confirma el celular por SMS. */
+       repartidores no lo ven) y aquí se confirma el celular por SMS.
+       Si eligió pagar con Wompi y requiere verificación SMS, primero verifica y luego abre Wompi. */
     if (data.status === 'pending_verification') {
-      setPendiente({ code: data.tracking_code, phone: form.contact_phone });
+      setBusy(false);
+      setPendiente({ id: data.id, code: data.tracking_code, phone: form.contact_phone, total: totalFinal, pagarWompi: metodoPago === 'wompi' });
       return;
     }
+
+    if (metodoPago === 'wompi' && data?.id) {
+      const wp = await iniciarPagoServicioWompi(form.contact_phone, data.id, totalFinal, data.tracking_code);
+      if (wp.ok && wp.url) {
+        setBusy(false);
+        window.location.href = wp.url;
+        return;
+      }
+    }
+    setBusy(false);
     pushNotify(t(tipo === 'taxi' ? 'seguimiento.buscandoTaxi' : 'seguimiento.buscando'), { body: t(tipo === 'taxi' ? 'seguimiento.buscandoTaxiDesc' : 'seguimiento.buscandoDesc'), tag: data.tracking_code });
     ofrecerInstalar();
     router.push(`/seguimiento/${data.tracking_code}`);
@@ -459,13 +489,46 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
             </div>
           )}
           {hayRuta && (
-            <button type="button" onClick={() => setEditContacto((x) => !x)} className="dx-toque" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '2px 4px 12px', textAlign: 'left', color: 'var(--tx)' }}>
-              <span style={{ width: 30, height: 30, borderRadius: 9, background: 'var(--green)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="payments" size={17} fill color="#fff" /></span>
-              <span style={{ flex: 1, minWidth: 0, font: '700 13.5px Manrope,sans-serif', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                Efectivo{contactoOk ? ` · ${form.contact_name}` : ''}
-              </span>
-              <Icon name="chevron_right" size={19} color="var(--mu)" />
-            </button>
+            <div style={{ marginBottom: 10 }}>
+              <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+                {[
+                  { id: 'wallet', label: `Mi saldo (${money(walletSaldo)})`, icon: 'account_balance_wallet', disabled: !isDemo && walletSaldo < totalFinal },
+                  { id: 'wompi', label: 'Pagar con Wompi', icon: 'credit_card', disabled: false },
+                  { id: 'cash', label: 'Efectivo', icon: 'payments', disabled: false },
+                ].map((m) => {
+                  const on = metodoPago === m.id;
+                  return (
+                    <button
+                      key={m.id} type="button"
+                      onClick={() => {
+                        if (m.id === 'wallet' && !isDemo && walletSaldo < totalFinal) {
+                          return setError(`Saldo insuficiente (${money(walletSaldo)}). Recarga en Cuenta o paga directo con Wompi.`);
+                        }
+                        setError('');
+                        setMetodoPago(m.id);
+                      }}
+                      style={{
+                        flex: 1, padding: '8px 6px', borderRadius: 12,
+                        background: on ? 'var(--inv)' : 'var(--sf)',
+                        color: on ? 'var(--invtx)' : 'var(--tx)',
+                        font: '700 11.5px Manrope,sans-serif',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+                        opacity: m.disabled ? 0.55 : 1,
+                      }}
+                    >
+                      <Icon name={m.icon} size={15} fill={on} />
+                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button type="button" onClick={() => setEditContacto((x) => !x)} className="dx-toque" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '2px 4px 4px', textAlign: 'left', color: 'var(--tx)' }}>
+                <span style={{ flex: 1, minWidth: 0, font: '600 12.5px Manrope,sans-serif', color: 'var(--mu)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {contactoOk ? `${form.contact_name} · ${form.contact_phone}` : 'Completa tus datos de contacto'}
+                </span>
+                <span style={{ font: '700 12px Manrope,sans-serif', color: 'var(--green)' }}>{mostrarContacto ? 'Ocultar' : 'Editar datos'}</span>
+              </button>
+            </div>
           )}
           <Button type="button" onClick={hayRuta ? submit : () => setError(!pickup.address ? t('pedir.faltaRecoger') : t('pedir.faltaEntregar'))} disabled={busy} icon={busy ? undefined : hayRuta ? 'check' : undefined} style={{ opacity: busy || !hayRuta ? 0.55 : 1 }}>
             {busy ? t('pedir.pidiendo') : hayRuta ? `Confirmar ${opcionActual.nombre} · ${money(totalFinal)}` : 'Elige tu destino'}
@@ -478,8 +541,15 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
       {pendiente && (
         <VerificarTelefono
           telefono={pendiente.phone}
-          onVerificado={() => {
+          onVerificado={async () => {
             ofrecerInstalar();
+            if (pendiente.pagarWompi && pendiente.id) {
+              const wp = await iniciarPagoServicioWompi(pendiente.phone, pendiente.id, pendiente.total, pendiente.code);
+              if (wp.ok && wp.url) {
+                window.location.href = wp.url;
+                return;
+              }
+            }
             pushNotify(t(tipo === 'taxi' ? 'seguimiento.buscandoTaxi' : 'seguimiento.buscando'), { body: t(tipo === 'taxi' ? 'seguimiento.buscandoTaxiDesc' : 'seguimiento.buscandoDesc'), tag: pendiente.code });
             router.push(`/seguimiento/${pendiente.code}`);
           }}

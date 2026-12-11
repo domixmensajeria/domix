@@ -5,7 +5,8 @@ import { Icon, Card, Button, Field, Select, Spinner, Overline } from './ui';
 import { useOps } from '../context/OpsProvider';
 import { SERVICE_LABELS } from '../lib/ops';
 import {
-  listarComisiones, guardarComision, quitarComision, ajustarSaldo, listarAjustes, money, haceCuanto,
+  listarComisiones, guardarComision, quitarComision, ajustarSaldo, listarAjustes,
+  buscarDestinatariosSaldo, ajustarSaldoCliente, listarAjustesClientes, money, haceCuanto,
 } from '../lib/pagos';
 
 /* Cuánto se queda el conductor de cada servicio, y abonos o descuentos manuales a su saldo.
@@ -23,6 +24,11 @@ export default function Comisiones() {
   const { couriers } = useOps();
   const [filas, setFilas] = useState([]);
   const [ajustes, setAjustes] = useState([]);
+  const [ajustesCli, setAjustesCli] = useState([]);
+  const [destinatarios, setDestinatarios] = useState({ conductores: [], clientes: [] });
+  const [busqueda, setBusqueda] = useState('');
+  const [rolSaldo, setRolSaldo] = useState('courier'); // 'courier' | 'client'
+  const [clienteSel, setClienteSel] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [msg, setMsg] = useState(null);
 
@@ -38,12 +44,27 @@ export default function Comisiones() {
 
   const cargar = useCallback(async () => {
     setCargando(true);
-    const [c, a] = await Promise.all([listarComisiones(), listarAjustes()]);
+    const [c, a, ac, dest] = await Promise.all([
+      listarComisiones(),
+      listarAjustes(),
+      listarAjustesClientes(),
+      buscarDestinatariosSaldo(''),
+    ]);
     setFilas(c.data);
     setAjustes(a);
+    setAjustesCli(ac);
+    setDestinatarios(dest.data || { conductores: [], clientes: [] });
     setCargando(false);
   }, []);
   useEffect(() => { cargar(); }, [cargar]);
+
+  useEffect(() => {
+    const id = setTimeout(async () => {
+      const { data } = await buscarDestinatariosSaldo(busqueda);
+      if (data) setDestinatarios(data);
+    }, 250);
+    return () => clearTimeout(id);
+  }, [busqueda]);
 
   const porDefecto = filas.find((f) => f.service_type === '*')?.courier_pct ?? 70;
   const hecho = (texto) => { setMsg({ tono: 'green', texto }); setTimeout(() => setMsg(null), 4000); };
@@ -70,15 +91,19 @@ export default function Comisiones() {
 
   const ajustar = async () => {
     const n = Math.abs(Number(String(monto).replace(/[^\d.]/g, '')));
-    if (!quien) return falla('Elige a quién se le ajusta el saldo.');
+    if (rolSaldo === 'courier' && !quien) return falla('Elige un conductor de la lista.');
+    if (rolSaldo === 'client' && !clienteSel?.phone10) return falla('Elige un cliente de la lista.');
     if (!n) return falla('Escribe el monto.');
-    if (!motivo.trim()) return falla('Escribe el motivo, queda en el historial.');
+    if (!motivo.trim()) return falla('Escribe el motivo (le saldrá como aviso en su app).');
     setAjustando(true);
-    const { error } = await ajustarSaldo(quien, signo === 'abono' ? n : -n, motivo.trim());
+    const signed = signo === 'abono' ? n : -n;
+    const res = rolSaldo === 'courier'
+      ? await ajustarSaldo(quien, signed, motivo.trim())
+      : await ajustarSaldoCliente(clienteSel.phone10, clienteSel.nombre, signed, motivo.trim());
     setAjustando(false);
-    if (error) return falla(error.message || 'No se pudo registrar.');
+    if (res.error) return falla(res.error.message || 'No se pudo registrar.');
     setMonto(''); setMotivo('');
-    hecho(`${signo === 'abono' ? 'Abono' : 'Descuento'} de ${money(n)} registrado. Ya cuenta en su disponible.`);
+    hecho(`${signo === 'abono' ? 'Abono' : 'Descuento'} de ${money(n)} registrado con aviso en pantalla.`);
     cargar();
   };
 
@@ -126,16 +151,51 @@ export default function Comisiones() {
       </Card>
 
       <Card padding={20}>
-        <Overline>Abonar o descontar saldo</Overline>
+        <Overline>Abonar o descontar saldo (Conductores y Clientes)</Overline>
         <div style={{ font: '500 12.5px/1.5 Manrope,sans-serif', color: 'var(--mu)', margin: '6px 0 14px' }}>
-          Para bonos, correcciones o dar un saldo inicial. El abono suma a su “disponible para retirar”;
-          cuando el conductor lo retira y tú lo consignas, pasa a “Retirado”.
+          Para premios por metas, bonos, reembolsos o saldo promocional. El motivo que escribas aparecerá como notificación visible dentro de su app.
         </div>
         <div style={{ display: 'grid', gap: 10 }}>
-          <Select label="Conductor" value={quien} onChange={(e) => setQuien(e.target.value)}>
-            <option value="">Elige un conductor…</option>
-            {(couriers || []).map((c) => <option key={c.id} value={c.id}>{`${c.first_name || ''} ${c.last_name || ''}`.trim() || c.id}</option>)}
-          </Select>
+          <div style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 12, background: 'var(--sf)' }}>
+            {[['courier', 'Conductor / Repartidor'], ['client', 'Cliente / Usuario']].map(([id, txt]) => (
+              <button
+                key={id} type="button"
+                onClick={() => setRolSaldo(id)}
+                style={{ flex: 1, height: 36, borderRadius: 9, font: '800 12.5px Manrope,sans-serif', background: rolSaldo === id ? 'var(--bg)' : 'transparent', color: rolSaldo === id ? 'var(--tx)' : 'var(--mu)' }}
+              >
+                {txt}
+              </button>
+            ))}
+          </div>
+
+          <Field label="Buscar por nombre o celular" icon="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Ej: Yeison / 315..." />
+
+          {rolSaldo === 'courier' ? (
+            <Select label="Conductor encontrado" value={quien} onChange={(e) => setQuien(e.target.value)}>
+              <option value="">Elige un conductor…</option>
+              {(destinatarios.conductores?.length ? destinatarios.conductores : couriers || []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre || `${c.first_name || ''} ${c.last_name || ''}`.trim()} {c.telefono || c.phone_number ? `· ${c.telefono || c.phone_number}` : ''}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Select
+              label="Cliente encontrado"
+              value={clienteSel?.phone10 || ''}
+              onChange={(e) => {
+                const found = (destinatarios.clientes || []).find((x) => x.phone10 === e.target.value);
+                setClienteSel(found || null);
+              }}
+            >
+              <option value="">Elige un cliente…</option>
+              {(destinatarios.clientes || []).map((c) => (
+                <option key={c.phone10} value={c.phone10}>
+                  {c.nombre} · {c.phone10} (Saldo: {money(c.saldo)})
+                </option>
+              ))}
+            </Select>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr)', gap: 10, alignItems: 'end' }}>
             <div style={{ display: 'flex', padding: 4, borderRadius: 12, background: 'var(--sf)', height: 46 }}>
               {[['abono', 'Abono'], ['descuento', 'Descuento']].map(([id, txt]) => (
@@ -144,17 +204,20 @@ export default function Comisiones() {
             </div>
             <Field label="Monto" icon="payments" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="20000" />
           </div>
-          <Field label="Motivo" icon="edit_note" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Bono por turno nocturno" />
-          <Button icon="add_card" onClick={ajustar} disabled={ajustando}>{ajustando ? 'Registrando…' : signo === 'abono' ? 'Registrar abono' : 'Registrar descuento'}</Button>
+          <Field label="Motivo (lo verá como aviso en su app)" icon="edit_note" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej: ¡Premio por completar 20 servicios esta semana!" />
+          <Button icon="add_card" onClick={ajustar} disabled={ajustando}>{ajustando ? 'Registrando…' : signo === 'abono' ? 'Registrar abono y notificar' : 'Registrar descuento'}</Button>
         </div>
 
-        {ajustes.length > 0 && (
+        {(ajustes.length > 0 || ajustesCli.length > 0) && (
           <div style={{ marginTop: 18, display: 'grid', gap: 6 }}>
-            <div style={{ font: '800 11px Manrope,sans-serif', letterSpacing: '.08em', color: 'var(--mu)' }}>ÚLTIMOS AJUSTES</div>
-            {ajustes.slice(0, 12).map((a) => (
+            <div style={{ font: '800 11px Manrope,sans-serif', letterSpacing: '.08em', color: 'var(--mu)' }}>ÚLTIMOS AJUSTES E INCENTIVOS</div>
+            {[...ajustes.map((a) => ({ ...a, rolLbl: 'Conductor' })), ...ajustesCli.map((a) => ({ ...a, rolLbl: 'Cliente' }))]
+              .sort((x, y) => new Date(y.created_at) - new Date(x.created_at))
+              .slice(0, 12)
+              .map((a) => (
               <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: '1px solid var(--bd2)' }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', font: '700 13px Manrope,sans-serif' }}>{a.nombre}</span>
+                  <span style={{ display: 'block', font: '700 13px Manrope,sans-serif' }}>{a.nombre} <span style={{ fontSize: 11, color: 'var(--mu)' }}>({a.rolLbl})</span></span>
                   <span style={{ display: 'block', font: '500 11.5px Manrope,sans-serif', color: 'var(--mu)' }}>{a.motivo} · {haceCuanto(a.created_at)}</span>
                 </span>
                 <span className="num" style={{ font: '800 13.5px "IBM Plex Mono",monospace', color: Number(a.monto) > 0 ? 'var(--green)' : 'var(--red)' }}>

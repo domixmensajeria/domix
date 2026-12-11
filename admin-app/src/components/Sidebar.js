@@ -4,6 +4,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Icon } from './ui';
 import { useOps } from '../context/OpsProvider';
 import { useIdioma } from '../context/IdiomaProvider';
+import { useAuth } from '../context/AuthProvider';
 
 const NAV = [
   {
@@ -12,6 +13,7 @@ const NAV = [
       { clave: 'dashboard', path: '/', icon: 'dashboard' },
       { clave: 'pedidos', path: '/pedidos', icon: 'receipt_long', badge: 'pending' },
       { clave: 'cali', label: 'Viajes a Cali', path: '/cali', icon: 'directions_bus', tag: 'PLACA BLANCA' },
+      { clave: 'masiva', label: 'Entrega masiva', path: '/masiva', icon: 'local_shipping', tag: 'B2B' },
       { clave: 'mapa', path: '/mapa', icon: 'explore' },
       { clave: 'bandeja', path: '/bandeja', icon: 'chat', tag: 'IA' },
     ],
@@ -46,6 +48,12 @@ export default function Sidebar() {
   const pathname = usePathname();
   const { stats, mobileNavOpen, setMobileNavOpen } = useOps();
   const { t } = useIdioma();
+  const { usuario } = useAuth();
+  const esCoordinador = usuario?.rol === 'coordinador' || usuario?.rol === 'despachador';
+  const gruposVisibles = NAV.filter((g) => !esCoordinador || !['dinero', 'sistema'].includes(g.clave)).map((g) => ({
+    ...g,
+    items: esCoordinador && g.clave === 'red' ? g.items.filter((n) => n.clave !== 'sedes') : g.items,
+  }));
 
   const handleNav = (path) => {
     setMobileNavOpen(false);
@@ -86,7 +94,7 @@ export default function Sidebar() {
 
       {/* Navegación agrupada */}
       <nav className="sb" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-        {NAV.map((group) => (
+        {gruposVisibles.map((group) => (
           <div key={group.clave} style={{ marginBottom: 16 }}>
             <div style={{ font: '600 9.5px Manrope,sans-serif', letterSpacing: '.12em', color: 'rgba(255,255,255,.34)', padding: '0 11px 7px' }}>
               {t(`nav.${group.clave}`)}
@@ -125,8 +133,8 @@ export default function Sidebar() {
           DX
         </span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', font: '700 12px Manrope,sans-serif' }}>{t('nav.equipoDomix')}</span>
-          <span style={{ display: 'block', font: '500 10.5px Manrope,sans-serif', color: 'rgba(255,255,255,.45)', marginTop: 1 }}>{t('nav.operaciones')}</span>
+          <span style={{ display: 'block', font: '700 12px Manrope,sans-serif', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{usuario?.nombre || t('nav.equipoDomix')}</span>
+          <span style={{ display: 'block', font: '500 10.5px Manrope,sans-serif', color: 'rgba(255,255,255,.45)', marginTop: 1 }}>{esCoordinador ? 'Coordinador · Operación' : t('nav.operaciones')}</span>
         </span>
       </div>
     </>

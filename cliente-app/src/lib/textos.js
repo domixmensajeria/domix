@@ -90,6 +90,8 @@ export const TEXTOS = {
       domicilioDesc: 'Restaurantes, tiendas virtuales, maquillaje y más',
       mandado: 'Mandados',
       mandadoDesc: 'Compras, pagos, recados y diligencias varias',
+      masiva: 'Entrega masiva',
+      masivaDesc: 'Programación por lotes para tiendas y comercios',
     },
 
     pedir: {
@@ -320,6 +322,8 @@ export const TEXTOS = {
       domicilioDesc: 'Restaurants, online shops, pharmacies and more',
       mandado: 'Errands',
       mandadoDesc: 'Shopping, payments and errands of any kind',
+      masiva: 'Bulk delivery',
+      masivaDesc: 'Batch delivery scheduling for online shops and businesses',
     },
 
     pedir: {

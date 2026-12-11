@@ -14,6 +14,7 @@ import { pushNotify, notificationPermission, requestNotificationPermission } fro
 import ChatPedido, { useChatNoLeidos } from '../../../components/ChatPedido';
 import { tokenPara } from '../../../lib/verificacion';
 import VerificarTelefono from '../../../components/VerificarTelefono';
+import { estadoWompiCliente } from '../../../lib/wallet';
 
 const WHATSAPP = 'https://wa.me/573157924906';
 
@@ -40,7 +41,41 @@ export default function SeguimientoPage() {
   const { client } = useClientSession();
   const [telManual, setTelManual] = useState('');
   const [chat, setChat] = useState(false);
+  const [pagoMsg, setPagoMsg] = useState(null);
   const telefono = client?.phone || telManual;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || isDemo) return undefined;
+    const ref = new URLSearchParams(window.location.search).get('pago');
+    if (!ref || !ref.startsWith('DXS-')) return undefined;
+    let vivo = true;
+    let n = 0;
+    setPagoMsg({ tono: 'amber', texto: 'Confirmando tu pago con Wompi…' });
+    const limpiarUrl = () => { try { window.history.replaceState({}, '', window.location.pathname); } catch { /* ignorar */ } };
+    const tick = async () => {
+      n += 1;
+      const st = await estadoWompiCliente(ref);
+      if (!vivo) return;
+      if (st?.estado === 'aprobada') {
+        setPagoMsg({ tono: 'green', texto: `¡Pago confirmado con Wompi por ${money(st.monto)}!` });
+        limpiarUrl();
+        return;
+      }
+      if (st?.estado === 'rechazada') {
+        setPagoMsg({ tono: 'red', texto: 'El pago en Wompi no fue aprobado. Puedes cancelar en efectivo al conductor.' });
+        limpiarUrl();
+        return;
+      }
+      if (n >= 15) {
+        setPagoMsg({ tono: 'amber', texto: 'Tu pago sigue validándose con Wompi.' });
+        limpiarUrl();
+        return;
+      }
+      setTimeout(tick, 2500);
+    };
+    tick();
+    return () => { vivo = false; };
+  }, [isDemo]);
 
   useEffect(() => {
     let vivo = true;
@@ -206,6 +241,17 @@ export default function SeguimientoPage() {
                 </div>
               )}
               {req.turbo && !cancelado && !entregado && <div style={{ marginBottom: 14 }}><Pill icon="bolt" tone="navy">TURBO</Pill></div>}
+
+              {pagoMsg && (
+                <div style={{
+                  marginBottom: 14, padding: '11px 14px', borderRadius: 14,
+                  background: pagoMsg.tono === 'green' ? 'var(--greenS)' : pagoMsg.tono === 'red' ? 'var(--redS)' : 'var(--amberS)',
+                  color: pagoMsg.tono === 'green' ? 'var(--green)' : pagoMsg.tono === 'red' ? 'var(--red)' : 'var(--amber)',
+                  font: '700 12.5px Manrope,sans-serif',
+                }}>
+                  {pagoMsg.texto}
+                </div>
+              )}
 
               {/* El código de entrega: lo único que el cliente tiene que
                   hacer, así que va antes que cualquier otro dato. */}

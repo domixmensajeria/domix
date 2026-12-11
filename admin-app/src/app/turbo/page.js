@@ -84,7 +84,7 @@ export default function TurboPage() {
           { l: 'Pedidos Turbo', v: turboReqs.length, i: 'bolt', t: 'tertiary' },
           { l: 'Entregados', v: entregados.length, i: 'task_alt', t: 'secondary' },
           { l: 'Ingreso Turbo', v: money(ingreso), i: 'payments', t: 'secondary' },
-          { l: 'Recargo actual', v: money(draft.turboFee), i: 'add_circle', t: 'tertiary' },
+          { l: 'Recargo express vigente', v: money(draft.turboFee), i: 'add_circle', t: 'tertiary' },
         ].map((k) => {
           const tones = {
             secondary: ['var(--secondary-container)', 'var(--on-secondary-container)'],
@@ -164,11 +164,11 @@ export default function TurboPage() {
 
             <label style={{ display: 'block', marginTop: 20 }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 800 }}>
-                <span>Recargo Turbo</span>
+                <span>Recargo express vigente (Turbo)</span>
                 <span style={{ color: 'var(--tertiary)' }}>{money(draft.turboFee)}</span>
               </span>
               <span style={{ display: 'block', fontSize: 11.5, color: 'var(--on-surface-variant)', marginTop: 3, lineHeight: 1.4 }}>
-                Lo que se suma a la tarifa normal por la entrega prioritaria.
+                Recargo fijo que se suma sobre la tarifa base del servicio para garantizar salida prioritaria en menos de 20 minutos.
               </span>
               <input
                 type="range" min="1000" max="10000" step="500" value={draft.turboFee}

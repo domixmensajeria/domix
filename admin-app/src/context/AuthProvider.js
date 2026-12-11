@@ -6,7 +6,7 @@ import { leerSesion, validarSesion, cerrarSesion } from '../lib/auth';
 
 const AuthContext = createContext(null);
 
-const ROLES_PANEL = ['admin', 'despachador'];
+const ROLES_PANEL = ['admin', 'coordinador', 'despachador'];
 
 /* Puerta del panel: sin sesión válida no se ve nada de la operación.
    La sesión guardada se revalida contra la base en cada arranque, para

@@ -66,10 +66,10 @@ export default function WalletCard({ courierId, acento }) {
     return lista.filter((m) => m.tipo === filtro).slice(0, 10);
   }, [w?.movimientos, filtro]);
 
-  if (!w?.activo) return null;
+  if (!w?.activo && !w?.piloto_activo && !(w?.viajes_piloto_restantes > 0)) return null;
 
-  const critico = !w.puede_recibir;
-  const bajo = w.puede_recibir && w.carreras <= 5;
+  const critico = w.activo && !w.puede_recibir;
+  const bajo = w.puede_recibir && w.carreras <= 5 && !(w.viajes_piloto_restantes > 0);
   const colorEstado = critico ? 'var(--error)' : bajo ? 'var(--tertiary)' : 'var(--secondary)';
   const textoEstado = critico ? 'Recarga requerida' : bajo ? 'Saldo bajo' : 'Activo';
   const carrerasPorMonto = Math.max(1, Math.floor(Number(monto || 0) / Math.max(Number(w.minimo || 960), 1)));
@@ -88,7 +88,7 @@ export default function WalletCard({ courierId, acento }) {
         {/* Cabecera: estado + saldo */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
           <span style={{ font: '700 12px Manrope,sans-serif', color: 'var(--on-surface-variant)', textTransform: 'uppercase', letterSpacing: '.06em' }}>
-            Saldo disponible
+            Billetera de comisiones (opcional)
           </span>
           <span style={{
             display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 99,
@@ -115,6 +115,19 @@ export default function WalletCard({ courierId, acento }) {
             borderRadius: 99, transition: 'width .3s ease',
           }} />
         </div>
+
+        {(w.piloto_activo || w.viajes_piloto_restantes > 0) && (
+          <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 14, background: 'rgba(15,138,109,.12)', border: '1px solid rgba(15,138,109,.28)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div style={{ font: '700 12px/1.35 Manrope,sans-serif', color: '#0f8a6d' }}>
+              🚕 Plan Piloto Taxi: recarga {dinero(w.piloto_monto || 20000)} = {w.piloto_viajes || 150} viajes
+            </div>
+            {w.viajes_piloto_restantes > 0 && (
+              <span className="num" style={{ font: '800 12px Manrope,sans-serif', padding: '3px 9px', borderRadius: 99, background: '#0f8a6d', color: '#fff', flex: 'none' }}>
+                {w.viajes_piloto_restantes} viajes
+              </span>
+            )}
+          </div>
+        )}
 
         {confirmando && (
           <div style={{ marginTop: 12, display: 'flex', gap: 10, alignItems: 'center', font: '700 13.5px Manrope,sans-serif' }}>

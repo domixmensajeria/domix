@@ -77,7 +77,12 @@ function GananciasContent() {
 
           {enCurso && (
             <div style={{ marginTop: 12 }}>
-              <Aviso tipo="aviso">Retiro de <b>{dinero(enCurso.amount)}</b> pedido el {new Date(enCurso.requested_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · {enCurso.account}. Llega a tu cuenta en cerca de 24 horas.</Aviso>
+              <Aviso tipo="aviso">Retiro de <b>{dinero(enCurso.amount)}</b> pedido el {new Date(enCurso.requested_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · {enCurso.account}. Se dispersa por Wompi en máximo 48 horas hábiles.</Aviso>
+            </div>
+          )}
+          {!enCurso && (
+            <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 14, background: 'var(--surface-container)', font: '600 12px/1.4 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+              Dispersión automática vía Wompi cada 48 horas a tu cuenta registrada ({courierProfile?.payout_account ? `${metodo?.label || 'Cuenta'} ${courierProfile.payout_account}` : 'configúrala en Cuenta'}).
             </div>
           )}
           {error && <div style={{ marginTop: 12 }}><Aviso tipo="error">{error}</Aviso></div>}

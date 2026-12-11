@@ -155,3 +155,54 @@ export async function guardarWalletConfig(modo, tipos, minimo) {
   const { data, error } = await supabase.rpc('set_wallet_config', { p_modo: modo, p_tipos: tipos, p_minimo: Number(minimo) });
   return { data, error };
 }
+
+/* ---------- Dispersión 48h, Plan Piloto Taxis y Abonos a Clientes ---------- */
+
+export async function fetchRetiros48h() {
+  const { data, error } = await supabase.rpc('retiros_48h_panel');
+  return { data: Array.isArray(data) ? data : [], error };
+}
+
+export async function registrarDispersion48h(courierId, monto, referencia, nota) {
+  const { data, error } = await supabase.rpc('registrar_dispersion_48h', {
+    p_courier_id: courierId,
+    p_monto: Number(monto),
+    p_referencia: referencia,
+    p_nota: nota || null,
+  });
+  return { data, error };
+}
+
+export async function taxiPilotoConfig() {
+  const { data, error } = await supabase.rpc('taxi_piloto_config');
+  return { data: data || { activo: false, monto: 20000, viajes: 150 }, error };
+}
+
+export async function guardarTaxiPiloto(activo, monto, viajes) {
+  const { data, error } = await supabase.rpc('set_taxi_piloto_config', {
+    p_activo: activo ? 'on' : 'off',
+    p_monto: Number(monto || 20000),
+    p_viajes: Number(viajes || 150),
+  });
+  return { data, error };
+}
+
+export async function buscarDestinatariosSaldo(query = '') {
+  const { data, error } = await supabase.rpc('buscar_destinatarios_saldo', { p_query: query });
+  return { data: data || { conductores: [], clientes: [] }, error };
+}
+
+export async function ajustarSaldoCliente(phone, nombre, monto, motivo) {
+  const { data, error } = await supabase.rpc('ajustar_saldo_cliente', {
+    p_phone: phone,
+    p_nombre: nombre || '',
+    p_monto: Number(monto),
+    p_motivo: motivo,
+  });
+  return { data, error };
+}
+
+export async function listarAjustesClientes() {
+  const { data } = await supabase.rpc('listar_ajustes_clientes');
+  return Array.isArray(data) ? data : [];
+}

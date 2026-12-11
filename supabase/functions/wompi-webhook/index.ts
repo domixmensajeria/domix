@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
   const t = ev.data?.transaction ?? {};
   const id = String(t.id ?? '');
   const ref = String(t.reference ?? '');
-  if (!id || !/^DX-[A-Z0-9]{16}$/.test(ref)) return json({ ok: true, omitido: 'no_es_nuestra' });
+  if (!id || !/^DX[CS]?-[A-Z0-9]{16}$/.test(ref)) return json({ ok: true, omitido: 'no_es_nuestra' });
 
   // 2) Estado real directamente en Wompi (no se confía solo en lo que llegó)
   let real: Record<string, unknown> | null = null;
@@ -46,7 +46,12 @@ Deno.serve(async (req) => {
   if (!aprobada && !['DECLINED', 'VOIDED', 'ERROR'].includes(estado)) return json({ ok: true, omitido: estado });
 
   // 3) Acreditar (la base compara el monto con el de la recarga)
-  const { data, error } = await admin().rpc('wompi_acreditar', {
+  const rpcNombre = ref.startsWith('DXC-')
+    ? 'wompi_acreditar_cliente'
+    : ref.startsWith('DXS-')
+      ? 'wompi_acreditar_servicio'
+      : 'wompi_acreditar';
+  const { data, error } = await admin().rpc(rpcNombre, {
     p_reference: ref, p_tx: id, p_centavos: Number(real.amount_in_cents ?? 0), p_aprobada: aprobada,
   });
   if (error) { console.warn('[wompi-webhook] rpc', error.message); return json({ ok: false, error: 'rpc' }, 500); }

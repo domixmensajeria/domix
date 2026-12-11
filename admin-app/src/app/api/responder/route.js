@@ -21,7 +21,7 @@ export async function POST(request) {
 
   const supabase = createClient(url, key, { auth: { persistSession: false } });
   const { data: sesionData, error: sesionError } = await supabase.rpc('validar_sesion', { p_token: sesionToken });
-  if (sesionError || !sesionData?.length || !['admin', 'despachador'].includes(sesionData[0]?.rol)) {
+  if (sesionError || !sesionData?.length || !['admin', 'coordinador', 'despachador'].includes(sesionData[0]?.rol)) {
     return Response.json({ error: 'Sesión inválida o permisos insuficientes.' }, { status: 403 });
   }
 
