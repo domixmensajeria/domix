@@ -112,7 +112,7 @@ export async function createCourier({ first_name, last_name, phone_number, work_
     .from('profiles').insert({ first_name, last_name, phone_number, role: 'courier' }).select().single();
   if (e1) return { error: e1 };
   const { error: e2 } = await supabase.from('courier_profiles')
-    .insert({ id: profile.id, work_zone: work_zone || 'Centro', branch_id: branch_id || null });
+    .insert({ id: profile.id, work_zone: work_zone || 'Todas las áreas', branch_id: branch_id || null });
   if (e2) return { error: e2 };
 
   if (password?.trim()) {
@@ -121,6 +121,14 @@ export async function createCourier({ first_name, last_name, phone_number, work_
   }
 
   return { data: profile };
+}
+
+export async function updateCourierZone(courierId, work_zone) {
+  return supabase.from('courier_profiles')
+    .update({ work_zone })
+    .eq('id', courierId)
+    .select()
+    .maybeSingle();
 }
 
 /* Salida de emergencia: cuando el cliente no tiene el código a la mano,

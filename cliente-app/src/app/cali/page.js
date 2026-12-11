@@ -268,7 +268,10 @@ export default function CaliPage() {
                   <div key={s.id}>
                     {idx > 0 && <div style={{ height: 1, background: 'var(--bd)', margin: '0 16px' }} />}
                     <div style={{ display: 'flex', gap: 16, alignItems: 'center', padding: 16, opacity: full ? 0.5 : 1, borderRadius: full ? 0 : 16, border: full ? 'none' : '1.5px solid var(--inv)', margin: full ? 0 : 8, background: full ? 'transparent' : 'var(--bg)' }}>
-                      <div style={{ font: '800 18px Manrope,sans-serif', minWidth: 45, color: 'var(--tx)' }}>{hora(s.hora)}</div>
+                      <div style={{ font: '800 17px Manrope,sans-serif', minWidth: 54, color: 'var(--tx)' }}>
+                        <div>{hora(s.hora)}</div>
+                        {s.hora_fin && <div style={{ font: '600 11px Manrope,sans-serif', color: 'var(--mu)' }}>a {hora(s.hora_fin)}</div>}
+                      </div>
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'inline-flex', background: full ? 'var(--sf2)' : '#e7f3ef', color: full ? 'var(--mu)' : JADE, font: '800 9px Manrope,sans-serif', padding: '4px 8px', borderRadius: 6, marginBottom: 4, letterSpacing: '0.05em' }}>{full ? 'LLENO' : 'CON CUPOS'}</div>
                         <div style={{ font: '600 13px Manrope,sans-serif', color: 'var(--mu)' }}><span style={{ color: 'var(--tx)', fontWeight: 800 }}>{s.conductor || 'Conductor'}</span> · {[s.modelo, s.placa].filter(Boolean).join(' ') || 'Vehículo'}</div>
@@ -444,7 +447,7 @@ export default function CaliPage() {
             <div style={{ flex: 1 }}>
               <div style={{ font: '800 18px Manrope,sans-serif', letterSpacing: '-0.02em', color: '#111', marginBottom: 4 }}>{salidaViva.origen} → {salidaViva.destino}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, font: '600 13px Manrope,sans-serif', color: '#666', flexWrap: 'wrap' }}>
-                <div style={{ background: '#f5f5f5', padding: '4px 8px', borderRadius: 6 }}>{diaCorto(salidaViva.hora)}, {hora(salidaViva.hora)}</div>
+                <div style={{ background: '#f5f5f5', padding: '4px 8px', borderRadius: 6 }}>{diaCorto(salidaViva.hora)}, {hora(salidaViva.hora)}{salidaViva.hora_fin ? ` – ${hora(salidaViva.hora_fin)}` : ''}</div>
                 <div style={{ background: '#e0f2f1', color: JADE, padding: '4px 8px', borderRadius: 6 }}>Puesto {puesto}</div>
               </div>
             </div>

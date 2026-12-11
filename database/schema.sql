@@ -46,7 +46,7 @@ create table if not exists public.courier_profiles (
     is_active boolean default false,
     current_location geometry(Point, 4326),
     status text check (status in ('offline', 'online', 'busy')) default 'offline',
-    work_zone text default 'Centro',
+    work_zone text default 'Todas las áreas',
     preferred_schedule text,
     payout_account text,
     rating numeric(3,2) default 5.00,

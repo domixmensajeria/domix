@@ -6,7 +6,16 @@ import GuiaSeccion from '../../components/GuiaSeccion';
 import { Icon, Card, HeroCard, Overline, Button, Chip, Switch } from '../../components/ui';
 import { useOps } from '../../context/OpsProvider';
 import { SERVICE_LABELS } from '../../lib/ops';
-import { quote, etaMinutes, money, SURGE_STEPS } from '../../lib/pricing';
+import {
+  quote,
+  etaMinutes,
+  money,
+  SURGE_STEPS,
+  CONFIGURABLE_SERVICES,
+  mergeRules,
+  resolveServiceRules,
+  withServiceRule,
+} from '../../lib/pricing';
 
 function NumberField({ label, hint, value, onChange, prefix = '$', suffix }) {
   return (
@@ -42,12 +51,25 @@ function ToggleRow({ icon, title, body, checked, onChange, right }) {
 
 export default function DespachoPage() {
   const { rules, saveRules, effectiveRules, suggestedSurge, stats } = useOps();
-  const [draft, setDraft] = useState(rules);
-  useEffect(() => { setDraft(rules); }, [rules]);
+  const [draft, setDraft] = useState(() => mergeRules(rules));
+  useEffect(() => { setDraft(mergeRules(rules)); }, [rules]);
   const [saved, setSaved] = useState(false);
+  const [servicioSel, setServicioSel] = useState('domicilio');
   const [sim, setSim] = useState({ km: 3.8, service: 'domicilio', turbo: false });
 
   const set = (k) => (v) => { setDraft((d) => ({ ...d, [k]: v })); setSaved(false); };
+  const svcRules = resolveServiceRules(draft, servicioSel);
+  const svcMeta = CONFIGURABLE_SERVICES.find((s) => s.id === servicioSel) || CONFIGURABLE_SERVICES[0];
+  const setSvc = (k) => (v) => {
+    const num = Number.isFinite(v) ? Math.max(0, v) : 0;
+    setDraft((d) => withServiceRule(d, servicioSel, { [k]: num }));
+    setSaved(false);
+  };
+
+  const elegirServicio = (id) => {
+    setServicioSel(id);
+    setSim((s) => ({ ...s, service: id, turbo: id === 'placa_blanca' ? false : s.turbo }));
+  };
 
   const preview = quote({
     distanceKm: sim.km,
@@ -94,17 +116,59 @@ export default function DespachoPage() {
         </div>
       </HeroCard>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,340px)', gap: 16, alignItems: 'start' }}>
+      <div className="dx-despacho-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,340px)', gap: 16, alignItems: 'start' }}>
         <div>
           <Card style={{ padding: 20 }}>
-            <span style={{ fontSize: 15, fontWeight: 800 }}>Estructura de costos</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <span style={{ fontSize: 15, fontWeight: 800 }}>Estructura de costos por servicio</span>
+                <div style={{ fontSize: 12, color: 'var(--on-surface-variant)', marginTop: 2 }}>
+                  Elige el servicio que quieres ajustar. Cada uno guarda su propia tarifa sin modificar los demás.
+                </div>
+              </div>
+              <Chip icon={svcMeta.icon} bg="var(--primary-container)" color="var(--on-primary-container)">
+                Editando: {svcMeta.label}
+              </Chip>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+              {CONFIGURABLE_SERVICES.map((s) => {
+                const active = s.id === servicioSel;
+                const rSvc = resolveServiceRules(draft, s.id);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => elegirServicio(s.id)}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 12px',
+                      borderRadius: 'var(--sh-sm)', fontSize: 12.5, fontWeight: 800,
+                      background: active ? 'var(--primary)' : 'var(--surface-container)',
+                      color: active ? '#fff' : 'var(--on-surface-variant)',
+                      boxShadow: active ? 'var(--elev-2)' : 'none',
+                    }}
+                  >
+                    <Icon name={s.icon} size={16} fill={active} />
+                    <span>{s.label}</span>
+                    <span style={{ fontSize: 11, opacity: active ? 0.85 : 0.75, fontWeight: 700 }}>{money(rSvc.baseFare)}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {servicioSel === 'placa_blanca' && (
+              <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 'var(--sh-sm)', background: 'var(--tertiary-container)', color: 'var(--on-tertiary-container)', fontSize: 12, fontWeight: 600, lineHeight: 1.45 }}>
+                Referencia de pasaje intermunicipal Buenaventura ⇄ Cali ($70.000 por puesto · 90% conductor / 10% Domix). El cálculo volumétrico de encomiendas se gestiona en Viajes a Cali.
+              </div>
+            )}
+
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 14, marginTop: 16 }}>
-              <NumberField label="Tarifa base" hint={`Incluye los primeros ${draft.baseKm} km`} value={draft.baseFare} onChange={set('baseFare')} />
-              <NumberField label="Km incluidos" prefix="" suffix="km" value={draft.baseKm} onChange={set('baseKm')} />
-              <NumberField label="Costo por km adicional" value={draft.perKm} onChange={set('perKm')} suffix="/km" />
-              <NumberField label="Tarifa mínima" hint="Piso garantizado por servicio" value={draft.minFare} onChange={set('minFare')} />
-              <NumberField label="Pago al repartidor" prefix="" suffix="%" value={draft.courierSharePct} onChange={set('courierSharePct')} hint="Porcentaje de la tarifa" />
-              <NumberField label="Cobertura general" prefix="" suffix="km" value={draft.coverageRadiusKm} onChange={set('coverageRadiusKm')} />
+              <NumberField label={`Tarifa base · ${svcMeta.label}`} hint={`Incluye los primeros ${svcRules.baseKm} km`} value={svcRules.baseFare} onChange={setSvc('baseFare')} />
+              <NumberField label="Km incluidos" prefix="" suffix="km" value={svcRules.baseKm} onChange={setSvc('baseKm')} />
+              <NumberField label="Costo por km adicional" value={svcRules.perKm} onChange={setSvc('perKm')} suffix="/km" />
+              <NumberField label="Tarifa mínima" hint="Piso garantizado por servicio" value={svcRules.minFare} onChange={setSvc('minFare')} />
+              <NumberField label="Pago al conductor / repartidor" prefix="" suffix="%" value={svcRules.courierSharePct} onChange={setSvc('courierSharePct')} hint="Porcentaje de la tarifa para el prestador" />
+              <NumberField label="Cobertura general (sede)" prefix="" suffix="km" value={draft.coverageRadiusKm} onChange={set('coverageRadiusKm')} />
             </div>
           </Card>
 
@@ -207,10 +271,14 @@ export default function DespachoPage() {
             <span style={{ display: 'block', fontSize: 12, fontWeight: 800, marginBottom: 7 }}>Servicio</span>
             <select
               value={sim.service}
-              onChange={(e) => setSim((s) => ({ ...s, service: e.target.value }))}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setSim((s) => ({ ...s, service: nextId, turbo: nextId === 'placa_blanca' ? false : s.turbo }));
+                if (CONFIGURABLE_SERVICES.some((x) => x.id === nextId)) setServicioSel(nextId);
+              }}
               style={{ width: '100%', height: 46, padding: '0 13px', borderRadius: 'var(--sh-sm)', background: 'var(--surface-lowest)', border: '1px solid var(--outline-variant)', fontSize: 13.5, fontWeight: 700 }}
             >
-              {Object.entries(SERVICE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {Object.entries(SERVICE_LABELS).filter(([v]) => v !== 'intermunicipal_encomienda').map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </label>
 
@@ -242,7 +310,7 @@ export default function DespachoPage() {
             <div className="dsp" style={{ fontWeight: 800, fontSize: 32, marginTop: 4 }}>{money(preview.total)}</div>
             <div style={{ display: 'flex', gap: 14, marginTop: 12, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.2)' }}>
               <span style={{ flex: 1 }}>
-                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 700, opacity: .7 }}>Repartidor ({draft.courierSharePct}%)</span>
+                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 700, opacity: .7 }}>Repartidor ({preview.courierSharePct}%)</span>
                 <span className="dsp" style={{ display: 'block', fontWeight: 800, fontSize: 16, marginTop: 2 }}>{money(preview.courierPay)}</span>
               </span>
               <span style={{ flex: 1 }}>

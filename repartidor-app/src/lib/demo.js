@@ -30,10 +30,10 @@ const DESTINOS = [
 const SERVICIOS = ['mensajeria', 'encomienda', 'domicilio', 'mandado'];
 
 export const DEMO_COURIERS = [
-  { id: 'demo-c1', first_name: 'Yeison', last_name: 'Mosquera', phone_number: '+573157924906', status: 'online', work_zone: 'Centro', rating: 4.9, total_deliveries: 1284, payout_account: 'Nequi *** 7741', lat: 3.8845, lon: -77.0262, vehicle: 'Moto WQR-18C' },
-  { id: 'demo-c2', first_name: 'Deiver', last_name: 'Grueso', phone_number: '+573156642210', status: 'online', work_zone: 'El Jorge', rating: 4.8, total_deliveries: 942, payout_account: 'Nequi *** 3390', lat: 3.8779, lon: -77.0371, vehicle: 'Moto KLM-92D' },
-  { id: 'demo-c3', first_name: 'Wilmar', last_name: 'Possu', phone_number: '+573145583120', status: 'busy', work_zone: 'Centro', rating: 4.7, total_deliveries: 613, payout_account: 'Bancolombia *** 1180', lat: 3.8902, lon: -77.0208, vehicle: 'Moto TRX-44A' },
-  { id: 'demo-c4', first_name: 'Sandra', last_name: 'Balanta', phone_number: '+573112287740', status: 'offline', work_zone: 'Pueblo Nuevo', rating: 5.0, total_deliveries: 388, payout_account: 'Nequi *** 5502', lat: 3.8931, lon: -77.0175, vehicle: 'Moto PLQ-77B' },
+  { id: 'demo-c1', first_name: 'Yeison', last_name: 'Mosquera', phone_number: '+573157924906', status: 'online', work_zone: 'Isla', rating: 4.9, total_deliveries: 1284, payout_account: 'Nequi *** 7741', lat: 3.8845, lon: -77.0262, vehicle: 'Moto WQR-18C' },
+  { id: 'demo-c2', first_name: 'Deiver', last_name: 'Grueso', phone_number: '+573156642210', status: 'online', work_zone: 'Continente', rating: 4.8, total_deliveries: 942, payout_account: 'Nequi *** 3390', lat: 3.8779, lon: -77.0371, vehicle: 'Moto KLM-92D' },
+  { id: 'demo-c3', first_name: 'Wilmar', last_name: 'Possu', phone_number: '+573145583120', status: 'busy', work_zone: 'Todas las áreas', rating: 4.7, total_deliveries: 613, payout_account: 'Bancolombia *** 1180', lat: 3.8902, lon: -77.0208, vehicle: 'Moto TRX-44A' },
+  { id: 'demo-c4', first_name: 'Sandra', last_name: 'Balanta', phone_number: '+573112287740', status: 'offline', work_zone: 'Todas las áreas', rating: 5.0, total_deliveries: 388, payout_account: 'Nequi *** 5502', lat: 3.8931, lon: -77.0175, vehicle: 'Moto PLQ-77B' },
 ];
 
 const rand = (n) => Math.floor(Math.random() * n);

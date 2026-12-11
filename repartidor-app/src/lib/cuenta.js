@@ -161,13 +161,8 @@ function limpiarError(msg = '') {
 
 /* ---------- Zona y horario ---------- */
 
-/* Los barrios donde Domix opera hoy. Salen del listado local de
-   Buenaventura, no de un mapa mundial: el repartidor elige de una
-   lista corta y conocida en vez de escribir. */
-export const ZONAS = [
-  'Centro', 'Pueblo Nuevo', 'El Piñal', 'La Playita', 'Juan XXIII',
-  'Bellavista', 'La Independencia', 'Isla Cascajal', 'El Pailón',
-];
+/* Tres zonas operativas limpias para todo el ecosistema Domix. */
+export const ZONAS = ['Isla', 'Continente', 'Todas las áreas'];
 
 export const HORARIOS = [
   { id: 'Mañana', icon: 'wb_twilight', pista: '6:00 a. m. a 12:00 m.' },

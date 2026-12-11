@@ -11,8 +11,8 @@ import {
 /* Cuánto se queda el conductor de cada servicio, y abonos o descuentos manuales a su saldo.
 
    El porcentaje por defecto aplica a todo; un porcentaje por tipo de servicio lo sobreescribe
-   (por ejemplo taxi 80, encomienda 70). El resto lo calcula la base de datos: aquí no se
-   toca ningún saldo a mano, solo se registra el ajuste con su motivo. */
+   (por ejemplo placa blanca 90%, taxi 80%, encomienda 70%). El resto lo calcula la base de datos:
+   aquí no se toca ningún saldo a mano, solo se registra el ajuste con su motivo. */
 
 function Aviso({ tono, children }) {
   const c = tono === 'red' ? ['var(--redS)', 'var(--red)'] : ['var(--greenS)', 'var(--green)'];

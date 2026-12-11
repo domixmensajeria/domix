@@ -1,12 +1,30 @@
 /* ============================================================
-   Motor de despacho Domix — tarifas dinámicas
+   Motor de despacho Domix — tarifas dinámicas por servicio
    Base + km + demanda (surge) + recargos (clima/noche) + Turbo.
    Se usa igual en cliente, repartidor y panel para que el precio
    que ve el cliente sea exactamente el que ve la empresa.
    ============================================================ */
 
+export const CONFIGURABLE_SERVICES = [
+  { id: 'domicilio', label: 'Domicilio', icon: 'moped' },
+  { id: 'mensajeria', label: 'Mensajería', icon: 'mail' },
+  { id: 'mandado', label: 'Mandado', icon: 'shopping_bag' },
+  { id: 'encomienda', label: 'Encomienda local', icon: 'inventory_2' },
+  { id: 'taxi', label: 'Taxi urbano', icon: 'local_taxi' },
+  { id: 'placa_blanca', label: 'Placa blanca (Cali)', icon: 'airport_shuttle' },
+];
+
+export const DEFAULT_PER_SERVICE = {
+  domicilio: { baseFare: 6000, baseKm: 2, perKm: 1200, minFare: 6000, courierSharePct: 70 },
+  mensajeria: { baseFare: 6000, baseKm: 2, perKm: 1200, minFare: 6000, courierSharePct: 70 },
+  mandado: { baseFare: 7000, baseKm: 2, perKm: 1200, minFare: 7000, courierSharePct: 70 },
+  encomienda: { baseFare: 8000, baseKm: 2, perKm: 1400, minFare: 8000, courierSharePct: 70 },
+  taxi: { baseFare: 7000, baseKm: 2, perKm: 1800, minFare: 7000, courierSharePct: 90 },
+  placa_blanca: { baseFare: 70000, baseKm: 0, perKm: 0, minFare: 70000, courierSharePct: 90 },
+};
+
 export const DEFAULT_RULES = {
-  baseFare: 6000,          // tarifa base (hasta baseKm)
+  baseFare: 6000,          // tarifa base por defecto (referencia / compatibilidad)
   baseKm: 2,               // km incluidos en la base
   perKm: 1200,             // costo por km adicional
   minFare: 6000,           // piso garantizado
@@ -19,11 +37,12 @@ export const DEFAULT_RULES = {
   turboFee: 3500,          // recargo de entrega prioritaria
   turboRadiusKm: 3,        // cobertura máxima para Turbo
   coverageRadiusKm: 8,     // cobertura general
-  courierSharePct: 70,     // % de la tarifa que se lleva el repartidor (70% repartidor / 30% Domix)
+  courierSharePct: 70,     // % por defecto para el repartidor (70% repartidor / 30% Domix)
   autoAssign: true,        // asignación automática al más cercano
+  perService: DEFAULT_PER_SERVICE,
 };
 
-/* Recargo por tipo de servicio: unos exigen trámite o espera. */
+/* Recargo heredado por tipo de servicio (solo si la sede aún no usa perService). */
 export const SERVICE_SURCHARGE = {
   mensajeria: 0,
   domicilio: 0,
@@ -39,6 +58,68 @@ export const SURGE_STEPS = [
   { value: 2, label: '2,0×', hint: '+100%' },
 ];
 
+export function mergeRules(raw = {}) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const legacyBase = input.baseFare != null ? Number(input.baseFare) : null;
+  const legacyKm = input.baseKm != null ? Number(input.baseKm) : null;
+  const legacyPerKm = input.perKm != null ? Number(input.perKm) : null;
+  const legacyMin = input.minFare != null ? Number(input.minFare) : null;
+  const legacyShare = input.courierSharePct != null ? Number(input.courierSharePct) : null;
+
+  const perService = {};
+  for (const key of Object.keys(DEFAULT_PER_SERVICE)) {
+    const def = DEFAULT_PER_SERVICE[key];
+    const savedSvc = input.perService?.[key];
+    if (savedSvc && typeof savedSvc === 'object') {
+      perService[key] = { ...def, ...savedSvc };
+    } else if (legacyBase !== null && key in SERVICE_SURCHARGE) {
+      const legacyAdjustedBase = legacyBase + (SERVICE_SURCHARGE[key] || 0);
+      perService[key] = {
+        ...def,
+        baseFare: legacyAdjustedBase,
+        baseKm: legacyKm ?? def.baseKm,
+        perKm: legacyPerKm ?? def.perKm,
+        minFare: Math.max(legacyMin ?? def.minFare, legacyAdjustedBase),
+        courierSharePct: legacyShare ?? def.courierSharePct,
+      };
+    } else {
+      perService[key] = { ...def };
+    }
+  }
+
+  return {
+    ...DEFAULT_RULES,
+    ...input,
+    perService,
+  };
+}
+
+export function resolveServiceRules(rules = DEFAULT_RULES, serviceType = 'mensajeria') {
+  const merged = mergeRules(rules);
+  return merged.perService[serviceType] || merged.perService.mensajeria || DEFAULT_PER_SERVICE.mensajeria;
+}
+
+export function withServiceRule(rules, serviceType, patch) {
+  const merged = mergeRules(rules);
+  const current = resolveServiceRules(merged, serviceType);
+  const updatedSvc = { ...current, ...patch };
+  const next = {
+    ...merged,
+    perService: {
+      ...merged.perService,
+      [serviceType]: updatedSvc,
+    },
+  };
+  if (serviceType === 'domicilio' || serviceType === 'mensajeria') {
+    next.baseFare = updatedSvc.baseFare;
+    next.baseKm = updatedSvc.baseKm;
+    next.perKm = updatedSvc.perKm;
+    next.minFare = updatedSvc.minFare;
+    next.courierSharePct = updatedSvc.courierSharePct;
+  }
+  return next;
+}
+
 export function isNightNow(date = new Date()) {
   const h = date.getHours();
   return h >= 22 || h < 6;
@@ -46,41 +127,42 @@ export function isNightNow(date = new Date()) {
 
 /* Calcula la tarifa completa y devuelve el desglose para mostrarlo. */
 export function quote({ distanceKm = 0, serviceType = 'mensajeria', turbo = false, rules = DEFAULT_RULES, now = new Date() }) {
-  const r = { ...DEFAULT_RULES, ...rules };
+  const r = mergeRules(rules);
+  const svc = resolveServiceRules(r, serviceType);
   const km = Math.max(0, Number(distanceKm) || 0);
 
-  const extraKm = Math.max(0, km - r.baseKm);
-  const distanceFee = Math.round(extraKm * r.perKm);
-  const serviceFee = SERVICE_SURCHARGE[serviceType] || 0;
+  const extraKm = Math.max(0, km - svc.baseKm);
+  const distanceFee = Math.round(extraKm * svc.perKm);
 
-  const subtotal = r.baseFare + distanceFee + serviceFee;
-  const surgeAmount = Math.round(subtotal * (r.surge - 1));
+  const subtotal = svc.baseFare + distanceFee;
+  const surgeAmount = serviceType === 'placa_blanca' ? 0 : Math.round(subtotal * (r.surge - 1));
 
-  const night = r.nightActive && isNightNow(now);
+  const night = serviceType !== 'placa_blanca' && r.nightActive && isNightNow(now);
   const nightAmount = night ? Math.round((subtotal + surgeAmount) * (r.nightSurchargePct / 100)) : 0;
-  const rainAmount = r.rainActive ? r.rainSurcharge : 0;
-  const turboAmount = turbo ? r.turboFee : 0;
+  const rainAmount = serviceType !== 'placa_blanca' && r.rainActive ? r.rainSurcharge : 0;
+  const turboAmount = serviceType !== 'placa_blanca' && turbo ? r.turboFee : 0;
 
   const raw = subtotal + surgeAmount + nightAmount + rainAmount + turboAmount;
-  const total = Math.max(r.minFare, Math.round(raw / 100) * 100);
+  const total = Math.max(svc.minFare, Math.round(raw / 100) * 100);
 
-  const courierPay = Math.round((total * r.courierSharePct) / 100 / 100) * 100;
+  const courierPay = Math.round((total * svc.courierSharePct) / 100 / 100) * 100;
 
   return {
     total,
     courierPay,
     companyMargin: total - courierPay,
+    courierSharePct: svc.courierSharePct,
     distanceKm: km,
+    serviceRules: svc,
     breakdown: [
-      { label: `Tarifa base (hasta ${r.baseKm} km)`, amount: r.baseFare },
+      { label: svc.baseKm > 0 ? `Tarifa base (hasta ${svc.baseKm} km)` : 'Tarifa base', amount: svc.baseFare },
       ...(distanceFee > 0 ? [{ label: `${extraKm.toFixed(1)} km adicionales`, amount: distanceFee }] : []),
-      ...(serviceFee > 0 ? [{ label: 'Recargo por tipo de servicio', amount: serviceFee }] : []),
       ...(surgeAmount > 0 ? [{ label: `Alta demanda (${r.surge.toFixed(1)}×)`, amount: surgeAmount, tone: 'surge' }] : []),
       ...(nightAmount > 0 ? [{ label: `Horario nocturno (+${r.nightSurchargePct}%)`, amount: nightAmount, tone: 'surge' }] : []),
       ...(rainAmount > 0 ? [{ label: 'Recargo por lluvia', amount: rainAmount, tone: 'surge' }] : []),
       ...(turboAmount > 0 ? [{ label: 'Domix Turbo · entrega prioritaria', amount: turboAmount, tone: 'turbo' }] : []),
     ],
-    flags: { night, rain: r.rainActive, turbo, surge: r.surge > 1 },
+    flags: { night, rain: r.rainActive && serviceType !== 'placa_blanca', turbo: turbo && serviceType !== 'placa_blanca', surge: r.surge > 1 && serviceType !== 'placa_blanca' },
   };
 }
 

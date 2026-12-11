@@ -150,7 +150,7 @@ a{color:var(--green);text-decoration:none}
 }
 
 .dx-main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;background:var(--sf)}
-.dx-content{flex:1;overflow-y:auto;padding:22px}
+.dx-content,.dx-page{flex:1;overflow-y:auto;padding:22px;overscroll-behavior:contain}
 
 .dx-navitem{
   display:flex;align-items:center;gap:11px;width:100%;height:40px;padding:0 11px;
@@ -174,7 +174,8 @@ a{color:var(--green);text-decoration:none}
 
 @media (max-width:980px){
   .dx-sidebar{display:none}
-  .dx-content{padding:14px 14px 88px}
+  .dx-content,.dx-page{padding:14px 14px 88px}
+  .dx-despacho-grid{grid-template-columns:1fr !important}
   .dx-hamburger-btn{display:flex !important}
 }
 

@@ -5,8 +5,8 @@ import TopBar from '../../components/TopBar';
 import GuiaSeccion from '../../components/GuiaSeccion';
 import { Icon, Card, Overline, Button, Chip, Field, Spinner, EmptyState } from '../../components/ui';
 import { useOps } from '../../context/OpsProvider';
-import { createCourier, assignCourierPassword, OPEN_STATUSES } from '../../lib/ops';
-import { zonesFor } from '../../lib/cities';
+import { createCourier, assignCourierPassword, updateCourierZone, OPEN_STATUSES } from '../../lib/ops';
+import { zonesFor, WORK_ZONES } from '../../lib/cities';
 
 const TRANSPORTE = {
   taxi: { label: 'Taxi', icon: 'local_taxi' },
@@ -87,7 +87,7 @@ function CambiarClaveModal({ courier, onClose, isDemo }) {
 }
 
 function NuevoRepartidor({ onCreated, onClose, branches, isDemo, setCouriers }) {
-  const [form, setForm] = useState({ first_name: '', last_name: '', phone_number: '', work_zone: 'Centro', branch_id: branches[0]?.id || '', password: '' });
+  const [form, setForm] = useState({ first_name: '', last_name: '', phone_number: '', work_zone: 'Todas las áreas', branch_id: branches[0]?.id || '', password: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -152,8 +152,21 @@ export default function RepartidoresPage() {
   const { couriers, requests, branches, loading, isDemo, setCouriers, reload } = useOps();
   const [nuevo, setNuevo] = useState(false);
   const [claveModal, setClaveModal] = useState(null);
+  const [zonaFiltro, setZonaFiltro] = useState('todas');
+  const [savingZoneId, setSavingZoneId] = useState(null);
 
   const online = couriers.filter((c) => c.status === 'online');
+  const visibles = zonaFiltro === 'todas'
+    ? couriers
+    : couriers.filter((c) => (c.work_zone || 'Todas las áreas') === zonaFiltro);
+
+  const cambiarZona = async (c, nuevaZona) => {
+    setCouriers((rows) => rows.map((x) => (x.id === c.id ? { ...x, work_zone: nuevaZona } : x)));
+    if (isDemo) return;
+    setSavingZoneId(c.id);
+    await updateCourierZone(c.id, nuevaZona);
+    setSavingZoneId(null);
+  };
 
   return (
     <>
@@ -200,8 +213,31 @@ export default function RepartidoresPage() {
         />
       )}
 
+      {!loading && couriers.length > 0 && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14, alignItems: 'center' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--on-surface-variant)', marginRight: 4 }}>Filtrar por zona:</span>
+          {['todas', ...WORK_ZONES].map((z) => {
+            const on = zonaFiltro === z;
+            return (
+              <button
+                key={z}
+                type="button"
+                onClick={() => setZonaFiltro(z)}
+                style={{
+                  padding: '6px 12px', borderRadius: 99, fontSize: 12, fontWeight: 700,
+                  background: on ? 'var(--primary)' : 'var(--surface-container)',
+                  color: on ? '#fff' : 'var(--on-surface-variant)',
+                }}
+              >
+                {z === 'todas' ? `Todas (${couriers.length})` : z}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 14 }}>
-        {couriers.map((c) => {
+        {visibles.map((c) => {
           const mine = requests.filter((r) => r.courier_id === c.id);
           const activos = mine.filter((r) => OPEN_STATUSES.includes(r.status)).length;
           const entregados = mine.filter((r) => r.status === 'delivered');
@@ -231,7 +267,18 @@ export default function RepartidoresPage() {
                   {on ? 'En línea' : 'Desconectado'}
                 </Chip>
                 {c.vehiculo && <Chip icon={(TRANSPORTE[c.vehiculo.vehicle_type] || TRANSPORTE.moto).icon}>{(TRANSPORTE[c.vehiculo.vehicle_type] || TRANSPORTE.moto).label}{c.vehiculo.plate ? ` · ${c.vehiculo.plate}` : ''}</Chip>}
-                <Chip icon="map">{c.work_zone || 'Centro'}</Chip>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', borderRadius: 99, background: 'var(--surface-container)', fontSize: 12, fontWeight: 700, color: 'var(--on-surface-variant)' }}>
+                  <Icon name="map" size={14} />
+                  <select
+                    aria-label={`Zona de trabajo de ${c.first_name}`}
+                    disabled={savingZoneId === c.id}
+                    value={WORK_ZONES.includes(c.work_zone) ? c.work_zone : 'Todas las áreas'}
+                    onChange={(e) => cambiarZona(c, e.target.value)}
+                    style={{ fontSize: 12, fontWeight: 700, color: 'var(--on-surface)', cursor: 'pointer' }}
+                  >
+                    {WORK_ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
+                  </select>
+                </label>
                 {activos > 0 && <Chip icon="local_shipping" bg="var(--tertiary-container)" color="var(--on-tertiary-container)">{activos} en curso</Chip>}
               </div>
 

@@ -9,7 +9,9 @@ import { guardarPreferencias, ZONAS, HORARIOS } from '../lib/cuenta';
    qué repartidor se le ofrece cada pedido. Poder cambiarla desde el
    teléfono le ahorra llamar a la oficina cuando se mueve de sector. */
 export default function HojaPreferencias({ abierta, perfil, courierId, onClose, onGuardado }) {
-  const [zona, setZona] = useState(perfil?.work_zone || 'Centro');
+  const zonaValida = ZONAS.includes(perfil?.work_zone) ? perfil.work_zone : 'Todas las áreas';
+  const zonaLegacy = perfil?.work_zone && !ZONAS.includes(perfil.work_zone) ? perfil.work_zone : '';
+  const [zona, setZona] = useState(zonaValida);
   const [horario, setHorario] = useState(perfil?.preferred_schedule || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -39,6 +41,11 @@ export default function HojaPreferencias({ abierta, perfil, courierId, onClose, 
       <div style={{ font: '800 11.5px Manrope,sans-serif', letterSpacing: '.06em', color: 'var(--on-surface-variant)', marginBottom: 9 }}>
         ZONA DE TRABAJO
       </div>
+      {zonaLegacy && (
+        <div style={{ fontSize: 11.5, color: 'var(--on-surface-variant)', marginBottom: 8 }}>
+          Tu zona anterior era <strong>{zonaLegacy}</strong>. Selecciona una de las 3 zonas vigentes.
+        </div>
+      )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
         {ZONAS.map((z) => {
           const on = zona === z;

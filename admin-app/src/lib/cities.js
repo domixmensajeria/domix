@@ -43,13 +43,15 @@ export const HOME_BRANCH = {
   is_active: true,
 };
 
-/* Zonas de trabajo sugeridas por ciudad (las de Buenaventura son reales). */
+/* Zonas de trabajo simplificadas para asignación de flota. */
+export const WORK_ZONES = ['Isla', 'Continente', 'Todas las áreas'];
+
 export const ZONES_BY_CITY = {
-  Buenaventura: ['Centro', 'El Jorge', 'Pueblo Nuevo', 'Juan XXIII', 'Cristo Rey', 'Bellavista', 'La Independencia'],
+  Buenaventura: WORK_ZONES,
 };
 
 export function zonesFor(city) {
-  return ZONES_BY_CITY[city] || ['Centro', 'Norte', 'Sur', 'Oriente', 'Occidente'];
+  return ZONES_BY_CITY[city] || WORK_ZONES;
 }
 
 export function findCityPreset(city) {

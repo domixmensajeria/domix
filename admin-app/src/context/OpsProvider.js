@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useAppMode } from './AppModeProvider';
 import { buildDemoData, DEMO_COURIERS, makeIncomingRequest } from '../lib/demo';
 import { HOME_BRANCH } from '../lib/cities';
-import { DEFAULT_RULES, autoSurgeFor } from '../lib/pricing';
+import { DEFAULT_RULES, autoSurgeFor, mergeRules } from '../lib/pricing';
 import { fetchRequests, fetchCouriers, fetchBranches, assignCourier, setRequestStatus, createRequestFromAdmin, saveBranchRules, subscribeOps, OPEN_STATUSES } from '../lib/ops';
 import { pushNotify } from '../lib/notify';
 import { contarPendientes } from '../lib/pagos';
@@ -38,7 +38,7 @@ export function OpsProvider({ children }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(RULES_KEY);
-      if (saved) setRules({ ...DEFAULT_RULES, ...JSON.parse(saved) });
+      if (saved) setRules(mergeRules(JSON.parse(saved)));
     } catch { /* ignorar */ }
   }, []);
 
@@ -63,7 +63,7 @@ export function OpsProvider({ children }) {
     try { guardadas = JSON.parse(localStorage.getItem(RULES_KEY) || '{}'); } catch { /* ignorar */ }
     const deSede = destinoRules.pricing_rules && Object.keys(destinoRules.pricing_rules).length > 0
       ? destinoRules.pricing_rules : (String(destinoRules.id).startsWith('demo-') ? guardadas : {});
-    setRules({ ...DEFAULT_RULES, ...deSede });
+    setRules(mergeRules(deSede));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reglasClave]);
 
@@ -96,7 +96,7 @@ export function OpsProvider({ children }) {
           last_name: x.profiles?.last_name || '',
           phone_number: x.profiles?.phone_number || '',
           status: x.status || 'offline',
-          work_zone: x.work_zone || 'Centro',
+          work_zone: x.work_zone || 'Todas las áreas',
           rating: x.rating || 5,
           total_deliveries: x.total_deliveries || 0,
           payout_account: x.payout_account,

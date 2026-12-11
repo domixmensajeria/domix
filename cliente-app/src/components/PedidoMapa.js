@@ -21,7 +21,7 @@ import { useAppMode } from '../context/AppModeProvider';
 import { useIdioma } from '../context/IdiomaProvider';
 import { SERVICES, createRequest } from '../lib/services';
 import { ofrecerInstalar } from '../lib/instalar';
-import { quote, etaMinutes, money, DEFAULT_RULES } from '../lib/pricing';
+import { quote, etaMinutes, money, DEFAULT_RULES, mergeRules } from '../lib/pricing';
 import { routeBetween, estimarRuta, BUENAVENTURA } from '../lib/geo';
 import { pushNotify } from '../lib/notify';
 import { supabase } from '../lib/supabaseClient';
@@ -80,7 +80,7 @@ export default function PedidoMapa({ embebido = false, tipoInicial: tipoProp, de
       .maybeSingle()
       .then(({ data }) => {
         if (vivo && data?.pricing_rules && Object.keys(data.pricing_rules).length > 0) {
-          setRules((prev) => ({ ...prev, ...data.pricing_rules }));
+          setRules((prev) => mergeRules({ ...prev, ...data.pricing_rules }));
         }
       })
       .catch(() => {});

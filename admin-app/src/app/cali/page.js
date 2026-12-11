@@ -8,6 +8,41 @@ import { supabase } from '../../lib/supabaseClient';
 
 const money = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
 
+const toLocalInput = (d = new Date(Date.now() + 3600000)) => {
+  const pad = (x) => String(x).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const fmtHoraCorta = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '--:--');
+
+const calcularFinanzasSalida = (s, reservas) => {
+  const resSalida = reservas.filter((r) => r.salida_id === s.id && r.estado !== 'cancelada');
+  const pax = resSalida.length || Number(s.puestos_ocupados || 0);
+  const precio = Number(s.precio_por_puesto || 70000);
+  const comisionUnit = Number(s.comision_playero || Math.round(precio * 0.10));
+  const bruto = pax * precio;
+  const comisionDomix = pax * comisionUnit;
+  const correspondeConductor = Math.max(0, bruto - comisionDomix);
+  const abono30 = resSalida.length > 0
+    ? resSalida.reduce((acc, r) => acc + Number(r.abono_pagado ?? Math.round(precio * 0.30)), 0)
+    : pax * Math.round(precio * 0.30);
+  const directoAbordar70 = resSalida.length > 0
+    ? resSalida.reduce((acc, r) => acc + Number(r.saldo_pendiente ?? Math.round(precio * 0.70)), 0)
+    : pax * Math.round(precio * 0.70);
+  const retencion48hConductor = Math.max(0, abono30 - comisionDomix);
+  return {
+    pax,
+    precio,
+    comisionUnit,
+    bruto,
+    comisionDomix,
+    correspondeConductor,
+    abono30,
+    directoAbordar70,
+    retencion48hConductor,
+  };
+};
+
 export default function CaliAdminPage() {
   const [tab, setTab] = useState('salidas'); // 'salidas' | 'encomiendas' | 'playeros'
   const [salidas, setSalidas] = useState([]);
@@ -29,7 +64,8 @@ export default function CaliAdminPage() {
     placa: '',
     origen: 'Buenaventura',
     destino: 'Cali',
-    hora_programada: '',
+    hora_programada: toLocalInput(),
+    ventana_min: '60',
     puestos_totales: 4,
     minimo_pasajeros: 3,
     conductor_id: '',
@@ -78,17 +114,54 @@ export default function CaliAdminPage() {
     cargarDatos();
   }, [cargarDatos]);
 
+  const abrirModalRegreso = (s) => {
+    const nuevoOrigen = s.destino === 'Cali' ? 'Cali' : 'Buenaventura';
+    const nuevoDestino = nuevoOrigen === 'Cali' ? 'Buenaventura' : 'Cali';
+    setNuevaSalida({
+      placa: s.placa || '',
+      origen: nuevoOrigen,
+      destino: nuevoDestino,
+      hora_programada: toLocalInput(new Date(Date.now() + 2 * 3600000)),
+      ventana_min: '60',
+      puestos_totales: s.puestos_totales || 4,
+      minimo_pasajeros: s.minimo_pasajeros || 3,
+      conductor_id: s.conductor_id || '',
+      precio_por_puesto: s.precio_por_puesto || 70000,
+      comision_playero: s.comision_playero || 7000,
+      playero_nombre: s.playero_nombre || '',
+    });
+    setModalSalida(true);
+  };
+
+  const abrirModalReserva = (s) => {
+    const precio = Number(s.precio_por_puesto || 70000);
+    const abono = Math.round((precio * 0.30) / 100) * 100;
+    setNuevaReserva({
+      pasajero_nombre: '',
+      pasajero_telefono: '',
+      pasajero_email: '',
+      puesto_numero: (s.puestos_ocupados || 0) + 1,
+      abono_pagado: abono,
+      saldo_pendiente: Math.max(0, precio - abono),
+      metodo_pago: 'efectivo',
+    });
+    setModalReserva(s);
+  };
+
   const handleCrearSalida = async (e) => {
     e.preventDefault();
     try {
-      const hora = nuevaSalida.hora_programada || new Date(Date.now() + 3600000).toISOString();
+      const inicioDate = nuevaSalida.hora_programada ? new Date(nuevaSalida.hora_programada) : new Date(Date.now() + 3600000);
+      const ventanaMin = Number(nuevaSalida.ventana_min || 0);
+      const finIso = ventanaMin > 0 ? new Date(inicioDate.getTime() + ventanaMin * 60000).toISOString() : null;
       const { error } = await supabase.from('cali_salidas').insert([
         {
           conductor_id: nuevaSalida.conductor_id || null,
           placa: nuevaSalida.placa.trim().toUpperCase(),
           origen: nuevaSalida.origen,
           destino: nuevaSalida.destino,
-          hora_programada: hora,
+          hora_programada: inicioDate.toISOString(),
+          hora_fin_ventana: finIso,
           puestos_totales: Number(nuevaSalida.puestos_totales),
           puestos_ocupados: 0,
           minimo_pasajeros: Number(nuevaSalida.minimo_pasajeros),
@@ -100,7 +173,7 @@ export default function CaliAdminPage() {
       ]);
       if (error) throw error;
       setModalSalida(false);
-      setMsg({ tipo: 'ok', texto: 'Salida de camioneta programada con éxito en el turno.' });
+      setMsg({ tipo: 'ok', texto: `Salida ${nuevaSalida.origen} ➔ ${nuevaSalida.destino} programada con éxito.` });
       cargarDatos();
     } catch (err) {
       setMsg({ tipo: 'err', texto: err.message });
@@ -178,16 +251,49 @@ export default function CaliAdminPage() {
     }
   };
 
-  // Stats
+  const handleLiquidarConductor = async (s) => {
+    try {
+      const nuevoEstado = !s.liquidacion_conductor_pagada;
+      const { error } = await supabase.rpc('liquidar_conductor_cali', {
+        p_salida_id: Number(s.id),
+        p_pagada: nuevoEstado,
+        p_nota: nuevoEstado ? 'Dispersado 48h desde panel admin' : null,
+      });
+      if (error) throw error;
+      setMsg({
+        tipo: 'ok',
+        texto: nuevoEstado
+          ? `Saldo al conductor (${s.placa}) marcado como dispersado.`
+          : `Saldo al conductor (${s.placa}) devuelto a pendiente 48h.`,
+      });
+      cargarDatos();
+    } catch (err) {
+      setMsg({ tipo: 'err', texto: err.message });
+    }
+  };
+
+  // Stats y totales financieros consolidados
   const vansListas = salidas.filter((s) => s.puestos_ocupados >= s.minimo_pasajeros && s.estado !== 'completada');
   const totalPasajeros = reservas.filter((r) => r.estado !== 'cancelada').length;
-  const playerosPagados = salidas.filter((s) => s.comision_playero_pagada).reduce((t, s) => t + Number(s.comision_playero || 0), 0);
+  const resumenFinanciero = salidas.reduce((acc, s) => {
+    const f = calcularFinanzasSalida(s, reservas);
+    return {
+      bruto: acc.bruto + f.bruto,
+      domix: acc.domix + f.comisionDomix,
+      conductorTotal: acc.conductorTotal + f.correspondeConductor,
+      directo70: acc.directo70 + f.directoAbordar70,
+      retencion48h: acc.retencion48h + f.retencion48hConductor,
+    };
+  }, { bruto: 0, domix: 0, conductorTotal: 0, directo70: 0, retencion48h: 0 });
+  const conductorPorPagar48h = salidas
+    .filter((s) => !s.liquidacion_conductor_pagada)
+    .reduce((sum, s) => sum + calcularFinanzasSalida(s, reservas).retencion48hConductor, 0);
 
   return (
     <>
       <TopBar title="Viajes a Cali (Buenaventura ⇄ Cali)" />
 
-      <div className="dx-page sc" style={{ padding: '24px 32px' }}>
+      <div className="dx-content sb" style={{ animation: 'trFade .3s ease' }}>
         <GuiaSeccion
           id="cali"
           tono="navy"
@@ -214,7 +320,7 @@ export default function CaliAdminPage() {
         )}
 
         {/* Tarjetas de Métricas Clave */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, margin: '20px 0' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 16, margin: '20px 0' }}>
           <Card elevation={2} style={{ padding: '16px 20px' }}>
             <Overline>Camionetas en Turno</Overline>
             <div style={{ font: '800 28px Manrope,sans-serif', marginTop: 4 }}>{salidas.filter((s) => s.estado === 'en_turno').length}</div>
@@ -234,15 +340,17 @@ export default function CaliAdminPage() {
           </Card>
 
           <Card elevation={2} style={{ padding: '16px 20px', borderLeft: '4px solid #F59E0B' }}>
-            <Overline>Comisiones de Despacho Liquidadas</Overline>
-            <div style={{ font: '800 28px Manrope,sans-serif', color: '#b45309', marginTop: 4 }}>{money(playerosPagados)}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--mu)', marginTop: 2 }}>Comisiones liquidadas por salida</div>
+            <Overline>Domix 10% vs Conductor 90%</Overline>
+            <div style={{ font: '800 24px Manrope,sans-serif', color: '#b45309', marginTop: 4 }}>{money(resumenFinanciero.domix)}</div>
+            <div style={{ fontSize: 11.5, color: 'var(--mu)', marginTop: 2 }}>
+              Corresponde a conductores: <strong>{money(resumenFinanciero.conductorTotal)}</strong>
+            </div>
           </Card>
         </div>
 
         {/* Barra de Tabs y Acciones */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--bd)', paddingBottom: 14, marginBottom: 20 }}>
-          <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, borderBottom: '1px solid var(--bd)', paddingBottom: 14, marginBottom: 20 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button
               onClick={() => setTab('salidas')}
               style={{
@@ -326,6 +434,16 @@ export default function CaliAdminPage() {
                         </Chip>
                       </div>
 
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: 12, color: 'var(--mu)' }}>
+                        <span>
+                          🕒 {new Date(s.hora_programada).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · <strong>{fmtHoraCorta(s.hora_programada)}</strong>
+                          {s.hora_fin_ventana ? ` – ${fmtHoraCorta(s.hora_fin_ventana)}` : ''}
+                        </span>
+                        <span>
+                          {conductores.find((c) => c.id === s.conductor_id)?.nombre || 'Sin conductor'} · {money(s.precio_por_puesto || 70000)}/pax
+                        </span>
+                      </div>
+
                       {/* Progreso de Puestos */}
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, marginBottom: 6 }}>
@@ -376,16 +494,25 @@ export default function CaliAdminPage() {
                       </div>
 
                       {/* Botones de acción */}
-                      <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 'auto', flexWrap: 'wrap' }}>
                         <Button
                           full
                           variant="outline"
                           icon="person_add"
-                          onClick={() => setModalReserva(s)}
+                          onClick={() => abrirModalReserva(s)}
                           disabled={s.puestos_ocupados >= s.puestos_totales}
-                          style={{ height: 38, fontSize: 12 }}
+                          style={{ height: 38, fontSize: 12, flex: 1, minWidth: 110 }}
                         >
                           + Pasajero
+                        </Button>
+
+                        <Button
+                          variant="outline"
+                          icon="sync_alt"
+                          onClick={() => abrirModalRegreso(s)}
+                          style={{ height: 38, fontSize: 12, flex: 1, minWidth: 130 }}
+                        >
+                          Programar regreso
                         </Button>
 
                         {!s.comision_playero_pagada ? (
@@ -393,7 +520,7 @@ export default function CaliAdminPage() {
                             full
                             icon="payments"
                             onClick={() => { setModalPlayero(s); setNombrePlayeroLiq(s.playero_nombre || ''); }}
-                            style={{ height: 38, fontSize: 12, background: '#F59E0B' }}
+                            style={{ height: 38, fontSize: 12, background: '#F59E0B', flex: 1, minWidth: 140 }}
                           >
                             Liquidar Despacho
                           </Button>
@@ -502,45 +629,110 @@ export default function CaliAdminPage() {
         {/* TAB 3: LIQUIDACIÓN DE DESPACHO */}
         {tab === 'playeros' && (
           <Card elevation={2} style={{ padding: 24 }}>
-            <h3 style={{ font: '800 18px Manrope,sans-serif', marginBottom: 8 }}>Control y Liquidación de Despacho</h3>
-            <p style={{ fontSize: 13.5, color: 'var(--mu)', lineHeight: 1.5, marginBottom: 20 }}>
-              Por cada camioneta despachada con pasajeros hacia o desde Cali, se liquida la comisión correspondiente al despacho en terminal o punto de salida ($5.000 – $8.000 COP por pasajero; por defecto $7.000). Las liquidaciones se auditan de forma atómica en base de datos.
+            <h3 style={{ font: '800 18px Manrope,sans-serif', marginBottom: 8 }}>Control y Liquidación de Despacho &amp; Conductores (90/10)</h3>
+            <p style={{ fontSize: 13.5, color: 'var(--mu)', lineHeight: 1.5, marginBottom: 16 }}>
+              Pasaje estándar <strong>$70.000</strong>: <strong>30% ($21.000)</strong> se paga por adelantado en app/pasarela (<strong>$7.000 Domix 10%</strong> + <strong>$14.000 saldo al conductor a 48h</strong>) y el <strong>70% ($49.000)</strong> va directo al conductor al abordar. Total para el conductor: <strong>90% ($63.000/pasajero)</strong>.
             </p>
 
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 20 }}>
+              <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--sf)' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--mu)' }}>TOTAL BRUTO</div>
+                <div style={{ font: '800 18px Manrope,sans-serif', marginTop: 2 }}>{money(resumenFinanciero.bruto)}</div>
+              </div>
+              <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--sf)' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--mu)' }}>COMISIÓN DOMIX (10%)</div>
+                <div style={{ font: '800 18px Manrope,sans-serif', color: '#b45309', marginTop: 2 }}>{money(resumenFinanciero.domix)}</div>
+              </div>
+              <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--sf)' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--mu)' }}>CONDUCTORES (90%)</div>
+                <div style={{ font: '800 18px Manrope,sans-serif', color: '#2e7d32', marginTop: 2 }}>{money(resumenFinanciero.conductorTotal)}</div>
+                <div style={{ fontSize: 11, color: 'var(--mu)' }}>Directo 70%: {money(resumenFinanciero.directo70)}</div>
+              </div>
+              <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(245,158,11,0.12)' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#b45309' }}>POR DISPERSAR A CONDUCTORES (48H)</div>
+                <div style={{ font: '800 18px Manrope,sans-serif', color: '#b45309', marginTop: 2 }}>{money(conductorPorPagar48h)}</div>
+                <div style={{ fontSize: 11, color: 'var(--mu)' }}>Total 20% abono: {money(resumenFinanciero.retencion48h)}</div>
+              </div>
+            </div>
+
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13.5 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
                 <thead>
                   <tr style={{ borderBottom: '2px solid var(--bd)', color: 'var(--mu)' }}>
-                    <th style={{ padding: '10px 14px' }}>Fecha</th>
-                    <th style={{ padding: '10px 14px' }}>Placa Van</th>
-                    <th style={{ padding: '10px 14px' }}>Ruta</th>
-                    <th style={{ padding: '10px 14px' }}>Despachador / Punto</th>
-                    <th style={{ padding: '10px 14px' }}>Comisión</th>
-                    <th style={{ padding: '10px 14px' }}>Estado</th>
+                    <th style={{ padding: '10px 12px' }}>Fecha</th>
+                    <th style={{ padding: '10px 12px' }}>Van / Conductor</th>
+                    <th style={{ padding: '10px 12px' }}>Ruta &amp; Pax</th>
+                    <th style={{ padding: '10px 12px' }}>Recaudo Bruto</th>
+                    <th style={{ padding: '10px 12px' }}>Domix (10%)</th>
+                    <th style={{ padding: '10px 12px' }}>Corresponde al Conductor (90%)</th>
+                    <th style={{ padding: '10px 12px' }}>Despacho</th>
+                    <th style={{ padding: '10px 12px' }}>Pago Conductor (48h)</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {salidas.map((s) => (
-                    <tr key={s.id} style={{ borderBottom: '1px solid var(--bd)' }}>
-                      <td style={{ padding: '12px 14px' }}>{new Date(s.created_at).toLocaleDateString('es-CO')}</td>
-                      <td style={{ padding: '12px 14px', fontWeight: 700 }}>{s.placa}</td>
-                      <td style={{ padding: '12px 14px' }}>{s.origen} ➔ {s.destino}</td>
-                      <td style={{ padding: '12px 14px' }}>{s.playero_nombre || 'Despachador Asignado'}</td>
-                      <td style={{ padding: '12px 14px', fontWeight: 800 }}>{money(s.comision_playero || 7000)}</td>
-                      <td style={{ padding: '12px 14px' }}>
-                        {s.comision_playero_pagada ? (
-                          <span style={{ color: '#2e7d32', fontWeight: 700 }}>✓ LIQUIDADO</span>
-                        ) : (
-                          <Button
-                            style={{ height: 28, fontSize: 11, padding: '0 10px', background: '#F59E0B' }}
-                            onClick={() => { setModalPlayero(s); setNombrePlayeroLiq(s.playero_nombre || ''); }}
-                          >
-                            Liquidar Comisión
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {salidas.map((s) => {
+                    const f = calcularFinanzasSalida(s, reservas);
+                    const condNombre = conductores.find((c) => c.id === s.conductor_id)?.nombre || s.playero_nombre || 'Sin asignar';
+                    return (
+                      <tr key={s.id} style={{ borderBottom: '1px solid var(--bd)' }}>
+                        <td style={{ padding: '12px' }}>
+                          <div>{new Date(s.hora_programada || s.created_at).toLocaleDateString('es-CO')}</div>
+                          <div style={{ fontSize: 11, color: 'var(--mu)' }}>
+                            {fmtHoraCorta(s.hora_programada)}{s.hora_fin_ventana ? `–${fmtHoraCorta(s.hora_fin_ventana)}` : ''}
+                          </div>
+                        </td>
+                        <td style={{ padding: '12px' }}>
+                          <div style={{ fontWeight: 800 }}>{s.placa}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--mu)' }}>{condNombre}</div>
+                        </td>
+                        <td style={{ padding: '12px' }}>
+                          <div>{s.origen} ➔ {s.destino}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--mu)' }}>{f.pax} / {s.puestos_totales} pasajero{f.pax === 1 ? '' : 's'}</div>
+                        </td>
+                        <td style={{ padding: '12px', fontWeight: 700 }}>{money(f.bruto)}</td>
+                        <td style={{ padding: '12px', fontWeight: 800, color: '#b45309' }}>
+                          <div>{money(f.comisionDomix)}</div>
+                          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--mu)' }}>{money(f.comisionUnit)}/pax</div>
+                        </td>
+                        <td style={{ padding: '12px' }}>
+                          <div style={{ fontWeight: 800, color: '#2e7d32' }}>{money(f.correspondeConductor)}</div>
+                          <div style={{ fontSize: 11, color: 'var(--mu)' }}>
+                            Abordar (70%): {money(f.directoAbordar70)} · 48h (20%): <strong>{money(f.retencion48hConductor)}</strong>
+                          </div>
+                        </td>
+                        <td style={{ padding: '12px' }}>
+                          {s.comision_playero_pagada ? (
+                            <span style={{ color: '#2e7d32', fontWeight: 700 }}>✓ LIQUIDADO</span>
+                          ) : (
+                            <Button
+                              style={{ height: 28, fontSize: 11, padding: '0 10px', background: '#F59E0B' }}
+                              onClick={() => { setModalPlayero(s); setNombrePlayeroLiq(s.playero_nombre || ''); }}
+                            >
+                              Liquidar Comisión
+                            </Button>
+                          )}
+                        </td>
+                        <td style={{ padding: '12px' }}>
+                          {s.liquidacion_conductor_pagada ? (
+                            <button
+                              type="button"
+                              onClick={() => handleLiquidarConductor(s)}
+                              style={{ color: '#2e7d32', fontWeight: 700, fontSize: 12, cursor: 'pointer', background: 'rgba(95,191,69,0.14)', padding: '4px 10px', borderRadius: 8 }}
+                            >
+                              ✓ DISPERSADO
+                            </button>
+                          ) : (
+                            <Button
+                              style={{ height: 28, fontSize: 11, padding: '0 10px', background: '#16a34a' }}
+                              onClick={() => handleLiquidarConductor(s)}
+                            >
+                              Dispersar {money(f.retencion48hConductor)}
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -549,8 +741,8 @@ export default function CaliAdminPage() {
 
         {/* MODAL CREAR SALIDA */}
         {modalSalida && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 600, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Card elevation={4} style={{ width: 440, padding: 24, borderRadius: 20 }}>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 600, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <Card elevation={4} style={{ width: 'min(480px, 100%)', maxHeight: '90dvh', overflowY: 'auto', padding: 24, borderRadius: 20 }}>
               <h3 style={{ font: '800 18px Manrope,sans-serif', marginBottom: 14 }}>Programar Salida Buenaventura ⇄ Cali</h3>
               <form onSubmit={handleCrearSalida} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <Field label="Conductor (solo placa blanca)">
@@ -589,6 +781,25 @@ export default function CaliAdminPage() {
                   </Field>
                 </div>
 
+                <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 10 }}>
+                  <Field label="Fecha y hora de salida">
+                    <input
+                      type="datetime-local"
+                      required
+                      value={nuevaSalida.hora_programada || toLocalInput()}
+                      onChange={(e) => setNuevaSalida({ ...nuevaSalida, hora_programada: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Franja horaria">
+                    <select value={nuevaSalida.ventana_min} onChange={(e) => setNuevaSalida({ ...nuevaSalida, ventana_min: e.target.value })}>
+                      <option value="0">Hora exacta</option>
+                      <option value="30">+30 min</option>
+                      <option value="60">+1 hora</option>
+                      <option value="120">+2 horas</option>
+                    </select>
+                  </Field>
+                </div>
+
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                   <Field label="Puestos Totales">
                     <input type="number" min="3" max="8" value={nuevaSalida.puestos_totales} onChange={(e) => setNuevaSalida({ ...nuevaSalida, puestos_totales: e.target.value })} />
@@ -600,9 +811,16 @@ export default function CaliAdminPage() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                   <Field label="Pasaje por puesto ($60.000 – $70.000)">
-                    <input type="number" min="60000" max="70000" step="1000" value={nuevaSalida.precio_por_puesto} onChange={(e) => setNuevaSalida({ ...nuevaSalida, precio_por_puesto: e.target.value })} />
+                    <input
+                      type="number" min="60000" max="70000" step="1000"
+                      value={nuevaSalida.precio_por_puesto}
+                      onChange={(e) => {
+                        const p = Number(e.target.value || 70000);
+                        setNuevaSalida({ ...nuevaSalida, precio_por_puesto: e.target.value, comision_playero: Math.round((p * 0.10) / 100) * 100 });
+                      }}
+                    />
                   </Field>
-                  <Field label="Comisión de despacho ($5.000 – $8.000)">
+                  <Field label="Comisión Domix 10% ($5.000 – $8.000)">
                     <input type="number" min="5000" max="8000" step="500" value={nuevaSalida.comision_playero} onChange={(e) => setNuevaSalida({ ...nuevaSalida, comision_playero: e.target.value })} />
                   </Field>
                 </div>

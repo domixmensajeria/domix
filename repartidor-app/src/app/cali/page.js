@@ -13,6 +13,10 @@ import { supabase } from '../../lib/supabaseClient';
    paga la planilla de viaje, el combustible y los peajes. */
 
 const wa = (tel) => `https://wa.me/57${String(tel || '').replace(/\D/g, '').slice(-10)}`;
+const toLocalInput = (d = new Date(Date.now() + 3600000)) => {
+  const pad = (x) => String(x).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 const ESTADO = {
   programada: ['Programada', '#64748b'], en_turno: ['En turno', '#64748b'], esperando_cupo: ['Juntando pasajeros', '#d97706'],
   lista_para_salir: ['Lista para salir', '#16a34a'], en_ruta: ['En ruta', '#2563eb'], completada: ['Completada', '#16a34a'],
@@ -45,6 +49,15 @@ function CaliContent() {
   const [busy, setBusy] = useState('');
   const [codigos, setCodigos] = useState({});
   const [sentido, setSentido] = useState('todas');
+  const [modalProg, setModalProg] = useState(false);
+  const [prog, setProg] = useState({
+    origen: 'Cali',
+    destino: 'Buenaventura',
+    hora_inicio: toLocalInput(),
+    ventana_min: '60',
+    puestos: 4,
+    placa: '',
+  });
 
   const cargar = useCallback(async () => {
     const [r, s] = await Promise.all([supabase.rpc('cali_mis_salidas'), supabase.rpc('conductor_resumen', { p_dias: 30 })]);
@@ -69,6 +82,42 @@ function CaliContent() {
     cargar();
   };
   const confirmar = (msg, fn) => { if (window.confirm(msg)) fn(); };
+
+  const abrirProgramar = (origenIni = 'Cali', placaDef = '') => {
+    const destIni = origenIni === 'Cali' ? 'Buenaventura' : 'Cali';
+    setProg({
+      origen: origenIni,
+      destino: destIni,
+      hora_inicio: toLocalInput(new Date(Date.now() + 3600000)),
+      ventana_min: '60',
+      puestos: 4,
+      placa: placaDef || datos?.vehiculo_placa || '',
+    });
+    setError('');
+    setModalProg(true);
+  };
+
+  const guardarSalida = async (e) => {
+    e.preventDefault();
+    setError('');
+    const ini = new Date(prog.hora_inicio);
+    if (Number.isNaN(ini.getTime())) return setError('Elige una fecha y hora válida.');
+    const vMin = Number(prog.ventana_min || 0);
+    const finIso = vMin > 0 ? new Date(ini.getTime() + vMin * 60000).toISOString() : null;
+    setBusy('programar');
+    const { error: err } = await supabase.rpc('cali_programar_mi_salida', {
+      p_origen: prog.origen,
+      p_destino: prog.destino,
+      p_hora_inicio: ini.toISOString(),
+      p_hora_fin: finIso,
+      p_puestos: Number(prog.puestos || 4),
+      p_placa: prog.placa.trim().toUpperCase() || null,
+    });
+    setBusy('');
+    if (err) return setError(err.message || 'No se pudo programar el turno.');
+    setModalProg(false);
+    cargar();
+  };
 
   const salidas = datos?.salidas || [];
   const hoy = new Date().toDateString();
@@ -102,10 +151,28 @@ function CaliContent() {
           {datos === null && !error && <div style={{ display: 'flex', justifyContent: 'center', padding: 50 }}><Spinner /></div>}
 
           {datos && (
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Pestana id="todas" texto="Todas" n={salidas.length} />
-              <Pestana id="cali" texto="A Cali" n={aCali.length} />
-              <Pestana id="bv" texto="Regreso" n={aBuen.length} />
+            <div style={{ display: 'grid', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Pestana id="todas" texto="Todas" n={salidas.length} />
+                <Pestana id="cali" texto="A Cali" n={aCali.length} />
+                <Pestana id="bv" texto="Regreso" n={aBuen.length} />
+              </div>
+              {datos.puede_programar_cali && (
+                <button
+                  type="button"
+                  onClick={() => abrirProgramar('Cali')}
+                  className="dx-toque"
+                  style={{
+                    width: '100%', height: 48, borderRadius: 16,
+                    background: `linear-gradient(135deg, ${rol.acento}, #0a6d54)`,
+                    color: '#fff', font: '800 14px Manrope,sans-serif',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    boxShadow: `0 8px 20px ${rol.acento}33`,
+                  }}
+                >
+                  <Icon name="add_circle" size={19} fill color="#fff" /> Programar salida o regreso
+                </button>
+              )}
             </div>
           )}
 
@@ -135,7 +202,9 @@ function CaliContent() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 18px', background: esProxima ? rol.suave : 'transparent' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ font: '700 11px Manrope,sans-serif', letterSpacing: '.1em', color: rol.txt }}>{esProxima ? 'PRÓXIMA SALIDA' : diaCorto(s.hora).toUpperCase()}</div>
-                    <div className="num" style={{ font: '800 30px/1.1 Manrope,sans-serif', letterSpacing: '-.04em', marginTop: 2 }}>{hora(s.hora)}</div>
+                    <div className="num" style={{ font: '800 28px/1.1 Manrope,sans-serif', letterSpacing: '-.04em', marginTop: 2 }}>
+                      {hora(s.hora)}{s.hora_fin ? ` – ${hora(s.hora_fin)}` : ''}
+                    </div>
                   </div>
                   <span style={{ padding: '6px 12px', borderRadius: 99, background: `${colorEtq}1f`, color: colorEtq, font: '800 11.5px Manrope,sans-serif' }}>{etq}</span>
                 </div>
@@ -172,18 +241,29 @@ function CaliContent() {
                   </div>
 
                   {/* Plata */}
-                  <div style={{ display: 'flex', gap: 10, marginTop: 18, padding: 14, borderRadius: 18, background: 'var(--surface-container)' }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ font: '600 11px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Por pasajero</div>
-                      <div className="num" style={{ font: '800 16px Manrope,sans-serif' }}>{dinero(s.ganancia_por_pasajero)}</div>
-                      <div style={{ font: '500 10.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 1 }}>{dinero(s.precio)} − {dinero(s.comision_playero)} despacho</div>
+                  <div style={{ marginTop: 18, padding: 14, borderRadius: 18, background: 'var(--surface-container)' }}>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ font: '600 11px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>90% Conductor / pax</div>
+                        <div className="num" style={{ font: '800 16px Manrope,sans-serif' }}>{dinero(s.ganancia_por_pasajero)}</div>
+                        <div style={{ font: '500 10.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 1 }}>{dinero(s.precio)} − {dinero(s.comision_playero)} Domix (10%)</div>
+                      </div>
+                      <div style={{ width: 1, background: 'var(--outline-variant)' }} />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ font: '600 11px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Te quedan ({pas.length} pax)</div>
+                        <div className="num" style={{ font: '800 20px Manrope,sans-serif', color: rol.txt }}>{dinero(gana)}</div>
+                        <div style={{ font: '500 10.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 1 }}>antes de planilla y peajes</div>
+                      </div>
                     </div>
-                    <div style={{ width: 1, background: 'var(--outline-variant)' }} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ font: '600 11px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>Te quedan</div>
-                      <div className="num" style={{ font: '800 20px Manrope,sans-serif', color: rol.txt }}>{dinero(gana)}</div>
-                      <div style={{ font: '500 10.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 1 }}>antes de planilla y peajes</div>
-                    </div>
+                    {pas.length > 0 && (
+                      <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--outline-variant)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, font: '600 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+                        <span>Al abordar (70%): <strong style={{ color: 'var(--on-surface)' }}>{dinero(pas.reduce((a, p) => a + Number(p.saldo || 0), 0))}</strong></span>
+                        <span>
+                          48h Domix (20%): <strong style={{ color: rol.txt }}>{dinero(Math.max(0, gana - pas.reduce((a, p) => a + Number(p.saldo || 0), 0)))}</strong>
+                          {s.liquidacion_conductor_pagada ? ' · ✓ Dispersado' : ' · Pendiente'}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Pasajeros */}
@@ -196,7 +276,7 @@ function CaliContent() {
                             <span style={{ flex: 1, minWidth: 0 }}>
                               <span style={{ display: 'block', font: '800 14.5px Manrope,sans-serif', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.nombre}</span>
                               <span style={{ display: 'block', font: '500 11.5px Manrope,sans-serif', color: 'var(--on-surface-variant)', marginTop: 1 }}>
-                                {p.codigo}{p.equipaje && p.equipaje !== 'ninguno' ? ` · equipaje ${p.equipaje === 'grande' ? 'grande' : 'pequeño'}` : ''}
+                                {p.codigo}{Number(p.abono_pagado) > 0 ? ` · Abonó ${dinero(p.abono_pagado)}` : ''}{p.equipaje && p.equipaje !== 'ninguno' ? ` · equipaje ${p.equipaje === 'grande' ? 'grande' : 'pequeño'}` : ''}
                               </span>
                             </span>
                             <span style={{ padding: '4px 10px', borderRadius: 99, background: Number(p.saldo) > 0 ? '#fef3c7' : '#dcfce7', color: Number(p.saldo) > 0 ? '#92400e' : '#166534', font: '800 11px Manrope,sans-serif', whiteSpace: 'nowrap' }}>{Number(p.saldo) > 0 ? `Cobrar ${dinero(p.saldo)}` : 'Pagado'}</span>
@@ -228,6 +308,16 @@ function CaliContent() {
                   {s.estado === 'en_ruta' && (
                     <button disabled={busy === `s${s.id}`} className="dx-toque" onClick={() => confirmar('¿Llegaste a tu destino y terminas el viaje?', () => accion(`s${s.id}`, 'cali_cambiar_estado_salida', { p_id: s.id, p_estado: 'completada' }))} style={{ width: '100%', height: 56, marginTop: 18, borderRadius: 18, background: '#16a34a', color: '#fff', font: '800 16px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
                       <Icon name="flag" size={21} fill color="#fff" /> Terminar viaje
+                    </button>
+                  )}
+                  {datos?.puede_programar_cali && (s.estado === 'en_ruta' || s.estado === 'completada') && (
+                    <button
+                      type="button"
+                      onClick={() => abrirProgramar(s.destino === 'Cali' ? 'Cali' : 'Buenaventura', s.placa)}
+                      className="dx-toque"
+                      style={{ width: '100%', height: 46, marginTop: 10, borderRadius: 14, background: 'var(--surface-container)', color: 'var(--on-surface)', font: '800 13.5px Manrope,sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}
+                    >
+                      <Icon name="sync_alt" size={18} color={rol.acento} /> Programar regreso a {s.origen}
                     </button>
                   )}
                 </div>
@@ -287,6 +377,96 @@ function CaliContent() {
       </Pantalla>
 
       <BottomNav />
+
+      {modalProg && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 600, background: 'rgba(6,10,16,.62)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div style={{ width: 'min(440px, 100%)', maxHeight: '90dvh', overflowY: 'auto', borderRadius: 24, background: 'var(--surface-lowest)', padding: 22, boxShadow: 'var(--elev-4)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <span style={{ font: '800 18px Manrope,sans-serif' }}>Programar salida o regreso</span>
+              <button type="button" onClick={() => setModalProg(false)} style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--surface-container)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="close" size={18} />
+              </button>
+            </div>
+            <form onSubmit={guardarSalida} style={{ display: 'grid', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <label>
+                  <span style={{ display: 'block', fontSize: 11.5, fontWeight: 800, color: 'var(--on-surface-variant)', marginBottom: 5 }}>Sales desde</span>
+                  <select
+                    value={prog.origen}
+                    onChange={(e) => setProg((p) => ({ ...p, origen: e.target.value, destino: e.target.value === 'Cali' ? 'Buenaventura' : 'Cali' }))}
+                    style={{ width: '100%', height: 46, borderRadius: 14, background: 'var(--surface-container)', padding: '0 12px', fontWeight: 700 }}
+                  >
+                    <option value="Cali">Cali</option>
+                    <option value="Buenaventura">Buenaventura</option>
+                  </select>
+                </label>
+                <label>
+                  <span style={{ display: 'block', fontSize: 11.5, fontWeight: 800, color: 'var(--on-surface-variant)', marginBottom: 5 }}>Destino</span>
+                  <input disabled value={prog.destino} style={{ width: '100%', height: 46, borderRadius: 14, background: 'var(--surface-container)', padding: '0 12px', fontWeight: 700, opacity: 0.8 }} />
+                </label>
+              </div>
+
+              <label>
+                <span style={{ display: 'block', fontSize: 11.5, fontWeight: 800, color: 'var(--on-surface-variant)', marginBottom: 5 }}>Fecha y hora de inicio</span>
+                <input
+                  type="datetime-local"
+                  required
+                  value={prog.hora_inicio}
+                  onChange={(e) => setProg((p) => ({ ...p, hora_inicio: e.target.value }))}
+                  style={{ width: '100%', height: 46, borderRadius: 14, background: 'var(--surface-container)', padding: '0 12px', fontWeight: 700 }}
+                />
+              </label>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <label>
+                  <span style={{ display: 'block', fontSize: 11.5, fontWeight: 800, color: 'var(--on-surface-variant)', marginBottom: 5 }}>Franja horaria</span>
+                  <select
+                    value={prog.ventana_min}
+                    onChange={(e) => setProg((p) => ({ ...p, ventana_min: e.target.value }))}
+                    style={{ width: '100%', height: 46, borderRadius: 14, background: 'var(--surface-container)', padding: '0 12px', fontWeight: 700 }}
+                  >
+                    <option value="0">Hora exacta</option>
+                    <option value="30">+30 min</option>
+                    <option value="60">+1 hora</option>
+                    <option value="120">+2 horas</option>
+                  </select>
+                </label>
+                <label>
+                  <span style={{ display: 'block', fontSize: 11.5, fontWeight: 800, color: 'var(--on-surface-variant)', marginBottom: 5 }}>Puestos libres</span>
+                  <input
+                    type="number" min="1" max="8"
+                    value={prog.puestos}
+                    onChange={(e) => setProg((p) => ({ ...p, puestos: e.target.value }))}
+                    style={{ width: '100%', height: 46, borderRadius: 14, background: 'var(--surface-container)', padding: '0 12px', fontWeight: 700 }}
+                  />
+                </label>
+              </div>
+
+              <label>
+                <span style={{ display: 'block', fontSize: 11.5, fontWeight: 800, color: 'var(--on-surface-variant)', marginBottom: 5 }}>Placa</span>
+                <input
+                  required
+                  value={prog.placa}
+                  onChange={(e) => setProg((p) => ({ ...p, placa: e.target.value.toUpperCase() }))}
+                  placeholder="Ej: WBG123"
+                  style={{ width: '100%', height: 46, borderRadius: 14, background: 'var(--surface-container)', padding: '0 12px', fontWeight: 800, textTransform: 'uppercase' }}
+                />
+              </label>
+
+              <div style={{ padding: 12, borderRadius: 14, background: 'var(--surface-container)', font: '600 12px/1.45 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+                Pasaje estándar <b>$70.000</b> · Recibes <b>90% ($63.000/pasajero)</b>: $49.000 directo al abordar y $14.000 dispersados en 48h.
+              </div>
+
+              <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                <button type="button" onClick={() => setModalProg(false)} style={{ flex: 1, height: 48, borderRadius: 14, background: 'var(--surface-container)', font: '800 14px Manrope,sans-serif' }}>Cancelar</button>
+                <button type="submit" disabled={busy === 'programar'} style={{ flex: 1.4, height: 48, borderRadius: 14, background: rol.acento, color: '#fff', font: '800 14px Manrope,sans-serif' }}>
+                  {busy === 'programar' ? 'Publicando…' : 'Publicar salida'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

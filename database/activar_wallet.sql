@@ -1,9 +1,9 @@
--- Activación del wallet (decisión del dueño): comisión 12 % en taxi y placa blanca,
+-- Activación del wallet: comisión 12% en taxi y 10% en placa blanca (90% conductor),
 -- $30.000 de saldo inicial a cada conductor de esos servicios, y encendido.
 -- Idempotente: el abono solo se registra una vez por conductor.
 
 insert into public.comisiones_servicio (service_type, courier_pct, updated_at) values
-    ('taxi', 88, now()), ('placa_blanca', 88, now())
+    ('taxi', 88, now()), ('placa_blanca', 90, now())
 on conflict (service_type) do update set courier_pct = excluded.courier_pct, updated_at = now();
 
 insert into public.wallet_movimientos (courier_id, tipo, monto, referencia)
