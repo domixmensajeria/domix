@@ -140,22 +140,34 @@ export default function EntregaMasivaPage() {
       <TopBack title="Entrega masiva B2B" onBack={() => router.back()} right={<Pill tone="green" icon="local_shipping">Comercios</Pill>} />
 
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {/* Encabezado promocional */}
-        <div style={{ padding: 18, borderRadius: 20, background: 'var(--inv)', color: 'var(--invtx)' }}>
-          <div style={{ font: '800 10.5px Manrope,sans-serif', letterSpacing: '.1em', opacity: 0.7 }}>TARIFA POR VOLUMEN</div>
-          <div style={{ font: '800 19px/1.2 Manrope,sans-serif', letterSpacing: '-.03em', marginTop: 6 }}>
+        {/* Encabezado promocional con escala activa */}
+        <div style={{ position: 'relative', overflow: 'hidden', padding: 20, borderRadius: 22, background: 'linear-gradient(145deg,#0d1321 0%,#152238 62%,#0f3b2e 100%)', color: '#fff', boxShadow: '0 16px 34px rgba(10,18,32,.18)' }}>
+          <div aria-hidden style={{ position: 'absolute', right: -40, top: -50, width: 160, height: 160, borderRadius: '50%', background: 'radial-gradient(circle, rgba(95,191,69,.28), transparent 70%)', pointerEvents: 'none' }} />
+          <div style={{ position: 'relative', font: '800 10.5px Manrope,sans-serif', letterSpacing: '.1em', opacity: 0.78 }}>TARIFA POR VOLUMEN B2B</div>
+          <div style={{ position: 'relative', font: '800 20px/1.2 Manrope,sans-serif', letterSpacing: '-.03em', marginTop: 6 }}>
             Programa todos los envíos de tu negocio hoy o mañana
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14 }}>
             {[
-              ['5–9 envíos', '$5.000/u'],
-              ['10–19 envíos', '$4.500/u'],
-              ['20+ envíos', '$4.000/u'],
-            ].map(([r, p]) => (
-              <span key={r} style={{ padding: '5px 10px', borderRadius: 99, background: 'rgba(255,255,255,.12)', font: '700 11.5px Manrope,sans-serif' }}>
-                {r}: <b style={{ color: '#86efac' }}>{p}</b>
-              </span>
-            ))}
+              { min: 5, max: 9, r: '5–9 envíos', p: '$5.000/u' },
+              { min: 10, max: 19, r: '10–19 envíos', p: '$4.500/u' },
+              { min: 20, max: 9999, r: '20+ envíos', p: '$4.000/u' },
+            ].map((tier) => {
+              const activa = cant >= tier.min && cant <= tier.max;
+              return (
+                <div
+                  key={tier.r}
+                  style={{
+                    padding: '8px 10px', borderRadius: 12,
+                    background: activa ? 'rgba(95,191,69,.22)' : 'rgba(255,255,255,.09)',
+                    border: activa ? '1.5px solid #5FBF45' : '1px solid rgba(255,255,255,.12)',
+                  }}
+                >
+                  <div style={{ font: '700 10.5px Manrope,sans-serif', opacity: 0.85 }}>{tier.r}</div>
+                  <div className="num" style={{ font: '800 13.5px Manrope,sans-serif', color: activa ? '#86efac' : '#fff', marginTop: 2 }}>{tier.p}</div>
+                </div>
+              );
+            })}
           </div>
         </div>
 

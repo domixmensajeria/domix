@@ -250,23 +250,30 @@ export default function CuentaPage() {
         )}
 
         {/* Billetera Domix Cliente (recarga con Wompi para pagar sin efectivo) */}
-        <div style={{ marginTop: 16, padding: 18, borderRadius: 22, background: 'linear-gradient(145deg,#111827,#1e293b)', color: '#fff', boxShadow: '0 14px 32px rgba(15,23,42,.2)', ...entra(1) }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{
+          position: 'relative', overflow: 'hidden', marginTop: 16, padding: 20, borderRadius: 24,
+          background: 'linear-gradient(145deg,#0d1321 0%,#152238 62%,#0f3b2e 100%)', color: '#fff',
+          border: '1px solid rgba(255,255,255,.14)', boxShadow: '0 18px 38px rgba(10,18,32,.24)', ...entra(1),
+        }}>
+          <div aria-hidden style={{ position: 'absolute', right: -45, top: -55, width: 170, height: 170, borderRadius: '50%', background: 'radial-gradient(circle, rgba(95,191,69,.32), transparent 70%)', pointerEvents: 'none' }} />
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div>
-              <div style={{ font: '700 10.5px Manrope,sans-serif', letterSpacing: '.1em', opacity: 0.7 }}>BILLETERA DOMIX</div>
-              <div className="num" style={{ font: '800 32px/1.1 Manrope,sans-serif', marginTop: 4 }}>{dinero(wallet.saldo)}</div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 9px', borderRadius: 99, background: 'rgba(255,255,255,.12)', font: '800 10px Manrope,sans-serif', letterSpacing: '.1em' }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#5FBF45' }} /> BILLETERA DOMIX · WOMPI
+              </div>
+              <div className="num" style={{ font: '800 34px/1.08 Manrope,sans-serif', letterSpacing: '-.04em', marginTop: 8 }}>{dinero(wallet.saldo)}</div>
             </div>
             <button
               type="button"
               onClick={() => setRecargaOpen((v) => !v)}
               className="dx-toque"
-              style={{ height: 42, padding: '0 16px', borderRadius: 14, background: '#5FBF45', color: '#052e16', font: '800 13px Manrope,sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}
+              style={{ height: 42, padding: '0 16px', borderRadius: 14, background: '#5FBF45', color: '#052e16', font: '800 13px Manrope,sans-serif', display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 8px 20px rgba(95,191,69,.28)' }}
             >
-              <Icon name="add_card" size={17} fill color="#052e16" /> Recargar
+              <Icon name="add_card" size={17} fill color="#052e16" /> {recargaOpen ? 'Cerrar' : 'Recargar'}
             </button>
           </div>
-          <div style={{ font: '500 12px/1.45 Manrope,sans-serif', opacity: 0.75, marginTop: 8 }}>
-            Recarga por Nequi, PSE o tarjeta con Wompi y paga tus servicios con 1 toque sin manejar efectivo.
+          <div style={{ position: 'relative', font: '500 12px/1.45 Manrope,sans-serif', opacity: 0.78, marginTop: 8 }}>
+            Recarga por Nequi, PSE o tarjeta y paga tus envíos o taxis en 1 toque sin efectivo.
           </div>
 
           {walletMsg && (

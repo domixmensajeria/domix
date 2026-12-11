@@ -118,7 +118,7 @@ export function KpisHero({ items }) {
 /** Tarjeta blanca que sube sobre el Hero */
 export function Tarjeta({ children, style, sube = false }) {
   return (
-    <div style={{ background: 'var(--surface-lowest)', border: '1px solid var(--outline-variant)', borderRadius: 26, padding: 18, boxShadow: '0 6px 24px rgba(20,16,10,.07)', marginTop: sube ? -30 : 14, position: 'relative', ...style }}>
+    <div style={{ background: 'var(--surface-lowest)', border: '1px solid var(--outline-variant)', borderRadius: 26, padding: 18, boxShadow: '0 10px 30px rgba(20,16,10,.08)', marginTop: sube ? -30 : 14, position: 'relative', maxWidth: 680, marginLeft: 'auto', marginRight: 'auto', width: '100%', ...style }}>
       {children}
     </div>
   );
@@ -126,7 +126,7 @@ export function Tarjeta({ children, style, sube = false }) {
 
 export function Seccion({ titulo, derecha, children, style }) {
   return (
-    <div style={{ padding: '0 16px', ...style }}>
+    <div style={{ padding: '0 16px', maxWidth: 712, margin: '0 auto', width: '100%', ...style }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', margin: '24px 2px 10px' }}>
         <span style={{ font: '800 18px Manrope,sans-serif', letterSpacing: '-.03em' }}>{titulo}</span>
         {derecha}

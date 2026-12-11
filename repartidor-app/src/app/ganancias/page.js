@@ -81,8 +81,13 @@ function GananciasContent() {
             </div>
           )}
           {!enCurso && (
-            <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 14, background: 'var(--surface-container)', font: '600 12px/1.4 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
-              Dispersión automática vía Wompi cada 48 horas a tu cuenta registrada ({courierProfile?.payout_account ? `${metodo?.label || 'Cuenta'} ${courierProfile.payout_account}` : 'configúrala en Cuenta'}).
+            <div style={{ marginTop: 10, padding: '12px 14px', borderRadius: 16, background: 'var(--surface-container)', border: '1px solid var(--outline-variant)', display: 'flex', alignItems: 'center', gap: 10, maxWidth: 680, marginLeft: 'auto', marginRight: 'auto' }}>
+              <span style={{ width: 32, height: 32, borderRadius: 10, background: 'var(--surface-lowest)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                <Icon name="schedule" size={18} color={rol.acento} />
+              </span>
+              <div style={{ font: '600 12px/1.4 Manrope,sans-serif', color: 'var(--on-surface-variant)' }}>
+                <b style={{ color: 'var(--on-surface)' }}>Dispersión automática cada 48h vía Wompi</b> · {courierProfile?.payout_account ? `${metodo?.label || 'Cuenta'} ${courierProfile.payout_account}` : 'Configura tu cuenta en Cuenta'}
+              </div>
             </div>
           )}
           {error && <div style={{ marginTop: 12 }}><Aviso tipo="error">{error}</Aviso></div>}

@@ -117,14 +117,22 @@ export default function WalletCard({ courierId, acento }) {
         </div>
 
         {(w.piloto_activo || w.viajes_piloto_restantes > 0) && (
-          <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 14, background: 'rgba(15,138,109,.12)', border: '1px solid rgba(15,138,109,.28)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <div style={{ font: '700 12px/1.35 Manrope,sans-serif', color: '#0f8a6d' }}>
-              🚕 Plan Piloto Taxi: recarga {dinero(w.piloto_monto || 20000)} = {w.piloto_viajes || 150} viajes
+          <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 16, background: 'linear-gradient(135deg, rgba(15,138,109,.12), rgba(15,138,109,.05))', border: '1px solid rgba(15,138,109,.28)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div style={{ font: '800 12.5px/1.35 Manrope,sans-serif', color: '#0f8a6d', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Icon name="local_taxi" size={16} fill color="#0f8a6d" />
+                Plan Piloto Taxi · {dinero(w.piloto_monto || 20000)} = {w.piloto_viajes || 150} viajes
+              </div>
+              {w.viajes_piloto_restantes > 0 && (
+                <span className="num" style={{ font: '800 12px Manrope,sans-serif', padding: '3px 10px', borderRadius: 99, background: '#0f8a6d', color: '#fff', flex: 'none' }}>
+                  {w.viajes_piloto_restantes} disponibles
+                </span>
+              )}
             </div>
             {w.viajes_piloto_restantes > 0 && (
-              <span className="num" style={{ font: '800 12px Manrope,sans-serif', padding: '3px 9px', borderRadius: 99, background: '#0f8a6d', color: '#fff', flex: 'none' }}>
-                {w.viajes_piloto_restantes} viajes
-              </span>
+              <div style={{ height: 5, borderRadius: 99, background: 'rgba(15,138,109,.18)', marginTop: 8, overflow: 'hidden' }}>
+                <div style={{ width: `${Math.min(100, Math.round((w.viajes_piloto_restantes / Math.max(1, w.piloto_viajes || 150)) * 100))}%`, height: '100%', background: '#0f8a6d', borderRadius: 99 }} />
+              </div>
             )}
           </div>
         )}

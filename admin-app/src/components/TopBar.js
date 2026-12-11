@@ -6,6 +6,7 @@ import ThemeToggle from './ThemeToggle';
 import IdiomaToggle from './IdiomaToggle';
 import { useIdioma } from '../context/IdiomaProvider';
 import { useOps } from '../context/OpsProvider';
+import { useAuth } from '../context/AuthProvider';
 import { useAppMode } from '../context/AppModeProvider';
 import { requestNotificationPermission, notificationPermission } from '../lib/notify';
 
@@ -13,6 +14,7 @@ import { requestNotificationPermission, notificationPermission } from '../lib/no
    como la del panel de Turapp. */
 export default function TopBar({ title, subtitle, actions, onSearch, searchPlaceholder }) {
   const { simulateIncoming, stats, branches, setMobileNavOpen, sedeSel, setSedeSel } = useOps();
+  const { usuario } = useAuth();
   const { isDemo } = useAppMode();
   const [perm, setPerm] = useState('default');
   const [open, setOpen] = useState(false);
@@ -69,10 +71,22 @@ export default function TopBar({ title, subtitle, actions, onSearch, searchPlace
             </label>
           )}
 
-          <span title={`${stats.online} repartidores en línea`} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 99, background: stats.online ? 'var(--greenS)' : 'var(--sf)', flex: 'none' }}>
+          {usuario?.rol && (
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 99,
+              background: usuario.rol === 'admin' ? 'var(--navyS)' : 'var(--amberS)',
+              color: usuario.rol === 'admin' ? 'var(--navy)' : 'var(--amber)',
+              font: '800 11px Manrope,sans-serif', flex: 'none',
+            }}>
+              <Icon name={usuario.rol === 'admin' ? 'shield_person' : 'headset_mic'} size={13} fill />
+              {usuario.rol === 'admin' ? 'Admin' : 'Coordinador'}
+            </span>
+          )}
+
+          <span title={`${stats.online} repartidores en línea`} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 11px', borderRadius: 99, background: stats.online ? 'var(--greenS)' : 'var(--sf)', flex: 'none' }}>
             <span style={{ width: 7, height: 7, borderRadius: '50%', background: stats.online ? 'var(--green)' : 'var(--mu)', animation: stats.online ? 'trBlink 1.6s ease-in-out infinite' : 'none' }} />
             <span style={{ font: '700 11.5px Manrope,sans-serif', color: stats.online ? 'var(--green)' : 'var(--mu)', whiteSpace: 'nowrap' }}>
-              {stats.online} <span style={{ display: 'none' }}>en línea</span>
+              {stats.online} en línea
             </span>
           </span>
 

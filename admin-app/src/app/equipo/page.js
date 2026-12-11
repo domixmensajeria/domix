@@ -7,6 +7,7 @@ import { Icon, Card, CardTitle, Overline, Button, Chip, Switch } from '../../com
 import { useTheme } from '../../context/ThemeProvider';
 import { useIdioma } from '../../context/IdiomaProvider';
 import { useOps } from '../../context/OpsProvider';
+import { assignCourierPassword } from '../../lib/ops';
 import { supabase } from '../../lib/supabaseClient';
 import { notificationPermission, requestNotificationPermission } from '../../lib/notify';
 
@@ -142,19 +143,54 @@ export default function EquipoPage() {
 
             {panelUsers.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
-                {panelUsers.map((u) => (
-                  <div key={u.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 12px', borderRadius: 'var(--sh-md)', background: 'var(--surface-container)' }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 800 }}>
-                        {u.first_name} {u.last_name} <span style={{ color: 'var(--on-surface-variant)', fontWeight: 600 }}>· {u.role === 'admin' ? 'Administrador' : 'Coordinador'}</span>
+                {panelUsers.map((u) => {
+                  const initials = `${(u.first_name || 'D')[0]}${(u.last_name || '')[0] || ''}`.toUpperCase();
+                  const esAdmin = u.role === 'admin';
+                  return (
+                    <div key={u.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '11px 13px', borderRadius: 14, background: 'var(--sf)', border: '1px solid var(--bd2)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                        <span style={{
+                          width: 34, height: 34, borderRadius: '50%', flex: 'none',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          background: esAdmin ? 'var(--navyS)' : 'var(--greenS)',
+                          color: esAdmin ? 'var(--navy)' : 'var(--green)',
+                          font: '800 12px Manrope,sans-serif',
+                        }}>
+                          {initials}
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 13, fontWeight: 800 }}>{u.first_name} {u.last_name}</span>
+                            <span style={{
+                              fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 99,
+                              background: esAdmin ? 'var(--navyS)' : 'var(--amberS)',
+                              color: esAdmin ? 'var(--navy)' : 'var(--amber)',
+                            }}>
+                              {esAdmin ? 'Admin' : 'Coordinador'}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 11.5, color: 'var(--mu)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || u.phone_number}</div>
+                        </div>
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--on-surface-variant)' }}>{u.email || u.phone_number}</div>
+                      <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
+                        <Button
+                          variant="ghost"
+                          onClick={async () => {
+                            const nueva = window.prompt(`Nueva clave para ${u.first_name} (mínimo 6 caracteres):`);
+                            if (!nueva || nueva.length < 6) return;
+                            const { error } = await assignCourierPassword(u.id, nueva);
+                            setFeedback(error ? { ok: false, texto: error.message } : { ok: true, texto: `Clave actualizada para ${u.first_name}.` });
+                          }}
+                        >
+                          Clave
+                        </Button>
+                        <Button variant={u.is_active ? 'ghost' : 'primary'} onClick={() => toggleActivo(u)}>
+                          {u.is_active ? 'Pausar' : 'Activar'}
+                        </Button>
+                      </div>
                     </div>
-                    <Button variant={u.is_active ? 'ghost' : 'primary'} onClick={() => toggleActivo(u)}>
-                      {u.is_active ? 'Activa · Pausar' : 'Inactiva · Activar'}
-                    </Button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 

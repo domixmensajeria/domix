@@ -121,8 +121,8 @@ export default function InicioPage() {
             className="dx-toque"
             onClick={() => setPedido({ tipo: tab === 'enviar' ? 'encomienda' : 'mandado', destino: null, sinMapa: true })}
             style={{
-              display: 'flex', alignItems: 'center', width: '100%', height: 62, borderRadius: 99,
-              background: 'var(--sf)', padding: '0 6px 0 19px', gap: 12, boxShadow: 'var(--sh2)',
+              display: 'flex', alignItems: 'center', width: '100%', height: 64, borderRadius: 99,
+              background: 'var(--sf)', border: '1px solid var(--bd2)', padding: '0 7px 0 20px', gap: 12, boxShadow: 'var(--sh2)',
             }}
           >
             <Icon name="search" size={21} />
@@ -152,7 +152,7 @@ export default function InicioPage() {
             {t('inicio.paraTi')}
           </SectionTitle>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, padding: '0 16px 24px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <div className="dx-parati-row sb">
             {PARA_TI.map((it, i) => (
               <ForYouItem
                 key={`${it.tipo}-${i}`}

@@ -54,9 +54,11 @@ export function Row({ icon, iconBg, image, title, subtitle, note, right, onClick
   return (
     <button
       onClick={onClick}
+      className="dx-toque"
       style={{
-        display: 'flex', alignItems: 'center', gap: 13, width: '100%', padding: '13px 15px',
-        borderRadius: 14, background: 'var(--bg)', border: '1px solid var(--bd)', textAlign: 'left', ...style,
+        display: 'flex', alignItems: 'center', gap: 13, width: '100%', padding: '14px 15px',
+        borderRadius: 16, background: 'var(--bg)', border: '1px solid var(--bd2)',
+        boxShadow: '0 2px 10px rgba(0,0,0,.03)', textAlign: 'left', ...style,
       }}
     >
       {image ? (
@@ -84,12 +86,16 @@ export function Row({ icon, iconBg, image, title, subtitle, note, right, onClick
 /* Píldora circular con ilustración 3D, como "Para ti". */
 export function ForYouItem({ image, label, onClick }) {
   return (
-    <button onClick={onClick} style={{ flex: 'none', width: 78, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9 }}>
-      <span style={{ width: 78, height: 78, borderRadius: '50%', background: 'var(--sf)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+    <button onClick={onClick} className="dx-toque" style={{ flex: 'none', minWidth: 74, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      <span style={{
+        width: 76, height: 76, borderRadius: 24, background: 'var(--sf)',
+        border: '1px solid var(--bd2)', boxShadow: '0 4px 14px rgba(0,0,0,.04)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+      }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={image} alt="" style={{ width: 58, height: 58, objectFit: 'contain' }} />
+        <img src={image} alt="" style={{ width: 56, height: 56, objectFit: 'contain' }} />
       </span>
-      <span style={{ font: '600 12.5px/1.25 Manrope,sans-serif', textAlign: 'center' }}>{label}</span>
+      <span style={{ font: '700 12.5px/1.25 Manrope,sans-serif', textAlign: 'center', letterSpacing: '-.01em' }}>{label}</span>
     </button>
   );
 }

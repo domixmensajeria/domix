@@ -30,6 +30,7 @@ export default function MasivaAdminPage() {
   const [empresas, setEmpresas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState('activos');
+  const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState(null);
 
   const cargar = useCallback(async () => {
@@ -53,10 +54,15 @@ export default function MasivaAdminPage() {
     cargar();
   };
 
+  const q = query.trim().toLowerCase();
   const lotesVisibles = lotes.filter((l) => {
-    if (filtro === 'activos') return !['completada', 'cancelada'].includes(l.estado);
-    if (filtro === 'completadas') return l.estado === 'completada';
-    return true;
+    const okEstado = filtro === 'activos' ? !['completada', 'cancelada'].includes(l.estado)
+      : filtro === 'completadas' ? l.estado === 'completada'
+      : true;
+    if (!okEstado) return false;
+    if (!q) return true;
+    return [l.codigo, l.nombre_comercio, l.contacto_nombre, l.telefono, l.direccion_recogida]
+      .some((v) => String(v || '').toLowerCase().includes(q));
   });
 
   const hoy = new Date().toISOString().slice(0, 10);
@@ -65,7 +71,7 @@ export default function MasivaAdminPage() {
 
   return (
     <>
-      <TopBar title="Entrega masiva B2B" subtitle="Lotes programados de comercios y tiendas virtuales (hoy y mañana)" />
+      <TopBar title="Entrega masiva B2B" subtitle="Lotes programados de comercios y tiendas virtuales (hoy y mañana)" onSearch={setQuery} searchPlaceholder="Buscar código MAS-, comercio o celular…" />
 
       <div className="dx-content sb" style={{ animation: 'trFade .3s ease' }}>
         <GuiaSeccion
@@ -138,15 +144,26 @@ export default function MasivaAdminPage() {
                 return (
                   <Card key={l.id} style={{ padding: 18 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <span className="num" style={{ fontSize: 13.5, fontWeight: 800 }}>{l.codigo}</span>
+                      <span className="num" style={{ fontSize: 13.5, fontWeight: 800, padding: '3px 9px', borderRadius: 8, background: 'var(--sf)' }}>{l.codigo}</span>
                       <Chip bg={st.tone} color={st.fg}>{st.label}</Chip>
                     </div>
-                    <div style={{ fontSize: 16, fontWeight: 800, marginTop: 6 }}>{l.nombre_comercio}</div>
-                    <div style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>
+                    <div style={{ fontSize: 16, fontWeight: 800, marginTop: 8 }}>{l.nombre_comercio}</div>
+                    <div style={{ fontSize: 12, color: 'var(--mu)' }}>
                       {l.contacto_nombre} · {l.telefono}
                     </div>
 
-                    <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-container)', fontSize: 12.5 }}>
+                    {/* Línea de progreso visual */}
+                    {l.estado !== 'cancelada' && (
+                      <div style={{ display: 'flex', gap: 4, marginTop: 10 }}>
+                        {['programada', 'confirmada', 'en_ruta', 'completada'].map((paso, idx) => {
+                          const orden = ['programada', 'confirmada', 'en_ruta', 'completada'];
+                          const activo = orden.indexOf(l.estado) >= idx;
+                          return <span key={paso} style={{ flex: 1, height: 4, borderRadius: 99, background: activo ? 'var(--green)' : 'var(--sf2)' }} />;
+                        })}
+                      </div>
+                    )}
+
+                    <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--sf)', border: '1px solid var(--bd2)', fontSize: 12.5, display: 'grid', gap: 3 }}>
                       <div><b>Fecha:</b> {l.fecha_programada} · Franja: <b>{l.franja_horaria}</b></div>
                       <div><b>Recogida:</b> {l.direccion_recogida}</div>
                       <div><b>Carga:</b> {l.cantidad_unidades} unidades · {l.descripcion_carga}</div>

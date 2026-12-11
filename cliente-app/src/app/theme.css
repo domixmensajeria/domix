@@ -159,12 +159,37 @@ a{color:var(--green);text-decoration:none}
     max-width:720px;
     border-left:1px solid var(--bd2);
     border-right:1px solid var(--bd2);
-    box-shadow:0 12px 48px rgba(0,0,0,.08);
+    box-shadow:0 14px 52px rgba(0,0,0,.08);
   }
 }
 
 @media (min-width:1024px){
-  .dx-device{max-width:960px}
+  body{padding:14px 0}
+  .dx-device{
+    max-width:960px;
+    height:calc(100dvh - 28px);
+    border-radius:24px;
+    border:1px solid var(--bd2);
+    box-shadow:0 22px 64px rgba(0,0,0,.11);
+  }
+}
+
+/* Rejilla responsiva para "Servicios para ti": carrusel fluido en móvil, grid balanceado en tablet/desktop */
+.dx-parati-row{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:2px 16px 24px;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+@media (min-width:640px){
+  .dx-parati-row{
+    display:grid;
+    grid-template-columns:repeat(5, minmax(0, 1fr));
+    gap:12px;
+    overflow-x:visible;
+  }
 }
 
 /* Mapa en vivo: halo que late bajo el marcador del repartidor y guion
@@ -178,44 +203,6 @@ a{color:var(--green);text-decoration:none}
 /* Modo oscuro del mapa sin cambiar de proveedor: se invierten las teselas
    y se corrige el tono, para que el agua siga viéndose azul. */
 .dx-mapa-oscuro .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.92) saturate(.7)}
-
-/* ------------------------------------------------------------------
-   El marco de teléfono es una ayuda para revisar la app desde un
-   computador. En un celular de verdad no debe aparecer.
-
-   Esto lo decide la media query y no el JavaScript, a propósito: el
-   navegador la aplica antes de pintar, así que desde el teléfono el
-   marco no llega a dibujarse ni un instante. Antes se veía la app
-   encapsulada y luego acomodándose sola.
-
-   display:contents hace desaparecer la caja del marco dejando dentro
-   lo que importa, así que ancho, alto, escala y sombras se ignoran
-   solos sin tener que deshacerlos uno por uno.
-   ------------------------------------------------------------------ */
-@media (max-width:639px){
-  .dx-device{
-  position:relative;width:100%;height:100dvh;overflow:hidden;background:var(--bg);
-}
-.dx-device .dx-shell{height:100%}
-.dx-island,.dx-status,.dx-homebar{display:none}
-.dx-screen{position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
-.dx-screen > *{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
-
-@media (min-width:768px){
-  body{display:flex;align-items:stretch;justify-content:center;background:#F4F4F3}
-  :root[data-theme="dark"] body{background:#0B0B0D}
-  .dx-device{
-    max-width:720px;
-    border-left:1px solid var(--bd2);
-    border-right:1px solid var(--bd2);
-    box-shadow:0 12px 48px rgba(0,0,0,.08);
-  }
-}
-
-@media (min-width:1024px){
-  .dx-device{max-width:960px}
-}
-
 /* ------------------------------------------------------------------
    Movimiento y carga
 
