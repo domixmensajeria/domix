@@ -66,7 +66,10 @@ export default function SolicitudesPage() {
     const { error } = await supabase.rpc('aprobar_solicitud_conductor', { p_id: s.id });
     setTrabajando(false);
     if (error) return setMsg({ tono: 'red', texto: error.message || 'No se pudo aprobar.' });
-    setMsg({ tono: 'green', texto: `${s.nombre} ${s.apellido} quedó aprobado y ya puede iniciar sesión.` });
+    setMsg({
+      tono: 'green',
+      texto: `${s.nombre} ${s.apellido} quedó aprobado y ya puede iniciar sesión.${s.email ? ` Se disparó notificación a ${s.email}.` : ''}`,
+    });
     setAbierta(null);
     cargar();
   };
@@ -136,6 +139,11 @@ export default function SolicitudesPage() {
                     </span>
                   </span>
                   <Pill tone={e.tone}>{e.label}</Pill>
+                  {['pendiente', 'rechazada'].includes(s.estado) && (
+                    <span style={{ font: '800 11px Manrope,sans-serif', color: 'var(--green)', background: 'var(--greenS)', padding: '4px 9px', borderRadius: 99 }}>
+                      Revisar / Aprobar
+                    </span>
+                  )}
                   <Icon name={open ? 'expand_less' : 'expand_more'} size={22} color="var(--mu)" />
                 </button>
 
@@ -143,9 +151,12 @@ export default function SolicitudesPage() {
                   <div style={{ padding: '4px 16px 18px', borderTop: '1px solid var(--bd2)' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12, margin: '14px 0' }}>
                       {[
-                        ['Cédula', s.cedula], ['Correo', s.email || '—'],
+                        ['Cédula', s.cedula],
+                        ['WhatsApp / Celular', s.telefono || '—'],
+                        ['Correo', s.email || '—'],
                         ['Vehículo', [v.marca, v.modelo, v.anio].filter(Boolean).join(' ') || '—'],
-                        ['Color', v.color || '—'], ['Puestos', v.puestos || '—'],
+                        ['Color (vs tarjeta)', v.color || 'Sin registrar'],
+                        ['Puestos', ['placa_blanca', 'taxi'].includes(s.tipo) ? (v.puestos || '4') : 'N/A (moto/bici)'],
                         ['Enviada', s.enviada_at ? new Date(s.enviada_at).toLocaleString('es-CO') : '—'],
                       ].map(([k, val]) => (
                         <div key={k}>
@@ -170,20 +181,26 @@ export default function SolicitudesPage() {
                       <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: 'var(--redS)', color: 'var(--red)', font: '600 12.5px/1.5 Manrope,sans-serif' }}>Nota enviada: {s.notas}</div>
                     )}
 
-                    {s.estado === 'pendiente' && (
+                    {['pendiente', 'rechazada'].includes(s.estado) ? (
                       <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
                         <textarea
                           value={nota} onChange={(e) => setNota(e.target.value)} rows={2}
-                          placeholder="Si algo está mal, escribe qué debe corregir (ej: la foto de la licencia no se ve)"
+                          placeholder="Si algo está mal, escribe qué debe corregir (ej: el color o la foto de la licencia no coinciden)"
                           style={{ width: '100%', padding: 12, borderRadius: 12, background: 'var(--sf)', font: '500 13px Manrope,sans-serif', resize: 'none' }}
                         />
                         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                           <Button variant="green" icon="check_circle" disabled={trabajando} onClick={() => aprobar(s)}>Aprobar y activar cuenta</Button>
-                          <Button variant="outline" icon="undo" disabled={trabajando} onClick={() => rechazar(s)}>Pedir cambios</Button>
-                          <a href={`https://wa.me/57${s.telefono}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                          {s.estado === 'pendiente' && <Button variant="outline" icon="undo" disabled={trabajando} onClick={() => rechazar(s)}>Pedir cambios</Button>}
+                          <a href={`https://wa.me/57${String(s.telefono || '').replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hola ${s.nombre || ''}, revisamos tu solicitud ${s.ticket} en Domix:`)}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
                             <Button variant="soft" icon="chat">WhatsApp</Button>
                           </a>
                         </div>
+                      </div>
+                    ) : (
+                      <div style={{ marginTop: 16, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                        <a href={`https://wa.me/57${String(s.telefono || '').replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`¡Hola ${s.nombre || ''}! Tu cuenta en Domix Mensajería está aprobada. Ingresa a https://app.domixmensajeria.com`)}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                          <Button variant="soft" icon="chat">Enviar WhatsApp de bienvenida</Button>
+                        </a>
                       </div>
                     )}
                   </div>

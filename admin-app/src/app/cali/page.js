@@ -5,6 +5,7 @@ import TopBar from '../../components/TopBar';
 import GuiaSeccion from '../../components/GuiaSeccion';
 import { Icon, Card, Overline, Button, Chip, Field, Spinner, EmptyState } from '../../components/ui';
 import { supabase } from '../../lib/supabaseClient';
+import { cotizarEncomiendaCali, DEFAULT_TARIFA_ENCOMIENDA_CALI } from '../../lib/pricing';
 
 const money = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
 
@@ -49,7 +50,8 @@ export default function CaliAdminPage() {
   const [reservas, setReservas] = useState([]);
   const [encomiendas, setEncomiendas] = useState([]);
   const [conductores, setConductores] = useState([]);
-  const [tarifasEnc, setTarifasEnc] = useState({ pequeno: 8900, mediano: 9900, grande: 12900, platon: 14900 });
+  const [tarifasEnc, setTarifasEnc] = useState(DEFAULT_TARIFA_ENCOMIENDA_CALI);
+  const [simEnc, setSimEnc] = useState({ largoCm: 30, altoCm: 20, anchoCm: 20, pesoKg: 3, valorDeclarado: 0 });
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState(null);
 
@@ -97,7 +99,9 @@ export default function CaliAdminPage() {
         supabase.rpc('cali_conductores_elegibles'),
       ]);
       const t = await supabase.rpc('cali_tarifas_encomienda');
-      if (t.data && typeof t.data === 'object' && !Array.isArray(t.data)) setTarifasEnc(t.data);
+      if (t.data && typeof t.data === 'object' && !Array.isArray(t.data)) {
+        setTarifasEnc({ ...DEFAULT_TARIFA_ENCOMIENDA_CALI, ...t.data });
+      }
 
       if (Array.isArray(resSalidas.data)) setSalidas(resSalidas.data);
       if (Array.isArray(resReservas.data)) setReservas(resReservas.data);
@@ -541,48 +545,108 @@ export default function CaliAdminPage() {
         {/* TAB 2: ENCOMIENDAS INTERMUNICIPALES */}
         {tab === 'encomiendas' && (
           <div>
-            <Card elevation={1} style={{ padding: 16, marginBottom: 16 }}>
-              <div style={{ font: '800 14px Manrope,sans-serif', marginBottom: 4 }}>Tarifa de encomienda por tamaño</div>
-              <div style={{ fontSize: 12, color: 'var(--mu)', marginBottom: 12 }}>Es lo que paga el cliente (camioneta de platón, Cali → Buenaventura). Debe estar entre $8.000 y $15.000 (se redondea a $100).</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 10, alignItems: 'end' }}>
-                {[['pequeno', 'Pequeño'], ['mediano', 'Mediano'], ['grande', 'Grande'], ['platon', 'Platón']].map(([k, label]) => (
-                  <label key={k} style={{ display: 'block' }}>
-                    <span style={{ display: 'block', font: '700 11px Manrope,sans-serif', color: 'var(--mu)', marginBottom: 4 }}>{label}</span>
-                    <input type="number" min="8000" max="15000" step="100" value={tarifasEnc[k]}
-                      onChange={(ev) => setTarifasEnc({ ...tarifasEnc, [k]: ev.target.value })}
-                      style={{ width: '100%', height: 40, borderRadius: 10, background: 'var(--sf)', padding: '0 10px', font: '700 14px Manrope,sans-serif' }} />
-                  </label>
-                ))}
-                <Button variant="green" icon="save" onClick={async () => {
-                  const { data, error } = await supabase.rpc('cali_guardar_tarifas_encomienda', { p: Object.fromEntries(Object.entries(tarifasEnc).map(([k, v]) => [k, Number(v)])) });
-                  if (error) setMsg({ tipo: 'err', texto: error.message });
-                  else { setTarifasEnc(data); setMsg({ tipo: 'ok', texto: 'Tarifas de encomienda guardadas.' }); }
-                }}>Guardar</Button>
+            <Card elevation={1} style={{ padding: 18, marginBottom: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+                <div>
+                  <div style={{ font: '800 15px Manrope,sans-serif' }}>Fórmula de Encomiendas Buenaventura ⇄ Cali</div>
+                  <div style={{ fontSize: 12.5, color: 'var(--mu)', marginTop: 2 }}>
+                    Fórmula: <strong>Piso mínimo ({money(tarifasEnc.baseMinima)}) + (Largo × Alto × Ancho) / Peso + % Valor declarado</strong>. Mínimos físicos: 0.5 cm por lado y 0.1 kg.
+                  </div>
+                </div>
+                <Chip bg="rgba(95,191,69,0.16)" color="#2e7d32">Margen Domix: {tarifasEnc.margenDomixPct || 30}%</Chip>
               </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(145px,1fr))', gap: 10, alignItems: 'end' }}>
+                <label style={{ display: 'block' }}>
+                  <span style={{ display: 'block', font: '700 11px Manrope,sans-serif', color: 'var(--mu)', marginBottom: 4 }}>Base mínima ($)</span>
+                  <input type="number" min="26000" step="500" value={tarifasEnc.baseMinima ?? 26000}
+                    onChange={(ev) => setTarifasEnc({ ...tarifasEnc, baseMinima: ev.target.value })}
+                    style={{ width: '100%', height: 40, borderRadius: 10, background: 'var(--sf)', padding: '0 10px', font: '700 14px Manrope,sans-serif' }} />
+                </label>
+                <label style={{ display: 'block' }}>
+                  <span style={{ display: 'block', font: '700 11px Manrope,sans-serif', color: 'var(--mu)', marginBottom: 4 }}>Margen Domix (%)</span>
+                  <input type="number" min="5" max="70" step="1" value={tarifasEnc.margenDomixPct ?? 30}
+                    onChange={(ev) => setTarifasEnc({ ...tarifasEnc, margenDomixPct: ev.target.value })}
+                    style={{ width: '100%', height: 40, borderRadius: 10, background: 'var(--sf)', padding: '0 10px', font: '700 14px Manrope,sans-serif' }} />
+                </label>
+                <label style={{ display: 'block' }}>
+                  <span style={{ display: 'block', font: '700 11px Manrope,sans-serif', color: 'var(--mu)', marginBottom: 4 }}>Seguro valor declarado (%)</span>
+                  <input type="number" min="0" max="10" step="0.5" value={tarifasEnc.seguroValorPct ?? 1}
+                    onChange={(ev) => setTarifasEnc({ ...tarifasEnc, seguroValorPct: ev.target.value })}
+                    style={{ width: '100%', height: 40, borderRadius: 10, background: 'var(--sf)', padding: '0 10px', font: '700 14px Manrope,sans-serif' }} />
+                </label>
+                <Button variant="green" icon="save" onClick={async () => {
+                  const payload = {
+                    baseMinima: Number(tarifasEnc.baseMinima || 26000),
+                    factorVolumenPeso: Number(tarifasEnc.factorVolumenPeso || 1),
+                    seguroValorPct: Number(tarifasEnc.seguroValorPct ?? 1),
+                    margenDomixPct: Number(tarifasEnc.margenDomixPct ?? 30),
+                  };
+                  const { data, error } = await supabase.rpc('cali_guardar_tarifas_encomienda', { p: payload });
+                  if (error) setMsg({ tipo: 'err', texto: error.message });
+                  else { setTarifasEnc({ ...DEFAULT_TARIFA_ENCOMIENDA_CALI, ...data }); setMsg({ tipo: 'ok', texto: 'Fórmula de encomiendas actualizada.' }); }
+                }}>Guardar fórmula</Button>
+              </div>
+
+              {(() => {
+                const qEnc = cotizarEncomiendaCali({ ...simEnc, reglas: tarifasEnc });
+                return (
+                  <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: 'var(--sf)', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 12 }}>
+                      <strong>Probar medida:</strong>
+                      {[['largoCm', 'Largo cm', 0.5], ['altoCm', 'Alto cm', 0.5], ['anchoCm', 'Ancho cm', 0.5], ['pesoKg', 'Peso kg', 0.1], ['valorDeclarado', 'Valor decl. $', 0]].map(([k, lbl, minVal]) => (
+                        <label key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ color: 'var(--mu)' }}>{lbl}:</span>
+                          <input
+                            type="number" min={minVal} step={k === 'pesoKg' ? '0.1' : k === 'valorDeclarado' ? '10000' : '0.5'}
+                            value={simEnc[k]}
+                            onChange={(ev) => setSimEnc({ ...simEnc, [k]: ev.target.value })}
+                            style={{ width: k === 'valorDeclarado' ? 88 : 58, height: 30, borderRadius: 8, background: 'var(--bg)', padding: '0 6px', fontWeight: 700, border: '1px solid var(--bd)' }}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <div style={{ fontSize: 12.5, fontWeight: 800 }}>
+                      Total: <span style={{ color: '#2e7d32' }}>{money(qEnc.total)}</span> · Domix: {money(qEnc.domix)} · Conductor: {money(qEnc.conductor)}
+                    </div>
+                  </div>
+                );
+              })()}
             </Card>
 
             {encomiendas.length === 0 ? (
               <EmptyState
                 icon="local_shipping"
                 title="No hay encomiendas Cali ⇄ Buenaventura"
-                body="Las encomiendas enviadas o solicitadas por clientes en la ruta Cali-Buenaventura aparecerán aquí para asignarse a conductores placa blanca."
+                body="Las encomiendas enviadas por clientes o registradas por conductores placa blanca aparecerán aquí."
               />
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: 16 }}>
-                {encomiendas.map((e) => (
+                {encomiendas.map((e) => {
+                  const totalEnc = Number(e.tarifa_envio || 26000);
+                  const domixEnc = Number(e.comision_domix || Math.round((totalEnc * 0.30) / 100) * 100);
+                  const condEnc = Number(e.pago_conductor || Math.max(0, totalEnc - domixEnc));
+                  return (
                   <Card key={e.id} elevation={2} style={{ padding: 20 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                       <span style={{ fontWeight: 800, fontSize: 15 }}>
                         {e.tipo_ruta === 'enviar_a_cali' ? '📦 Buenaventura ➔ Cali' : '📥 Cali ➔ Buenaventura'}
                       </span>
-                      <Chip bg="var(--sf)" color="var(--tx)">{e.estado.toUpperCase()}</Chip>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        {e.creada_por_rol === 'courier' && <Chip bg="rgba(59,130,246,0.14)" color="#1d4ed8">PRESENCIAL</Chip>}
+                        <Chip bg="var(--sf)" color="var(--tx)">{e.estado.toUpperCase()}</Chip>
+                      </div>
                     </div>
 
-                    <div style={{ fontSize: 13, color: 'var(--tx)', marginBottom: 8 }}>
-                      <strong>Paquete:</strong> {e.descripcion_paquete}{e.tamano ? ` · tamaño ${e.tamano}` : ''}{e.vehiculo === 'camioneta_platon' ? ' · camioneta de platón' : ''}
+                    <div style={{ fontSize: 13, color: 'var(--tx)', marginBottom: 6 }}>
+                      <strong>Paquete:</strong> {e.descripcion_paquete}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--mu)', marginBottom: 8 }}>
+                      Medidas: <strong>{e.largo_cm || 20} × {e.alto_cm || 15} × {e.ancho_cm || 1} cm</strong> · Peso: <strong>{e.peso_kg || 0.5} kg</strong>
+                      {Number(e.declarado_valor) > 0 ? ` · Declarado: ${money(e.declarado_valor)}` : ''}
                     </div>
 
-                    <div style={{ fontSize: 12.5, color: 'var(--mu)', marginBottom: 6 }}>
+                    <div style={{ fontSize: 12.5, color: 'var(--mu)', marginBottom: 4 }}>
                       <strong>Remitente:</strong> {e.remitente_nombre} ({e.remitente_telefono})
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--mu)', marginBottom: 10 }}>
@@ -605,22 +669,26 @@ export default function CaliAdminPage() {
                           }}
                           style={{ flex: 1, height: 38, borderRadius: 10, background: 'var(--sf)', padding: '0 10px', font: '600 12.5px Manrope,sans-serif' }}
                         >
-                          <option value="">— Asignar camioneta de platón —</option>
-                          {conductores.filter((c) => (c.tipos || []).includes('camioneta_platon')).map((c) => (
+                          <option value="">— Asignar placa blanca / platón —</option>
+                          {conductores.filter((c) => (c.tipos || []).some((t) => ['placa_blanca', 'camioneta_platon'].includes(t))).map((c) => (
                             <option key={c.id} value={c.id}>{c.nombre || c.telefono}{c.placas?.length ? ` · ${c.placas.join(', ')}` : ''}</option>
                           ))}
                         </select>
                       </div>
                     )}
 
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ font: '800 16px Manrope,sans-serif' }}>{money(e.tarifa_envio || 8900)}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                      <div>
+                        <span style={{ font: '800 16px Manrope,sans-serif' }}>{money(totalEnc)}</span>
+                        <span style={{ display: 'block', fontSize: 11, color: 'var(--mu)' }}>Domix: {money(domixEnc)} · Conductor: {money(condEnc)}</span>
+                      </div>
                       <span style={{ font: "700 12px 'IBM Plex Mono',monospace", background: 'var(--bd)', padding: '2px 8px', borderRadius: 6 }}>
                         PIN: {e.codigo_entrega}
                       </span>
                     </div>
                   </Card>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

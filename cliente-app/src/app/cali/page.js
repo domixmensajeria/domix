@@ -15,6 +15,7 @@ import {
   aMapa, PUNTOS, salidasPublicas, reservar, consultarTicket, cancelarTicket, crearEncomienda, misTickets,
   tarifasEncomienda, TARIFAS_ENCOMIENDA_BASE,
 } from '../../lib/cali';
+import { cotizarEncomiendaCali } from '../../lib/pricing';
 
 /* Viajes Buenaventura ⇄ Cali por puesto. Diseño fiel al de Turapp:
    lista de salidas → elige tu puesto (carro) → resumen del viaje → ticket con QR → seguimiento.
@@ -72,6 +73,7 @@ export default function CaliPage() {
 
   const [enc, setEnc] = useState({
     tipo_ruta: 'traer_de_cali', tamano: 'mediano', referencia_recogida: '', referencia_entrega: '',
+    largo_cm: 20, alto_cm: 15, ancho_cm: 10, peso_kg: 1,
     remitente_nombre: client?.name || '', remitente_telefono: client?.phone || '', remitente_email: '',
     destinatario_nombre: '', destinatario_telefono: '', direccion_recogida: '', direccion_entrega: '', descripcion_paquete: '', declarado_valor: '',
   });
@@ -300,8 +302,8 @@ export default function CaliPage() {
             <button onClick={() => { setError(''); setEncListo(null); setVista('encomienda'); }} style={{ display: 'flex', alignItems: 'center', gap: 13, width: '100%', marginTop: 22, padding: 16, borderRadius: 18, background: 'var(--sf)', textAlign: 'left' }}>
               <span style={{ width: 44, height: 44, borderRadius: 13, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="inventory_2" size={22} fill /></span>
               <span style={{ flex: 1 }}>
-                <span style={{ display: 'block', font: '800 14.5px Manrope,sans-serif' }}>Encomiendas de Cali a Buenaventura</span>
-                <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: 'var(--mu)', marginTop: 2 }}>Camioneta de platón · desde {money(Math.min(...Object.values(tarifas)))}</span>
+                <span style={{ display: 'block', font: '800 14.5px Manrope,sans-serif' }}>Encomiendas Buenaventura ⇄ Cali</span>
+                <span style={{ display: 'block', font: '500 12px Manrope,sans-serif', color: 'var(--mu)', marginTop: 2 }}>Placa blanca / platón · desde {money(tarifas.baseMinima || 26000)}</span>
               </span>
               <Icon name="chevron_right" size={22} color="var(--mu)" />
             </button>
@@ -784,6 +786,14 @@ export default function CaliPage() {
         const aCali = enc.tipo_ruta === 'enviar_a_cali';
         const origenC = aCali ? 'Buenaventura' : 'Cali';
         const destinoC = aCali ? 'Cali' : 'Buenaventura';
+        const cotEnc = cotizarEncomiendaCali({
+          largoCm: enc.largo_cm,
+          altoCm: enc.alto_cm,
+          anchoCm: enc.ancho_cm,
+          pesoKg: enc.peso_kg,
+          valorDeclarado: enc.declarado_valor,
+          reglas: tarifas,
+        });
         return (
         <form onSubmit={enviarEncomienda} style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', padding: 4, borderRadius: 16, background: 'var(--sf)' }}>
@@ -794,22 +804,22 @@ export default function CaliPage() {
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 14, borderRadius: 16, background: 'var(--sf)' }}>
             <span style={{ width: 44, height: 44, borderRadius: 13, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="local_shipping" size={22} fill /></span>
             <span style={{ font: '500 12.5px/1.5 Manrope,sans-serif', color: 'var(--mu)' }}>
-              Una <b style={{ color: 'var(--tx)' }}>camioneta de platón</b> recoge tu encomienda en <b style={{ color: 'var(--tx)' }}>{origenC}</b> y la entrega en la <b style={{ color: 'var(--tx)' }}>dirección exacta</b> que indiques en <b style={{ color: 'var(--tx)' }}>{destinoC}</b>.
+              Recogemos en <b style={{ color: 'var(--tx)' }}>{origenC}</b> y entregamos en tu dirección exacta en <b style={{ color: 'var(--tx)' }}>{destinoC}</b>. Tarifa mínima <b style={{ color: 'var(--tx)' }}>{money(cotEnc.baseMinima)}</b> según medidas y peso.
             </span>
           </div>
 
-          <Field required label="¿Qué artículo vas a enviar?" icon="inventory_2" rows={3} value={enc.descripcion_paquete} onChange={setE('descripcion_paquete')} placeholder="Ej: nevera pequeña marca X con caja original / 2 cajas de ropa de 20 kg" />
-          <div style={{ font: '800 14px Manrope,sans-serif' }}>Tamaño</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
-            {[['pequeno', 'Pequeño', 'Cabe en una bolsa'], ['mediano', 'Mediano', 'Una caja'], ['grande', 'Grande', 'Varias cajas'], ['platon', 'Platón', 'Electrodoméstico o mueble']].map(([v, t, d]) => (
-              <button key={v} type="button" onClick={() => setEnc((f) => ({ ...f, tamano: v }))} style={{ padding: '12px 10px', borderRadius: 14, textAlign: 'left', background: enc.tamano === v ? 'var(--inv)' : 'var(--sf)', color: enc.tamano === v ? 'var(--invtx)' : 'var(--tx)' }}>
-                <span style={{ display: 'block', font: '800 13.5px Manrope,sans-serif' }}>{t}</span>
-                <span style={{ display: 'block', font: '500 11px Manrope,sans-serif', opacity: 0.7, marginTop: 2 }}>{d}</span>
-                <span style={{ display: 'block', font: '800 12.5px Manrope,sans-serif', marginTop: 5 }}>{money(tarifas[v])}</span>
-              </button>
-            ))}
+          <Field required label="¿Qué artículo vas a enviar?" icon="inventory_2" rows={3} value={enc.descripcion_paquete} onChange={setE('descripcion_paquete')} placeholder="Ej: caja con ropa / documento / repuesto / equipo electrónico" />
+          <div style={{ font: '800 14px Manrope,sans-serif' }}>Medidas y peso del paquete</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <Field required label="Largo (cm)" type="number" min="0.5" step="0.5" value={enc.largo_cm} onChange={setE('largo_cm')} />
+            <Field required label="Alto (cm)" type="number" min="0.5" step="0.5" value={enc.alto_cm} onChange={setE('alto_cm')} />
+            <Field required label="Ancho (cm)" type="number" min="0.5" step="0.5" value={enc.ancho_cm} onChange={setE('ancho_cm')} />
+            <Field required label="Peso (kg)" type="number" min="0.1" step="0.1" value={enc.peso_kg} onChange={setE('peso_kg')} />
           </div>
-          <Field label="Valor declarado (opcional)" icon="payments" type="number" value={enc.declarado_valor} onChange={setE('declarado_valor')} placeholder="0" />
+          <div style={{ font: '500 11.5px Manrope,sans-serif', color: 'var(--mu)' }}>
+            Para sobres livianos usa mínimo <b>0.5 cm</b> por lado y <b>0.1 kg</b> de peso (nunca 0).
+          </div>
+          <Field label="Valor declarado del producto (opcional, $)" icon="payments" type="number" min="0" step="10000" value={enc.declarado_valor} onChange={setE('declarado_valor')} placeholder="Ej: 300000" />
 
           <div style={{ font: '800 14px Manrope,sans-serif', marginTop: 6 }}>Recogida en {origenC}</div>
           <AddressField required label="Dirección exacta donde recogemos" icon="trip_origin" ciudad={aCali ? 'Buenaventura' : 'Cali'} placeholder={aCali ? 'Barrio, calle y número' : 'Ej: Calle 5 # 38-70, San Fernando'} value={enc.direccion_recogida} onChange={({ address }) => setEnc((f) => ({ ...f, direccion_recogida: address }))} />
@@ -824,9 +834,17 @@ export default function CaliPage() {
           <Field required label="Quién recibe" icon="person_pin" value={enc.destinatario_nombre} onChange={setE('destinatario_nombre')} />
           <CampoTelefono label="Celular de quien recibe" value={enc.destinatario_telefono} onChange={(v) => setEnc((f) => ({ ...f, destinatario_telefono: v }))} />
 
-          <Tarjeta style={{ display: 'flex', justifyContent: 'space-between', font: '800 15px Manrope,sans-serif' }}><span>Tarifa de envío ({enc.tamano})</span><span>{money(tarifas[enc.tamano])}</span></Tarjeta>
+          <Tarjeta style={{ display: 'grid', gap: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', font: '800 16px Manrope,sans-serif' }}>
+              <span>Tarifa total de envío</span>
+              <span style={{ color: JADE }}>{money(cotEnc.total)}</span>
+            </div>
+            <div style={{ font: '500 11.5px Manrope,sans-serif', color: 'var(--mu)' }}>
+              Base mínima {money(cotEnc.baseMinima)} + volumen/peso {money(cotEnc.volumenSobrePeso)}{cotEnc.seguroDeclarado > 0 ? ` + seguro valor declarado ${money(cotEnc.seguroDeclarado)}` : ''}.
+            </div>
+          </Tarjeta>
           <AvisoError />
-          <Button type="submit" variant="green" icon="send" disabled={busy}>{busy ? 'Enviando…' : 'Solicitar encomienda'}</Button>
+          <Button type="submit" variant="green" icon="send" disabled={busy}>{busy ? 'Enviando…' : `Solicitar encomienda · ${money(cotEnc.total)}`}</Button>
         </form>
         );
       })()}

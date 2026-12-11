@@ -710,14 +710,10 @@ export default function RegistroConductorPage() {
             <div style={{ flex: 1 }}><Field label="Marca" value={veh.marca} onChange={(e) => setVeh((v) => ({ ...v, marca: e.target.value }))} placeholder="Renault" /></div>
             <div style={{ flex: 1 }}><Field label="Modelo" value={veh.modelo} onChange={(e) => setVeh((v) => ({ ...v, modelo: e.target.value }))} placeholder="Duster" /></div>
           </div>
-          {masVehiculo ? (
-            <div style={{ display: 'flex', gap: 10 }}>
-              <div style={{ flex: 1 }}><Field label="Año" value={veh.anio} onChange={(e) => setVeh((v) => ({ ...v, anio: soloDigitos(e.target.value, 4) }))} placeholder="2021" inputMode="numeric" maxLength={4} name="anio" /></div>
-              <div style={{ flex: 1 }}><Field label="Color" value={veh.color} onChange={(e) => setVeh((v) => ({ ...v, color: e.target.value }))} placeholder="Blanco" /></div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setMasVehiculo(true)} style={{ alignSelf: 'flex-start', padding: '9px 14px', borderRadius: 99, background: 'var(--surface-container)', font: '700 12.5px Manrope,sans-serif', color: 'var(--on-surface)' }}>+ Año y color (opcional)</button>
-          )}
+          <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ flex: 1 }}><Field label="Color (como figura en tarjeta)" value={veh.color} onChange={(e) => setVeh((v) => ({ ...v, color: e.target.value }))} placeholder="Blanco / Rojo / Gris" /></div>
+            <div style={{ flex: 1 }}><Field label="Año (opcional)" value={veh.anio} onChange={(e) => setVeh((v) => ({ ...v, anio: soloDigitos(e.target.value, 4) }))} placeholder="2021" inputMode="numeric" maxLength={4} name="anio" /></div>
+          </div>
           {tipo === 'placa_blanca' && (
             <>
               <div>

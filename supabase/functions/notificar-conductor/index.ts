@@ -17,13 +17,39 @@ Deno.serve(async (req) => {
   if (!body.solicitud_id) return json({ ok: false, error: 'falta_solicitud_id' }, 400);
 
   const db = admin();
-  const { data: s } = await db.from('solicitudes_conductor').select('nombre,email,tipo,estado').eq('id', body.solicitud_id).maybeSingle();
+  const { data: s } = await db.from('solicitudes_conductor').select('nombre,telefono,email,tipo,estado').eq('id', body.solicitud_id).maybeSingle();
   if (!s || s.estado !== 'aprobada') return json({ ok: true, omitido: 'no_aprobada' });
-  if (!s.email) return json({ ok: true, omitido: 'sin_correo' });
 
   const { data: cfg } = await db.from('app_config').select('value').eq('key', 'wallet_modo').maybeSingle();
   const wallet = cfg?.value === 'on' && (s.tipo === 'taxi' || s.tipo === 'placa_blanca');
-  const html = htmlConductorAprobado({ nombre: s.nombre, categoria: ETIQUETA[s.tipo] || 'conductor', app: 'https://app.domixmensajeria.com', sitio: SITE_URL, wallet, tipo: s.tipo });
-  const r = await enviarCorreo(s.email, 'Tu inscripción en Domix fue aprobada', html, 'Tu inscripción en Domix fue aprobada. Entra a https://app.domixmensajeria.com con tu celular: te llega un código por SMS.');
-  return json({ ok: true, enviado: !!(r as { ok?: boolean })?.ok });
+  let correoEnviado = false;
+  if (s.email) {
+    const html = htmlConductorAprobado({ nombre: s.nombre, categoria: ETIQUETA[s.tipo] || 'conductor', app: 'https://app.domixmensajeria.com', sitio: SITE_URL, wallet, tipo: s.tipo });
+    const r = await enviarCorreo(s.email, 'Tu inscripción en Domix fue aprobada', html, 'Tu inscripción en Domix fue aprobada. Entra a https://app.domixmensajeria.com con tu celular: te llega un código por SMS.');
+    correoEnviado = !!(r as { ok?: boolean })?.ok;
+  }
+
+  let waEnviado = false;
+  const waPhoneId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID');
+  const waToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN');
+  const tel10 = String(s.telefono || '').replace(/\D/g, '').slice(-10);
+  if (waPhoneId && waToken && tel10.length === 10) {
+    try {
+      const waRes = await fetch(`https://graph.facebook.com/v21.0/${waPhoneId}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${waToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: `57${tel10}`,
+          type: 'text',
+          text: {
+            body: `¡Hola ${s.nombre}! Tu solicitud en Domix Mensajería fue APROBADA como ${ETIQUETA[s.tipo] || 'conductor'}. Ya puedes iniciar sesión en https://app.domixmensajeria.com con tu celular.`,
+          },
+        }),
+      });
+      waEnviado = waRes.ok;
+    } catch { /* no bloquear respuesta */ }
+  }
+
+  return json({ ok: true, enviado: correoEnviado, whatsapp: waEnviado });
 });

@@ -185,3 +185,57 @@ export function autoSurgeFor({ online = 0, busy = 0, pending = 0 }) {
 }
 
 export const money = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+
+/* ============================================================
+   Encomiendas intermunicipales Buenaventura ⇄ Cali
+   Fórmula oficial: piso $26.000 + (Largo × Alto × Ancho) / Peso
+   + % opcional sobre valor declarado. Margen objetivo Domix: 30%.
+   ============================================================ */
+export const DEFAULT_TARIFA_ENCOMIENDA_CALI = {
+  baseMinima: 26000,
+  factorVolumenPeso: 1,
+  seguroValorPct: 1,
+  margenDomixPct: 30,
+};
+
+export function cotizarEncomiendaCali({
+  largoCm = 20,
+  altoCm = 15,
+  anchoCm = 1,
+  pesoKg = 0.5,
+  valorDeclarado = 0,
+  reglas = DEFAULT_TARIFA_ENCOMIENDA_CALI,
+} = {}) {
+  const r = { ...DEFAULT_TARIFA_ENCOMIENDA_CALI, ...(reglas || {}) };
+  const baseMinima = Math.max(26000, Number(r.baseMinima) || 26000);
+  const largo = Math.max(0.5, Number(largoCm) || 0.5);
+  const alto = Math.max(0.5, Number(altoCm) || 0.5);
+  const ancho = Math.max(0.5, Number(anchoCm) || 0.5);
+  const peso = Math.max(0.1, Number(pesoKg) || 0.1);
+  const declarado = Math.max(0, Number(valorDeclarado) || 0);
+  const factor = Math.max(0.1, Number(r.factorVolumenPeso) || 1);
+  const seguroPct = Math.max(0, Number(r.seguroValorPct ?? 1));
+  const margenDomixPct = Math.min(80, Math.max(0, Number(r.margenDomixPct ?? 30)));
+
+  const volumenSobrePeso = Math.round(((largo * alto * ancho) / peso) * factor);
+  const seguroDeclarado = declarado > 0 ? Math.round((declarado * seguroPct) / 100) : 0;
+  const bruto = baseMinima + volumenSobrePeso + seguroDeclarado;
+  const total = Math.max(baseMinima, Math.round(bruto / 100) * 100);
+  const domix = Math.round((total * (margenDomixPct / 100)) / 100) * 100;
+  const conductor = Math.max(0, total - domix);
+
+  return {
+    largo,
+    alto,
+    ancho,
+    peso,
+    declarado,
+    baseMinima,
+    volumenSobrePeso,
+    seguroDeclarado,
+    total,
+    domix,
+    conductor,
+    margenDomixPct,
+  };
+}

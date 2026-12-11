@@ -41,12 +41,15 @@ export async function cancelarTicket(codigo, telefono) {
   return error ? { ok: false, mensaje: error.message || 'No se pudo cancelar.' } : { ok: true };
 }
 
-export const TARIFAS_ENCOMIENDA_BASE = { pequeno: 8900, mediano: 9900, grande: 12900, platon: 14900 };
+import { DEFAULT_TARIFA_ENCOMIENDA_CALI } from './pricing';
 
-/* Tarifa por tamaño: la define Domix en el panel, no el celular del cliente. */
+export const TARIFAS_ENCOMIENDA_BASE = DEFAULT_TARIFA_ENCOMIENDA_CALI;
+
+/* Reglas volumétricas de encomiendas Cali ⇄ Buenaventura ($26.000+): definidas por Domix en el panel. */
 export async function tarifasEncomienda() {
   const { data, error } = await supabase.rpc('cali_tarifas_encomienda');
-  return error || !data ? TARIFAS_ENCOMIENDA_BASE : data;
+  if (error || !data || typeof data !== 'object') return TARIFAS_ENCOMIENDA_BASE;
+  return { ...TARIFAS_ENCOMIENDA_BASE, ...data };
 }
 
 export async function crearEncomienda(payload) {
