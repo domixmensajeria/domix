@@ -1,6 +1,9 @@
-import { cotizarMandado, normTel, wompiFlow } from '@domix/core';
+import { cotizarMandado, normTel } from '@domix/core';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { handleVerificarTelefono } from './edgeFunctions';
+import { dbRpc, sendResendEmail } from './supabaseRest';
+import { processWompiCheckout, processWompiWebhook } from './wompi';
 
 const STAFF_ROLES = new Set(['admin', 'coordinador', 'despachador']);
 
@@ -12,13 +15,6 @@ const MandadoQuoteSchema = z.object({
   perKm: z.number().min(0).optional(),
   waitPerMinute: z.number().min(0).optional(),
 });
-
-async function sha256Hex(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
 
 async function verifyStaff(env: Env, token: string | undefined): Promise<boolean> {
   if (!token) return false;
@@ -43,24 +39,6 @@ async function verifyStaff(env: Env, token: string | undefined): Promise<boolean
   return Boolean(d?.ok !== false && d?.is_active !== false && role && STAFF_ROLES.has(role));
 }
 
-async function supabaseRpc(
-  env: Env,
-  name: string,
-  params: Record<string, unknown>,
-  useServiceRole = true,
-) {
-  const key = useServiceRole ? env.SUPABASE_SERVICE_ROLE_KEY : env.SUPABASE_ANON_KEY;
-  return fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
-    method: 'POST',
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(params),
-  });
-}
-
 export const integrationRoutes = new Hono<{ Bindings: Env }>();
 
 // ───────────── 1. Cotizador oficial de Mandado (Base 15 min + Km + Min Extra) ─────────────
@@ -72,62 +50,23 @@ integrationRoutes.post('/mandado/cotizar', async (c) => {
   return c.json({ ok: true, ...q });
 });
 
-// ───────────── 2. SMS OTP vía Supabase / Inalambría Express ─────────────
+// ───────────── 2. SMS OTP vía Inalambría Express + Postgres Self-Hosted ─────────────
 integrationRoutes.post('/sms/enviar', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { telefono?: string; phone?: string };
-  const tel = normTel(body.telefono ?? body.phone ?? '');
-  if (!/^3\d{9}$/.test(tel)) return c.json({ ok: false, error: 'celular_invalido' }, 400);
-
-  const res = await fetch(`${c.env.SUPABASE_URL}/functions/v1/verificar-telefono`, {
-    method: 'POST',
-    headers: {
-      apikey: c.env.SUPABASE_ANON_KEY,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ accion: 'enviar', telefono: tel }),
-  });
-  const data = await res.json().catch(() => ({ ok: false }));
-  return c.json(data, res.status as 200);
+  const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const res = await handleVerificarTelefono(c.env, { ...body, accion: 'enviar' });
+  return c.json(res.body, res.status as 200);
 });
 
 integrationRoutes.post('/sms/verificar', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as {
-    telefono?: string;
-    phone?: string;
-    codigo?: string;
-    code?: string;
-    dispositivo?: string;
-  };
-  const tel = normTel(body.telefono ?? body.phone ?? '');
-  const code = String(body.codigo ?? body.code ?? '').replace(/\D/g, '');
-  if (!/^3\d{9}$/.test(tel) || code.length < 4) {
-    return c.json({ ok: false, error: 'datos_invalidos' }, 400);
-  }
-
-  const res = await fetch(`${c.env.SUPABASE_URL}/functions/v1/verificar-telefono`, {
-    method: 'POST',
-    headers: {
-      apikey: c.env.SUPABASE_ANON_KEY,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      accion: 'comprobar',
-      telefono: tel,
-      codigo: code,
-      ...(body.dispositivo ? { dispositivo: body.dispositivo } : {}),
-    }),
-  });
-  const data = await res.json().catch(() => ({ ok: false }));
-  return c.json(data, res.status as 200);
+  const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const res = await handleVerificarTelefono(c.env, { ...body, accion: 'comprobar' });
+  return c.json(res.body, res.status as 200);
 });
 
 // ───────────── 3. Correo transaccional vía Resend (solo staff autenticado) ─────────────
 integrationRoutes.post('/email/enviar', async (c) => {
   if (!(await verifyStaff(c.env, c.req.header('x-domix-token')))) {
     return c.json({ ok: false, error: 'no_autorizado' }, 401);
-  }
-  if (!c.env.RESEND_API_KEY) {
-    return c.json({ ok: false, error: 'resend_no_configurado' }, 503);
   }
   const body = (await c.req.json().catch(() => ({}))) as {
     to?: string;
@@ -138,25 +77,14 @@ integrationRoutes.post('/email/enviar', async (c) => {
   if (!body.to || !body.subject || (!body.html && !body.text)) {
     return c.json({ ok: false, error: 'campos_requeridos' }, 400);
   }
-
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${c.env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: c.env.RESEND_FROM || 'Domix <onboarding@resend.dev>',
-      to: [body.to],
-      subject: body.subject,
-      html: body.html,
-      text: body.text,
-      reply_to: c.env.EMAIL_OPERACIONES || 'domixmensajeriasas@gmail.com',
-    }),
+  const res = await sendResendEmail(c.env, {
+    to: body.to,
+    subject: body.subject,
+    html: body.html,
+    text: body.text,
   });
-  const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
-  if (!res.ok) return c.json({ ok: false, error: data.message ?? 'resend_error' }, 502);
-  return c.json({ ok: true, id: data.id });
+  if (!res.ok) return c.json({ ok: false, error: res.error }, (res.status ?? 502) as 502);
+  return c.json({ ok: true, id: res.id });
 });
 
 // ───────────── 4. Wompi Checkout & Webhook (DX-, DXC-, DXS-) ─────────────
@@ -165,133 +93,14 @@ integrationRoutes.post('/wompi/checkout', async (c) => {
     reference?: string;
     tracking_code?: string;
   };
-  const ref = String(body.reference ?? '').trim();
-  const flow = wompiFlow(ref);
-  if (!flow) return c.json({ ok: false, error: 'referencia_invalida' }, 400);
-
-  if (c.env.WOMPI_INTEGRITY_SECRET && c.env.SUPABASE_SERVICE_ROLE_KEY) {
-    const tabla =
-      flow === 'cliente'
-        ? 'recargas_wompi_cliente'
-        : flow === 'servicio'
-          ? 'pagos_servicio_wompi'
-          : 'recargas_wompi';
-    const rowRes = await fetch(
-      `${c.env.SUPABASE_URL}/rest/v1/${tabla}?reference=eq.${encodeURIComponent(ref)}&select=monto,estado,created_at&limit=1`,
-      {
-        headers: {
-          apikey: c.env.SUPABASE_SERVICE_ROLE_KEY,
-          Authorization: `Bearer ${c.env.SUPABASE_SERVICE_ROLE_KEY}`,
-        },
-      },
-    );
-    const rows = (await rowRes.json().catch(() => [])) as Array<{
-      monto: number;
-      estado: string;
-      created_at: string;
-    }>;
-    const row = rows[0];
-    if (!row || row.estado !== 'pendiente') {
-      return c.json({ ok: false, error: 'recarga_no_disponible' }, 404);
-    }
-    const centavos = Math.round(Number(row.monto) * 100);
-    const firma = await sha256Hex(`${ref}${centavos}COP${c.env.WOMPI_INTEGRITY_SECRET}`);
-    const site = c.env.SITE_URL || 'https://domixmensajeria.com';
-    const app = c.env.APP_URL || 'https://app.domixmensajeria.com';
-    const redirect =
-      flow === 'cliente'
-        ? `${site}/cuenta?recarga=${ref}`
-        : flow === 'servicio'
-          ? `${site}/seguimiento/${encodeURIComponent(body.tracking_code || '')}?pago=${ref}`
-          : `${app}/ganancias?recarga=${ref}`;
-    const url =
-      'https://checkout.wompi.co/p/?' +
-      new URLSearchParams({
-        'public-key': c.env.WOMPI_PUBLIC_KEY,
-        currency: 'COP',
-        'amount-in-cents': String(centavos),
-        reference: ref,
-        'signature:integrity': firma,
-        'redirect-url': redirect,
-      }).toString();
-    return c.json({ ok: true, url });
-  }
-
-  // Fallback: delegar a Supabase Edge Function `wompi-firma`
-  const edgeRes = await fetch(`${c.env.SUPABASE_URL}/functions/v1/wompi-firma`, {
-    method: 'POST',
-    headers: { apikey: c.env.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reference: ref, tracking_code: body.tracking_code }),
-  });
-  return c.json(await edgeRes.json().catch(() => ({ ok: false })), edgeRes.status as 200);
+  const res = await processWompiCheckout(c.env, body);
+  return c.json(res.body, res.status as 200);
 });
 
 integrationRoutes.post('/wompi/webhook', async (c) => {
-  const secreto = c.env.WOMPI_EVENTS_SECRET;
-  if (!secreto) return c.json({ ok: false, error: 'wompi_no_configurado' }, 503);
-
-  const ev = (await c.req.json().catch(() => null)) as {
-    event?: string;
-    data?: { transaction?: Record<string, unknown> };
-    signature?: { properties?: string[]; checksum?: string };
-    timestamp?: number;
-  } | null;
-  if (!ev) return c.json({ ok: false, error: 'json_invalido' }, 400);
-
-  const leer = (obj: unknown, ruta: string) =>
-    ruta.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], obj);
-
-  const props = ev.signature?.properties ?? [];
-  const concat =
-    props.map((p) => String(leer(ev.data, p) ?? '')).join('') +
-    String(ev.timestamp ?? '') +
-    secreto;
-  const esperado = await sha256Hex(concat);
-  const recibido = (ev.signature?.checksum ?? c.req.header('x-event-checksum') ?? '').toLowerCase();
-  if (!props.length || esperado !== recibido) {
-    return c.json({ ok: false, error: 'firma_invalida' }, 401);
-  }
-
-  if (ev.event !== 'transaction.updated') return c.json({ ok: true, omitido: 'evento' });
-  const t = ev.data?.transaction ?? {};
-  const id = String(t.id ?? '');
-  const ref = String(t.reference ?? '');
-  const flow = wompiFlow(ref);
-  if (!id || !flow) return c.json({ ok: true, omitido: 'no_es_nuestra' });
-
-  const wompiApi = c.env.WOMPI_PUBLIC_KEY?.startsWith('pub_test')
-    ? 'https://sandbox.wompi.co/v1'
-    : 'https://production.wompi.co/v1';
-  const realRes = await fetch(`${wompiApi}/transactions/${encodeURIComponent(id)}`, {
-    headers: { Authorization: `Bearer ${c.env.WOMPI_PUBLIC_KEY}` },
-  });
-  if (!realRes.ok) return c.json({ ok: false, error: 'no_pude_confirmar' }, 502);
-  const real = ((await realRes.json()) as { data?: Record<string, unknown> }).data;
-  if (!real || String(real.reference) !== ref) {
-    return c.json({ ok: false, error: 'referencia_no_coincide' }, 400);
-  }
-
-  const estado = String(real.status);
-  if (estado === 'PENDING') return c.json({ ok: true, omitido: 'pendiente' });
-  const aprobada = estado === 'APPROVED';
-  if (!aprobada && !['DECLINED', 'VOIDED', 'ERROR'].includes(estado)) {
-    return c.json({ ok: true, omitido: estado });
-  }
-
-  const rpcNombre =
-    flow === 'cliente'
-      ? 'wompi_acreditar_cliente'
-      : flow === 'servicio'
-        ? 'wompi_acreditar_servicio'
-        : 'wompi_acreditar';
-  const rpcRes = await supabaseRpc(c.env, rpcNombre, {
-    p_reference: ref,
-    p_tx: id,
-    p_centavos: Number(real.amount_in_cents ?? 0),
-    p_aprobada: aprobada,
-  });
-  const data = await rpcRes.json().catch(() => null);
-  return c.json({ ok: rpcRes.ok, resultado: data }, rpcRes.ok ? 200 : 400);
+  const ev = await c.req.json().catch(() => null);
+  const res = await processWompiWebhook(c.env, ev, c.req.header('x-event-checksum'));
+  return c.json(res.body, res.status as 200);
 });
 
 // ───────────── 5. Google Auth Gateway (Easypanel Self-Hosted + Google GIS) ─────────────
@@ -351,15 +160,14 @@ integrationRoutes.post('/auth/google', async (c) => {
     return c.json({ ok: false, error: 'token_requerido' }, 400);
   }
 
-  const rpcRes = await supabaseRpc(c.env, 'vincular_google_auth', {
+  const rpcRes = await dbRpc(c.env, 'vincular_google_auth', {
     p_email: email,
     p_nombre: nombre,
     p_google_sub: sub,
     p_avatar_url: avatarUrl || null,
     p_phone: body.phone ? normTel(body.phone) : null,
   });
-  const data = await rpcRes.json().catch(() => ({ ok: false }));
-  return c.json(data, rpcRes.ok ? 200 : 500);
+  return c.json(rpcRes.data ?? { ok: false }, rpcRes.ok ? 200 : 500);
 });
 
 // ───────────── 6. Diagnóstico en vivo de integraciones (sin exponer secretos) ─────────────
@@ -393,6 +201,8 @@ integrationRoutes.get('/status', async (c) => {
     latency_ms: Date.now() - t0,
     supabase: {
       configured: Boolean(c.env.SUPABASE_URL && c.env.SUPABASE_ANON_KEY),
+      self_hosted_easypanel: String(c.env.SUPABASE_URL).includes('supabase.domixmensajeria.com'),
+      gateway_proxy: true,
       reachable: supabaseOk,
       mandado_formula_live: mandadoFormulaOk,
     },

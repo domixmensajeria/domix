@@ -1,11 +1,23 @@
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { ArrowLeft, ArrowUpDown, Ticket, User } from 'lucide-react';
 import { img_1c130f49 } from '@domix/assets';
 import styles from './CaliSalidas.module.css';
 import { useCaliSalidasLogic } from './CaliSalidas.logic';
 
+const DATES = [
+  { id: '17', day: 'Hoy', num: '17' },
+  { id: '18', day: 'Vie', num: '18' },
+  { id: '19', day: 'Sáb', num: '19' },
+  { id: '20', day: 'Dom', num: '20' },
+  { id: '21', day: 'Lun', num: '21' },
+];
+
 export function CaliSalidas() {
   const { a, de, inv } = useCaliSalidasLogic();
+  const [selectedDay, setSelectedDay] = useState('17');
+  const { toast } = useDomixFeedback();
   return (
     <>
       <div className={styles.s1}>
@@ -82,26 +94,24 @@ export function CaliSalidas() {
             <span>Cerca de 2 h</span>
           </div>
           <div role="group" aria-label="Fecha" className={styles.s14}>
-            <button type="button" className={styles.s15}>
-              <span className={styles.s16}>Hoy</span>
-              <span className={styles.s17}>17</span>
-            </button>
-            <button type="button" className={styles.s18}>
-              <span className={styles.s16}>Vie</span>
-              <span className={styles.s17}>18</span>
-            </button>
-            <button type="button" className={styles.s18}>
-              <span className={styles.s16}>Sáb</span>
-              <span className={styles.s17}>19</span>
-            </button>
-            <button type="button" className={styles.s18}>
-              <span className={styles.s16}>Dom</span>
-              <span className={styles.s17}>20</span>
-            </button>
-            <button type="button" className={styles.s18}>
-              <span className={styles.s16}>Lun</span>
-              <span className={styles.s17}>21</span>
-            </button>
+            {DATES.map((d) => {
+              const active = selectedDay === d.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setSelectedDay(d.id);
+                    toast(`Mostrando salidas del ${d.day} ${d.num}.`, 'info');
+                  }}
+                  className={active ? styles.s15 : styles.s18}
+                >
+                  <span className={styles.s16}>{d.day}</span>
+                  <span className={styles.s17}>{d.num}</span>
+                </button>
+              );
+            })}
           </div>
           <div className={styles.s19}>
             <RouterLink to="/cali/puesto" className={styles.s20}>

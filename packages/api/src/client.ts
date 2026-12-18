@@ -4,8 +4,7 @@ import { getSession } from './storage';
 type EnvMeta = { env?: Record<string, string | undefined> };
 
 export const SUPABASE_URL =
-  (import.meta as unknown as EnvMeta).env?.VITE_SUPABASE_URL ||
-  'https://pwgofasontumxgzahuph.supabase.co';
+  (import.meta as unknown as EnvMeta).env?.VITE_SUPABASE_URL || 'https://api.domixmensajeria.com';
 export const SUPABASE_ANON_KEY =
   (import.meta as unknown as EnvMeta).env?.VITE_SUPABASE_ANON_KEY || '';
 

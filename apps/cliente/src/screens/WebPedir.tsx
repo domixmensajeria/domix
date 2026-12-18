@@ -1,3 +1,6 @@
+import { copFormatter, cotizarMandado } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { ArrowUpDown, Minus, Plus } from 'lucide-react';
 import {
@@ -13,6 +16,10 @@ import styles from './WebPedir.module.css';
 import { useWebPedirLogic } from './WebPedir.logic';
 
 export function WebPedir() {
+  const { toast } = useDomixFeedback();
+  const [pickup, setPickup] = useState('Centro, Cra. 3 #2-10');
+  const [dropoff, setDropoff] = useState('Zona Pesquera, casa azul');
+  const [waitMinutes, setWaitMinutes] = useState(15);
   const {
     b_domicilio,
     b_encomienda,
@@ -45,6 +52,16 @@ export function WebPedir() {
     turbo,
     turboTxt,
   } = useWebPedirLogic();
+
+  const mandadoQuote = cotizarMandado({ distanceKm: 3, waitMinutes });
+  const mandadoFinal = mandadoQuote.total + (turbo ? 3500 : 0);
+  const displayTotal = s_mandado ? copFormatter(mandadoFinal) : total;
+
+  const swapAddresses = () => {
+    setPickup(dropoff);
+    setDropoff(pickup);
+    toast('Direcciones invertidas.', 'info');
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -157,14 +174,19 @@ export function WebPedir() {
                 <div className={styles.s41}>
                   <div className={styles.s42}>
                     <div className={styles.s43}>Recogemos en</div>
-                    <div className={styles.s44}>Centro, Cra. 3 #2-10</div>
+                    <div className={styles.s44}>{pickup}</div>
                   </div>
                   <div className={styles.s45}>
                     <div className={styles.s43}>Entregamos en</div>
-                    <div className={styles.s44}>Zona Pesquera, casa azul</div>
+                    <div className={styles.s44}>{dropoff}</div>
                   </div>
                 </div>
-                <button type="button" aria-label="Invertir direcciones" className={styles.s46}>
+                <button
+                  type="button"
+                  onClick={swapAddresses}
+                  aria-label="Invertir direcciones"
+                  className={styles.s46}
+                >
                   <ArrowUpDown
                     size={17}
                     strokeWidth={1.7}
@@ -350,7 +372,7 @@ export function WebPedir() {
                     style={{ flexShrink: '0' }}
                   />
                 </button>
-                <span className={styles.s59}>{total}</span>
+                <span className={styles.s59}>{displayTotal}</span>
                 <button type="button" aria-label="Subir 500" onClick={mas} className={styles.s58}>
                   <Plus
                     size={17}
@@ -360,14 +382,69 @@ export function WebPedir() {
                   />
                 </button>
               </div>
+              {s_mandado ? (
+                <div
+                  style={{
+                    background: '#FAF6EE',
+                    border: '1px solid #EADDC7',
+                    borderRadius: 16,
+                    padding: '10px 14px',
+                    marginTop: 8,
+                    marginBottom: 8,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>Espera / compra en tienda</div>
+                    <div style={{ fontSize: 12, color: '#616E80' }}>
+                      Base 15 min gratis · {mandadoQuote.extraWaitMinutes} min extra (+
+                      {copFormatter(mandadoQuote.waitFee)})
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <button
+                      type="button"
+                      onClick={() => setWaitMinutes((m) => Math.max(0, m - 5))}
+                      className={styles.s58}
+                      aria-label="Restar 5 minutos"
+                    >
+                      −
+                    </button>
+                    <span
+                      style={{ fontSize: 13, fontWeight: 700, minWidth: 44, textAlign: 'center' }}
+                    >
+                      {waitMinutes} min
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setWaitMinutes((m) => Math.min(90, m + 5))}
+                      className={styles.s58}
+                      aria-label="Sumar 5 minutos"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               <div className={styles.s60}>
                 <div className={styles.s61}>
-                  <span className={styles.s62}>{svcN}, primeros 2 km</span>
-                  <span className={styles.s63}>{baseTxt}</span>
+                  <span className={styles.s62}>
+                    {s_mandado ? 'Mandado, base 15 min' : `${svcN}, primeros 2 km`}
+                  </span>
+                  <span className={styles.s63}>{s_mandado ? '$5.000' : baseTxt}</span>
                 </div>
                 <div className={styles.s61}>
-                  <span className={styles.s62}>1,7 km más</span>
-                  <span className={styles.s63}>{extraTxt}</span>
+                  <span className={styles.s62}>
+                    {s_mandado ? '3 km × $1.200 + espera' : '1,7 km más'}
+                  </span>
+                  <span className={styles.s63}>
+                    {s_mandado
+                      ? copFormatter(mandadoQuote.distanceFee + mandadoQuote.waitFee)
+                      : extraTxt}
+                  </span>
                 </div>
                 <div className={styles.s61}>
                   <span className={styles.s62}>Turbo</span>
@@ -378,7 +455,7 @@ export function WebPedir() {
             <RouterLink to="/web/pago" className={styles.s64}>
               <span>
                 {'Pagar '}
-                {total}
+                {displayTotal}
               </span>
             </RouterLink>
           </div>

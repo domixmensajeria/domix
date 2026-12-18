@@ -1,11 +1,93 @@
+import { copFormatter } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, Check, LayoutDashboard } from 'lucide-react';
 import { img_d1b9d809 } from '@domix/assets';
+import { panelActions, usePanelStore, type PanelPayout48h } from '../lib/panelStore';
 import styles from './AdminPagos.module.css';
-import { useAdminPagosLogic } from './AdminPagos.logic';
 
 export function AdminPagos() {
-  const { aB, aD, b1, b2, bono, desc, go, mot } = useAdminPagosLogic();
+  const store = usePanelStore();
+  const { openModal, toast } = useDomixFeedback();
+  const [bono, setBono] = useState(true);
+  const [montoText, setMontoText] = useState('$5.000');
+  const [motivoText, setMotivoText] = useState('Bono de puntualidad Domix');
+
+  const desc = !bono;
+  const b1 = bono ? '#FFFFFF' : 'transparent';
+  const b2 = desc ? '#FFFFFF' : 'transparent';
+  const mot = bono ? motivoText : 'Descuento por ajuste de caja';
+  const go = bono ? 'Abonar saldo' : 'Aplicar descuento';
+
+  const pendingTotal = store.payouts
+    .filter((p) => !p.dispersado)
+    .reduce((sum, p) => sum + p.monto, 0);
+
+  const selectedWallet =
+    store.walletTargets.find((w) => w.id === store.selectedWalletId) ?? store.walletTargets[0]!;
+
+  const filteredWallets = store.walletQuery.trim()
+    ? store.walletTargets.filter(
+        (w) =>
+          w.name.toLowerCase().includes(store.walletQuery.toLowerCase()) ||
+          w.phone.includes(store.walletQuery.trim()),
+      )
+    : store.walletTargets;
+
+  const handleDownloadCsv = () => {
+    const header = 'Conductor,Cuenta,VenceEn,MontoCOP,Estado,Referencia';
+    const rows = store.payouts.map((p) =>
+      [
+        p.conductor,
+        p.cuenta,
+        p.vence,
+        p.monto,
+        p.dispersado ? 'Dispersado' : 'Pendiente',
+        p.referencia ?? '',
+      ].join(','),
+    );
+    const csv = `\uFEFF${[header, ...rows].join('\n')}`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `domix-pagos-48h-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast('Reporte CSV de dispersiones 48 h descargado.', 'success');
+  };
+
+  const openDispersarModal = (payout: PanelPayout48h) => {
+    openModal({
+      badge: `Dispersión 48 h · ${payout.cuenta}`,
+      title: `Registrar giro a ${payout.conductor}`,
+      subtitle: payout.servicio,
+      summaryRows: [
+        { label: 'Conductor', value: payout.conductor },
+        { label: 'Destino', value: payout.cuenta },
+        { label: 'Monto neto', value: copFormatter(payout.monto) },
+      ],
+      fields: [
+        {
+          name: 'referencia',
+          label: 'Comprobante o referencia bancaria',
+          defaultValue: `NEQ-${String(payout.monto).padStart(6, '0')}`,
+          required: true,
+        },
+      ],
+      confirmLabel: 'Confirmar dispersión',
+      onConfirm: async (v) => {
+        await panelActions.dispersarPayout(payout.id, v.referencia);
+        toast(
+          `Dispersión de ${copFormatter(payout.monto)} a ${payout.conductor} registrada.`,
+          'success',
+        );
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -213,7 +295,7 @@ export function AdminPagos() {
           <main className={styles.s18}>
             <header className={styles.s19}>
               <h1 className={styles.s20}>Pagos y dispersión 48 h</h1>
-              <button type="button" className={styles.s21}>
+              <button type="button" onClick={handleDownloadCsv} className={styles.s21}>
                 <svg
                   aria-hidden="true"
                   width="18"
@@ -232,7 +314,19 @@ export function AdminPagos() {
                 </svg>
                 <span>Descargar</span>
               </button>
-              <button type="button" className={styles.s22}>
+              <button
+                type="button"
+                onClick={async () => {
+                  const count = await panelActions.dispersarVencidos();
+                  toast(
+                    count > 0
+                      ? `${count} giro(s) urgentes dispersados y conciliados.`
+                      : 'No hay giros urgentes pendientes.',
+                    count > 0 ? 'success' : 'info',
+                  );
+                }}
+                className={styles.s22}
+              >
                 <svg
                   aria-hidden="true"
                   width="18"
@@ -255,7 +349,7 @@ export function AdminPagos() {
               <section className={styles.s24}>
                 <div className={styles.s25}>
                   <h2 className={styles.s26}>Por dispersar</h2>
-                  <span className={styles.s27}>$327.400</span>
+                  <span className={styles.s27}>{copFormatter(pendingTotal)}</span>
                 </div>
                 <div className={styles.s28}>
                   <table className={['t', styles.s29].join(' ')}>
@@ -277,86 +371,48 @@ export function AdminPagos() {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <th scope="row" className={styles.s33}>
-                          Luis Caicedo
-                        </th>
-                        <td className={styles.s34}>Bancolombia</td>
-                        <td className={styles.s34}>
-                          <div className={styles.s35}>
-                            <span className={styles.s36}>
-                              <span className={styles.s37}></span>
-                            </span>
-                            <span>9 h</span>
-                          </div>
-                        </td>
-                        <td className={styles.s38}>$98.000</td>
-                        <td className={styles.s38}>
-                          <button type="button" className={styles.s22}>
-                            <span>Registrar</span>
-                          </button>
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row" className={styles.s33}>
-                          Maryuri Angulo
-                        </th>
-                        <td className={styles.s34}>Daviplata</td>
-                        <td className={styles.s34}>
-                          <div className={styles.s35}>
-                            <span className={styles.s36}>
-                              <span className={styles.s39}></span>
-                            </span>
-                            <span>14 h</span>
-                          </div>
-                        </td>
-                        <td className={styles.s38}>$76.300</td>
-                        <td className={styles.s38}>
-                          <button type="button" className={styles.s21}>
-                            <span>Registrar</span>
-                          </button>
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row" className={styles.s33}>
-                          Jhon Mosquera
-                        </th>
-                        <td className={styles.s34}>Nequi</td>
-                        <td className={styles.s34}>
-                          <div className={styles.s35}>
-                            <span className={styles.s36}>
-                              <span className={styles.s40}></span>
-                            </span>
-                            <span>26 h</span>
-                          </div>
-                        </td>
-                        <td className={styles.s38}>$98.200</td>
-                        <td className={styles.s38}>
-                          <button type="button" className={styles.s21}>
-                            <span>Registrar</span>
-                          </button>
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row" className={styles.s33}>
-                          Kevin Hurtado
-                        </th>
-                        <td className={styles.s34}>Nequi</td>
-                        <td className={styles.s34}>
-                          <div className={styles.s35}>
-                            <span className={styles.s36}>
-                              <span className={styles.s41}></span>
-                            </span>
-                            <span>31 h</span>
-                          </div>
-                        </td>
-                        <td className={styles.s38}>$54.900</td>
-                        <td className={styles.s38}>
-                          <button type="button" className={styles.s21}>
-                            <span>Registrar</span>
-                          </button>
-                        </td>
-                      </tr>
+                      {store.payouts.map((payout, idx) => (
+                        <tr key={payout.id}>
+                          <th scope="row" className={styles.s33}>
+                            {payout.conductor}
+                          </th>
+                          <td className={styles.s34}>{payout.cuenta}</td>
+                          <td className={styles.s34}>
+                            <div className={styles.s35}>
+                              <span className={styles.s36}>
+                                <span
+                                  className={
+                                    idx === 0
+                                      ? styles.s37
+                                      : idx === 1
+                                        ? styles.s39
+                                        : idx === 2
+                                          ? styles.s40
+                                          : styles.s41
+                                  }
+                                ></span>
+                              </span>
+                              <span>{payout.dispersado ? 'Dispersado' : payout.vence}</span>
+                            </div>
+                          </td>
+                          <td className={styles.s38}>{copFormatter(payout.monto)}</td>
+                          <td className={styles.s38}>
+                            {payout.dispersado ? (
+                              <span style={{ fontSize: 12, fontWeight: 700, color: '#0A7B56' }}>
+                                ✓ {payout.referencia}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openDispersarModal(payout)}
+                                className={payout.urgente ? styles.s22 : styles.s21}
+                              >
+                                <span>Registrar</span>
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                     <tfoot>
                       <tr>
@@ -369,7 +425,7 @@ export function AdminPagos() {
                         <td className={styles.s42}>
                           <br />
                         </td>
-                        <td className={styles.s43}>$327.400</td>
+                        <td className={styles.s43}>{copFormatter(pendingTotal)}</td>
                         <td className={styles.s43}>
                           <br />
                         </td>
@@ -440,28 +496,55 @@ export function AdminPagos() {
                     </svg>
                   </span>
                   <input
-                    defaultValue="Yuli"
+                    value={store.walletQuery}
+                    onChange={(e) => panelActions.setWalletQuery(e.target.value)}
                     aria-label="Buscar conductor o cliente"
                     className={styles.s51}
                   />
                 </label>
-                <div className={styles.s52}>
-                  <span className={styles.s53}>YR</span>
-                  <div className={styles.s15}>
-                    <div className={styles.s54}>Yuli Riascos</div>
-                    <div className={styles.s55}>Cliente, saldo $45.000</div>
-                  </div>
-                  <Check
-                    size={20}
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                    style={{ flexShrink: '0' }}
-                  />
-                </div>
+                {filteredWallets.slice(0, 2).map((target) => {
+                  const selected = target.id === selectedWallet.id;
+                  const initials = target.name
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((p) => p[0])
+                    .join('');
+                  return (
+                    <button
+                      key={target.id}
+                      type="button"
+                      onClick={() => panelActions.selectWalletTarget(target.id)}
+                      className={styles.s52}
+                      style={{
+                        border: selected ? '1.5px solid #2B5B82' : '1px solid transparent',
+                        cursor: 'pointer',
+                        width: '100%',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span className={styles.s53}>{initials}</span>
+                      <div className={styles.s15}>
+                        <div className={styles.s54}>{target.name}</div>
+                        <div className={styles.s55}>
+                          {target.kind === 'cliente' ? 'Cliente' : 'Repartidor'}, saldo{' '}
+                          {copFormatter(target.balance)}
+                        </div>
+                      </div>
+                      {selected ? (
+                        <Check
+                          size={20}
+                          strokeWidth={1.7}
+                          aria-hidden="true"
+                          style={{ flexShrink: '0' }}
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
                 <div role="group" aria-label="Tipo" className={styles.s56}>
                   <button
                     type="button"
-                    onClick={aB}
+                    onClick={() => setBono(true)}
                     aria-pressed={bono}
                     style={{
                       border: '0',
@@ -483,7 +566,7 @@ export function AdminPagos() {
                   </button>
                   <button
                     type="button"
-                    onClick={aD}
+                    onClick={() => setBono(false)}
                     aria-pressed={desc}
                     style={{
                       border: '0',
@@ -506,13 +589,43 @@ export function AdminPagos() {
                 </div>
                 <label className={styles.s57}>
                   <span className={styles.s58}>Monto</span>
-                  <input defaultValue="$5.000" className={styles.s59} />
+                  <input
+                    value={montoText}
+                    onChange={(e) => setMontoText(e.target.value)}
+                    className={styles.s59}
+                  />
                 </label>
                 <label className={styles.s57}>
                   <span className={styles.s58}>Motivo, lo verá en su pantalla</span>
-                  <input defaultValue={mot} readOnly className={styles.s60} />
+                  <input
+                    value={mot}
+                    onChange={(e) => setMotivoText(e.target.value)}
+                    className={styles.s60}
+                  />
                 </label>
-                <button type="button" className={styles.s61}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const digits = Number.parseInt(montoText.replace(/[^\d]/g, ''), 10) || 0;
+                    if (digits <= 0) {
+                      toast('Ingresa un monto mayor a $0.', 'warn');
+                      return;
+                    }
+                    const signed = bono ? digits : -digits;
+                    const updated = await panelActions.applyWalletAdjustment(
+                      selectedWallet.id,
+                      signed,
+                      mot,
+                    );
+                    if (updated) {
+                      toast(
+                        `${bono ? 'Bono' : 'Descuento'} de ${copFormatter(digits)} aplicado a ${updated.name}. Nuevo saldo: ${copFormatter(updated.balance)}.`,
+                        'success',
+                      );
+                    }
+                  }}
+                  className={styles.s61}
+                >
                   {go}
                 </button>
               </section>

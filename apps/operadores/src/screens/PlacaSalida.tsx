@@ -1,4 +1,6 @@
-import { Fragment } from 'react';
+import { caliCambiarEstadoSalida, caliMarcarAbordado } from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
+import { Fragment, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, QrCode } from 'lucide-react';
 import { img_bc39efbf } from '@domix/assets';
@@ -7,6 +9,55 @@ import { usePlacaSalidaLogic } from './PlacaSalida.logic';
 
 export function PlacaSalida() {
   const { abord, pax, pct } = usePlacaSalidaLogic();
+  const { openModal, toast } = useDomixFeedback();
+  const [tripStarted, setTripStarted] = useState(false);
+
+  const handleStartTrip = () => {
+    openModal({
+      badge: 'Corredor Buenaventura → Cali',
+      title: tripStarted ? 'Viaje en ruta' : 'Iniciar viaje hacia Cali',
+      subtitle: 'Se notificará a todos los pasajeros abordados y al panel de despacho.',
+      summaryRows: [
+        { label: 'Ocupación actual', value: String(abord) },
+        { label: 'Vehículo', value: 'Placa blanca WXK 482' },
+      ],
+      confirmLabel: tripStarted ? 'Confirmar arribo a Cali' : 'Salir ahora',
+      onConfirm: async () => {
+        await caliCambiarEstadoSalida({ estado: tripStarted ? 'completado' : 'en_ruta' }).catch(
+          () => undefined,
+        );
+        setTripStarted((prev) => !prev);
+        toast(
+          tripStarted
+            ? 'Viaje marcado como finalizado. Liquidación lista en Pagos.'
+            : 'Salida iniciada hacia Cali. Buen viaje.',
+          'success',
+        );
+      },
+    });
+  };
+
+  const handleScanTicket = () => {
+    openModal({
+      badge: 'Validación de abordaje',
+      title: 'Escanear o ingresar ticket QR',
+      subtitle: 'Valida el código del pasajero para marcarlo a bordo.',
+      fields: [
+        {
+          name: 'codigo',
+          label: 'Código ticket Domix Cali',
+          defaultValue: 'CAL-9412',
+          required: true,
+        },
+      ],
+      confirmLabel: 'Validar pasajero',
+      onConfirm: async (v) => {
+        const code = (v.codigo ?? 'CAL-9412').toUpperCase();
+        await caliMarcarAbordado({ codigo: code }).catch(() => undefined);
+        toast(`Ticket ${code} validado. Pasajero autorizado a bordo.`, 'success');
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -113,10 +164,15 @@ export function PlacaSalida() {
             ))}
           </section>
           <div className={styles.s26}>
-            <button type="button" className={styles.s27}>
-              Iniciar viaje
+            <button type="button" onClick={handleStartTrip} className={styles.s27}>
+              {tripStarted ? 'En ruta · Marcar llegada' : 'Iniciar viaje'}
             </button>
-            <button type="button" aria-label="Escanear QR del ticket" className={styles.s28}>
+            <button
+              type="button"
+              onClick={handleScanTicket}
+              aria-label="Escanear QR del ticket"
+              className={styles.s28}
+            >
               <QrCode size={22} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
             </button>
           </div>

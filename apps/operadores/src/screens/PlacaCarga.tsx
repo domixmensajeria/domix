@@ -1,9 +1,13 @@
-import { Link as RouterLink } from 'react-router';
+import { caliConductorCrearEncomienda } from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { Banknote, BusFront } from 'lucide-react';
 import styles from './PlacaCarga.module.css';
 import { usePlacaCargaLogic } from './PlacaCarga.logic';
 
 export function PlacaCarga() {
+  const feedback = useDomixFeedback();
+  const navigate = useNavigate();
   const {
     a,
     cin2,
@@ -112,7 +116,23 @@ export function PlacaCarga() {
               <div className={styles.s16}>{total}</div>
             </div>
           </div>
-          <button type="button" className={styles.s17}>
+          <button
+            type="button"
+            onClick={async () => {
+              const guia = `ENC-${Math.floor(5000 + Math.random() * 4999)}`;
+              await caliConductorCrearEncomienda({
+                largo: l,
+                ancho: a,
+                alto: n,
+                peso_kg: kg,
+                declarado: dec,
+                total_cobro: total,
+              }).catch(() => undefined);
+              feedback.toast(`Encomienda ${guia} registrada (${total} · ganas ${con}).`, 'success');
+              navigate('/cali/liquidacion');
+            }}
+            className={styles.s17}
+          >
             Registrar encomienda
           </button>
         </div>

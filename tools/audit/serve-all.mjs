@@ -49,11 +49,7 @@ function matchHeaders(rules, urlPath) {
   const out = {};
   for (const rule of rules) {
     const regexStr =
-      '^' +
-      rule.pattern
-        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/\*/g, '.*') +
-      '$';
+      '^' + rule.pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$';
     if (new RegExp(regexStr).test(urlPath)) {
       for (const [k, v] of rule.headers) out[k] = v;
     }
@@ -208,7 +204,9 @@ async function createApiServer(port) {
       res.end(buf);
     } catch (err) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: false, error: err instanceof Error ? err.message : 'server_error' }));
+      res.end(
+        JSON.stringify({ ok: false, error: err instanceof Error ? err.message : 'server_error' }),
+      );
     }
   });
 

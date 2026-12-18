@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
-    "SUPABASE_URL": "https://pwgofasontumxgzahuph.supabase.co",
+    "SUPABASE_URL": "https://supabase.domixmensajeria.com",
     "SITE_URL": "https://domixmensajeria.com",
     "APP_URL": "https://app.domixmensajeria.com",
     "ANTHROPIC_MODEL": "claude-sonnet-4-5",
@@ -14,7 +14,7 @@
     "RESEND_FROM": "Domix <onboarding@resend.dev>",
     "EMAIL_OPERACIONES": "domixmensajeriasas@gmail.com",
     "GOOGLE_CLIENT_ID": "",
-    "ALLOWED_ORIGINS": "https://domixmensajeria.com,https://negocios.domixmensajeria.com,https://app.domixmensajeria.com,https://panel.domixmensajeria.com,http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003",
+    "ALLOWED_ORIGINS": "https://domixmensajeria.com,https://negocios.domixmensajeria.com,https://app.domixmensajeria.com,https://panel.domixmensajeria.com,http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:3002,http://127.0.0.1:3003",
   },
   "routes": [{ "pattern": "api.domixmensajeria.com", "custom_domain": true }],
   "secrets": {

@@ -1,3 +1,5 @@
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { ChevronDown, ScanLine, User } from 'lucide-react';
 import {
@@ -13,16 +15,54 @@ import {
 import styles from './Main.module.css';
 
 export function Main() {
+  const { openModal, toast } = useDomixFeedback();
+  const [address, setAddress] = useState('Centro, Cra. 3');
+
+  const openLocationPicker = () => {
+    openModal({
+      badge: 'Punto de recogida',
+      title: '¿Dónde estás en Buenaventura?',
+      subtitle: 'Usamos esta dirección para mostrarte tarifas y tiempos reales cerca de ti.',
+      fields: [
+        {
+          name: 'barrio',
+          label: 'Barrio o dirección',
+          type: 'select',
+          defaultValue: address,
+          options: [
+            { value: 'Centro, Cra. 3', label: 'Centro, Cra. 3 #2-10' },
+            { value: 'Bellavista, Mz 4', label: 'Bellavista, Mz 4 Casa 12' },
+            { value: 'Muelle El Piñal', label: 'Muelle El Piñal' },
+            { value: 'La Independencia', label: 'La Independencia' },
+            { value: 'Zona Pesquera', label: 'Zona Pesquera' },
+          ],
+        },
+        {
+          name: 'custom',
+          label: 'O escribe otra dirección exacta',
+          placeholder: 'Calle, manzana o referencia',
+        },
+      ],
+      confirmLabel: 'Confirmar ubicación',
+      onConfirm: (v) => {
+        const next = (v.custom ?? '').trim() || (v.barrio ?? 'Centro, Cra. 3');
+        setAddress(next);
+        sessionStorage.setItem('domix_pickup_address', next);
+        toast(`Ubicación actualizada: ${next}.`, 'success');
+      },
+    });
+  };
+
   return (
     <>
       <div className={styles.s1}>
         <div className={styles.s2}>
           <header className={styles.s3}>
             <span className={styles.s4}>YR</span>
-            <button type="button" className={styles.s5}>
+            <button type="button" onClick={openLocationPicker} className={styles.s5}>
               <span className={styles.s6}>Hola, Yuli. Estás en</span>
               <span className={styles.s7}>
-                {'Centro, Cra. 3 '}
+                {`${address} `}
                 <ChevronDown
                   size={16}
                   strokeWidth={1.7}

@@ -1,9 +1,11 @@
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import styles from './CaliEncomienda.module.css';
 import { useCaliEncomiendaLogic } from './CaliEncomienda.logic';
 
 export function CaliEncomienda() {
+  const { openModal, toast } = useDomixFeedback();
   const {
     a,
     cin2,
@@ -28,6 +30,49 @@ export function CaliEncomienda() {
     total,
     vol,
   } = useCaliEncomiendaLogic();
+
+  const fireInput = (setter: (e: any) => void, val: string) => setter({ target: { value: val } });
+
+  const openPresetMeasure = () => {
+    openModal({
+      badge: 'Guía rápida de medidas',
+      title: 'Tamaño de caja estimado',
+      subtitle: 'Elige una referencia estándar o mide con tu celular para ajustar medidas.',
+      fields: [
+        {
+          name: 'preset',
+          label: 'Referencia de tamaño',
+          type: 'select',
+          defaultValue: 'mediana',
+          options: [
+            { value: 'sobre', label: 'Sobre / pequeña (25 × 20 × 10 cm · 2 kg)' },
+            { value: 'mediana', label: 'Caja mediana (40 × 30 × 25 cm · 8 kg)' },
+            { value: 'grande', label: 'Caja grande (60 × 45 × 40 cm · 18 kg)' },
+          ],
+        },
+      ],
+      confirmLabel: 'Aplicar medidas',
+      onConfirm: (v) => {
+        if (v.preset === 'sobre') {
+          fireInput(set_l, '25');
+          fireInput(set_a, '20');
+          fireInput(set_n, '10');
+          fireInput(set_kg, '2');
+        } else if (v.preset === 'grande') {
+          fireInput(set_l, '60');
+          fireInput(set_a, '45');
+          fireInput(set_n, '40');
+          fireInput(set_kg, '18');
+        } else {
+          fireInput(set_l, '40');
+          fireInput(set_a, '30');
+          fireInput(set_n, '25');
+          fireInput(set_kg, '8');
+        }
+        toast('Medidas y tarifa a Cali recalculadas al instante.', 'success');
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -36,7 +81,7 @@ export function CaliEncomienda() {
             <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
           </RouterLink>
           <h1 className={styles.s4}>Tu paquete a Cali</h1>
-          <button type="button" className={styles.s5}>
+          <button type="button" onClick={openPresetMeasure} className={styles.s5}>
             <svg
               aria-hidden="true"
               width="16"

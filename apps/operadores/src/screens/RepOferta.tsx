@@ -1,9 +1,23 @@
-import { Link as RouterLink } from 'react-router';
+import { useDomixFeedback } from '@domix/ui';
+import { useEffect, useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { X } from 'lucide-react';
 import { img_1959f9ad, img_ba504eb2 } from '@domix/assets';
 import styles from './RepOferta.module.css';
 
 export function RepOferta() {
+  const [secondsLeft, setSecondsLeft] = useState(18);
+  const navigate = useNavigate();
+  const { toast } = useDomixFeedback();
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev <= 1 ? 18 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const strokeOffset = Math.round(((18 - secondsLeft) / 18) * 207);
   return (
     <>
       <div className={styles.s1}>
@@ -110,7 +124,11 @@ export function RepOferta() {
               <div className={styles.s20}>$8.050</div>
               <div className={styles.s21}>para ti, de $11.500</div>
             </div>
-            <div role="timer" aria-label="18 segundos para aceptar" className={styles.s22}>
+            <div
+              role="timer"
+              aria-label={`${secondsLeft} segundos para aceptar`}
+              className={styles.s22}
+            >
               <svg
                 aria-hidden="true"
                 width="76"
@@ -127,11 +145,11 @@ export function RepOferta() {
                   stroke="#0E2238"
                   strokeLinecap="round"
                   strokeDasharray="207"
-                  strokeDashoffset="58"
+                  strokeDashoffset={strokeOffset}
                   transform="rotate(-90 38 38)"
                 ></circle>
               </svg>
-              <span className={styles.s23}>18</span>
+              <span className={styles.s23}>{secondsLeft}</span>
             </div>
           </div>
           <div className={styles.s24}>
@@ -156,10 +174,22 @@ export function RepOferta() {
             </div>
           </div>
           <div className={styles.s31}>
-            <RouterLink to="/home" aria-label="Rechazar" className={styles.s32}>
+            <button
+              type="button"
+              aria-label="Rechazar"
+              onClick={() => {
+                toast('Oferta rechazada. Sigues en línea para el siguiente pedido.', 'info');
+                navigate('/home');
+              }}
+              className={styles.s32}
+            >
               <X size={21} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-            </RouterLink>
-            <RouterLink to="/home/entrega" className={styles.s33}>
+            </button>
+            <RouterLink
+              to="/home/entrega"
+              onClick={() => toast('Pedido aceptado. Dirígete al punto de recogida.', 'success')}
+              className={styles.s33}
+            >
               Aceptar pedido
             </RouterLink>
           </div>

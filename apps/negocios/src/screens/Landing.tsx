@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import {
   img_1cfcea97,
@@ -24,10 +25,19 @@ import { Pedir } from './Pedir';
 import { Pago } from './Pago';
 import { Seguimiento } from './Seguimiento';
 import styles from './Landing.module.css';
-import { useLandingLogic } from './Landing.logic';
 
 export function Landing() {
-  const { no } = useLandingLogic();
+  const [pickup, setPickup] = useState('');
+  const [dropoff, setDropoff] = useState('');
+  const query = new URLSearchParams();
+  if (pickup.trim()) query.set('from', pickup.trim());
+  if (dropoff.trim()) query.set('to', dropoff.trim());
+  const pedirHref = `${appUrl('cliente', '/pedir')}${query.toString() ? `?${query.toString()}` : ''}`;
+
+  const handleQuoteSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    window.location.href = pedirHref;
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -109,10 +119,12 @@ export function Landing() {
                     Domicilios, mandados y trámites en Buenaventura desde $6.000. Viajes y carga a
                     Cali.
                   </p>
-                  <form onSubmit={no} className={styles.s14}>
+                  <form onSubmit={handleQuoteSubmit} className={styles.s14}>
                     <label className={styles.s15}>
                       <span className={styles.s16}></span>
                       <input
+                        value={pickup}
+                        onChange={(e) => setPickup(e.target.value)}
                         placeholder="¿Dónde recogemos?"
                         aria-label="Dónde recogemos"
                         className={styles.s17}
@@ -122,14 +134,20 @@ export function Landing() {
                     <label className={styles.s15}>
                       <span className={styles.s19}></span>
                       <input
+                        value={dropoff}
+                        onChange={(e) => setDropoff(e.target.value)}
                         placeholder="¿A dónde va?"
                         aria-label="A dónde va"
                         className={styles.s17}
                       />
                     </label>
-                    <a href={appUrl('cliente', '/pedir')} className={styles.s20}>
+                    <button
+                      type="submit"
+                      className={styles.s20}
+                      style={{ border: 0, cursor: 'pointer', font: 'inherit' }}
+                    >
                       Ver el precio
-                    </a>
+                    </button>
                   </form>
                 </div>
                 <div

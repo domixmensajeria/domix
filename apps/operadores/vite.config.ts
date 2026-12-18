@@ -34,6 +34,10 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
+            urlPattern: /^https:\/\/(api|supabase)\.domixmensajeria\.com\/.*/i,
+            handler: 'NetworkOnly',
+          },
+          {
             urlPattern: /^https:\/\/[^/]*supabase\.co\/.*/i,
             handler: 'NetworkOnly',
           },
@@ -42,7 +46,7 @@ export default defineConfig({
             handler: 'NetworkOnly',
           },
           {
-            urlPattern: /\/(auth|rest|functions|realtime)\/v1\/.*/i,
+            urlPattern: /\/(auth|rest|storage|functions|realtime)\/v1\/.*/i,
             handler: 'NetworkOnly',
           },
         ],

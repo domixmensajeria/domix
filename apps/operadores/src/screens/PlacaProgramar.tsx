@@ -1,5 +1,7 @@
+import { caliProgramarMiSalida } from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
 import { Fragment } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { Banknote, BusFront, Minus, Plus } from 'lucide-react';
 import { img_bc39efbf } from '@domix/assets';
 import styles from './PlacaProgramar.module.css';
@@ -7,6 +9,8 @@ import { usePlacaProgramarLogic } from './PlacaProgramar.logic';
 
 export function PlacaProgramar() {
   const { cup, dias, horas, ma, me, neto, sent, sv, ven } = usePlacaProgramarLogic();
+  const feedback = useDomixFeedback();
+  const navigate = useNavigate();
   return (
     <>
       <div className={styles.s1}>
@@ -162,7 +166,19 @@ export function PlacaProgramar() {
             </div>
             <span className={styles.s21}>90% es tuyo</span>
           </div>
-          <button type="button" className={styles.s22}>
+          <button
+            type="button"
+            onClick={async () => {
+              const { toast } = feedback;
+              await caliProgramarMiSalida({
+                cupos: cup,
+                espera_min: ven,
+              }).catch(() => undefined);
+              toast(`Salida publicada (${cup} puestos · neto est. ${neto}).`, 'success');
+              navigate('/cali');
+            }}
+            className={styles.s22}
+          >
             Publicar salida
           </button>
         </div>

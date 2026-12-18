@@ -1,9 +1,80 @@
+import { copFormatter } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, LayoutDashboard, Plus } from 'lucide-react';
 import { img_d1b9d809, img_f56f6ab7 } from '@domix/assets';
+import { panelActions, usePanelStore } from '../lib/panelStore';
 import styles from './AdminMasiva.module.css';
 
 export function AdminMasiva() {
+  const store = usePanelStore();
+  const { openModal, toast } = useDomixFeedback();
+
+  const totalPackages = store.masivaBatches.reduce((a, b) => a + b.entregas, 0);
+  const totalRevenue = store.masivaBatches.reduce((a, b) => a + b.entregas * b.tarifaUnidad, 0);
+
+  const openAlliesModal = () => {
+    const allies = Array.from(new Set(store.masivaBatches.map((b) => b.empresa)));
+    openModal({
+      badge: 'Empresas con convenio B2B',
+      title: 'Comercios aliados activos',
+      subtitle: 'Comercios con recogida programada y tarifa preferencial por volumen.',
+      summaryRows: allies.map((empresa) => {
+        const count = store.masivaBatches
+          .filter((b) => b.empresa === empresa)
+          .reduce((acc, b) => acc + b.entregas, 0);
+        return { label: empresa, value: `${count} envíos activos` };
+      }),
+      confirmLabel: 'Entendido',
+    });
+  };
+
+  const openNewBatchModal = () => {
+    openModal({
+      badge: 'Despacho masivo',
+      title: 'Nuevo lote de entregas',
+      subtitle: 'La tarifa por unidad se ajusta automáticamente según volumen.',
+      fields: [
+        {
+          name: 'empresa',
+          label: 'Comercio o empresa',
+          placeholder: 'Ej. Droguería La Rebaja',
+          required: true,
+        },
+        {
+          name: 'titulo',
+          label: 'Ventana de recogida',
+          defaultValue: 'Hoy, 2 a 6',
+          required: true,
+        },
+        {
+          name: 'entregas',
+          label: 'Cantidad de paquetes',
+          type: 'number',
+          defaultValue: '12',
+          required: true,
+        },
+        {
+          name: 'zona',
+          label: 'Zona de entrega',
+          defaultValue: 'Centro · Bellavista · Piñal',
+        },
+      ],
+      confirmLabel: 'Programar lote',
+      onConfirm: async (v) => {
+        const item = await panelActions.createMasivaBatch({
+          empresa: (v.empresa ?? 'Comercio aliado').trim(),
+          titulo: (v.titulo ?? 'Hoy, 2 a 6').trim(),
+          entregas: Math.max(1, Number(v.entregas) || 10),
+          zona: (v.zona ?? 'Urbano').trim() || 'Urbano',
+        });
+        toast(
+          `${item.id} programado (${item.entregas} envíos a ${copFormatter(item.tarifaUnidad)} c/u).`,
+          'success',
+        );
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -211,7 +282,7 @@ export function AdminMasiva() {
           <main className={styles.s18}>
             <header className={styles.s19}>
               <h1 className={styles.s20}>Entrega masiva</h1>
-              <button type="button" className={styles.s21}>
+              <button type="button" onClick={openAlliesModal} className={styles.s21}>
                 <svg
                   aria-hidden="true"
                   width="18"
@@ -232,7 +303,7 @@ export function AdminMasiva() {
                 </svg>
                 <span>Empresas aliadas</span>
               </button>
-              <button type="button" className={styles.s22}>
+              <button type="button" onClick={openNewBatchModal} className={styles.s22}>
                 <Plus size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
                 <span>Nuevo lote</span>
               </button>
@@ -241,15 +312,15 @@ export function AdminMasiva() {
               <img src={img_f56f6ab7} alt="" className={styles.s24} />
               <div className={styles.s25}>
                 <div className={styles.s26}>Paquetes hoy</div>
-                <div className={styles.s27}>36</div>
+                <div className={styles.s27}>{totalPackages}</div>
               </div>
               <div className={styles.s25}>
                 <div className={styles.s26}>Lotes</div>
-                <div className={styles.s27}>2</div>
+                <div className={styles.s27}>{store.masivaBatches.length}</div>
               </div>
               <div className={styles.s25}>
                 <div className={styles.s26}>Ingreso</div>
-                <div className={styles.s27}>$150.000</div>
+                <div className={styles.s27}>{copFormatter(totalRevenue)}</div>
               </div>
             </section>
             <section>
@@ -281,90 +352,37 @@ export function AdminMasiva() {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <th scope="row" className={styles.s36}>
-                        MAS-9C40B7
-                      </th>
-                      <td className={styles.s37}>Variedades del Pacífico</td>
-                      <td className={styles.s37}>Hoy, 8 a 12</td>
-                      <td className={styles.s38}>24</td>
-                      <td className={styles.s38}>$4.000</td>
-                      <td className={styles.s38}>$96.000</td>
-                      <td className={styles.s37}>
-                        <div className={styles.s39}>
-                          <span className={styles.s40}>En ruta</span>
-                          <span className={styles.s41}>
-                            <span className={styles.s42}></span>
-                            <span className={styles.s42}></span>
-                            <span className={styles.s42}></span>
-                            <span className={styles.s43}></span>
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s36}>
-                        MAS-9C3F12
-                      </th>
-                      <td className={styles.s37}>Droguería San Rafael</td>
-                      <td className={styles.s37}>Hoy, 2 a 6</td>
-                      <td className={styles.s38}>12</td>
-                      <td className={styles.s38}>$4.500</td>
-                      <td className={styles.s38}>$54.000</td>
-                      <td className={styles.s37}>
-                        <div className={styles.s39}>
-                          <span className={styles.s40}>Confirmada</span>
-                          <span className={styles.s41}>
-                            <span className={styles.s42}></span>
-                            <span className={styles.s42}></span>
-                            <span className={styles.s43}></span>
-                            <span className={styles.s43}></span>
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s36}>
-                        MAS-9C5A08
-                      </th>
-                      <td className={styles.s37}>Tienda Mar y Sol</td>
-                      <td className={styles.s37}>Mañana, 8 a 12</td>
-                      <td className={styles.s38}>8</td>
-                      <td className={styles.s38}>$5.000</td>
-                      <td className={styles.s38}>$40.000</td>
-                      <td className={styles.s37}>
-                        <div className={styles.s39}>
-                          <span className={styles.s40}>Programada</span>
-                          <span className={styles.s41}>
-                            <span className={styles.s42}></span>
-                            <span className={styles.s43}></span>
-                            <span className={styles.s43}></span>
-                            <span className={styles.s43}></span>
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s36}>
-                        MAS-9C5B31
-                      </th>
-                      <td className={styles.s37}>Calzado El Paso</td>
-                      <td className={styles.s37}>Mañana, flexible</td>
-                      <td className={styles.s38}>31</td>
-                      <td className={styles.s38}>$3.800</td>
-                      <td className={styles.s38}>$117.800</td>
-                      <td className={styles.s37}>
-                        <div className={styles.s39}>
-                          <span className={styles.s40}>Programada</span>
-                          <span className={styles.s41}>
-                            <span className={styles.s42}></span>
-                            <span className={styles.s43}></span>
-                            <span className={styles.s43}></span>
-                            <span className={styles.s43}></span>
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
+                    {store.masivaBatches.map((batch) => {
+                      const ratio = batch.entregas > 0 ? batch.completadas / batch.entregas : 0;
+                      const filledBars = Math.max(1, Math.min(4, Math.round(ratio * 4)));
+                      return (
+                        <tr key={batch.id}>
+                          <th scope="row" className={styles.s36}>
+                            {batch.id}
+                          </th>
+                          <td className={styles.s37}>{batch.empresa}</td>
+                          <td className={styles.s37}>{batch.titulo}</td>
+                          <td className={styles.s38}>{batch.entregas}</td>
+                          <td className={styles.s38}>{copFormatter(batch.tarifaUnidad)}</td>
+                          <td className={styles.s38}>
+                            {copFormatter(batch.entregas * batch.tarifaUnidad)}
+                          </td>
+                          <td className={styles.s37}>
+                            <div className={styles.s39}>
+                              <span className={styles.s40}>{batch.estado}</span>
+                              <span className={styles.s41}>
+                                {[0, 1, 2, 3].map((dot) => (
+                                  <span
+                                    key={dot}
+                                    className={dot < filledBars ? styles.s42 : styles.s43}
+                                  ></span>
+                                ))}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

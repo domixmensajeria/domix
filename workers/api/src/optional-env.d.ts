@@ -6,6 +6,7 @@ declare namespace Cloudflare {
     INALAMBRIA_API_KEY?: string;
     WOMPI_INTEGRITY_SECRET?: string;
     WOMPI_EVENTS_SECRET?: string;
+    WEBHOOK_SECRET?: string;
   }
 }
 
@@ -16,4 +17,5 @@ interface Env {
   INALAMBRIA_API_KEY?: string;
   WOMPI_INTEGRITY_SECRET?: string;
   WOMPI_EVENTS_SECRET?: string;
+  WEBHOOK_SECRET?: string;
 }

@@ -1,3 +1,4 @@
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, LayoutDashboard, Plus } from 'lucide-react';
 import {
@@ -10,12 +11,72 @@ import {
   img_c43c287c,
   img_d1b9d809,
 } from '@domix/assets';
+import { panelActions, usePanelStore, type PanelTriggerNotice } from '../lib/panelStore';
 import styles from './AdminAvisos.module.css';
 import { useAdminAvisosLogic } from './AdminAvisos.logic';
 
+const NOTICE_ICONS = [img_ba504eb2, img_57f7058d, img_c26a806b, img_2016ced8, img_87a3fe6c];
+
 export function AdminAvisos() {
-  const { a, b, c, c_a, c_b, c_c, c_d, d, ms, sM, sT, t_a, t_b, t_c, t_d, ti, x_a, x_b, x_c, x_d } =
+  const { a, b, c, c_a, c_b, c_c, c_d, d, t_a, t_b, t_c, t_d, x_a, x_b, x_c, x_d } =
     useAdminAvisosLogic();
+  const store = usePanelStore();
+  const { openModal, toast } = useDomixFeedback();
+  const selectedNotice =
+    store.notices.find((n) => n.id === store.selectedNoticeId) ?? store.notices[0]!;
+
+  const handleInsertVariable = (token: string) => {
+    const varToken = `{${token}}`;
+    const next = selectedNotice.template.includes(varToken)
+      ? selectedNotice.template
+      : `${selectedNotice.template.trim()} ${varToken}`;
+    panelActions.updateNoticeTemplate(selectedNotice.id, next);
+    toast(`Variable ${varToken} insertada en "${selectedNotice.title}".`, 'info');
+  };
+
+  const openNewNoticeModal = () => {
+    openModal({
+      badge: 'Automatización WhatsApp & SMS',
+      title: 'Nuevo aviso automático',
+      subtitle: 'Define cuándo se envía y usa variables dinámicas como {Nombre} o {PIN}.',
+      fields: [
+        {
+          name: 'title',
+          label: 'Nombre del disparador',
+          placeholder: 'Ej. Llegada a Muelle El Piñal',
+          required: true,
+        },
+        {
+          name: 'channel',
+          label: 'Canal principal',
+          type: 'select',
+          defaultValue: 'WhatsApp',
+          options: [
+            { value: 'WhatsApp', label: 'WhatsApp Cloud' },
+            { value: 'SMS', label: 'SMS Inalambria' },
+            { value: 'Push', label: 'Notificación Push' },
+          ],
+        },
+        {
+          name: 'template',
+          label: 'Plantilla del mensaje',
+          type: 'textarea',
+          defaultValue:
+            'Hola {Nombre}, tu conductor {Repartidor} llega en {Minutos} min. PIN {PIN}.',
+          required: true,
+        },
+      ],
+      confirmLabel: 'Guardar aviso',
+      onConfirm: (v) => {
+        const created = panelActions.addNotice(
+          (v.title ?? 'Nuevo aviso').trim(),
+          (v.channel as PanelTriggerNotice['channel']) || 'WhatsApp',
+          (v.template ?? '').trim(),
+        );
+        toast(`Aviso "${created.title}" activado.`, 'success');
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -223,83 +284,77 @@ export function AdminAvisos() {
           <main className={styles.s18}>
             <header className={styles.s19}>
               <h1 className={styles.s20}>Avisos y PIN</h1>
-              <button type="button" className={styles.s21}>
+              <button type="button" onClick={openNewNoticeModal} className={styles.s21}>
                 <Plus size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
                 <span>Nuevo aviso</span>
               </button>
             </header>
             <div className={styles.s22}>
               <section className={styles.s23}>
-                <button type="button" aria-current="true" className={styles.s24}>
-                  <span className={styles.s25}>
-                    <img src={img_ba504eb2} alt="" className={styles.s26} />
-                  </span>
-                  <span className={styles.s15}>
-                    <span className={styles.s27}>Pedido en camino</span>
-                    <span className={styles.s28}>Con cuenta regresiva</span>
-                  </span>
-                </button>
-                <button type="button" className={styles.s29}>
-                  <span className={styles.s25}>
-                    <img src={img_57f7058d} alt="" className={styles.s26} />
-                  </span>
-                  <span className={styles.s15}>
-                    <span className={styles.s27}>PIN de entrega</span>
-                    <span className={styles.s28}>Celular y WhatsApp</span>
-                  </span>
-                </button>
-                <button type="button" className={styles.s29}>
-                  <span className={styles.s25}>
-                    <img src={img_c26a806b} alt="" className={styles.s26} />
-                  </span>
-                  <span className={styles.s15}>
-                    <span className={styles.s27}>Pago recibido</span>
-                    <span className={styles.s28}>Con recibo</span>
-                  </span>
-                </button>
-                <button type="button" className={styles.s29}>
-                  <span className={styles.s25}>
-                    <img src={img_2016ced8} alt="" className={styles.s26} />
-                  </span>
-                  <span className={styles.s15}>
-                    <span className={styles.s27}>Regalo o bono</span>
-                    <span className={styles.s28}>Solo a quien le toca</span>
-                  </span>
-                </button>
-                <button type="button" className={styles.s29}>
-                  <span className={styles.s25}>
-                    <img src={img_87a3fe6c} alt="" className={styles.s26} />
-                  </span>
-                  <span className={styles.s15}>
-                    <span className={styles.s27}>Salida a Cali</span>
-                    <span className={styles.s28}>Una hora antes</span>
-                  </span>
-                </button>
+                {store.notices.map((notice, idx) => {
+                  const selected = notice.id === selectedNotice.id;
+                  const icon = NOTICE_ICONS[idx % NOTICE_ICONS.length];
+                  return (
+                    <button
+                      key={notice.id}
+                      type="button"
+                      aria-current={selected ? 'true' : undefined}
+                      onClick={() => panelActions.selectNotice(notice.id)}
+                      className={selected ? styles.s24 : styles.s29}
+                    >
+                      <span className={styles.s25}>
+                        <img src={icon} alt="" className={styles.s26} />
+                      </span>
+                      <span className={styles.s15}>
+                        <span className={styles.s27}>{notice.title}</span>
+                        <span className={styles.s28}>
+                          {notice.channel} · {notice.active ? 'Activo' : 'Pausado'}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </section>
               <section className={styles.s30}>
                 <label className={styles.s31}>
                   <span className={styles.s32}>Título</span>
-                  <input value={ti} onChange={sT} className={styles.s33} />
+                  <input value={selectedNotice.title} readOnly className={styles.s33} />
                 </label>
                 <label className={styles.s31}>
                   <span className={styles.s32}>Mensaje</span>
-                  <textarea rows={3} onChange={sM} className={styles.s34} value={ms} />
+                  <textarea
+                    rows={3}
+                    value={selectedNotice.template}
+                    onChange={(e) =>
+                      panelActions.updateNoticeTemplate(selectedNotice.id, e.target.value)
+                    }
+                    className={styles.s34}
+                  />
                 </label>
                 <div className={styles.s35}>
-                  <button type="button" className={styles.s36}>
-                    Nombre
-                  </button>
-                  <button type="button" className={styles.s36}>
-                    Repartidor
-                  </button>
-                  <button type="button" className={styles.s36}>
-                    Minutos
-                  </button>
-                  <button type="button" className={styles.s36}>
-                    PIN
-                  </button>
-                  <button type="button" className={styles.s36}>
-                    Placa
+                  {['Nombre', 'Repartidor', 'Minutos', 'PIN', 'Placa'].map((token) => (
+                    <button
+                      key={token}
+                      type="button"
+                      onClick={() => handleInsertVariable(token)}
+                      className={styles.s36}
+                    >
+                      {token}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      panelActions.toggleNoticeActive(selectedNotice.id);
+                      toast(
+                        `Aviso ${selectedNotice.active ? 'pausado' : 'activado'} y sincronizado.`,
+                        'success',
+                      );
+                    }}
+                    className={styles.s36}
+                    style={{ background: '#0E2238', color: '#FFFFFF', marginLeft: 'auto' }}
+                  >
+                    {selectedNotice.active ? 'Pausar aviso' : 'Activar aviso'}
                   </button>
                 </div>
                 <div>
@@ -554,8 +609,8 @@ export function AdminAvisos() {
                       <img src={img_c43c287c} alt="" className={styles.s50} />
                     </div>
                     <div className={styles.s15}>
-                      <div className={styles.s39}>{ti}</div>
-                      <div className={styles.s51}>{ms}</div>
+                      <div className={styles.s39}>{selectedNotice.title}</div>
+                      <div className={styles.s51}>{selectedNotice.template}</div>
                     </div>
                   </div>
                   <div className={styles.s52}>

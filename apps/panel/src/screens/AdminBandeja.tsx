@@ -1,9 +1,29 @@
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, Image, LayoutDashboard, MapPin } from 'lucide-react';
 import { img_d1b9d809 } from '@domix/assets';
+import { openNewOrderModal } from '../lib/panelModals';
+import { panelActions, usePanelStore } from '../lib/panelStore';
 import styles from './AdminBandeja.module.css';
 
 export function AdminBandeja() {
+  const store = usePanelStore();
+  const { openModal, toast } = useDomixFeedback();
+  const activeThread =
+    store.threads.find((t) => t.id === store.selectedThreadId) ?? store.threads[0]!;
+  const [replyText, setReplyText] = useState(activeThread.aiDraft);
+
+  const visibleThreads = store.onlyUnreadThreads
+    ? store.threads.filter((t) => t.unread)
+    : store.threads;
+
+  const handleSendReply = () => {
+    if (!replyText.trim()) return;
+    panelActions.sendThreadReply(activeThread.id, replyText);
+    toast(`Respuesta enviada por WhatsApp a ${activeThread.name}.`, 'success');
+    setReplyText('');
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -211,7 +231,15 @@ export function AdminBandeja() {
           <main className={styles.s18}>
             <header className={styles.s19}>
               <h1 className={styles.s20}>Bandeja WhatsApp</h1>
-              <button type="button" className={styles.s21}>
+              <button
+                type="button"
+                aria-pressed={store.onlyUnreadThreads}
+                onClick={() => panelActions.toggleOnlyUnreadThreads()}
+                className={styles.s21}
+                style={
+                  store.onlyUnreadThreads ? { background: '#0E2238', color: '#FFFFFF' } : undefined
+                }
+              >
                 <svg
                   aria-hidden="true"
                   width="18"
@@ -228,162 +256,143 @@ export function AdminBandeja() {
                   <path d="M7 12h10"></path>
                   <path d="M10 18h4"></path>
                 </svg>
-                <span>Solo sin responder</span>
+                <span>
+                  {store.onlyUnreadThreads ? 'Viendo sin responder' : 'Solo sin responder'}
+                </span>
               </button>
             </header>
             <div className={styles.s22}>
               <section aria-label="Chats" className={styles.s23}>
-                <button type="button" aria-current="true" className={styles.s24}>
-                  <span className={styles.s25}>LM</span>
-                  <span className={styles.s15}>
-                    <span className={styles.s26}>
-                      <span className={styles.s27}>Leidy Montaño</span>
-                      <span className={styles.s28}>12:01</span>
-                    </span>
-                    <span className={styles.s29}>
-                      <svg
-                        aria-hidden="true"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s10}
-                      >
-                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
-                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                        <line x1="12" x2="12" y1="19" y2="22"></line>
-                      </svg>
-                      <span className={styles.s27}>Nota de voz, 0:21</span>
-                    </span>
-                  </span>
-                </button>
-                <button type="button" className={styles.s30}>
-                  <span className={styles.s31}>WP</span>
-                  <span className={styles.s15}>
-                    <span className={styles.s26}>
-                      <span className={styles.s27}>Wilson Perea</span>
-                      <span className={styles.s28}>11:58</span>
-                    </span>
-                    <span className={styles.s29}>
-                      <MapPin
-                        size={14}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                        style={{ flexShrink: '0' }}
-                      />
-                      <span className={styles.s27}>Ubicación compartida</span>
-                    </span>
-                  </span>
-                </button>
-                <button type="button" className={styles.s30}>
-                  <span className={styles.s31}>FC</span>
-                  <span className={styles.s15}>
-                    <span className={styles.s26}>
-                      <span className={styles.s27}>Farmacia Centro</span>
-                      <span className={styles.s28}>11:49</span>
-                    </span>
-                    <span className={styles.s29}>
-                      <Image
-                        size={14}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                        style={{ flexShrink: '0' }}
-                      />
-                      <span className={styles.s27}>Foto</span>
-                    </span>
-                  </span>
-                </button>
-                <button type="button" className={styles.s30}>
-                  <span className={styles.s31}>RA</span>
-                  <span className={styles.s15}>
-                    <span className={styles.s26}>
-                      <span className={styles.s27}>Rosa Angulo</span>
-                      <span className={styles.s28}>11:30</span>
-                    </span>
-                    <span className={styles.s29}>
-                      <span className={styles.s27}>Gracias, ya me llegó</span>
-                    </span>
-                  </span>
-                </button>
-                <button type="button" className={styles.s30}>
-                  <span className={styles.s31}>CV</span>
-                  <span className={styles.s15}>
-                    <span className={styles.s26}>
-                      <span className={styles.s27}>Carlos Viáfara</span>
-                      <span className={styles.s28}>10:12</span>
-                    </span>
-                    <span className={styles.s29}>
-                      <span className={styles.s27}>¿Hay puesto para mañana?</span>
-                    </span>
-                  </span>
-                </button>
+                {visibleThreads.map((thread) => {
+                  const selected = thread.id === activeThread.id;
+                  return (
+                    <button
+                      key={thread.id}
+                      type="button"
+                      aria-current={selected ? 'true' : undefined}
+                      onClick={() => {
+                        panelActions.selectThread(thread.id);
+                        setReplyText(thread.aiDraft);
+                      }}
+                      className={selected ? styles.s24 : styles.s30}
+                    >
+                      <span className={selected ? styles.s25 : styles.s31}>{thread.initials}</span>
+                      <span className={styles.s15}>
+                        <span className={styles.s26}>
+                          <span className={styles.s27}>{thread.name}</span>
+                          <span className={styles.s28}>{thread.time}</span>
+                        </span>
+                        <span className={styles.s29}>
+                          {thread.id === 'thr-wp' ? (
+                            <MapPin
+                              size={14}
+                              strokeWidth={1.7}
+                              aria-hidden="true"
+                              style={{ flexShrink: '0' }}
+                            />
+                          ) : thread.id === 'thr-fc' ? (
+                            <Image
+                              size={14}
+                              strokeWidth={1.7}
+                              aria-hidden="true"
+                              style={{ flexShrink: '0' }}
+                            />
+                          ) : null}
+                          <span className={styles.s27}>
+                            {thread.unread ? '● ' : ''}
+                            {thread.preview}
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </section>
               <section aria-label="Conversación" className={styles.s32}>
                 <div className={styles.s33}>
-                  <div className={styles.s34}>Leidy Montaño</div>
-                  <span className={styles.s35}>318 555 0164</span>
+                  <div className={styles.s34}>{activeThread.name}</div>
+                  <span className={styles.s35}>{activeThread.phone}</span>
                 </div>
                 <div className={styles.s36}>
-                  <div className={styles.s37}>
-                    Buenas, necesito mandar un paquete urgente
-                    <div className={styles.s38}>11:59</div>
-                  </div>
-                </div>
-                <div className={styles.s36}>
-                  <div className={styles.s39}>
-                    <div className={styles.s40}>
-                      <span className={styles.s41}>
-                        <svg
-                          aria-hidden="true"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.7"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className={styles.s10}
-                        >
-                          <polygon points="6 3 20 12 6 21 6 3"></polygon>
-                        </svg>
-                      </span>
-                      <span aria-hidden="true" className={styles.s42}>
-                        <span className={styles.s43}></span>
-                        <span className={styles.s44}></span>
-                        <span className={styles.s45}></span>
-                        <span className={styles.s46}></span>
-                        <span className={styles.s47}></span>
-                        <span className={styles.s48}></span>
-                        <span className={styles.s49}></span>
-                        <span className={styles.s50}></span>
-                        <span className={styles.s51}></span>
-                        <span className={styles.s52}></span>
-                        <span className={styles.s53}></span>
-                        <span className={styles.s54}></span>
-                        <span className={styles.s55}></span>
-                        <span className={styles.s56}></span>
-                      </span>
-                      <span className={styles.s57}>0:21</span>
+                  {activeThread.messages.map((m, idx) => (
+                    <div
+                      key={`${activeThread.id}-${idx}`}
+                      className={styles.s37}
+                      style={
+                        m.from === 'agente'
+                          ? { marginLeft: 'auto', background: '#0E2238', color: '#FFFFFF' }
+                          : undefined
+                      }
+                    >
+                      {m.text}
+                      <div className={styles.s38}>{m.time}</div>
                     </div>
-                    <div className={styles.s58}>
-                      «Es una caja mediana, sale de Pueblo Nuevo, va para Bellavista, la recibe mi
-                      hermana Paola.»
+                  ))}
+                  {activeThread.id === 'thr-lm' ? (
+                    <div className={styles.s39}>
+                      <div className={styles.s40}>
+                        <span className={styles.s41}>
+                          <svg
+                            aria-hidden="true"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className={styles.s10}
+                          >
+                            <polygon points="6 3 20 12 6 21 6 3"></polygon>
+                          </svg>
+                        </span>
+                        <span aria-hidden="true" className={styles.s42}>
+                          <span className={styles.s43}></span>
+                          <span className={styles.s44}></span>
+                          <span className={styles.s45}></span>
+                          <span className={styles.s46}></span>
+                          <span className={styles.s47}></span>
+                          <span className={styles.s48}></span>
+                          <span className={styles.s49}></span>
+                          <span className={styles.s50}></span>
+                          <span className={styles.s51}></span>
+                          <span className={styles.s52}></span>
+                          <span className={styles.s53}></span>
+                          <span className={styles.s54}></span>
+                          <span className={styles.s55}></span>
+                          <span className={styles.s56}></span>
+                        </span>
+                        <span className={styles.s57}>0:21</span>
+                      </div>
+                      <div className={styles.s58}>
+                        «Es una caja mediana, sale de Pueblo Nuevo, va para Bellavista, la recibe mi
+                        hermana Paola.»
+                      </div>
+                      <div className={styles.s57}>12:01, transcrito</div>
                     </div>
-                    <div className={styles.s57}>12:01, transcrito</div>
-                  </div>
+                  ) : null}
                 </div>
                 <div className={styles.s59}>
                   <input
                     aria-label="Respuesta"
-                    defaultValue="Claro, Leidy. ¿Cuál es la dirección?"
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSendReply();
+                      }
+                    }}
+                    placeholder={`Responder a ${activeThread.name}…`}
                     className={styles.s60}
                   />
-                  <button type="button" aria-label="Enviar" className={styles.s61}>
+                  <button
+                    type="button"
+                    onClick={handleSendReply}
+                    aria-label="Enviar"
+                    className={styles.s61}
+                  >
                     <svg
                       aria-hidden="true"
                       width="20"
@@ -426,40 +435,55 @@ export function AdminBandeja() {
                 </div>
                 <div className={styles.s64}>
                   <span className={styles.s65}>Servicio</span>
-                  <span className={styles.s66}>Encomienda</span>
+                  <span className={styles.s66}>{activeThread.parsedService}</span>
                 </div>
                 <div className={styles.s64}>
                   <span className={styles.s65}>Cliente</span>
-                  <span className={styles.s66}>Leidy Montaño</span>
+                  <span className={styles.s66}>{activeThread.name}</span>
                 </div>
                 <div className={styles.s64}>
                   <span className={styles.s65}>Recogida</span>
-                  <span className={styles.s66}>Pueblo Nuevo</span>
+                  <span className={styles.s66}>{activeThread.parsedPickup}</span>
                 </div>
                 <div className={styles.s64}>
                   <span className={styles.s65}>Entrega</span>
-                  <span className={styles.s66}>Bellavista</span>
-                </div>
-                <div className={styles.s64}>
-                  <span className={styles.s65}>Recibe</span>
-                  <span className={styles.s66}>Paola</span>
+                  <span className={styles.s66}>{activeThread.parsedDropoff}</span>
                 </div>
                 <div className={styles.s64}>
                   <span className={styles.s65}>Urgencia</span>
                   <span className={styles.s66}>Turbo</span>
                 </div>
-                <div className={styles.s64}>
-                  <span className={styles.s65}>Falta</span>
-                  <span className={styles.s67}>Dirección de recogida</span>
-                </div>
                 <div className={styles.s68}>
                   <span className={styles.s69}>Cotización</span>
-                  <span className={styles.s70}>$13.700</span>
+                  <span className={styles.s70}>
+                    {activeThread.parsedService === 'mandado' ? '$9.800' : '$13.700'}
+                  </span>
                 </div>
-                <button type="button" className={styles.s71}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openNewOrderModal(openModal, toast, {
+                      origin: activeThread.parsedPickup,
+                      destination: activeThread.parsedDropoff,
+                      phone: activeThread.phone,
+                      service: activeThread.parsedService,
+                    })
+                  }
+                  className={styles.s71}
+                >
                   Crear pedido
                 </button>
-                <button type="button" className={styles.s72}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    panelActions.regenerateThreadDraft(activeThread.id);
+                    setReplyText(
+                      `Hola ${activeThread.name.split(' ')[0]}, confirmamos recogida en ${activeThread.parsedPickup} hacia ${activeThread.parsedDropoff}. ¿Lo despacho ahora?`,
+                    );
+                    toast('Borrador de respuesta IA actualizado con tarifas vigentes.', 'info');
+                  }}
+                  className={styles.s72}
+                >
                   Volver a leer con IA
                 </button>
               </section>

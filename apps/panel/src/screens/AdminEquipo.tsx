@@ -1,9 +1,94 @@
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, Check, LayoutDashboard, UserPlus } from 'lucide-react';
 import { img_d1b9d809 } from '@domix/assets';
+import { panelActions, usePanelStore } from '../lib/panelStore';
 import styles from './AdminEquipo.module.css';
 
 export function AdminEquipo() {
+  const store = usePanelStore();
+  const { openModal, toast } = useDomixFeedback();
+
+  const openCreatePracticante = () => {
+    openModal({
+      badge: 'Control de accesos',
+      title: 'Crear cuenta de practicante',
+      subtitle: 'Acceso operativo a despacho, chat e inbox sin visualización de márgenes ni pagos.',
+      fields: [
+        {
+          name: 'name',
+          label: 'Nombre completo',
+          placeholder: 'Ej. Andrés Angulo',
+          required: true,
+        },
+        {
+          name: 'usuario',
+          label: 'Usuario de acceso',
+          placeholder: 'practicante3',
+          required: true,
+        },
+        {
+          name: 'sede',
+          label: 'Sede principal',
+          type: 'select',
+          defaultValue: 'Buenaventura',
+          options: [
+            { value: 'Buenaventura', label: 'Buenaventura' },
+            { value: 'Cali', label: 'Cali' },
+            { value: 'Buenaventura · Cali', label: 'Ambas sedes' },
+          ],
+        },
+        {
+          name: 'rol',
+          label: 'Rol',
+          type: 'select',
+          defaultValue: 'Practicante',
+          options: [
+            { value: 'Practicante', label: 'Coordinador / Practicante' },
+            { value: 'Coordinación', label: 'Coordinación turno completo' },
+          ],
+        },
+        {
+          name: 'clave',
+          label: 'Clave inicial',
+          defaultValue: 'Domix2026*',
+          required: true,
+        },
+      ],
+      confirmLabel: 'Crear cuenta',
+      onConfirm: async (v) => {
+        const created = await panelActions.createTeamMember({
+          name: (v.name ?? 'Practicante Domix').trim(),
+          usuario: (v.usuario ?? 'practicante').trim().toLowerCase(),
+          clave: (v.clave ?? 'Domix2026*').trim(),
+          sede: v.sede ?? 'Buenaventura',
+          rol: (v.rol as 'Practicante' | 'Coordinación') || 'Practicante',
+        });
+        toast(`Cuenta @${created.usuario} creada y activa.`, 'success');
+      },
+    });
+  };
+
+  const openChangePassword = (id: string, name: string) => {
+    openModal({
+      badge: 'Seguridad de sesión',
+      title: `Cambiar clave · ${name}`,
+      subtitle: 'La nueva contraseña aplica de inmediato en el próximo inicio de sesión.',
+      fields: [
+        {
+          name: 'clave',
+          label: 'Nueva clave de acceso',
+          defaultValue: 'Domix2026!',
+          required: true,
+        },
+      ],
+      confirmLabel: 'Actualizar clave',
+      onConfirm: async (v) => {
+        await panelActions.changeTeamPassword(id, (v.clave ?? 'Domix2026!').trim());
+        toast(`Clave actualizada para ${name}.`, 'success');
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -211,7 +296,7 @@ export function AdminEquipo() {
           <main className={styles.s18}>
             <header className={styles.s19}>
               <h1 className={styles.s20}>Equipo y roles</h1>
-              <button type="button" className={styles.s21}>
+              <button type="button" onClick={openCreatePracticante} className={styles.s21}>
                 <UserPlus
                   size={18}
                   strokeWidth={1.7}
@@ -242,47 +327,49 @@ export function AdminEquipo() {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <th scope="row" className={styles.s29}>
-                        Manuelle
-                      </th>
-                      <td className={styles.s30}>Super admin</td>
-                      <td className={styles.s30}>Hoy, 11:52 a. m.</td>
-                      <td className={styles.s30}>
-                        <span className={styles.s31}>Activa</span>
-                      </td>
-                      <td className={styles.s32}></td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s29}>
-                        Practicante 1
-                      </th>
-                      <td className={styles.s30}>Coordinador</td>
-                      <td className={styles.s30}>Hoy, 8:03 a. m.</td>
-                      <td className={styles.s30}>
-                        <span className={styles.s31}>Activa</span>
-                      </td>
-                      <td className={styles.s32}>
-                        <button type="button" className={styles.s33}>
-                          <span>Cambiar clave</span>
-                        </button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s29}>
-                        Practicante 2
-                      </th>
-                      <td className={styles.s30}>Coordinador</td>
-                      <td className={styles.s30}>Ayer, 5:40 p. m.</td>
-                      <td className={styles.s30}>
-                        <span className={styles.s34}>En pausa</span>
-                      </td>
-                      <td className={styles.s32}>
-                        <button type="button" className={styles.s33}>
-                          <span>Activar</span>
-                        </button>
-                      </td>
-                    </tr>
+                    {store.team.map((member) => (
+                      <tr key={member.id}>
+                        <th scope="row" className={styles.s29}>
+                          {member.name}{' '}
+                          <span style={{ fontWeight: 500, color: '#616E80', fontSize: 12 }}>
+                            @{member.usuario} · {member.sede}
+                          </span>
+                        </th>
+                        <td className={styles.s30}>{member.rol}</td>
+                        <td className={styles.s30}>{member.lastAccess}</td>
+                        <td className={styles.s30}>
+                          <span className={member.active ? styles.s31 : styles.s34}>
+                            {member.active ? 'Activa' : 'En pausa'}
+                          </span>
+                        </td>
+                        <td className={styles.s32}>
+                          {member.rol === 'Super admin' ? null : (
+                            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                              <button
+                                type="button"
+                                onClick={() => openChangePassword(member.id, member.name)}
+                                className={styles.s33}
+                              >
+                                <span>Cambiar clave</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const next = await panelActions.toggleTeamActive(member.id);
+                                  toast(
+                                    `${member.name}: cuenta ${next ? 'activada' : 'en pausa'}.`,
+                                    'info',
+                                  );
+                                }}
+                                className={styles.s33}
+                              >
+                                <span>{member.active ? 'Pausar' : 'Activar'}</span>
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

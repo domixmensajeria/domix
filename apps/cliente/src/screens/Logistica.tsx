@@ -1,9 +1,49 @@
-import { Link as RouterLink } from 'react-router';
+import { trackServiceRequest } from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { ScanLine, User } from 'lucide-react';
 import { img_529ef9e5, img_59a1254a, img_bc39efbf, img_f56f6ab7 } from '@domix/assets';
 import styles from './Logistica.module.css';
 
 export function Logistica() {
+  const [trackingCode, setTrackingCode] = useState('');
+  const navigate = useNavigate();
+  const { openModal, toast } = useDomixFeedback();
+
+  const handleTrack = async (rawCode: string) => {
+    const code = rawCode.trim().toUpperCase();
+    if (!code) {
+      toast('Escribe tu código de guía o ticket (ej. DMX-4821 o CAL-7K2M9Q).', 'warn');
+      return;
+    }
+    await trackServiceRequest(code).catch(() => undefined);
+    if (code.startsWith('CAL')) {
+      toast(`Ticket ${code} localizado. Mostrando detalles de abordaje.`, 'success');
+      navigate('/cali/ticket');
+    } else {
+      toast(`Guía ${code} localizada: en ruta por Buenaventura.`, 'success');
+      navigate(`/seguimiento/${encodeURIComponent(code)}`);
+    }
+  };
+
+  const openScanModal = () => {
+    openModal({
+      badge: 'Rastreo rápido Domix',
+      title: 'Ingresar o escanear guía',
+      subtitle: 'Consulta entregas urbanas, encomiendas ENC o tickets Cali CAL.',
+      fields: [
+        {
+          name: 'code',
+          label: 'Código de guía / ticket',
+          defaultValue: 'DMX-4821',
+          required: true,
+        },
+      ],
+      confirmLabel: 'Rastrear ahora',
+      onConfirm: (v) => handleTrack(v.code ?? 'DMX-4821'),
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -21,10 +61,23 @@ export function Logistica() {
           <label className={styles.s8}>
             <input
               aria-label="Rastrear"
+              value={trackingCode}
+              onChange={(e) => setTrackingCode(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleTrack(trackingCode || 'DMX-4821');
+                }
+              }}
               placeholder="Rastrea tu guía o ticket"
               className={styles.s9}
             />
-            <button type="button" aria-label="Escanear código" className={styles.s10}>
+            <button
+              type="button"
+              onClick={() => (trackingCode.trim() ? handleTrack(trackingCode) : openScanModal())}
+              aria-label="Escanear código"
+              className={styles.s10}
+            >
               <ScanLine
                 size={19}
                 strokeWidth={1.7}

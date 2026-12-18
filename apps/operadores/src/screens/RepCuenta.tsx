@@ -1,9 +1,134 @@
+import {
+  guardarCuentaRetiro,
+  guardarPreferencias,
+  guardarVehiculo,
+  registrarDocumento,
+} from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, ChevronRight, Map, User } from 'lucide-react';
 import { img_36b4c297, img_5899e530 } from '@domix/assets';
 import styles from './RepCuenta.module.css';
 
 export function RepCuenta() {
+  const { openModal, toast } = useDomixFeedback();
+  const [soatStatus, setSoatStatus] = useState<'Vence pronto' | 'En revisión'>('Vence pronto');
+  const [tecnoStatus, setTecnoStatus] = useState<'En revisión' | 'Aprobada'>('En revisión');
+  const [zone, setZone] = useState('Isla');
+  const [motoLabel, setMotoLabel] = useState('RTK 42F, blanca');
+  const [payoutAccount, setPayoutAccount] = useState('Nequi · 312 555 0186');
+
+  const openDocModal = (docName: string, statusText: string, onUpload?: () => void) => {
+    openModal({
+      badge: 'Documentación del conductor',
+      title: docName,
+      subtitle: 'Sube una nueva foto nítida si deseas actualizar tu documento vigente.',
+      summaryRows: [
+        { label: 'Documento', value: docName },
+        { label: 'Estado actual', value: statusText },
+      ],
+      fields: [
+        {
+          name: 'vigencia',
+          label: 'Nota o fecha de vencimiento',
+          defaultValue: 'Vigente 2027',
+        },
+      ],
+      confirmLabel: 'Subir actualización',
+      onConfirm: async (v) => {
+        await registrarDocumento({
+          documento: docName,
+          nota: v.vigencia ?? '',
+        }).catch(() => undefined);
+        onUpload?.();
+        toast(`${docName} enviado a revisión prioritaria.`, 'success');
+      },
+    });
+  };
+
+  const openZoneModal = () => {
+    openModal({
+      badge: 'Preferencia de despacho',
+      title: 'Zona operativa en Buenaventura',
+      subtitle: 'Elige dónde quieres recibir más pedidos cercanos.',
+      fields: [
+        {
+          name: 'zone',
+          label: 'Zona activa',
+          type: 'select',
+          defaultValue: zone,
+          options: [
+            { value: 'Isla', label: 'Isla (Centro, Bellavista, El Piñal)' },
+            { value: 'Continente', label: 'Continente (Independencia, El Faro)' },
+            { value: 'Toda Buenaventura', label: 'Toda Buenaventura (mixto)' },
+          ],
+        },
+      ],
+      confirmLabel: 'Guardar zona',
+      onConfirm: async (v) => {
+        const nextZone = v.zone ?? 'Isla';
+        setZone(nextZone);
+        await guardarPreferencias({ zona: nextZone }).catch(() => undefined);
+        toast(`Zona preferida actualizada a ${nextZone}.`, 'success');
+      },
+    });
+  };
+
+  const openMotoModal = () => {
+    openModal({
+      badge: 'Vehículo registrado',
+      title: 'Editar moto',
+      fields: [
+        { name: 'placa', label: 'Placa', defaultValue: 'RTK 42F', required: true },
+        { name: 'color', label: 'Color', defaultValue: 'blanca', required: true },
+      ],
+      confirmLabel: 'Guardar moto',
+      onConfirm: async (v) => {
+        const label = `${(v.placa ?? 'RTK 42F').toUpperCase()}, ${v.color ?? 'blanca'}`;
+        setMotoLabel(label);
+        await guardarVehiculo({ placa: v.placa ?? 'RTK 42F', color: v.color ?? 'blanca' }).catch(
+          () => undefined,
+        );
+        toast(`Vehículo actualizado: ${label}.`, 'success');
+      },
+    });
+  };
+
+  const openPayoutModal = () => {
+    openModal({
+      badge: 'Pagos cada 48 h',
+      title: 'Dónde te pagamos',
+      fields: [
+        {
+          name: 'banco',
+          label: 'Billetera o banco',
+          type: 'select',
+          defaultValue: 'Nequi',
+          options: [
+            { value: 'Nequi', label: 'Nequi' },
+            { value: 'Daviplata', label: 'Daviplata' },
+            { value: 'Bancolombia', label: 'Bancolombia Ahorros' },
+          ],
+        },
+        {
+          name: 'numero',
+          label: 'Número de cuenta o celular',
+          defaultValue: '312 555 0186',
+          required: true,
+        },
+      ],
+      confirmLabel: 'Guardar cuenta',
+      onConfirm: async (v) => {
+        const next = `${v.banco ?? 'Nequi'} · ${v.numero ?? ''}`;
+        setPayoutAccount(next);
+        await guardarCuentaRetiro({ banco: v.banco ?? 'Nequi', numero: v.numero ?? '' }).catch(
+          () => undefined,
+        );
+        toast(`Cuenta de dispersión actualizada: ${next}.`, 'success');
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -35,9 +160,17 @@ export function RepCuenta() {
           </div>
           <div className={styles.s10}>
             <div className={styles.s6}>
-              <div className={styles.s11}>Tu SOAT vence en 12 días</div>
+              <div className={styles.s11}>
+                {soatStatus === 'En revisión'
+                  ? 'SOAT en revisión rápida'
+                  : 'Tu SOAT vence en 12 días'}
+              </div>
               <div className={styles.s12}>Súbelo y sigue recibiendo pedidos</div>
-              <button type="button" className={styles.s13}>
+              <button
+                type="button"
+                onClick={() => openDocModal('SOAT', soatStatus, () => setSoatStatus('En revisión'))}
+                className={styles.s13}
+              >
                 Subir foto
               </button>
             </div>
@@ -46,7 +179,11 @@ export function RepCuenta() {
             </div>
           </div>
           <section className={styles.s16}>
-            <button type="button" className={styles.s17}>
+            <button
+              type="button"
+              onClick={() => openDocModal('Cédula', 'Aprobada')}
+              className={styles.s17}
+            >
               <span className={styles.s18}>
                 <svg
                   aria-hidden="true"
@@ -76,7 +213,11 @@ export function RepCuenta() {
                 style={{ flexShrink: '0', color: '#7F8EA0' }}
               />
             </button>
-            <button type="button" className={styles.s17}>
+            <button
+              type="button"
+              onClick={() => openDocModal('Licencia', 'Aprobada')}
+              className={styles.s17}
+            >
               <span className={styles.s18}>
                 <svg
                   aria-hidden="true"
@@ -104,7 +245,11 @@ export function RepCuenta() {
                 style={{ flexShrink: '0', color: '#7F8EA0' }}
               />
             </button>
-            <button type="button" className={styles.s17}>
+            <button
+              type="button"
+              onClick={() => openDocModal('SOAT', soatStatus, () => setSoatStatus('En revisión'))}
+              className={styles.s17}
+            >
               <span className={styles.s18}>
                 <svg
                   aria-hidden="true"
@@ -125,7 +270,7 @@ export function RepCuenta() {
                 </svg>
               </span>
               <span className={styles.s20}>SOAT</span>
-              <span className={styles.s22}>Vence pronto</span>
+              <span className={styles.s22}>{soatStatus}</span>
               <ChevronRight
                 size={16}
                 strokeWidth={1.7}
@@ -133,7 +278,13 @@ export function RepCuenta() {
                 style={{ flexShrink: '0', color: '#7F8EA0' }}
               />
             </button>
-            <button type="button" className={styles.s23}>
+            <button
+              type="button"
+              onClick={() =>
+                openDocModal('Tecnomecánica', tecnoStatus, () => setTecnoStatus('En revisión'))
+              }
+              className={styles.s23}
+            >
               <span className={styles.s18}>
                 <svg
                   aria-hidden="true"
@@ -154,7 +305,7 @@ export function RepCuenta() {
                 </svg>
               </span>
               <span className={styles.s20}>Tecnomecánica</span>
-              <span className={styles.s24}>En revisión</span>
+              <span className={styles.s24}>{tecnoStatus}</span>
               <ChevronRight
                 size={16}
                 strokeWidth={1.7}
@@ -164,12 +315,12 @@ export function RepCuenta() {
             </button>
           </section>
           <section className={styles.s16}>
-            <button type="button" className={styles.s17}>
+            <button type="button" onClick={openZoneModal} className={styles.s17}>
               <span className={styles.s18}>
                 <Map size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
               </span>
               <span className={styles.s20}>Zona</span>
-              <span className={styles.s24}>Isla</span>
+              <span className={styles.s24}>{zone}</span>
               <ChevronRight
                 size={16}
                 strokeWidth={1.7}
@@ -177,7 +328,7 @@ export function RepCuenta() {
                 style={{ flexShrink: '0', color: '#7F8EA0' }}
               />
             </button>
-            <button type="button" className={styles.s17}>
+            <button type="button" onClick={openMotoModal} className={styles.s17}>
               <span className={styles.s18}>
                 <svg
                   aria-hidden="true"
@@ -198,7 +349,7 @@ export function RepCuenta() {
                 </svg>
               </span>
               <span className={styles.s20}>Moto</span>
-              <span className={styles.s24}>RTK 42F, blanca</span>
+              <span className={styles.s24}>{motoLabel}</span>
               <ChevronRight
                 size={16}
                 strokeWidth={1.7}
@@ -206,7 +357,7 @@ export function RepCuenta() {
                 style={{ flexShrink: '0', color: '#7F8EA0' }}
               />
             </button>
-            <button type="button" className={styles.s23}>
+            <button type="button" onClick={openPayoutModal} className={styles.s23}>
               <span className={styles.s18}>
                 <svg
                   aria-hidden="true"
@@ -229,7 +380,7 @@ export function RepCuenta() {
                 </svg>
               </span>
               <span className={styles.s20}>Dónde te pagamos</span>
-              <span className={styles.s24}>Nequi</span>
+              <span className={styles.s24}>{payoutAccount}</span>
               <ChevronRight
                 size={16}
                 strokeWidth={1.7}

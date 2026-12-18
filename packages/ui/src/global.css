@@ -3,11 +3,208 @@
 @import '@fontsource/manrope/600.css';
 @import '@fontsource/manrope/700.css';
 
-/* Base lifted verbatim from the design export (keyframes, focus ring, reduced motion). */
+/* Base visual tokens, keyframes, focus ring, reduced motion y mejoras PRO/responsivas */
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: rgba(14, 34, 56, 0.22) transparent;
+  scrollbar-width: thin;
+}
 
 body {
   margin: 0;
+  background: #ffffff;
+  color: #0e2238;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+/* Tactile micro-interactions y accesibilidad PRO */
+button,
+a[href],
+[role='button'] {
+  touch-action: manipulation;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.15s ease;
+}
+
+button:not(:disabled):active,
+[role='button']:active {
+  transform: scale(0.985);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #6e8f52;
+  outline-offset: 2px;
+}
+
+:where(input[type='range']) {
+  accent-color: #6e8f52;
+}
+
+a {
+  color: inherit;
+}
+a:hover {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  [data-domix-phone='1'] button:not(:disabled):hover,
+  [data-domix-desktop='1'] button:not(:disabled):hover {
+    filter: brightness(0.98);
+  }
+}
+
+/* Scroll nativo garantizado en todas las pantallas móviles (320px–430px) */
+[data-domix-phone='1'] > :first-child {
+  min-height: max(100dvh, 844px) !important;
+  height: auto !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+[data-domix-phone='1'] > :first-child:has(> nav) {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-domix-phone='1'] > :first-child:has(> nav) > :first-child {
+  flex: 1 0 auto;
+  padding-bottom: 102px !important;
+}
+
+[data-domix-phone='1'] > :first-child > nav {
+  position: sticky !important;
+  bottom: max(14px, env(safe-area-inset-bottom)) !important;
+  left: auto !important;
+  right: auto !important;
+  margin: -80px 20px 18px !important;
+  z-index: 30 !important;
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+[data-domix-phone='1'] img[alt*='Vista 3D'],
+[data-domix-phone='1'] img[alt*='Mapa'] {
+  width: 100% !important;
+  object-fit: cover;
+}
+
+/* Shell responsivo para Panel Operaciones y vistas Web en escritorio y celular */
+.domix-desktop-shell {
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+@media (min-width: 961px) {
+  [data-domix-desktop='1'] > :first-child > :first-child > aside {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 960px) {
+  [data-domix-desktop='1'] > :first-child > div:has(> aside) {
+    flex-direction: column !important;
+    min-height: 100dvh !important;
+  }
+
+  [data-domix-desktop='1'] aside {
+    position: sticky !important;
+    top: 0;
+    z-index: 40;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    padding: 10px 14px !important;
+    gap: 8px !important;
+    background: rgba(247, 245, 241, 0.96) !important;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 1px 0 #e9e5dd !important;
+  }
+
+  [data-domix-desktop='1'] aside > div:first-child {
+    height: 36px !important;
+    padding: 0 4px !important;
+  }
+
+  [data-domix-desktop='1'] aside > div:has(> a) {
+    flex-direction: row !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 6px !important;
+    padding-bottom: 2px;
+  }
+
+  [data-domix-desktop='1'] aside > div:has(> a)::-webkit-scrollbar {
+    display: none;
+  }
+
+  [data-domix-desktop='1'] aside > div:has(> a) > div:first-child:not(:has(*)) {
+    display: none !important;
+  }
+
+  [data-domix-desktop='1'] aside a {
+    flex-shrink: 0 !important;
+    height: 38px !important;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    font-size: 13px !important;
+  }
+
+  /* Pie de perfil compactado en móvil */
+  [data-domix-desktop='1'] aside > div:last-child:not(:has(> a)) {
+    display: none !important;
+  }
+
+  [data-domix-desktop='1'] main {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  [data-domix-desktop='1'] main header {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  [data-domix-desktop='1'] table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Keyframes del diseño original */
 @keyframes flota {
   0%,
   100% {
@@ -118,30 +315,4 @@ body {
     animation: none !important;
     transition: none !important;
   }
-}
-a {
-  color: inherit;
-}
-a:hover {
-  color: inherit;
-}
-button:focus-visible,
-a:focus-visible,
-input:focus-visible {
-  outline: 3px solid #6e8f52;
-  outline-offset: 2px;
-}
-:where(input[type='range']) {
-  accent-color: #6e8f52;
-}
-
-html,
-body,
-#root {
-  min-height: 100%;
-}
-body {
-  background: #fff;
-  -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
 }

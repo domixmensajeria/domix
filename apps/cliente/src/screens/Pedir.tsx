@@ -1,3 +1,6 @@
+import { copFormatter, cotizarMandado } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { ArrowLeft, ArrowUpDown } from 'lucide-react';
 import {
@@ -12,6 +15,20 @@ import styles from './Pedir.module.css';
 import { usePedirLogic } from './Pedir.logic';
 
 export function Pedir() {
+  const { toast } = useDomixFeedback();
+  const [pickup, setPickup] = useState(
+    () =>
+      (typeof window !== 'undefined' &&
+        (new URLSearchParams(window.location.search).get('from') ||
+          sessionStorage.getItem('domix_pickup_address'))) ||
+      'Centro, Cra. 3 #2-10',
+  );
+  const [dropoff, setDropoff] = useState(
+    () =>
+      (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('to')) ||
+      'Zona Pesquera, casa azul',
+  );
+  const [waitMinutes, setWaitMinutes] = useState(15);
   const {
     b_domicilio,
     b_encomienda,
@@ -37,6 +54,16 @@ export function Pedir() {
     total,
     turbo,
   } = usePedirLogic();
+
+  const mandadoQuote = cotizarMandado({ distanceKm: 3, waitMinutes });
+  const mandadoFinal = mandadoQuote.total + (turbo ? 3500 : 0);
+  const displayTotal = s_mandado ? copFormatter(mandadoFinal) : total;
+
+  const swapAddresses = () => {
+    setPickup(dropoff);
+    setDropoff(pickup);
+    toast('Direcciones invertidas.', 'info');
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -121,14 +148,19 @@ export function Pedir() {
             <div className={styles.s29}>
               <div className={styles.s30}>
                 <div className={styles.s31}>Recogemos en</div>
-                <div className={styles.s32}>Centro, Cra. 3 #2-10</div>
+                <div className={styles.s32}>{pickup}</div>
               </div>
               <div className={styles.s33}>
                 <div className={styles.s31}>Entregamos en</div>
-                <div className={styles.s32}>Zona Pesquera, casa azul</div>
+                <div className={styles.s32}>{dropoff}</div>
               </div>
             </div>
-            <button type="button" aria-label="Invertir direcciones" className={styles.s34}>
+            <button
+              type="button"
+              onClick={swapAddresses}
+              aria-label="Invertir direcciones"
+              className={styles.s34}
+            >
               <ArrowUpDown
                 size={17}
                 strokeWidth={1.7}
@@ -297,6 +329,87 @@ export function Pedir() {
               ></span>
             </button>
           </div>
+          {s_mandado ? (
+            <div
+              style={{
+                background: '#FAF6EE',
+                border: '1px solid #EADDC7',
+                borderRadius: 18,
+                padding: '12px 14px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                marginBottom: 12,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#0E2238' }}>
+                    Tiempo de espera / compra
+                  </div>
+                  <div style={{ fontSize: 12, color: '#616E80' }}>
+                    Base 15 min ($5.000) gratis · luego $250/min extra
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <button
+                    type="button"
+                    aria-label="Restar 5 minutos de espera"
+                    onClick={() => setWaitMinutes((m) => Math.max(0, m - 5))}
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 15,
+                      border: '1px solid #D7D0C4',
+                      background: '#FFFFFF',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    −
+                  </button>
+                  <span
+                    style={{
+                      minWidth: 48,
+                      textAlign: 'center',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {waitMinutes} min
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Sumar 5 minutos de espera"
+                    onClick={() => setWaitMinutes((m) => Math.min(90, m + 5))}
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 15,
+                      border: '1px solid #D7D0C4',
+                      background: '#FFFFFF',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              <div style={{ fontSize: 12, color: '#436527', fontWeight: 600 }}>
+                Fórmula: $5.000 base + 3 km ($3.600) + {mandadoQuote.extraWaitMinutes} min extra (
+                {copFormatter(mandadoQuote.waitFee)}){turbo ? ' + $3.500 Turbo' : ''}
+              </div>
+            </div>
+          ) : null}
           <div className={styles.s42}>
             <div>
               <div className={styles.s43}>
@@ -304,10 +417,16 @@ export function Pedir() {
                 {', '}
                 {eta}
               </div>
-              <div className={styles.s44}>{total}</div>
+              <div className={styles.s44}>{displayTotal}</div>
             </div>
             <div className={styles.s29}>
-              <RouterLink to="/pedir/paquete" className={styles.s45}>
+              <RouterLink
+                to="/pedir/paquete"
+                onClick={() => {
+                  sessionStorage.setItem('domix_quoted_total', displayTotal);
+                }}
+                className={styles.s45}
+              >
                 <span>Seguir</span>
               </RouterLink>
             </div>

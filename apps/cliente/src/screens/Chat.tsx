@@ -1,9 +1,88 @@
+import { chatAudio, chatEnviar } from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
+import { useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import { img_77f2e2c3, img_8bb835da } from '@domix/assets';
 import styles from './Chat.module.css';
 
+interface ChatBubble {
+  id: string;
+  mine: boolean;
+  text: string;
+  time: string;
+}
+
 export function Chat() {
+  const { openModal, toast } = useDomixFeedback();
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [inputText, setInputText] = useState('');
+  const [playingVoice, setPlayingVoice] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [messages, setMessages] = useState<ChatBubble[]>([]);
+
+  const pushReply = async (text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    const now = new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    setMessages((prev) => [...prev, { id: `m-${Date.now()}`, mine: true, text: clean, time: now }]);
+    setInputText('');
+    await chatEnviar({ codigo: 'DMX-4821', mensaje: clean }).catch(() => undefined);
+    window.setTimeout(() => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `r-${Date.now()}`,
+          mine: false,
+          text: 'Recibido, ya voy llegando en menos de 4 minutos.',
+          time: now,
+        },
+      ]);
+    }, 650);
+  };
+
+  const handlePlayVoice = () => {
+    setPlayingVoice(true);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(
+        'Hola Yuli, ya crucé el puente El Piñal, voy para la casa azul.',
+      );
+      utter.lang = 'es-CO';
+      utter.onend = () => setPlayingVoice(false);
+      window.speechSynthesis.speak(utter);
+    } else {
+      globalThis.setTimeout(() => setPlayingVoice(false), 1800);
+    }
+    toast('Reproduciendo nota de voz de Jhon (0:06).', 'info');
+  };
+
+  const handleRecordVoice = async () => {
+    if (!recording) {
+      setRecording(true);
+      toast('Grabando nota de voz… toca de nuevo para enviar.', 'info');
+      return;
+    }
+    setRecording(false);
+    await chatAudio({ codigo: 'DMX-4821', duration_s: 5 }).catch(() => undefined);
+    await pushReply('🎙️ Nota de voz enviada (0:05)');
+    toast('Nota de voz enviada a Jhon.', 'success');
+  };
+
+  const handleCall = () => {
+    openModal({
+      badge: 'Llamada directa',
+      title: 'Llamar a Jhon Mosquera',
+      summaryRows: [
+        { label: 'Conductor', value: 'Jhon Mosquera' },
+        { label: 'Celular', value: '312 555 0186' },
+      ],
+      confirmLabel: 'Marcar ahora',
+      onConfirm: () => {
+        window.location.href = 'tel:+573125550186';
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -17,7 +96,7 @@ export function Chat() {
               <span className={styles.s7}></span>Va en camino, 8 min
             </div>
           </div>
-          <button type="button" aria-label="Llamar" className={styles.s8}>
+          <button type="button" onClick={handleCall} aria-label="Llamar" className={styles.s8}>
             <svg
               aria-hidden="true"
               width="19"
@@ -49,7 +128,13 @@ export function Chat() {
           </div>
           <div className={styles.s11}>
             <div className={styles.s16}>
-              <button type="button" aria-label="Oír nota de voz" className={styles.s17}>
+              <button
+                type="button"
+                onClick={handlePlayVoice}
+                aria-label="Oír nota de voz"
+                className={styles.s17}
+                style={playingVoice ? { background: '#2B5B82' } : undefined}
+              >
                 <svg
                   aria-hidden="true"
                   width="17"
@@ -127,23 +212,62 @@ export function Chat() {
             </div>
             <span className={styles.s45}>Jhon está aquí</span>
           </RouterLink>
+          {messages.map((msg) => (
+            <div key={msg.id} className={msg.mine ? styles.s14 : styles.s11}>
+              <div className={msg.mine ? styles.s15 : styles.s12}>
+                {msg.text}
+                <div className={styles.s13}>{msg.time}</div>
+              </div>
+            </div>
+          ))}
         </div>
         <div className={styles.s46}>
           <div className={styles.s47}>
-            <button type="button" className={styles.s48}>
-              Ya salgo
-            </button>
-            <button type="button" className={styles.s48}>
-              Déjalo con Paola
-            </button>
-            <button type="button" className={styles.s48}>
-              Estoy en la puerta
-            </button>
+            {['Ya salgo', 'Déjalo con Paola', 'Estoy en la puerta'].map((quick) => (
+              <button
+                key={quick}
+                type="button"
+                onClick={() => void pushReply(quick)}
+                className={styles.s48}
+              >
+                {quick}
+              </button>
+            ))}
           </div>
           <div className={styles.s49}>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  void pushReply(`📷 Foto enviada: ${file.name}`);
+                  toast('Foto adjunta enviada al conductor.', 'success');
+                }
+              }}
+            />
             <label className={styles.s50}>
-              <input placeholder="Escríbele a Jhon" aria-label="Mensaje" className={styles.s51} />
-              <button type="button" aria-label="Enviar foto" className={styles.s52}>
+              <input
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void pushReply(inputText);
+                  }
+                }}
+                placeholder="Escríbele a Jhon"
+                aria-label="Mensaje"
+                className={styles.s51}
+              />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                aria-label="Enviar foto"
+                className={styles.s52}
+              >
                 <svg
                   aria-hidden="true"
                   width="19"
@@ -161,7 +285,15 @@ export function Chat() {
                 </svg>
               </button>
             </label>
-            <button type="button" aria-label="Grabar nota de voz" className={styles.s53}>
+            <button
+              type="button"
+              onClick={() =>
+                inputText.trim() ? void pushReply(inputText) : void handleRecordVoice()
+              }
+              aria-label={inputText.trim() ? 'Enviar mensaje' : 'Grabar nota de voz'}
+              className={styles.s53}
+              style={recording ? { background: '#C9344B' } : undefined}
+            >
               <svg
                 aria-hidden="true"
                 width="21"

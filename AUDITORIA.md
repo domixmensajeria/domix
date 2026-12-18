@@ -1,43 +1,45 @@
 # Auditoría Integral y Despliegue — Domix Platform
 
-Fecha: 2026-12-17  
+Fecha: 2026-12-18  
 Cuenta Cloudflare propietaria: `Domixmensajeriasas@gmail.com's Account` (`dd6bee4786410732e8620142a2e35494`)  
 Zona DNS activa: `domixmensajeria.com` (`e692c052f9828c93062b34eccde1def6`)  
-Proyecto Supabase Cloud: `pwgofasontumxgzahuph` (`sa-east-1`)
+Supabase Self-Hosted (EasyPanel): proyecto `domix` / servicio `supabase` en `77.216.203.160` (`https://supabase.domixmensajeria.com`), expuesto públicamente a través del gateway `https://api.domixmensajeria.com`
 
 ---
 
 ## 1. Despliegue en Vivo (Cloudflare Workers + Custom Domains)
 
-| Servicio           | Worker             | URL en Producción                    | Version ID                             | Verificación HTTP / TLS                                        |
-| ------------------ | ------------------ | ------------------------------------ | -------------------------------------- | -------------------------------------------------------------- |
-| Cliente PWA        | `domix-cliente`    | https://domixmensajeria.com          | `9431c7a8-950c-4268-bdfe-00a83b5e2a62` | HTTP 200, SPA fallback, PWA, SEO + JSON-LD                     |
-| Landing B2B        | `domix-negocios`   | https://negocios.domixmensajeria.com | `83d6600d-075b-4a19-9723-ddf53235466f` | HTTP 200, SEO + JSON-LD + `sitemap.xml`                        |
-| Operadores PWA     | `domix-operadores` | https://app.domixmensajeria.com      | `0805bf64-6300-43c9-8182-0c240d8c728c` | HTTP 200, PWA, `PlacaBlancaGate`                               |
-| Panel Operaciones  | `domix-panel`      | https://panel.domixmensajeria.com    | `97573a08-5ac2-4347-8844-62ba9ee2f8f7` | HTTP 200, `X-Robots-Tag: noindex, nofollow`                    |
-| API Gateway (Hono) | `domix-api`        | https://api.domixmensajeria.com      | `e4a16c76-6a94-4fd8-bdda-7d1826e55332` | HTTP 200, `/api/health`, `/api/status`, `/api/mandado/cotizar` |
+| Servicio           | Worker             | URL en Producción                    | Version ID                             | Verificación HTTP / TLS                                                            |
+| ------------------ | ------------------ | ------------------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------- |
+| Cliente PWA        | `domix-cliente`    | https://domixmensajeria.com          | `d4ffc8f7-3a0c-4f07-a60e-f043be892461` | HTTP 200, SPA fallback, PWA, SEO + JSON-LD                                         |
+| Landing B2B        | `domix-negocios`   | https://negocios.domixmensajeria.com | `6b49ddf0-b58f-4874-bd27-39a22912e820` | HTTP 200, SEO + JSON-LD + `sitemap.xml`                                            |
+| Operadores PWA     | `domix-operadores` | https://app.domixmensajeria.com      | `37c9fa6e-a67f-4ee8-ae7a-07bb394c85b3` | HTTP 200, PWA, `PlacaBlancaGate`                                                   |
+| Panel Operaciones  | `domix-panel`      | https://panel.domixmensajeria.com    | `eb6293e7-54bf-465d-b983-6a219faac91c` | HTTP 200, `X-Robots-Tag: noindex, nofollow`                                        |
+| API & Auth Gateway | `domix-api`        | https://api.domixmensajeria.com      | `9bc91f34-565c-4e49-8be5-9702f49ff7b0` | HTTP 200, `/api/*`, `/rest/v1/*`, `/auth/v1/*`, `/storage/v1/*`, `/functions/v1/*` |
 
 ---
 
-## 2. Fórmula Mandado Integrada (Base 15 min + Km + Min Extra)
+## 2. Arquitectura Supabase Self-Hosted (EasyPanel) + Gateway `api.domixmensajeria.com`
 
-Fórmula aplicada de forma unificada en `@domix/core`, `workers/api` (`/api/mandado/cotizar`) y PostgreSQL/Supabase (`0054_mandado_espera_y_google_auth.sql`):
+- Instancia dedicada y aislada en `https://server.dynamicholdingcompany.com` (`77.216.203.160`, proyecto `domix`, stack Compose `supabase` con PostgreSQL 15.8 + PostGIS 3.3.7 + `pg_cron` + `pg_net` + PostgREST 14.8 + GoTrue `v2.186.0` + Storage + Realtime + Kong).
+- Registro DNS A `supabase.domixmensajeria.com -> 77.216.203.160` en Cloudflare con TLS activo y enrutamiento Kong.
+- Esquema completo aplicado (`schema.sql`, `migracion_02` a `migracion_53`, `activar_wallet.sql` y `0054_mandado_espera_y_google_auth.sql`): `39` tablas, `3` vistas, `141` funciones personalizadas en `public`, bucket privado `documentos` (`12` objetos) y sincronización de las `22` tablas activas.
+- `workers/api` (`api.domixmensajeria.com`) enruta de forma unificada:
+  - `/rest/*`, `/auth/*`, `/storage/*`, `/realtime/*` (WebSocket), `/graphql/*` → `SUPABASE_URL` (`https://supabase.domixmensajeria.com`) con CORS completo (`x-domix-token`, `apikey`, `authorization`, etc.).
+  - `/functions/v1/*` (`verificar-telefono`, `registro-conductor`, `wompi-firma`, `wompi-webhook`, `notificar-conductor`, `notificar-viaje`, `procesar-secuencias`) ejecutadas de forma nativa contra el Postgres/Storage self-hosted.
+  - `/pg` y `/pg/*` bloqueados con `HTTP 403` en el gateway público.
+
+---
+
+## 3. Fórmula Mandado Integrada (Base 15 min + Km + Min Extra)
+
+Fórmula aplicada de forma unificada en `@domix/core`, `workers/api` (`/api/mandado/cotizar`) y PostgreSQL self-hosted (`0054_mandado_espera_y_google_auth.sql`):
 
 $$\text{Valor Mandado} = \text{Base (15 min)} + (\text{Km} \times \text{Tarifa Km}) + (\max(0, \text{Min Espera} - 15) \times \text{Tarifa Espera})$$
 
 - Valores de referencia Buenaventura: Base `$5.000` (incluye primeros 15 min gratis), Km `$1.200`, Minuto extra de espera `$250`.
-- Validación en vivo contra `https://api.domixmensajeria.com/api/mandado/cotizar` (`3 km`, `35 min` / `20 min extra`):
+- Validación en vivo contra `https://api.domixmensajeria.com/api/mandado/cotizar` y `https://api.domixmensajeria.com/rest/v1/rpc/calcular_tarifa_mandado` (`3 km`, `35 min`):
   - `baseFare: 5000`, `distanceFee: 3600`, `extraWaitMinutes: 20`, `waitFee: 5000`, `total: 13600`.
-- Validación en SQL vivo (`public.calcular_tarifa_mandado(3, 35)` en `pwgofasontumxgzahuph`): `total: 13600` (`wait_fee: 5000`); `calcular_tarifa_mandado(3, 15)`: `total: 8600` (`wait_fee: 0`).
-
----
-
-## 3. Google Auth y Supabase Self-Hosted (Easypanel)
-
-- Migración `supabase/migrations/0054_mandado_espera_y_google_auth.sql` y script idempotente `supabase/aplicar_selfhosted.sh` listos para ejecutar sobre PostgreSQL/Supabase self-hosted en Easypanel.
-- Doble flujo implementado:
-  - **OAuth GoTrue (`signInWithGoogleOAuth` + `onAuthStateChange` → `vincular_google_sesion`)** en `ClientSessionProvider.tsx` y `packages/api`, con `persistSession` y `detectSessionInUrl` habilitados automáticamente cuando `VITE_SUPABASE_ANON_KEY` está configurada.
-  - **Google One-Tap / ID Token (`POST /api/auth/google` → `vincular_google_auth`)** en `workers/api/src/integrations.ts`.
 
 ---
 
@@ -45,34 +47,30 @@ $$\text{Valor Mandado} = \text{Base (15 min)} + (\text{Km} \times \text{Tarifa K
 
 Verificado mediante `GET https://api.domixmensajeria.com/api/status`:
 
-| Integración                           | Estado actual                   | Notas técnicas                                                                                                                                                                                                          |
-| ------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Supabase (`pwgofasontumxgzahuph`)** | Conectado y operativo           | `reachable: true`, `mandado_formula_live: true`. Migración `0054` aplicada en vivo.                                                                                                                                     |
-| **Resend (Email)**                    | Conectado                       | `RESEND_API_KEY` configurada como secreto en `domix-api`, `REPLY_TO: domixmensajeriasas@gmail.com`.                                                                                                                     |
-| **Wompi (Checkout)**                  | Clave pública configurada       | `/api/wompi/checkout` proxya hacia la Edge Function firmada `wompi-firma` en Supabase (donde residen `WOMPI_INTEGRITY_SECRET` y `WOMPI_EVENTS_SECRET`).                                                                 |
-| **Inalambría SMS / OTP**              | Operativo vía proxy Supabase    | `/api/sms/enviar` y `/api/sms/verificar` envían al endpoint Supabase `verificar-telefono` (donde reside `INALAMBRIA_API_KEY`). Para verificación directa sin Edge Function, cargar `INALAMBRIA_API_KEY` en `domix-api`. |
-| **Google Auth**                       | Listo en DB, API y frontend     | Activar proveedor Google en Supabase Auth (Cloud o Easypanel) y opcionalmente `VITE_GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_ID` para One-Tap.                                                                                |
-| **WhatsApp Cloud API / Claude IA**    | Pendiente de secretos en Worker | `WHATSAPP_VERIFY_TOKEN` cargado en `domix-api`; falta cargar `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET` y `ANTHROPIC_API_KEY` vía `wrangler secret put` cuando se active el webhook de Meta.                        |
-| **GitHub (`domixmensajeria/domix`)**  | Autenticado                     | CLI `gh` activa como `domixmensajeria`. Configurar secretos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` y variables `VITE_SUPABASE_*` en Settings del repo para habilitar `.github/workflows/deploy.yml`.           |
+| Integración                        | Estado actual               | Notas técnicas                                                                                                                                                                                           |
+| ---------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Supabase EasyPanel (`domix`)**   | Conectado y operativo       | `self_hosted_easypanel: true`, `gateway_proxy: true`, `reachable: true`, `mandado_formula_live: true`.                                                                                                   |
+| **Resend (Email)**                 | Conectado                   | `RESEND_API_KEY` configurada en `domix-api` y SMTP GoTrue en EasyPanel (`smtp.resend.com`), `REPLY_TO: domixmensajeriasas@gmail.com`.                                                                    |
+| **Wompi (Checkout)**               | Clave pública configurada   | Endpoints `/api/wompi/checkout` y `/functions/v1/wompi-firma` listos; agregar `WOMPI_INTEGRITY_SECRET` y `WOMPI_EVENTS_SECRET` vía `wrangler secret put` al activar firma en Worker.                     |
+| **Inalambría SMS / OTP**           | Enrutado en gateway         | `/api/sms/enviar`, `/api/sms/verificar` y `/functions/v1/verificar-telefono` implementados en `domix-api`; cargar `INALAMBRIA_API_KEY` vía `wrangler secret put` para envío SMS directo desde el Worker. |
+| **Google Auth**                    | Listo en DB, API y frontend | `POST /api/auth/google` y `/auth/v1/*` proxeadas en `api.domixmensajeria.com`; configurar credenciales Google OAuth en EasyPanel y `GOOGLE_CLIENT_ID` al habilitar One-Tap.                              |
+| **WhatsApp Cloud API / Claude IA** | Parcial                     | `WHATSAPP_VERIFY_TOKEN` activo en `domix-api`; cargar `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET` y `ANTHROPIC_API_KEY` cuando se active Meta Cloud API.                                              |
+| **WEBHOOK_SECRET (pg_net / cron)** | Activo                      | Sincronizado entre `app_config.webhook_secret` en EasyPanel Postgres y secreto `WEBHOOK_SECRET` en `domix-api`.                                                                                          |
 
 ---
 
 ## 5. Resultados de Verificación Observados
 
-1. **ESLint (`pnpm lint`)**: `0` errores y `0` advertencias en todo el monorepo tras el último cambio.
-2. **TypeScript (`pnpm -r typecheck` + `@domix/api-worker typecheck`)**: `0` errores.
-3. **Tests unitarios Vitest (`48/48`)**:
-   - `@domix/core`: `32/32` (incluye fórmulas Mandado `$13.600` y `$8.600`, Encomiendas, Placa Blanca 90/10, auto-surge).
+1. **ESLint (`pnpm lint`) y TypeScript (`pnpm -r --workspace-concurrency=1 typecheck`)**: `0` errores y `0` advertencias.
+2. **Tests unitarios Vitest (`51/51`)**:
+   - `@domix/core`: `32/32`.
    - `@domix/api`: `2/2`.
-   - `@domix/api-worker`: `10/10` (incluye `/api/mandado/cotizar`, HMAC webhook Wompi, CORS).
+   - `@domix/api-worker`: `13/13` (incluye bloqueo `/pg/*`, CORS en proxy Supabase, validación de secretos en `/functions/v1/*`, `/api/mandado/cotizar`).
    - `@domix/ui`: `1/1`.
-   - `@domix/panel`: `3/3` (`PanelAuthProvider`).
-4. **Auditoría funcional local (`tools/audit/run.mjs` sobre `127.0.0.1:3000–3003` y `:8787`)**:
-   - `50/50` pantallas hidratadas sin errores de consola, errores de página, imágenes rotas ni desbordamiento horizontal.
-   - RBAC validado (`coordinador` bloqueado en `/pagos`; `placa_blanca` redirigido desde `/home` hacia `/cali`).
-   - SEO (`robots.txt`, `sitemap.xml`, `canonical`, Open Graph, JSON-LD en `cliente`/`negocios`; `noindex, nofollow` en `panel`) y cabeceras de seguridad `_headers` verificados.
-5. **Auditoría en vivo sobre Cloudflare HTTPS (`verify-prod-browser.mjs`)**:
-   - Rutas principales y profundas (`/pedir`, `/cali/encomienda`, `/cali`, `/pedidos`), `robots.txt`, `sitemap.xml` y `manifest.webmanifest` respondieron HTTP `200`, con `0` errores de consola/página, `0` imágenes rotas y `0 px` de desbordamiento.
-6. **Correcciones críticas detectadas y resueltas durante auditoría**:
-   - Reemplazo estático de `import.meta.env.VITE_*` en `@domix/api` (`client.ts` y `functions.ts`) para evitar que Vite/Rolldown omitiera `VITE_SUPABASE_ANON_KEY` y `VITE_API_URL` en producción.
-   - Adaptación en `CourierSessionProvider.tsx`, `integrations.ts` y `whatsapp.ts` para el retorno tabular de `public.validar_sesion` (`rol` en arreglo) y consulta RLS a `vehicles.vehicle_type` y `taxi_piloto_config`.
+   - `@domix/panel`: `3/3`.
+3. **Auditoría funcional local (`tools/audit/run.mjs` sobre `127.0.0.1:3000–3003` y `:8787`)**:
+   - `50/50` pantallas hidratadas (`failures: []`), SEO (`robots.txt`, `sitemap.xml`, JSON-LD y `noindex, nofollow` en panel) y RBAC verificados.
+4. **Auditoría móvil PRO (`mobile-pro-audit.mjs` a `390x640`)**:
+   - `50/50` pantallas con scroll vertical correcto (`failures: []`), y `9/9` flujos interactivos aprobados (incluye Mandado 35 min = `$13.600`, recargo Turbo = `$17.100`, respuestas en Chat y Bandeja, creación de pedido en Panel, dispersión de saldos y cambio de estado en Placa Blanca).
+5. **Auditoría en vivo sobre Cloudflare HTTPS (`verify-prod-easypanel.mjs`)**:
+   - `14/14` verificaciones en Chrome real (`390x640` móvil y `1280x800` escritorio) sobre `domixmensajeria.com`, `negocios.domixmensajeria.com`, `app.domixmensajeria.com`, `panel.domixmensajeria.com` y `GET https://api.domixmensajeria.com/auth/v1/health` (`HTTP 200`, GoTrue `v2.186.0`): `0` errores de consola/página, `0` imágenes rotas, `0` desbordamientos horizontales y `0` llamadas residuales a `pwgofasontumxgzahuph`.

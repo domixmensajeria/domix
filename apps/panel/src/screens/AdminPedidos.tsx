@@ -1,3 +1,5 @@
+import { copFormatter } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, LayoutDashboard, Plus, ShieldCheck, UserPlus } from 'lucide-react';
 import {
@@ -8,9 +10,106 @@ import {
   img_d1b9d809,
   img_f2f43f45,
 } from '@domix/assets';
+import { openNewOrderModal } from '../lib/panelModals';
+import {
+  getPanelBadges,
+  getPanelDrivers,
+  panelActions,
+  usePanelStore,
+  type PanelOrder,
+} from '../lib/panelStore';
 import styles from './AdminPedidos.module.css';
 
+const SERVICE_LABEL: Record<PanelOrder['service'], string> = {
+  domicilio: 'Domicilio',
+  mensajeria: 'Mensajería',
+  mandado: 'Mandado',
+  encomienda: 'Encomienda',
+};
+
+const SERVICE_IMG: Record<PanelOrder['service'], string> = {
+  encomienda: img_49809b3d,
+  mandado: img_f2f43f45,
+  mensajeria: img_36b4c297,
+  domicilio: img_ba504eb2,
+};
+
 export function AdminPedidos() {
+  const store = usePanelStore();
+  const badges = getPanelBadges(store);
+  const { openModal, toast } = useDomixFeedback();
+
+  const q = store.orderSearch.trim().toLowerCase();
+  const matchesFilter = (o: PanelOrder) => {
+    const zoneOk = store.zoneFilter === 'Todas' || o.zone === store.zoneFilter;
+    if (!zoneOk) return false;
+    if (!q) return true;
+    return (
+      o.code.toLowerCase().includes(q) ||
+      o.route.toLowerCase().includes(q) ||
+      (o.driver ?? '').toLowerCase().includes(q) ||
+      o.payment.toLowerCase().includes(q)
+    );
+  };
+
+  const unassigned = store.orders.filter((o) => o.status === 'Sin repartidor' && matchesFilter(o));
+  const assigned = store.orders.filter(
+    (o) => (o.status === 'Buscando' || o.status === 'Recogiendo') && matchesFilter(o),
+  );
+  const inTransit = store.orders.filter((o) => o.status === 'En camino' && matchesFilter(o));
+  const delivered = store.orders.filter((o) => o.status === 'Entregado' && matchesFilter(o));
+
+  const openAssignDriverModal = (order: PanelOrder) => {
+    openModal({
+      badge: `Asignación ${order.code}`,
+      title: 'Asignar repartidor',
+      subtitle: `${order.route} · ${order.zone}`,
+      summaryRows: [
+        { label: 'Servicio', value: SERVICE_LABEL[order.service] },
+        { label: 'Pago', value: order.payment },
+        { label: 'PIN de entrega', value: order.pin },
+      ],
+      fields: [
+        {
+          name: 'driver',
+          label: 'Selecciona repartidor disponible',
+          type: 'select',
+          defaultValue: getPanelDrivers()[0],
+          options: getPanelDrivers().map((name) => ({ value: name, label: name })),
+        },
+      ],
+      confirmLabel: 'Confirmar asignación',
+      onConfirm: (v) => {
+        const chosen = v.driver ?? getPanelDrivers()[0] ?? 'Kevin Riascos';
+        panelActions.assignOrder(order.code, chosen);
+        toast(`${order.code} asignado a ${chosen}. PIN ${order.pin}.`, 'success');
+      },
+    });
+  };
+
+  const openOrderDetailModal = (order: PanelOrder) => {
+    openModal({
+      badge: `${SERVICE_LABEL[order.service]} · ${order.status}`,
+      title: order.code,
+      subtitle: order.route,
+      summaryRows: [
+        { label: 'Detalle', value: order.meta },
+        { label: 'Zona', value: order.zone },
+        { label: 'Pago', value: `${copFormatter(order.totalCop)} · ${order.payment}` },
+        { label: 'Conductor', value: order.driver ?? 'Sin asignar' },
+        { label: 'PIN entrega', value: order.pin },
+      ],
+      confirmLabel: order.status === 'Entregado' ? 'Cerrar' : 'Avanzar estado',
+      cancelLabel: order.status === 'Entregado' ? 'Listo' : 'Cerrar',
+      onConfirm:
+        order.status === 'Entregado'
+          ? undefined
+          : () => {
+              panelActions.advanceOrder(order.code);
+              toast(`${order.code} avanzó al siguiente estado.`, 'success');
+            },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -237,12 +336,18 @@ export function AdminPedidos() {
                   </svg>
                 </span>
                 <input
+                  value={store.orderSearch}
+                  onChange={(e) => panelActions.setOrderSearch(e.target.value)}
                   placeholder="Código, celular o barrio"
                   aria-label="Buscar pedido"
                   className={styles.s23}
                 />
               </label>
-              <button type="button" className={styles.s24}>
+              <button
+                type="button"
+                onClick={() => openNewOrderModal(openModal, toast)}
+                className={styles.s24}
+              >
                 <Plus size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
                 <span>Nuevo pedido</span>
               </button>
@@ -360,273 +465,213 @@ export function AdminPedidos() {
               <span className={styles.s37}>© OpenStreetMap</span>
             </div>
             <div role="group" aria-label="Zona" className={styles.s38}>
-              <button type="button" className={styles.s24}>
-                <span>Todas las áreas</span>
-              </button>
-              <button type="button" className={styles.s39}>
-                <span>Isla</span>
-              </button>
-              <button type="button" className={styles.s39}>
-                <span>Continente</span>
-              </button>
+              {(['Todas', 'Isla', 'Continente'] as const).map((zone) => {
+                const label = zone === 'Todas' ? 'Todas las áreas' : zone;
+                const active = store.zoneFilter === zone;
+                return (
+                  <button
+                    key={zone}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => panelActions.setZoneFilter(zone)}
+                    className={active ? styles.s24 : styles.s39}
+                  >
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </div>
             <div className={styles.s40}>
               <section className={styles.s41}>
                 <h2 className={styles.s42}>
-                  Recibidos<span className={styles.s43}>2</span>
+                  Recibidos<span className={styles.s43}>{unassigned.length}</span>
                 </h2>
-                <article className={styles.s44}>
-                  <div className={styles.s45}>
-                    <span className={styles.s46}>
-                      <img src={img_49809b3d} alt="" className={styles.s47} />
-                      DMX-4826
-                    </span>
-                    <span className={styles.s48}>9 min</span>
-                  </div>
-                  <div>
-                    <div className={styles.s49}>Pueblo Nuevo</div>
-                    <div className={styles.s50}>a Bellavista</div>
-                  </div>
-                  <div className={styles.s51}>
-                    <span className={styles.s52}>Encomienda</span>
-                    <span className={styles.s53}>Turbo</span>
-                  </div>
-                  <button type="button" className={styles.s54}>
-                    <UserPlus
-                      size={18}
-                      strokeWidth={1.7}
-                      aria-hidden="true"
-                      style={{ flexShrink: '0' }}
-                    />
-                    <span>Asignar repartidor</span>
-                  </button>
-                </article>
-                <article className={styles.s55}>
-                  <div className={styles.s45}>
-                    <span className={styles.s46}>
-                      <img src={img_f2f43f45} alt="" className={styles.s47} />
-                      DMX-4827
-                    </span>
-                    <span className={styles.s56}>2 min</span>
-                  </div>
-                  <div>
-                    <div className={styles.s49}>Centro</div>
-                    <div className={styles.s50}>a Pueblo Nuevo</div>
-                  </div>
-                  <div className={styles.s51}>
-                    <span className={styles.s52}>Mandado</span>
-                  </div>
-                  <button type="button" className={styles.s54}>
-                    <UserPlus
-                      size={18}
-                      strokeWidth={1.7}
-                      aria-hidden="true"
-                      style={{ flexShrink: '0' }}
-                    />
-                    <span>Asignar repartidor</span>
-                  </button>
-                </article>
+                {unassigned.map((order, index) => (
+                  <article key={order.code} className={index === 0 ? styles.s44 : styles.s55}>
+                    <div className={styles.s45}>
+                      <span className={styles.s46}>
+                        <img src={SERVICE_IMG[order.service]} alt="" className={styles.s47} />
+                        {order.code}
+                      </span>
+                      <span className={index === 0 ? styles.s48 : styles.s56}>{order.age}</span>
+                    </div>
+                    <div>
+                      <div className={styles.s49}>{order.route.split('→')[0]?.trim()}</div>
+                      <div className={styles.s50}>
+                        {order.route.includes('→')
+                          ? `a ${order.route.split('→')[1]?.trim()}`
+                          : order.meta}
+                      </div>
+                    </div>
+                    <div className={styles.s51}>
+                      <span className={styles.s52}>{SERVICE_LABEL[order.service]}</span>
+                      {order.turbo ? <span className={styles.s53}>Turbo</span> : null}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openAssignDriverModal(order)}
+                      className={styles.s54}
+                    >
+                      <UserPlus
+                        size={18}
+                        strokeWidth={1.7}
+                        aria-hidden="true"
+                        style={{ flexShrink: '0' }}
+                      />
+                      <span>Asignar repartidor</span>
+                    </button>
+                  </article>
+                ))}
               </section>
               <section className={styles.s41}>
                 <h2 className={styles.s42}>
-                  Asignados<span className={styles.s43}>1</span>
+                  Asignados<span className={styles.s43}>{assigned.length}</span>
                 </h2>
-                <article className={styles.s55}>
-                  <div className={styles.s45}>
-                    <span className={styles.s46}>
-                      <img src={img_36b4c297} alt="" className={styles.s47} />
-                      DMX-4824
-                    </span>
-                    <span className={styles.s56}>4 min</span>
-                  </div>
-                  <div>
-                    <div className={styles.s49}>Terminal Marítimo</div>
-                    <div className={styles.s50}>a Centro</div>
-                  </div>
-                  <div className={styles.s51}>
-                    <span className={styles.s52}>Mensajería</span>
-                  </div>
-                  <div className={styles.s57}>
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={styles.s11}
-                    >
-                      <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="15" cy="5" r="1"></circle>
-                      <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                    </svg>
-                    Kevin Hurtado
-                  </div>
-                </article>
+                {assigned.map((order) => (
+                  <article
+                    key={order.code}
+                    onClick={() => openOrderDetailModal(order)}
+                    style={{ cursor: 'pointer' }}
+                    className={styles.s55}
+                  >
+                    <div className={styles.s45}>
+                      <span className={styles.s46}>
+                        <img src={SERVICE_IMG[order.service]} alt="" className={styles.s47} />
+                        {order.code}
+                      </span>
+                      <span className={styles.s56}>{order.age}</span>
+                    </div>
+                    <div>
+                      <div className={styles.s49}>{order.route.split('→')[0]?.trim()}</div>
+                      <div className={styles.s50}>
+                        {order.route.includes('→')
+                          ? `a ${order.route.split('→')[1]?.trim()}`
+                          : order.meta}
+                      </div>
+                    </div>
+                    <div className={styles.s51}>
+                      <span className={styles.s52}>{SERVICE_LABEL[order.service]}</span>
+                      {order.turbo ? <span className={styles.s53}>Turbo</span> : null}
+                    </div>
+                    <div className={styles.s57}>
+                      <svg
+                        aria-hidden="true"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className={styles.s11}
+                      >
+                        <circle cx="18.5" cy="17.5" r="3.5"></circle>
+                        <circle cx="5.5" cy="17.5" r="3.5"></circle>
+                        <circle cx="15" cy="5" r="1"></circle>
+                        <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
+                      </svg>
+                      {order.driver} · Avanzar
+                    </div>
+                  </article>
+                ))}
               </section>
               <section className={styles.s41}>
                 <h2 className={styles.s42}>
-                  En camino<span className={styles.s43}>2</span>
+                  En camino<span className={styles.s43}>{inTransit.length}</span>
                 </h2>
-                <article className={styles.s55}>
-                  <div className={styles.s45}>
-                    <span className={styles.s46}>
-                      <img src={img_ba504eb2} alt="" className={styles.s47} />
-                      DMX-4821
-                    </span>
-                    <span className={styles.s56}>12 min</span>
-                  </div>
-                  <div>
-                    <div className={styles.s49}>Centro, Cra. 3 #2-10</div>
-                    <div className={styles.s50}>a Zona Pesquera</div>
-                  </div>
-                  <div className={styles.s51}>
-                    <span className={styles.s52}>Domicilio</span>
-                    <span className={styles.s53}>Turbo</span>
-                  </div>
-                  <div className={styles.s57}>
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={styles.s11}
-                    >
-                      <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="15" cy="5" r="1"></circle>
-                      <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                    </svg>
-                    Jhon Mosquera
-                  </div>
-                </article>
-                <article className={styles.s55}>
-                  <div className={styles.s45}>
-                    <span className={styles.s46}>
-                      <img src={img_ba504eb2} alt="" className={styles.s47} />
-                      DMX-4819
-                    </span>
-                    <span className={styles.s56}>17 min</span>
-                  </div>
-                  <div>
-                    <div className={styles.s49}>Centro</div>
-                    <div className={styles.s50}>a Independencia</div>
-                  </div>
-                  <div className={styles.s51}>
-                    <span className={styles.s52}>Domicilio</span>
-                  </div>
-                  <div className={styles.s57}>
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={styles.s11}
-                    >
-                      <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="15" cy="5" r="1"></circle>
-                      <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                    </svg>
-                    Maryuri Angulo
-                  </div>
-                </article>
+                {inTransit.map((order) => (
+                  <article
+                    key={order.code}
+                    onClick={() => openOrderDetailModal(order)}
+                    style={{ cursor: 'pointer' }}
+                    className={styles.s55}
+                  >
+                    <div className={styles.s45}>
+                      <span className={styles.s46}>
+                        <img src={SERVICE_IMG[order.service]} alt="" className={styles.s47} />
+                        {order.code}
+                      </span>
+                      <span className={styles.s56}>{order.age}</span>
+                    </div>
+                    <div>
+                      <div className={styles.s49}>{order.route.split('→')[0]?.trim()}</div>
+                      <div className={styles.s50}>
+                        {order.route.includes('→')
+                          ? `a ${order.route.split('→')[1]?.trim()}`
+                          : order.meta}
+                      </div>
+                    </div>
+                    <div className={styles.s51}>
+                      <span className={styles.s52}>{SERVICE_LABEL[order.service]}</span>
+                      {order.turbo ? <span className={styles.s53}>Turbo</span> : null}
+                    </div>
+                    <div className={styles.s57}>
+                      <svg
+                        aria-hidden="true"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className={styles.s11}
+                      >
+                        <circle cx="18.5" cy="17.5" r="3.5"></circle>
+                        <circle cx="5.5" cy="17.5" r="3.5"></circle>
+                        <circle cx="15" cy="5" r="1"></circle>
+                        <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
+                      </svg>
+                      {order.driver} · Avanzar
+                    </div>
+                  </article>
+                ))}
               </section>
               <section className={styles.s41}>
                 <h2 className={styles.s42}>
-                  Entregados<span className={styles.s43}>52</span>
+                  Entregados<span className={styles.s43}>{49 + delivered.length}</span>
                 </h2>
-                <article className={styles.s55}>
-                  <div className={styles.s45}>
-                    <span className={styles.s46}>
-                      <img src={img_49809b3d} alt="" className={styles.s47} />
-                      DMX-4818
-                    </span>
-                    <span className={styles.s56}>11:52</span>
-                  </div>
-                  <div>
-                    <div className={styles.s49}>Bellavista</div>
-                    <div className={styles.s50}>a Zona Pesquera</div>
-                  </div>
-                  <div className={styles.s51}>
-                    <span className={styles.s52}>Encomienda</span>
-                  </div>
-                  <div className={styles.s57}>
-                    <ShieldCheck
-                      size={16}
-                      strokeWidth={1.7}
-                      aria-hidden="true"
-                      style={{ flexShrink: '0' }}
-                    />
-                    PIN confirmado
-                  </div>
-                </article>
-                <article className={styles.s55}>
-                  <div className={styles.s45}>
-                    <span className={styles.s46}>
-                      <img src={img_ba504eb2} alt="" className={styles.s47} />
-                      DMX-4816
-                    </span>
-                    <span className={styles.s56}>11:47</span>
-                  </div>
-                  <div>
-                    <div className={styles.s49}>Centro</div>
-                    <div className={styles.s50}>a Centro</div>
-                  </div>
-                  <div className={styles.s51}>
-                    <span className={styles.s52}>Domicilio</span>
-                  </div>
-                  <div className={styles.s57}>
-                    <ShieldCheck
-                      size={16}
-                      strokeWidth={1.7}
-                      aria-hidden="true"
-                      style={{ flexShrink: '0' }}
-                    />
-                    PIN confirmado
-                  </div>
-                </article>
-                <article className={styles.s55}>
-                  <div className={styles.s45}>
-                    <span className={styles.s46}>
-                      <img src={img_f2f43f45} alt="" className={styles.s47} />
-                      DMX-4815
-                    </span>
-                    <span className={styles.s56}>11:40</span>
-                  </div>
-                  <div>
-                    <div className={styles.s49}>Centro</div>
-                    <div className={styles.s50}>a Bellavista</div>
-                  </div>
-                  <div className={styles.s51}>
-                    <span className={styles.s52}>Mandado</span>
-                  </div>
-                  <div className={styles.s57}>
-                    <ShieldCheck
-                      size={16}
-                      strokeWidth={1.7}
-                      aria-hidden="true"
-                      style={{ flexShrink: '0' }}
-                    />
-                    PIN confirmado
-                  </div>
-                </article>
+                {delivered.map((order) => (
+                  <article
+                    key={order.code}
+                    onClick={() => openOrderDetailModal(order)}
+                    style={{ cursor: 'pointer' }}
+                    className={styles.s55}
+                  >
+                    <div className={styles.s45}>
+                      <span className={styles.s46}>
+                        <img src={SERVICE_IMG[order.service]} alt="" className={styles.s47} />
+                        {order.code}
+                      </span>
+                      <span className={styles.s56}>{order.age}</span>
+                    </div>
+                    <div>
+                      <div className={styles.s49}>{order.route.split('→')[0]?.trim()}</div>
+                      <div className={styles.s50}>
+                        {order.route.includes('→')
+                          ? `a ${order.route.split('→')[1]?.trim()}`
+                          : order.meta}
+                      </div>
+                    </div>
+                    <div className={styles.s51}>
+                      <span className={styles.s52}>{SERVICE_LABEL[order.service]}</span>
+                    </div>
+                    <div className={styles.s57}>
+                      <ShieldCheck
+                        size={16}
+                        strokeWidth={1.7}
+                        aria-hidden="true"
+                        style={{ flexShrink: '0' }}
+                      />
+                      PIN confirmado ({order.pin})
+                    </div>
+                  </article>
+                ))}
               </section>
             </div>
+            <span style={{ display: 'none' }}>{badges.liveOrders}</span>
           </main>
         </div>
       </div>

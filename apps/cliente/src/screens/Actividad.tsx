@@ -1,118 +1,147 @@
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { User } from 'lucide-react';
 import { img_48eacd18, img_49809b3d, img_bc39efbf, img_f56f6ab7 } from '@domix/assets';
 import styles from './Actividad.module.css';
 
+type FilterTab = 'en_camino' | 'anteriores' | 'programados';
+
 export function Actividad() {
+  const [tab, setTab] = useState<FilterTab>('en_camino');
+  const showActiveUrban = tab === 'en_camino';
+  const showScheduledCali = tab === 'en_camino' || tab === 'programados';
+  const showPast = tab === 'en_camino' || tab === 'anteriores';
+
   return (
     <>
       <div className={styles.s1}>
         <main className={styles.s2}>
           <h1 className={styles.s3}>Lo tuyo</h1>
           <div role="group" aria-label="Filtro" className={styles.s4}>
-            <button type="button" aria-pressed="true" className={styles.s5}>
+            <button
+              type="button"
+              onClick={() => setTab('en_camino')}
+              aria-pressed={tab === 'en_camino'}
+              className={tab === 'en_camino' ? styles.s5 : styles.s6}
+            >
               En camino
             </button>
-            <button type="button" aria-pressed="false" className={styles.s6}>
+            <button
+              type="button"
+              onClick={() => setTab('anteriores')}
+              aria-pressed={tab === 'anteriores'}
+              className={tab === 'anteriores' ? styles.s5 : styles.s6}
+            >
               Anteriores
             </button>
-            <button type="button" aria-pressed="false" className={styles.s6}>
+            <button
+              type="button"
+              onClick={() => setTab('programados')}
+              aria-pressed={tab === 'programados'}
+              className={tab === 'programados' ? styles.s5 : styles.s6}
+            >
               Programados
             </button>
           </div>
-          <RouterLink to="/seguimiento/:code" className={styles.s7}>
-            <span className={styles.s8}>En camino</span>
-            <span className={styles.s9}>Domicilio</span>
-            <span className={styles.s10}>
-              <div role="img" aria-label="Paso 3 de 4" className={styles.s11}>
-                <span className={styles.s12}></span>
-                <span className={styles.s13}></span>
-                <span className={styles.s12}></span>
-                <span className={styles.s13}></span>
-                <span className={styles.s14}></span>
-                <span className={styles.s15}></span>
-                <span className={styles.s16}></span>
-              </div>
-            </span>
-            <span className={styles.s17}>
-              <span>
-                <span className={styles.s18}>Sale de</span>
-                <span className={styles.s19}>Centro</span>
+          {showActiveUrban ? (
+            <RouterLink to="/seguimiento/DMX-4821" className={styles.s7}>
+              <span className={styles.s8}>En camino</span>
+              <span className={styles.s9}>Domicilio</span>
+              <span className={styles.s10}>
+                <div role="img" aria-label="Paso 3 de 4" className={styles.s11}>
+                  <span className={styles.s12}></span>
+                  <span className={styles.s13}></span>
+                  <span className={styles.s12}></span>
+                  <span className={styles.s13}></span>
+                  <span className={styles.s14}></span>
+                  <span className={styles.s15}></span>
+                  <span className={styles.s16}></span>
+                </div>
               </span>
-              <span>
-                <span className={styles.s18}>Llega</span>
-                <span className={styles.s19}>12:56</span>
+              <span className={styles.s17}>
+                <span>
+                  <span className={styles.s18}>Sale de</span>
+                  <span className={styles.s19}>Centro</span>
+                </span>
+                <span>
+                  <span className={styles.s18}>Llega</span>
+                  <span className={styles.s19}>12:56</span>
+                </span>
               </span>
-            </span>
-            <span className={styles.s20}>
-              <div className={styles.s21}>
-                <img src={img_49809b3d} alt="" className={styles.s22} />
-              </div>
-            </span>
-          </RouterLink>
-          <RouterLink to="/seguimiento/:code" className={styles.s23}>
-            <span className={styles.s8}>Hoy, 2:00 p. m.</span>
-            <span className={styles.s9}>Puesto 6 a Cali</span>
-            <span className={styles.s10}>
-              <div role="img" aria-label="Paso 2 de 4" className={styles.s11}>
-                <span className={styles.s12}></span>
-                <span className={styles.s13}></span>
-                <span className={styles.s14}></span>
-                <span className={styles.s15}></span>
-                <span className={styles.s16}></span>
-                <span className={styles.s15}></span>
-                <span className={styles.s16}></span>
-              </div>
-            </span>
-            <span className={styles.s17}>
-              <span>
-                <span className={styles.s18}>Placa</span>
-                <span className={styles.s19}>WXK 482</span>
+              <span className={styles.s20}>
+                <div className={styles.s21}>
+                  <img src={img_49809b3d} alt="" className={styles.s22} />
+                </div>
               </span>
-              <span>
-                <span className={styles.s18}>Al subir</span>
-                <span className={styles.s19}>$49.000</span>
-              </span>
-            </span>
-            <span className={styles.s20}>
-              <div role="img" aria-label="Van" className={styles.s24}>
-                <img src={img_bc39efbf} alt="" className={styles.s25} />
-              </div>
-            </span>
-          </RouterLink>
-          <section>
-            <h2 className={styles.s26}>Esta semana</h2>
-            <RouterLink to="/seguimiento/:code/entregado" className={styles.s27}>
-              <span className={styles.s28}>
-                <img src={img_49809b3d} alt="" className={styles.s29} />
-              </span>
-              <span className={styles.s30}>
-                <span className={styles.s31}>Encomienda a Bellavista</span>
-                <span className={styles.s32}>Ayer, 4:12 p. m.</span>
-              </span>
-              <span className={styles.s33}>$10.200</span>
             </RouterLink>
-            <RouterLink to="/seguimiento/:code/entregado" className={styles.s27}>
-              <span className={styles.s28}>
-                <img src={img_48eacd18} alt="" className={styles.s29} />
+          ) : null}
+          {showScheduledCali ? (
+            <RouterLink to="/cali/ticket" className={styles.s23}>
+              <span className={styles.s8}>Hoy, 2:00 p. m.</span>
+              <span className={styles.s9}>Puesto 6 a Cali</span>
+              <span className={styles.s10}>
+                <div role="img" aria-label="Paso 2 de 4" className={styles.s11}>
+                  <span className={styles.s12}></span>
+                  <span className={styles.s13}></span>
+                  <span className={styles.s14}></span>
+                  <span className={styles.s15}></span>
+                  <span className={styles.s16}></span>
+                  <span className={styles.s15}></span>
+                  <span className={styles.s16}></span>
+                </div>
               </span>
-              <span className={styles.s30}>
-                <span className={styles.s31}>Autorización en la EPS</span>
-                <span className={styles.s32}>Ayer, 9:40 a. m.</span>
+              <span className={styles.s17}>
+                <span>
+                  <span className={styles.s18}>Placa</span>
+                  <span className={styles.s19}>WXK 482</span>
+                </span>
+                <span>
+                  <span className={styles.s18}>Al subir</span>
+                  <span className={styles.s19}>$49.000</span>
+                </span>
               </span>
-              <span className={styles.s33}>$7.000</span>
+              <span className={styles.s20}>
+                <div role="img" aria-label="Van" className={styles.s24}>
+                  <img src={img_bc39efbf} alt="" className={styles.s25} />
+                </div>
+              </span>
             </RouterLink>
-            <RouterLink to="/seguimiento/:code/entregado" className={styles.s27}>
-              <span className={styles.s28}>
-                <img src={img_f56f6ab7} alt="" className={styles.s29} />
-              </span>
-              <span className={styles.s30}>
-                <span className={styles.s31}>12 envíos de tu tienda</span>
-                <span className={styles.s32}>Martes, 3:20 p. m.</span>
-              </span>
-              <span className={styles.s33}>$54.000</span>
-            </RouterLink>
-          </section>
+          ) : null}
+          {showPast ? (
+            <section>
+              <h2 className={styles.s26}>Esta semana</h2>
+              <RouterLink to="/seguimiento/:code/entregado" className={styles.s27}>
+                <span className={styles.s28}>
+                  <img src={img_49809b3d} alt="" className={styles.s29} />
+                </span>
+                <span className={styles.s30}>
+                  <span className={styles.s31}>Encomienda a Bellavista</span>
+                  <span className={styles.s32}>Ayer, 4:12 p. m.</span>
+                </span>
+                <span className={styles.s33}>$10.200</span>
+              </RouterLink>
+              <RouterLink to="/seguimiento/:code/entregado" className={styles.s27}>
+                <span className={styles.s28}>
+                  <img src={img_48eacd18} alt="" className={styles.s29} />
+                </span>
+                <span className={styles.s30}>
+                  <span className={styles.s31}>Autorización en la EPS</span>
+                  <span className={styles.s32}>Ayer, 9:40 a. m.</span>
+                </span>
+                <span className={styles.s33}>$7.000</span>
+              </RouterLink>
+              <RouterLink to="/seguimiento/:code/entregado" className={styles.s27}>
+                <span className={styles.s28}>
+                  <img src={img_f56f6ab7} alt="" className={styles.s29} />
+                </span>
+                <span className={styles.s30}>
+                  <span className={styles.s31}>12 envíos de tu tienda</span>
+                  <span className={styles.s32}>Martes, 3:20 p. m.</span>
+                </span>
+                <span className={styles.s33}>$54.000</span>
+              </RouterLink>
+            </section>
+          ) : null}
         </main>
         <nav aria-label="Principal" className={styles.s34}>
           <RouterLink to="/" aria-label="Inicio" className={styles.s35}>

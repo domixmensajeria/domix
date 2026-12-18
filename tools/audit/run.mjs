@@ -262,9 +262,12 @@ async function auditScreensAndRbac(config, failures) {
           };
         });
 
-        if (consoleErrors.length) failures.push(`${app}/${name} console errors: ${consoleErrors.join('; ')}`);
-        if (pageErrors.length) failures.push(`${app}/${name} page errors: ${pageErrors.join('; ')}`);
-        if (metrics.brokenImgs.length) failures.push(`${app}/${name} broken imgs: ${metrics.brokenImgs.join(', ')}`);
+        if (consoleErrors.length)
+          failures.push(`${app}/${name} console errors: ${consoleErrors.join('; ')}`);
+        if (pageErrors.length)
+          failures.push(`${app}/${name} page errors: ${pageErrors.join('; ')}`);
+        if (metrics.brokenImgs.length)
+          failures.push(`${app}/${name} broken imgs: ${metrics.brokenImgs.join(', ')}`);
         if (metrics.rootTextLen === 0) failures.push(`${app}/${name} rendered empty #root`);
         if (metrics.scrollWidth > metrics.clientWidth + 2) {
           failures.push(
@@ -306,9 +309,12 @@ async function auditScreensAndRbac(config, failures) {
       const page = await ctx.newPage();
       await page.goto(`${BASE_URLS.panel}/pagos`, { waitUntil: 'load', timeout: 15000 });
       await page
-        .waitForFunction(() => (document.getElementById('root')?.innerText || '').trim().length > 0, {
-          timeout: 8000,
-        })
+        .waitForFunction(
+          () => (document.getElementById('root')?.innerText || '').trim().length > 0,
+          {
+            timeout: 8000,
+          },
+        )
         .catch(() => {});
       const text = await page.evaluate(() => document.body.innerText);
       const blocked = /restringido|solo administrador|coordinador/i.test(text);
@@ -343,7 +349,9 @@ async function auditScreensAndRbac(config, failures) {
             status: 200,
             headers: corsHeaders,
             contentType: 'application/json',
-            body: JSON.stringify([{ ok: true, profile_id: 'pb-1', nombre: 'Placa', rol: 'courier' }]),
+            body: JSON.stringify([
+              { ok: true, profile_id: 'pb-1', nombre: 'Placa', rol: 'courier' },
+            ]),
           });
           return;
         }
@@ -383,9 +391,12 @@ async function auditScreensAndRbac(config, failures) {
       const page = await ctx.newPage();
       await page.goto(`${BASE_URLS.negocios}/`, { waitUntil: 'load', timeout: 15000 });
       await page
-        .waitForFunction(() => (document.getElementById('root')?.innerText || '').trim().length > 0, {
-          timeout: 8000,
-        })
+        .waitForFunction(
+          () => (document.getElementById('root')?.innerText || '').trim().length > 0,
+          {
+            timeout: 8000,
+          },
+        )
         .catch(() => {});
       const { scrollWidth, clientWidth } = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,

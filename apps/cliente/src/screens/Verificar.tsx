@@ -1,11 +1,61 @@
-import { Link as RouterLink } from 'react-router';
+import { useDomixFeedback } from '@domix/ui';
+import { useEffect, useRef, useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowLeft, Check, CheckCheck } from 'lucide-react';
 import { img_25ed5b68 } from '@domix/assets';
 import styles from './Verificar.module.css';
 import { useVerificarLogic } from './Verificar.logic';
 
+const OTP_CLASSES = (s: Record<string, string>) => [s.s18, s.s19, s.s20, s.s22, s.s23, s.s24];
+
 export function Verificar() {
   const { aG, aW, bG, bW, g, sub, tit, w } = useVerificarLogic();
+  const navigate = useNavigate();
+  const { toast } = useDomixFeedback();
+  const [digits, setDigits] = useState(['4', '8', '2', '9', '1', '3']);
+  const [secondsLeft, setSecondsLeft] = useState(24);
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const boxClasses = OTP_CLASSES(styles);
+
+  useEffect(() => {
+    if (secondsLeft <= 0) return;
+    const timer = window.setInterval(() => {
+      setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [secondsLeft]);
+
+  const handleDigitChange = (idx: number, raw: string) => {
+    const clean = raw.replace(/\D/g, '');
+    if (clean.length > 1) {
+      const next = [...digits];
+      clean
+        .slice(0, 6)
+        .split('')
+        .forEach((ch, offset) => {
+          if (idx + offset < 6) next[idx + offset] = ch;
+        });
+      setDigits(next);
+      const focusIdx = Math.min(5, idx + clean.length);
+      inputRefs.current[focusIdx]?.focus();
+      return;
+    }
+    const next = [...digits];
+    next[idx] = clean.slice(-1);
+    setDigits(next);
+    if (clean && idx < 5) {
+      inputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleEnter = () => {
+    if (w && digits.some((d) => !d)) {
+      toast('Completa los 6 dígitos del PIN enviado a tu WhatsApp.', 'warn');
+      return;
+    }
+    toast('Acceso verificado correctamente. Bienvenida, Yuli.', 'success');
+    navigate('/permiso');
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -126,49 +176,45 @@ export function Verificar() {
                   </div>
                 </div>
                 <div className={styles.s17}>
-                  <input
-                    aria-label="Dígito 1"
-                    inputMode="numeric"
-                    maxLength={1}
-                    defaultValue="4"
-                    className={styles.s18}
-                  />
-                  <input
-                    aria-label="Dígito 2"
-                    inputMode="numeric"
-                    maxLength={1}
-                    defaultValue="8"
-                    className={styles.s19}
-                  />
-                  <input
-                    aria-label="Dígito 3"
-                    inputMode="numeric"
-                    maxLength={1}
-                    defaultValue="2"
-                    className={styles.s20}
-                  />
+                  {[0, 1, 2].map((idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => {
+                        inputRefs.current[idx] = el;
+                      }}
+                      aria-label={`Dígito ${idx + 1}`}
+                      inputMode="numeric"
+                      maxLength={1}
+                      value={digits[idx]}
+                      onChange={(e) => handleDigitChange(idx, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
+                          inputRefs.current[idx - 1]?.focus();
+                        }
+                      }}
+                      className={boxClasses[idx]}
+                    />
+                  ))}
                   <span className={styles.s21}></span>
-                  <input
-                    aria-label="Dígito 4"
-                    inputMode="numeric"
-                    maxLength={1}
-                    defaultValue="9"
-                    className={styles.s22}
-                  />
-                  <input
-                    aria-label="Dígito 5"
-                    inputMode="numeric"
-                    maxLength={1}
-                    defaultValue="1"
-                    className={styles.s23}
-                  />
-                  <input
-                    aria-label="Dígito 6"
-                    inputMode="numeric"
-                    maxLength={1}
-                    defaultValue="3"
-                    className={styles.s24}
-                  />
+                  {[3, 4, 5].map((idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => {
+                        inputRefs.current[idx] = el;
+                      }}
+                      aria-label={`Dígito ${idx + 1}`}
+                      inputMode="numeric"
+                      maxLength={1}
+                      value={digits[idx]}
+                      onChange={(e) => handleDigitChange(idx, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
+                          inputRefs.current[idx - 1]?.focus();
+                        }
+                      }}
+                      className={boxClasses[idx]}
+                    />
+                  ))}
                 </div>
                 <div className={styles.s25}>
                   <span className={styles.s26}>
@@ -178,10 +224,20 @@ export function Verificar() {
                       aria-hidden="true"
                       style={{ flexShrink: '0' }}
                     />
-                    Lo leímos por ti
+                    {digits.every(Boolean) ? 'PIN listo' : 'Ingresa los 6 dígitos'}
                   </span>
-                  <button type="button" className={styles.s27}>
-                    Reenviar en 0:24
+                  <button
+                    type="button"
+                    disabled={secondsLeft > 0}
+                    onClick={() => {
+                      setSecondsLeft(30);
+                      toast('Nuevo PIN enviado por WhatsApp.', 'success');
+                    }}
+                    className={styles.s27}
+                  >
+                    {secondsLeft > 0
+                      ? `Reenviar en 0:${String(secondsLeft).padStart(2, '0')}`
+                      : 'Reenviar PIN'}
                   </button>
                 </div>
               </div>
@@ -220,9 +276,14 @@ export function Verificar() {
           ) : null}
         </div>
         <div className={styles.s36}>
-          <RouterLink to="/permiso" className={styles.s37}>
+          <button
+            type="button"
+            onClick={handleEnter}
+            className={styles.s37}
+            style={{ width: '100%', border: 0, font: 'inherit', cursor: 'pointer' }}
+          >
             <span>Entrar</span>
-          </RouterLink>
+          </button>
         </div>
       </div>
     </>

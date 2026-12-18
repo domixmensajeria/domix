@@ -1,25 +1,46 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { edgeFunctionRoutes } from './edgeFunctions';
 import { geoRoutes } from './geo';
 import { integrationRoutes } from './integrations';
 import { whatsappRoutes } from './whatsapp';
 
 const app = new Hono<{ Bindings: Env }>();
 
-app.use('/api/*', async (c, next) => {
+const CORS_ALLOW_HEADERS = [
+  'Content-Type',
+  'x-domix-token',
+  'x-domix-secret',
+  'apikey',
+  'authorization',
+  'x-client-info',
+  'prefer',
+  'range',
+  'accept-profile',
+  'content-profile',
+  'x-upsert',
+];
+
+const CORS_EXPOSE_HEADERS = ['content-range', 'range-unit', 'x-supabase-api-version'];
+
+const corsMiddlewareFactory = (allowedOrigins: string | undefined) => {
   const allow = new Set(
-    (c.env.ALLOWED_ORIGINS ?? '')
+    (allowedOrigins ?? '')
       .split(',')
-      .map((s: string) => s.trim())
+      .map((s) => s.trim())
       .filter(Boolean),
   );
-  const corsMiddleware = cors({
+  return cors({
     origin: (origin) => (allow.has(origin) ? origin : ''),
-    allowHeaders: ['Content-Type', 'x-domix-token'],
-    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowHeaders: CORS_ALLOW_HEADERS,
+    exposeHeaders: CORS_EXPOSE_HEADERS,
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
   });
-  return corsMiddleware(c, next);
-});
+};
+
+for (const prefix of ['/api/*', '/rest/*', '/auth/*', '/storage/*', '/functions/*', '/graphql/*']) {
+  app.use(prefix, async (c, next) => corsMiddlewareFactory(c.env.ALLOWED_ORIGINS)(c, next));
+}
 
 app.onError((err, c) => {
   console.error(
@@ -32,11 +53,24 @@ app.onError((err, c) => {
   return c.json({ error: 'Internal server error' }, 500);
 });
 
+app.get('/', (c) =>
+  c.json({
+    ok: true,
+    service: 'domix-api',
+    gateway: 'api.domixmensajeria.com',
+    supabase_proxy: true,
+  }),
+);
+
+// Postgres Meta & Studio never get exposed through public api.domixmensajeria.com
+app.all('/pg', (c) => c.json({ ok: false, error: 'forbidden' }, 403));
+app.all('/pg/*', (c) => c.json({ ok: false, error: 'forbidden' }, 403));
+
 app.get('/api/health', (c) => c.json({ ok: true, service: 'domix-api' }));
 app.get('/api/openapi.json', (c) =>
   c.json({
     openapi: '3.0.3',
-    info: { title: 'Domix API Worker', version: '0.1.0' },
+    info: { title: 'Domix API & Self-Hosted Supabase Gateway', version: '0.2.0' },
     paths: {
       '/api/health': { get: { summary: 'Health check' } },
       '/api/geocode': { get: { summary: 'Photon geocode proxy (Buenaventura bbox)' } },
@@ -51,17 +85,20 @@ app.get('/api/openapi.json', (c) =>
       '/api/mandado/cotizar': {
         post: { summary: 'Official Mandado wait-time quote (15 min base + km + wait)' },
       },
-      '/api/sms/enviar': { post: { summary: 'Send OTP SMS via Inalambria / Supabase' } },
+      '/api/sms/enviar': { post: { summary: 'Send OTP SMS via Inalambria' } },
       '/api/sms/verificar': { post: { summary: 'Verify OTP SMS and obtain annual device_token' } },
       '/api/email/enviar': {
         post: { summary: 'Send transactional email via Resend (staff only)' },
       },
       '/api/wompi/checkout': { post: { summary: 'Sign Wompi checkout URL (DX-, DXC-, DXS-)' } },
       '/api/wompi/webhook': { post: { summary: 'Receive and triple-verify Wompi events' } },
-      '/api/auth/google': {
-        post: { summary: 'Verify Google Auth (GIS or Easypanel Supabase) & link session' },
-      },
+      '/api/auth/google': { post: { summary: 'Verify Google Auth & link profile session' } },
       '/api/status': { get: { summary: 'Live integration connectivity check' } },
+      '/rest/v1/{path}': { post: { summary: 'EasyPanel PostgREST gateway proxy' } },
+      '/auth/v1/{path}': { get: { summary: 'EasyPanel GoTrue gateway proxy' } },
+      '/storage/v1/{path}': { post: { summary: 'EasyPanel Storage gateway proxy' } },
+      '/realtime/v1/{path}': { get: { summary: 'EasyPanel Realtime WebSocket proxy' } },
+      '/functions/v1/{name}': { post: { summary: 'Domix Edge Functions gateway' } },
     },
   }),
 );
@@ -69,6 +106,67 @@ app.get('/api/openapi.json', (c) =>
 app.route('/api', geoRoutes);
 app.route('/api', integrationRoutes);
 app.route('/api', whatsappRoutes);
+app.route('/functions/v1', edgeFunctionRoutes);
+
+async function proxyToSupabase(rawReq: Request, env: Env): Promise<Response> {
+  if (!env.SUPABASE_URL) {
+    return new Response(JSON.stringify({ ok: false, error: 'supabase_no_configurado' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  const incomingUrl = new URL(rawReq.url);
+  const upstreamBase = env.SUPABASE_URL.replace(/\/$/, '');
+  const targetUrl = `${upstreamBase}${incomingUrl.pathname}${incomingUrl.search}`;
+
+  const fwdHeaders = new Headers(rawReq.headers);
+  fwdHeaders.delete('host');
+  fwdHeaders.delete('cf-connecting-ip');
+  fwdHeaders.delete('cf-ray');
+  fwdHeaders.delete('cf-visitor');
+  fwdHeaders.set('x-forwarded-host', incomingUrl.host);
+  fwdHeaders.set('x-forwarded-proto', incomingUrl.protocol.replace(':', ''));
+
+  const isUpgrade = rawReq.headers.get('upgrade')?.toLowerCase() === 'websocket';
+  const init: RequestInit = {
+    method: rawReq.method,
+    headers: fwdHeaders,
+    redirect: 'manual',
+    ...(rawReq.method !== 'GET' && rawReq.method !== 'HEAD' ? { body: rawReq.body } : {}),
+  };
+
+  const upstreamRes = await fetch(targetUrl, init);
+  if (isUpgrade) return upstreamRes;
+
+  const resHeaders = new Headers(upstreamRes.headers);
+  for (const h of Array.from(resHeaders.keys())) {
+    if (h.toLowerCase().startsWith('access-control-')) {
+      resHeaders.delete(h);
+    }
+  }
+  const loc = resHeaders.get('location');
+  if (loc && loc.startsWith(upstreamBase)) {
+    resHeaders.set('location', incomingUrl.origin + loc.slice(upstreamBase.length));
+  }
+
+  return new Response(upstreamRes.body, {
+    status: upstreamRes.status,
+    statusText: upstreamRes.statusText,
+    headers: resHeaders,
+  });
+}
+
+for (const path of [
+  '/rest/*',
+  '/auth/*',
+  '/storage/*',
+  '/realtime/*',
+  '/graphql/*',
+  '/functions/*',
+]) {
+  app.all(path, (c) => proxyToSupabase(c.req.raw, c.env));
+}
 
 export default {
   fetch: app.fetch,

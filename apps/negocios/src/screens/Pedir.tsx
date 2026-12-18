@@ -1,3 +1,5 @@
+import { copFormatter, cotizarMandado } from '@domix/core';
+import { useState } from 'react';
 import { ArrowLeft, ArrowUpDown } from 'lucide-react';
 import {
   img_1b611469,
@@ -12,6 +14,9 @@ import styles from './Pedir.module.css';
 import { usePedirLogic } from './Pedir.logic';
 
 export function Pedir() {
+  const [pickup, setPickup] = useState('Centro, Cra. 3 #2-10');
+  const [dropoff, setDropoff] = useState('Zona Pesquera, casa azul');
+  const [waitMinutes, setWaitMinutes] = useState(15);
   const {
     b_domicilio,
     b_encomienda,
@@ -37,6 +42,9 @@ export function Pedir() {
     total,
     turbo,
   } = usePedirLogic();
+
+  const mandadoQuote = cotizarMandado({ distanceKm: 3, waitMinutes });
+  const displayTotal = s_mandado ? copFormatter(mandadoQuote.total + (turbo ? 3500 : 0)) : total;
   return (
     <>
       <div className={styles.s1}>
@@ -121,14 +129,22 @@ export function Pedir() {
             <div className={styles.s29}>
               <div className={styles.s30}>
                 <div className={styles.s31}>Recogemos en</div>
-                <div className={styles.s32}>Centro, Cra. 3 #2-10</div>
+                <div className={styles.s32}>{pickup}</div>
               </div>
               <div className={styles.s33}>
                 <div className={styles.s31}>Entregamos en</div>
-                <div className={styles.s32}>Zona Pesquera, casa azul</div>
+                <div className={styles.s32}>{dropoff}</div>
               </div>
             </div>
-            <button type="button" aria-label="Invertir direcciones" className={styles.s34}>
+            <button
+              type="button"
+              onClick={() => {
+                setPickup(dropoff);
+                setDropoff(pickup);
+              }}
+              aria-label="Invertir direcciones"
+              className={styles.s34}
+            >
               <ArrowUpDown
                 size={17}
                 strokeWidth={1.7}
@@ -297,6 +313,56 @@ export function Pedir() {
               ></span>
             </button>
           </div>
+          {s_mandado ? (
+            <div
+              style={{
+                background: '#FAF6EE',
+                border: '1px solid #EADDC7',
+                borderRadius: 16,
+                padding: '10px 12px',
+                marginBottom: 10,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#0E2238' }}>
+                Espera compra (15 min incl.)
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => setWaitMinutes((m) => Math.max(0, m - 5))}
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 13,
+                    border: '1px solid #D7D0C4',
+                    background: '#FFF',
+                    cursor: 'pointer',
+                  }}
+                >
+                  −
+                </button>
+                <span style={{ fontSize: 12, fontWeight: 700 }}>{waitMinutes} min</span>
+                <button
+                  type="button"
+                  onClick={() => setWaitMinutes((m) => Math.min(90, m + 5))}
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 13,
+                    border: '1px solid #D7D0C4',
+                    background: '#FFF',
+                    cursor: 'pointer',
+                  }}
+                >
+                  +
+                </button>
+              </span>
+            </div>
+          ) : null}
           <div className={styles.s42}>
             <div>
               <div className={styles.s43}>
@@ -304,7 +370,7 @@ export function Pedir() {
                 {', '}
                 {eta}
               </div>
-              <div className={styles.s44}>{total}</div>
+              <div className={styles.s44}>{displayTotal}</div>
             </div>
             <div className={styles.s29}>
               <a href={appUrl('cliente', '/pedir/paquete')} className={styles.s45}>

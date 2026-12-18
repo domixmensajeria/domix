@@ -1,11 +1,23 @@
-import { Fragment } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { crearEntregaMasiva } from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
+import { Fragment, useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowLeft, Minus, Plus } from 'lucide-react';
 import { img_f56f6ab7 } from '@domix/assets';
 import styles from './Masiva.module.css';
 import { useMasivaLogic } from './Masiva.logic';
 
 export function Masiva() {
+  const { toast } = useDomixFeedback();
+  const navigate = useNavigate();
+  const [negocio, setNegocio] = useState('Variedades del Pacífico');
+  const [contacto, setContacto] = useState('Yuli Riascos');
+  const [nit, setNit] = useState('');
+  const [whatsapp, setWhatsapp] = useState('315 555 0149');
+  const [recogida, setRecogida] = useState('Centro, Calle 2 #5-14');
+  const [destinos, setDestinos] = useState(
+    'Centro, Cra 3 #2-10\nPueblo Nuevo\nBellavista\nIndependencia',
+  );
   const {
     ahorro,
     dias,
@@ -180,32 +192,53 @@ export function Masiva() {
             <div className={styles.s22}>
               <label className={styles.s23}>
                 <span className={styles.s21}>Tu negocio</span>
-                <input defaultValue="Variedades del Pacífico" className={styles.s24} />
+                <input
+                  value={negocio}
+                  onChange={(e) => setNegocio(e.target.value)}
+                  className={styles.s24}
+                />
               </label>
               <div className={styles.s25}>
                 <label className={styles.s23}>
                   <span className={styles.s21}>Tu nombre</span>
-                  <input defaultValue="Yuli Riascos" className={styles.s24} />
+                  <input
+                    value={contacto}
+                    onChange={(e) => setContacto(e.target.value)}
+                    className={styles.s24}
+                  />
                 </label>
                 <label className={styles.s23}>
                   <span className={styles.s21}>NIT, si tienes</span>
-                  <input defaultValue="" className={styles.s24} />
+                  <input
+                    value={nit}
+                    onChange={(e) => setNit(e.target.value)}
+                    className={styles.s24}
+                  />
                 </label>
               </div>
               <label className={styles.s23}>
                 <span className={styles.s21}>WhatsApp</span>
-                <input defaultValue="315 555 0149" className={styles.s24} />
+                <input
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  className={styles.s24}
+                />
               </label>
               <label className={styles.s23}>
                 <span className={styles.s21}>Recogemos en</span>
-                <input defaultValue="Centro, Calle 2 #5-14" className={styles.s24} />
+                <input
+                  value={recogida}
+                  onChange={(e) => setRecogida(e.target.value)}
+                  className={styles.s24}
+                />
               </label>
               <label className={styles.s26}>
                 <span className={styles.s21}>Destinos, uno por línea</span>
                 <textarea
                   rows={4}
                   className={styles.s27}
-                  defaultValue={'Centro, Cra 3 #2-10\nPueblo Nuevo\nBellavista\nIndependencia'}
+                  value={destinos}
+                  onChange={(e) => setDestinos(e.target.value)}
                 />
               </label>
             </div>
@@ -241,7 +274,25 @@ export function Masiva() {
                     style={{ flexShrink: '0' }}
                   />
                 </button>
-                <button type="button" className={styles.s35}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const code = `MAS-${Math.floor(100000 + Math.random() * 899999)}`;
+                    await crearEntregaMasiva({
+                      empresa: negocio,
+                      contacto,
+                      nit,
+                      whatsapp,
+                      recogida,
+                      destinos,
+                      cantidad: q,
+                      total,
+                    }).catch(() => undefined);
+                    toast(`Lote ${code} agendado (${q} envíos · ${total}).`, 'success');
+                    navigate('/pedidos');
+                  }}
+                  className={styles.s35}
+                >
                   Agendar recogida
                 </button>
               </div>

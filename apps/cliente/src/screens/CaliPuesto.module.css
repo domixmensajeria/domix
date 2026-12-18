@@ -7,6 +7,9 @@
   color: #ffffff;
   background: #0d1d2f;
   font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+
+  display: flex;
+  flex-direction: column;
 }
 
 .s2 {
@@ -14,6 +17,8 @@
   align-items: center;
   gap: 12px;
   padding: 20px;
+
+  flex: 1 0 auto;
 }
 
 .s3 {
@@ -151,10 +156,11 @@
 }
 
 .s18 {
-  position: absolute;
-  left: 0;
-  right: 0;
+  position: sticky;
   bottom: 0;
+  margin-top: auto;
+  z-index: 12;
+  box-shadow: 0 -16px 36px -18px rgba(14, 34, 56, 0.35);
   background: #ffffff;
   color: #0e2238;
   padding-left: 24px;

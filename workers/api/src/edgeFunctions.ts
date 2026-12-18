@@ -1,0 +1,914 @@
+import { normTel } from '@domix/core';
+import { Hono } from 'hono';
+import {
+  dbConfigValue,
+  dbCount,
+  dbDelete,
+  dbInsert,
+  dbRpc,
+  dbSelect,
+  dbUpdate,
+  escapeHtml,
+  formatCop,
+  numericCode,
+  randomTokenHex,
+  renderDomixEmail,
+  sendInalambriaSms,
+  sendResendEmail,
+  sha256Hex,
+  storageCreateSignedUploadUrl,
+  storageListObjects,
+  timingSafeStrEqual,
+  toE164,
+} from './supabaseRest';
+import { processWompiCheckout, processWompiWebhook } from './wompi';
+
+const DIAS_RECORDAR = 365;
+const MAX_ENVIOS_HORA = 5;
+const CODIGO_MIN_VIDA = 10;
+const MAX_INTENTOS_CODIGO = 5;
+const MAX_SMS_HORA = 150;
+const MAX_SMS_DIA = 600;
+const MAX_INTENTOS_PROVISIONAL = 10;
+const MAX_INTENTOS_CORREO = 5;
+
+const DOCS_REQUERIDOS: Record<string, string[]> = {
+  taxi: [
+    'cedula',
+    'licencia',
+    'soat',
+    'tarjeta_propiedad',
+    'tecnomecanica',
+    'tarjeta_operacion',
+    'selfie',
+  ],
+  placa_blanca: [
+    'cedula',
+    'licencia',
+    'soat',
+    'tarjeta_propiedad',
+    'tecnomecanica',
+    'extracto_contrato',
+    'selfie',
+  ],
+  motorraton: ['cedula', 'licencia', 'soat', 'tarjeta_propiedad', 'tecnomecanica', 'selfie'],
+  camioneta_platon: ['cedula', 'licencia', 'soat', 'tarjeta_propiedad', 'tecnomecanica', 'selfie'],
+  moto: ['cedula', 'licencia', 'soat', 'tarjeta_propiedad', 'selfie'],
+  bicicleta: ['cedula', 'selfie'],
+};
+
+const ETIQUETA_CONDUCTOR: Record<string, string> = {
+  taxi: 'Taxi urbano',
+  placa_blanca: 'Placa blanca · Cali',
+  motorraton: 'Motorraton',
+  camioneta_platon: 'Camioneta de platon · Encomiendas',
+  moto: 'Moto',
+  bicicleta: 'Bicicleta',
+};
+
+type HandlerResult = { status: number; body: Record<string, unknown> };
+
+async function activatePendingOrders(env: Env, tel10: string): Promise<string[]> {
+  const desde = new Date(Date.now() - 30 * 60_000).toISOString();
+
+  const pend = await dbSelect<{ id: string; tracking_code: string; contact_phone: string }>(
+    env,
+    'service_requests',
+    `status=eq.pending_verification&created_at=gte.${encodeURIComponent(desde)}&select=id,tracking_code,contact_phone&limit=100`,
+  );
+  const mine = pend.filter((r) => normTel(r.contact_phone) === tel10);
+  if (mine.length) {
+    const idList = mine.map((r) => r.id).join(',');
+    await dbUpdate(env, 'service_requests', `id=in.(${idList})&status=eq.pending_verification`, {
+      status: 'requested',
+    });
+  }
+
+  const caliRes = await dbSelect<{ id: string; pasajero_telefono: string }>(
+    env,
+    'cali_reservas',
+    `estado=eq.por_verificar&created_at=gte.${encodeURIComponent(desde)}&select=id,pasajero_telefono&limit=100`,
+  );
+  const myRes = caliRes.filter((r) => normTel(r.pasajero_telefono) === tel10);
+  if (myRes.length) {
+    await dbUpdate(
+      env,
+      'cali_reservas',
+      `id=in.(${myRes.map((r) => r.id).join(',')})&estado=eq.por_verificar`,
+      { estado: 'confirmada' },
+    );
+  }
+
+  const caliEnc = await dbSelect<{ id: string; remitente_telefono: string }>(
+    env,
+    'cali_encomiendas',
+    `estado=eq.por_verificar&created_at=gte.${encodeURIComponent(desde)}&select=id,remitente_telefono&limit=100`,
+  );
+  const myEnc = caliEnc.filter((r) => normTel(r.remitente_telefono) === tel10);
+  if (myEnc.length) {
+    await dbUpdate(
+      env,
+      'cali_encomiendas',
+      `id=in.(${myEnc.map((r) => r.id).join(',')})&estado=eq.por_verificar`,
+      { estado: 'pendiente' },
+    );
+  }
+
+  return mine.map((p) => p.tracking_code);
+}
+
+async function sendClientWelcomeEmail(env: Env, tel10: string): Promise<void> {
+  try {
+    const clientes = await dbSelect<{ nombre?: string; email?: string; bienvenida_at?: string }>(
+      env,
+      'clientes',
+      `phone10=eq.${tel10}&select=nombre,email,bienvenida_at&limit=1`,
+    );
+    const cli = clientes[0];
+    if (cli?.bienvenida_at || !cli?.email) return;
+    const site = env.SITE_URL || 'https://domixmensajeria.com';
+    const r = await sendResendEmail(env, {
+      to: cli.email,
+      subject: '¡Bienvenido a Domix! Tu cuenta esta lista',
+      html: renderDomixEmail({
+        eyebrow: 'Cuenta verificada',
+        title: `¡Hola${cli.nombre ? ', ' + cli.nombre : ''}!`,
+        bodyHtml:
+          'Tu cuenta de Domix Mensajeria ya esta lista para pedir domicilios, mandados y viajes a Cali.',
+        ctaLabel: 'Pedir servicio en Domix',
+        ctaUrl: site,
+      }),
+      text: `Tu cuenta de Domix ya esta lista. Entra a ${site}`,
+    });
+    if (r.ok) {
+      await dbUpdate(env, 'clientes', `phone10=eq.${tel10}`, {
+        bienvenida_at: new Date().toISOString(),
+      });
+    }
+  } catch {
+    // Welcome email failure must never break phone verification
+  }
+}
+
+async function issueDeviceToken(
+  env: Env,
+  tel10: string,
+  dispositivo?: string,
+): Promise<HandlerResult> {
+  const token = randomTokenHex(32);
+  await dbInsert(env, 'telefonos_verificados', {
+    phone10: tel10,
+    token_hash: await sha256Hex(token),
+    dispositivo: String(dispositivo ?? '').slice(0, 120) || null,
+    expires_at: new Date(Date.now() + DIAS_RECORDAR * 86_400_000).toISOString(),
+  });
+  const pedidos = await activatePendingOrders(env, tel10);
+  await sendClientWelcomeEmail(env, tel10);
+  return { status: 200, body: { ok: true, token, dias: DIAS_RECORDAR, pedidos } };
+}
+
+/**
+ * Shared phone OTP flow used by `/api/sms/*` and `/functions/v1/verificar-telefono`.
+ */
+export async function handleVerificarTelefono(
+  env: Env,
+  b: Record<string, unknown>,
+): Promise<HandlerResult> {
+  const rawTel = String(b.telefono ?? b.phone ?? '');
+  const tel10 = normTel(rawTel);
+  const e164 = toE164(rawTel);
+  if (tel10.length !== 10 || !/^3\d{9}$/.test(tel10) || !e164) {
+    return { status: 400, body: { ok: false, error: 'celular_invalido' } };
+  }
+
+  const accion = String(b.accion ?? '');
+  const [modo, pruebasRaw, aplicaRes] = await Promise.all([
+    dbConfigValue(env, 'verificacion_sms'),
+    dbConfigValue(env, 'verificacion_pruebas'),
+    dbRpc<boolean>(env, 'verificacion_aplica', { p_phone: rawTel }),
+  ]);
+
+  const activa = aplicaRes.data === true;
+  if (!activa) {
+    const pedidos = await activatePendingOrders(env, tel10);
+    return { status: 200, body: { ok: true, omitido: true, pedidos } };
+  }
+
+  const enListaPruebas = String(pruebasRaw ?? '')
+    .replace(/[^0-9,]/g, '')
+    .split(',')
+    .includes(tel10);
+
+  if ((modo ?? 'off') === 'provisional' && !enListaPruebas) {
+    const esperado = String(
+      (await dbConfigValue(env, 'verificacion_codigo_provisional')) ?? '1234',
+    );
+    if (accion === 'enviar') {
+      return {
+        status: 200,
+        body: { ok: true, provisional: true, pista: esperado, longitud: esperado.length },
+      };
+    }
+    if (accion === 'comprobar') {
+      const desde = new Date(Date.now() - 3_600_000).toISOString();
+      const cnt = await dbCount(
+        env,
+        'verificacion_envios',
+        `phone10=eq.${tel10}&created_at=gte.${encodeURIComponent(desde)}&select=id`,
+      );
+      if (cnt >= MAX_INTENTOS_PROVISIONAL) {
+        return { status: 429, body: { ok: false, error: 'demasiados_envios' } };
+      }
+      await dbInsert(env, 'verificacion_envios', { phone10: tel10 });
+      const code = String(b.codigo ?? b.code ?? '').replace(/\D/g, '');
+      if (code !== esperado)
+        return { status: 400, body: { ok: false, error: 'codigo_incorrecto' } };
+      return issueDeviceToken(env, tel10, String(b.dispositivo ?? ''));
+    }
+    return { status: 400, body: { ok: false, error: 'accion_desconocida' } };
+  }
+
+  if (accion === 'enviar') {
+    const hace1h = new Date(Date.now() - 3_600_000).toISOString();
+    const hace1d = new Date(Date.now() - 86_400_000).toISOString();
+    const [phoneCount, hCount, dCount] = await Promise.all([
+      dbCount(
+        env,
+        'verificacion_envios',
+        `phone10=eq.${tel10}&created_at=gte.${encodeURIComponent(hace1h)}&select=id`,
+      ),
+      dbCount(env, 'verificacion_envios', `created_at=gte.${encodeURIComponent(hace1h)}&select=id`),
+      dbCount(env, 'verificacion_envios', `created_at=gte.${encodeURIComponent(hace1d)}&select=id`),
+    ]);
+    if (phoneCount >= MAX_ENVIOS_HORA)
+      return { status: 429, body: { ok: false, error: 'demasiados_envios' } };
+    if (hCount >= MAX_SMS_HORA || dCount >= MAX_SMS_DIA) {
+      return { status: 429, body: { ok: false, error: 'servicio_ocupado' } };
+    }
+
+    const codigo = numericCode(6);
+    const smsRes = await sendInalambriaSms(
+      env,
+      e164,
+      `${codigo} es tu codigo de Domix. Vence en ${CODIGO_MIN_VIDA} minutos. No lo compartas con nadie.\n\n@domixmensajeria.com #${codigo}`,
+    );
+    if (!smsRes.ok) {
+      return { status: 502, body: { ok: false, error: smsRes.error ?? 'sms_fallo' } };
+    }
+    await Promise.all([
+      dbInsert(env, 'codigos_sms', {
+        phone10: tel10,
+        code_hash: await sha256Hex(codigo),
+        expires_at: new Date(Date.now() + CODIGO_MIN_VIDA * 60_000).toISOString(),
+      }),
+      dbInsert(env, 'verificacion_envios', { phone10: tel10 }),
+    ]);
+    return { status: 200, body: { ok: true, longitud: 6 } };
+  }
+
+  if (accion === 'comprobar') {
+    const codigo = String(b.codigo ?? b.code ?? '').replace(/\D/g, '');
+    if (codigo.length < 4) return { status: 400, body: { ok: false, error: 'codigo_invalido' } };
+
+    const nowIso = encodeURIComponent(new Date().toISOString());
+    const rows = await dbSelect<{ id: number; code_hash: string; intentos: number }>(
+      env,
+      'codigos_sms',
+      `phone10=eq.${tel10}&usado=eq.false&expires_at=gt.${nowIso}&order=created_at.desc&select=id,code_hash,intentos&limit=1`,
+    );
+    const row = rows[0];
+    if (!row) return { status: 400, body: { ok: false, error: 'codigo_vencido' } };
+    if (row.intentos >= MAX_INTENTOS_CODIGO) {
+      return { status: 429, body: { ok: false, error: 'demasiados_intentos' } };
+    }
+    if (row.code_hash !== (await sha256Hex(codigo))) {
+      await dbUpdate(env, 'codigos_sms', `id=eq.${row.id}`, { intentos: row.intentos + 1 });
+      return { status: 400, body: { ok: false, error: 'codigo_incorrecto' } };
+    }
+    await dbUpdate(env, 'codigos_sms', `id=eq.${row.id}`, { usado: true });
+    return issueDeviceToken(env, tel10, String(b.dispositivo ?? ''));
+  }
+
+  return { status: 400, body: { ok: false, error: 'accion_desconocida' } };
+}
+
+function nuevoTicket(): string {
+  return 'INS-' + randomTokenHex(4).toUpperCase().slice(0, 6);
+}
+
+async function sendApplicationEmailCode(env: Env, ticket: string, email: string, nombre: string) {
+  const codigo = numericCode(6);
+  await dbUpdate(env, 'solicitudes_conductor', `ticket=eq.${encodeURIComponent(ticket)}`, {
+    email_codigo_hash: await sha256Hex(`${codigo}:${ticket}`),
+    email_codigo_exp: new Date(Date.now() + 30 * 60_000).toISOString(),
+    email_intentos: 0,
+    email_confirmado: false,
+  });
+  return sendResendEmail(env, {
+    to: email,
+    subject: `${codigo} es tu codigo de Domix`,
+    html: renderDomixEmail({
+      eyebrow: 'Confirma tu correo',
+      title: 'Tu codigo de verificacion',
+      bodyHtml: `<p>Hola <b>${escapeHtml(nombre)}</b>, escribe este codigo en Domix para continuar:</p>
+        <p style="font-size:28px;font-weight:800;letter-spacing:.14em;margin:16px 0;color:#111827">${codigo}</p>
+        <p style="color:#6B7280;font-size:13px">Vence en 30 minutos.</p>`,
+    }),
+    text: `Tu codigo de Domix es ${codigo}. Vence en 30 minutos.`,
+  });
+}
+
+async function verifyWebhookSecret(env: Env, secretHeader: string | undefined): Promise<boolean> {
+  if (!env.WEBHOOK_SECRET || !secretHeader) return false;
+  return timingSafeStrEqual(env.WEBHOOK_SECRET, secretHeader);
+}
+
+export const edgeFunctionRoutes = new Hono<{ Bindings: Env }>();
+
+edgeFunctionRoutes.post('/verificar-telefono', async (c) => {
+  const b = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!b) return c.json({ ok: false, error: 'json_invalido' }, 400);
+  const res = await handleVerificarTelefono(c.env, b);
+  return c.json(res.body, res.status as 200);
+});
+
+edgeFunctionRoutes.post('/wompi-firma', async (c) => {
+  const b = (await c.req.json().catch(() => null)) as {
+    reference?: string;
+    tracking_code?: string;
+  } | null;
+  if (!b) return c.json({ ok: false, error: 'json_invalido' }, 400);
+  const res = await processWompiCheckout(c.env, b);
+  return c.json(res.body, res.status as 200);
+});
+
+edgeFunctionRoutes.post('/wompi-webhook', async (c) => {
+  const raw = await c.req.json().catch(() => null);
+  const res = await processWompiWebhook(c.env, raw, c.req.header('x-event-checksum'));
+  return c.json(res.body, res.status as 200);
+});
+
+edgeFunctionRoutes.post('/registro-conductor', async (c) => {
+  const b = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!b) return c.json({ ok: false, error: 'json_invalido' }, 400);
+
+  const accion = String(b.accion ?? b.action ?? '');
+  const exigeCorreo = (await dbConfigValue(c.env, 'registro_exige_correo')) === 'on';
+
+  if (accion === 'config') {
+    return c.json({ ok: true, exige_correo: exigeCorreo });
+  }
+
+  if (accion === 'estado') {
+    const ticket = String(b.ticket ?? '')
+      .toUpperCase()
+      .trim();
+    const rows = await dbSelect<{
+      ticket: string;
+      estado: string;
+      tipo: string;
+      nombre: string;
+      telefono: string;
+      notas: string | null;
+      enviada_at: string | null;
+      revisada_at: string | null;
+    }>(
+      c.env,
+      'solicitudes_conductor',
+      `ticket=eq.${encodeURIComponent(ticket)}&select=ticket,estado,tipo,nombre,telefono,notas,enviada_at,revisada_at&limit=1`,
+    );
+    const s = rows[0];
+    if (!s || normTel(s.telefono) !== normTel(String(b.telefono ?? ''))) {
+      return c.json({ ok: false, error: 'no_encontrada' }, 404);
+    }
+    return c.json({
+      ok: true,
+      ticket: s.ticket,
+      estado: s.estado,
+      tipo: s.tipo,
+      nombre: s.nombre,
+      notas: s.notas,
+      enviada_at: s.enviada_at,
+      revisada_at: s.revisada_at,
+    });
+  }
+
+  if (accion === 'codigo_correo') {
+    const email = String(b.email ?? '')
+      .trim()
+      .toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return c.json({ ok: false, error: 'correo_invalido' }, 400);
+    }
+    const hace1h = new Date(Date.now() - 3_600_000).toISOString();
+    const cnt = await dbCount(
+      c.env,
+      'codigos_registro',
+      `destino=eq.${encodeURIComponent(email)}&created_at=gte.${encodeURIComponent(hace1h)}&select=id`,
+    );
+    if (cnt >= 5) return c.json({ ok: false, error: 'demasiados_envios' }, 429);
+    const codigo = numericCode(6);
+    await dbInsert(c.env, 'codigos_registro', {
+      destino: email,
+      code_hash: await sha256Hex(`${codigo}:${email}`),
+      expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
+    });
+    const nombre =
+      String(b.nombre ?? '')
+        .trim()
+        .split(/\s+/)[0] || 'conductor';
+    const mail = await sendResendEmail(c.env, {
+      to: email,
+      subject: `${codigo} es tu codigo de Domix`,
+      html: renderDomixEmail({
+        eyebrow: 'Confirma tu correo',
+        title: 'Tu codigo de verificacion',
+        bodyHtml: `<p>Hola <b>${escapeHtml(nombre)}</b>, usa este codigo en Domix:</p>
+          <p style="font-size:28px;font-weight:800;letter-spacing:.14em;margin:16px 0">${codigo}</p>`,
+      }),
+      text: `Tu codigo de Domix es ${codigo}. Vence en 30 minutos.`,
+    });
+    return mail.ok
+      ? c.json({ ok: true })
+      : c.json({ ok: false, error: 'correo_no_enviado', detalle: mail.error }, 502);
+  }
+
+  if (accion === 'comprobar_correo') {
+    const email = String(b.email ?? '')
+      .trim()
+      .toLowerCase();
+    const rows = await dbSelect<{
+      id: number;
+      code_hash: string;
+      expires_at: string;
+      intentos: number;
+    }>(
+      c.env,
+      'codigos_registro',
+      `destino=eq.${encodeURIComponent(email)}&verificado_at=is.null&order=created_at.desc&limit=1`,
+    );
+    const row = rows[0];
+    if (!row || new Date(row.expires_at).getTime() < Date.now()) {
+      return c.json({ ok: false, error: 'codigo_vencido' }, 400);
+    }
+    if (row.intentos >= MAX_INTENTOS_CORREO) {
+      return c.json({ ok: false, error: 'demasiados_intentos' }, 429);
+    }
+    const intento = await sha256Hex(`${String(b.codigo ?? '').replace(/\D/g, '')}:${email}`);
+    if (intento !== row.code_hash) {
+      await dbUpdate(c.env, 'codigos_registro', `id=eq.${row.id}`, { intentos: row.intentos + 1 });
+      return c.json({ ok: false, error: 'codigo_incorrecto' }, 400);
+    }
+    const token = randomTokenHex(32);
+    await dbUpdate(c.env, 'codigos_registro', `id=eq.${row.id}`, {
+      token_hash: await sha256Hex(token),
+      verificado_at: new Date().toISOString(),
+    });
+    return c.json({ ok: true, token });
+  }
+
+  if (accion === 'iniciar_rapido' || accion === 'iniciar') {
+    const tipo = String(b.tipo ?? '');
+    const requeridos = DOCS_REQUERIDOS[tipo];
+    if (!requeridos) return c.json({ ok: false, error: 'tipo_invalido' }, 400);
+
+    const partes = String(b.nombre ?? '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    const nombre =
+      accion === 'iniciar' ? String(b.nombre ?? '').trim() : (partes[0] ?? '').slice(0, 60);
+    const apellido =
+      accion === 'iniciar'
+        ? String(b.apellido ?? '').trim()
+        : partes.slice(1).join(' ').slice(0, 60);
+    const tel = normTel(String(b.telefono ?? ''));
+    const clave = String(b.clave ?? '');
+    if (nombre.length < 2) return c.json({ ok: false, error: 'nombre_invalido' }, 400);
+    if (!/^3\d{9}$/.test(tel)) return c.json({ ok: false, error: 'celular_invalido' }, 400);
+
+    const canal = b.canal === 'sms' || b.canal === 'correo' ? b.canal : null;
+    let emailVerificado: string | null =
+      String(b.email ?? '')
+        .trim()
+        .toLowerCase() || null;
+    let filaCodigo: number | null = null;
+    if (canal === 'sms') {
+      const okRows = await dbSelect<{ id: string }>(
+        c.env,
+        'telefonos_verificados',
+        `phone10=eq.${tel}&token_hash=eq.${await sha256Hex(String(b.token ?? ''))}&revoked_at=is.null&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&select=id&limit=1`,
+      );
+      if (!okRows.length) return c.json({ ok: false, error: 'verificacion_invalida' }, 401);
+    } else if (canal === 'correo') {
+      const em = String(b.email ?? '')
+        .trim()
+        .toLowerCase();
+      const rows = await dbSelect<{ id: number }>(
+        c.env,
+        'codigos_registro',
+        `destino=eq.${encodeURIComponent(em)}&token_hash=eq.${await sha256Hex(String(b.token ?? ''))}&verificado_at=not.is.null&usado_at=is.null&select=id&limit=1`,
+      );
+      if (!rows[0]) return c.json({ ok: false, error: 'verificacion_invalida' }, 401);
+      emailVerificado = em;
+      filaCodigo = rows[0].id;
+    } else if (clave.length < 6) {
+      return c.json({ ok: false, error: 'clave_corta' }, 400);
+    }
+
+    const existing = await dbSelect<{ id: string }>(
+      c.env,
+      'profiles',
+      `phone_number=eq.${tel}&select=id&limit=1`,
+    );
+    if (existing.length) return c.json({ ok: false, error: 'telefono_registrado' }, 409);
+
+    const insProfile = await dbInsert<{ id: string }>(c.env, 'profiles', {
+      phone_number: tel,
+      first_name: nombre,
+      last_name: apellido || null,
+      role: 'courier',
+      is_active: false,
+      ...(emailVerificado ? { email: emailVerificado, email_confirmado: canal === 'correo' } : {}),
+    });
+    const profileId = insProfile.rows[0]?.id;
+    if (!profileId) return c.json({ ok: false, error: 'no_se_pudo_crear' }, 500);
+
+    const v = (b.vehiculo ?? {}) as Record<string, string | undefined>;
+    const placa = String(v.placa ?? '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+    await dbInsert(c.env, 'courier_profiles', {
+      id: profileId,
+      document_id: String(b.cedula ?? '').replace(/\D/g, '') || null,
+      is_active: false,
+      status: 'offline',
+    });
+    if (clave.length >= 6) {
+      await dbRpc(c.env, 'asignar_clave', { p_profile_id: profileId, p_clave: clave });
+    }
+    if (filaCodigo) {
+      await dbUpdate(c.env, 'codigos_registro', `id=eq.${filaCodigo}`, {
+        usado_at: new Date().toISOString(),
+      });
+    }
+    if (tipo !== 'bicicleta' && placa) {
+      await dbInsert(c.env, 'vehicles', {
+        courier_id: profileId,
+        vehicle_type: tipo,
+        plate: placa,
+        make:
+          String(v.marca ?? '')
+            .trim()
+            .slice(0, 40) || null,
+        model:
+          String(v.modelo ?? '')
+            .trim()
+            .slice(0, 40) || null,
+        is_active: false,
+      });
+    }
+
+    const ticket = nuevoTicket();
+    const sol = await dbInsert(c.env, 'solicitudes_conductor', {
+      ticket,
+      tipo,
+      nombre,
+      apellido: apellido || '',
+      telefono: tel,
+      cedula: String(b.cedula ?? '').replace(/\D/g, ''),
+      vehiculo: placa ? { placa } : {},
+      profile_id: profileId,
+      estado: 'borrador',
+      ...(emailVerificado ? { email: emailVerificado, email_confirmado: canal === 'correo' } : {}),
+    });
+    if (!sol.ok) return c.json({ ok: false, error: 'no_se_pudo_crear' }, 500);
+
+    if (accion === 'iniciar') {
+      const subidas: Record<string, { path: string; token: string }> = {};
+      const entries = await Promise.all(
+        requeridos.map(
+          async (doc) =>
+            [
+              doc,
+              await storageCreateSignedUploadUrl(
+                c.env,
+                'documentos',
+                `solicitudes/${ticket}/${doc}-${Date.now()}`,
+              ),
+            ] as const,
+        ),
+      );
+      for (const [doc, signed] of entries) {
+        if (!signed) return c.json({ ok: false, error: 'storage' }, 500);
+        subidas[doc] = signed;
+      }
+      return c.json({ ok: true, ticket, necesita_correo: exigeCorreo, requeridos, subidas });
+    }
+
+    return c.json({ ok: true, ticket, requeridos });
+  }
+
+  // actualizar / retomar / confirmar_correo / reenviar_correo / enviar
+  const ticket = String(b.ticket ?? '')
+    .toUpperCase()
+    .trim();
+  const rows = await dbSelect<Record<string, unknown>>(
+    c.env,
+    'solicitudes_conductor',
+    `ticket=eq.${encodeURIComponent(ticket)}&limit=1`,
+  );
+  const s = rows[0];
+  if (!s || normTel(String(s.telefono ?? '')) !== normTel(String(b.telefono ?? ''))) {
+    return c.json({ ok: false, error: 'no_encontrada' }, 404);
+  }
+  const tipo = String(s.tipo ?? 'moto');
+  const requeridos = DOCS_REQUERIDOS[tipo] ?? DOCS_REQUERIDOS.moto!;
+
+  if (accion === 'retomar') {
+    const archivos = await storageListObjects(c.env, 'documentos', `solicitudes/${ticket}`);
+    const subidos = [
+      ...new Set(archivos.map((a) => a.name.split('-')[0]!).filter((x) => requeridos.includes(x))),
+    ];
+    const subidas: Record<string, { path: string; token: string }> = {};
+    if (b.subidas !== false && (s.estado === 'borrador' || s.estado === 'rechazada')) {
+      const entries = await Promise.all(
+        requeridos.map(
+          async (doc) =>
+            [
+              doc,
+              await storageCreateSignedUploadUrl(
+                c.env,
+                'documentos',
+                `solicitudes/${ticket}/${doc}-${Date.now()}`,
+              ),
+            ] as const,
+        ),
+      );
+      for (const [doc, signed] of entries) {
+        if (!signed) return c.json({ ok: false, error: 'storage' }, 500);
+        subidas[doc] = signed;
+      }
+    }
+    return c.json({
+      ok: true,
+      ticket,
+      estado: s.estado,
+      tipo,
+      nombre: s.nombre,
+      apellido: s.apellido,
+      cedula: s.cedula,
+      email: s.email,
+      email_confirmado: Boolean(s.email_confirmado),
+      vehiculo: s.vehiculo ?? {},
+      notas: s.notas,
+      requeridos,
+      subidos,
+      subidas,
+      necesita_correo: exigeCorreo,
+    });
+  }
+
+  if (accion === 'actualizar') {
+    if (s.estado === 'pendiente' || s.estado === 'aprobada') {
+      return c.json({ ok: false, error: 'estado_invalido' }, 409);
+    }
+    const upd: Record<string, unknown> = { estado: 'borrador' };
+    const d = (b.datos ?? {}) as Record<string, unknown>;
+    if (d.apellido !== undefined) upd.apellido = String(d.apellido).trim().slice(0, 60);
+    if (d.cedula !== undefined) upd.cedula = String(d.cedula).replace(/\D/g, '');
+    if (d.email !== undefined) {
+      upd.email =
+        String(d.email ?? '')
+          .trim()
+          .toLowerCase() || null;
+      upd.email_confirmado = false;
+    }
+    if (b.vehiculo) {
+      const v = b.vehiculo as Record<string, string | undefined>;
+      const placa = String(v.placa ?? '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '');
+      upd.vehiculo = {
+        placa: placa || null,
+        marca: v.marca ?? null,
+        modelo: v.modelo ?? null,
+        anio: v.anio ?? null,
+        color: v.color ?? null,
+      };
+      if (tipo !== 'bicicleta' && placa) {
+        await dbDelete(c.env, 'vehicles', `courier_id=eq.${s.profile_id}&is_active=eq.false`);
+        await dbInsert(c.env, 'vehicles', {
+          courier_id: s.profile_id,
+          vehicle_type: tipo,
+          plate: placa,
+          make: v.marca ?? null,
+          model: v.modelo ?? null,
+          year: parseInt(String(v.anio ?? ''), 10) || null,
+          color: v.color ?? null,
+          is_active: false,
+        });
+      }
+    }
+    await dbUpdate(c.env, 'solicitudes_conductor', `id=eq.${String(s.id)}`, upd);
+    return c.json({ ok: true, necesita_correo: Boolean(exigeCorreo && upd.email) });
+  }
+
+  if (accion === 'confirmar_correo' || accion === 'reenviar_correo') {
+    if (!s.email) return c.json({ ok: false, error: 'correo_requerido' }, 400);
+    if (accion === 'reenviar_correo') {
+      const mail = await sendApplicationEmailCode(c.env, ticket, String(s.email), String(s.nombre));
+      return mail.ok
+        ? c.json({ ok: true })
+        : c.json({ ok: false, error: 'correo_no_enviado' }, 502);
+    }
+    if (s.email_confirmado) return c.json({ ok: true, ya_confirmado: true });
+    if (Number(s.email_intentos ?? 0) >= MAX_INTENTOS_CORREO) {
+      return c.json({ ok: false, error: 'demasiados_intentos' }, 429);
+    }
+    const intento = await sha256Hex(`${String(b.codigo ?? '').replace(/\D/g, '')}:${ticket}`);
+    if (intento !== s.email_codigo_hash) {
+      await dbUpdate(c.env, 'solicitudes_conductor', `id=eq.${s.id}`, {
+        email_intentos: Number(s.email_intentos ?? 0) + 1,
+      });
+      return c.json({ ok: false, error: 'codigo_incorrecto' }, 400);
+    }
+    await Promise.all([
+      dbUpdate(c.env, 'solicitudes_conductor', `id=eq.${s.id}`, {
+        email_confirmado: true,
+        email_codigo_hash: null,
+        email_codigo_exp: null,
+      }),
+      dbUpdate(c.env, 'profiles', `id=eq.${s.profile_id}`, { email_confirmado: true }),
+    ]);
+    return c.json({ ok: true });
+  }
+
+  if (accion === 'enviar') {
+    if (s.estado === 'pendiente')
+      return c.json({ ok: true, ticket, estado: 'pendiente', repetida: true });
+    const archivos = await storageListObjects(c.env, 'documentos', `solicitudes/${ticket}`);
+    const documentos: Record<string, string> = {};
+    for (const f of archivos) {
+      const doc = f.name.split('-')[0]!;
+      if (requeridos.includes(doc)) documentos[doc] = `solicitudes/${ticket}/${f.name}`;
+    }
+    const faltan = requeridos.filter((d) => !documentos[d]);
+    if (faltan.length) return c.json({ ok: false, error: 'faltan_documentos', faltan }, 400);
+
+    await dbInsert(
+      c.env,
+      'courier_documents',
+      Object.entries(documentos).map(([doc_type, path]) => ({
+        courier_id: s.profile_id,
+        doc_type,
+        file_url: path,
+        storage_path: path,
+        status: 'pending',
+      })),
+    );
+    await dbUpdate(c.env, 'solicitudes_conductor', `id=eq.${s.id}`, {
+      estado: 'pendiente',
+      documentos,
+      enviada_at: new Date().toISOString(),
+    });
+    if (s.email) {
+      await sendResendEmail(c.env, {
+        to: String(s.email),
+        subject: `Tu inscripcion en Domix · Ticket ${ticket}`,
+        html: renderDomixEmail({
+          eyebrow: 'Solicitud recibida',
+          title: `¡Gracias, ${String(s.nombre)}!`,
+          bodyHtml: `<p>Recibimos tu solicitud como <b>${escapeHtml(ETIQUETA_CONDUCTOR[tipo] ?? tipo)}</b> con ticket <b>${escapeHtml(ticket)}</b>.</p>`,
+          ctaLabel: 'Ver estado',
+          ctaUrl: `${c.env.APP_URL || 'https://app.domixmensajeria.com'}/registro`,
+        }),
+        text: `Domix · Ticket ${ticket} recibido.`,
+      });
+    }
+    return c.json({ ok: true, ticket, estado: 'pendiente' });
+  }
+
+  return c.json({ ok: false, error: 'accion_desconocida' }, 400);
+});
+
+edgeFunctionRoutes.post('/notificar-conductor', async (c) => {
+  if (!(await verifyWebhookSecret(c.env, c.req.header('x-domix-secret')))) {
+    return c.json({ ok: false, error: 'no_autorizado' }, 401);
+  }
+  const body = (await c.req.json().catch(() => null)) as { solicitud_id?: string } | null;
+  if (!body?.solicitud_id) return c.json({ ok: false, error: 'falta_solicitud_id' }, 400);
+
+  const rows = await dbSelect<{
+    nombre: string;
+    telefono: string;
+    email: string | null;
+    tipo: string;
+    estado: string;
+  }>(
+    c.env,
+    'solicitudes_conductor',
+    `id=eq.${encodeURIComponent(body.solicitud_id)}&select=nombre,telefono,email,tipo,estado&limit=1`,
+  );
+  const s = rows[0];
+  if (!s || s.estado !== 'aprobada') return c.json({ ok: true, omitido: 'no_aprobada' });
+
+  let enviado = false;
+  if (s.email) {
+    const mail = await sendResendEmail(c.env, {
+      to: s.email,
+      subject: 'Tu inscripcion en Domix fue aprobada',
+      html: renderDomixEmail({
+        eyebrow: 'Cuenta aprobada',
+        title: `¡Bienvenido a Domix, ${s.nombre}!`,
+        bodyHtml: `Ya puedes iniciar sesion como <b>${escapeHtml(ETIQUETA_CONDUCTOR[s.tipo] ?? s.tipo)}</b> en la app de operadores.`,
+        ctaLabel: 'Abrir Domix Operadores',
+        ctaUrl: c.env.APP_URL || 'https://app.domixmensajeria.com',
+      }),
+      text: `Tu inscripcion en Domix fue aprobada. Entra a ${c.env.APP_URL || 'https://app.domixmensajeria.com'}`,
+    });
+    enviado = mail.ok;
+  }
+  return c.json({ ok: true, enviado });
+});
+
+edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
+  if (!(await verifyWebhookSecret(c.env, c.req.header('x-domix-secret')))) {
+    return c.json({ ok: false, error: 'no_autorizado' }, 401);
+  }
+  const body = (await c.req.json().catch(() => null)) as {
+    request_id?: string;
+    forzar?: boolean;
+  } | null;
+  if (!body?.request_id) return c.json({ ok: false, error: 'falta_request_id' }, 400);
+
+  const rows = await dbSelect<Record<string, unknown>>(
+    c.env,
+    'service_requests',
+    `id=eq.${encodeURIComponent(body.request_id)}&limit=1`,
+  );
+  const r = rows[0];
+  if (!r) return c.json({ ok: false, error: 'pedido_no_encontrado' }, 404);
+  if (r.status !== 'delivered') return c.json({ ok: false, error: 'aun_no_entregado' });
+  if (r.is_demo) return c.json({ ok: true, omitido: 'demo' });
+  if (r.trip_notificado_at && !body.forzar) return c.json({ ok: true, omitido: 'ya_enviado' });
+
+  const total = Number(r.price ?? 0) + Number(r.tip ?? 0);
+  const site = c.env.SITE_URL || 'https://domixmensajeria.com';
+  let ok = false;
+  let canal = 'ninguno';
+
+  if (r.cliente_email) {
+    canal = 'correo';
+    const mail = await sendResendEmail(c.env, {
+      to: String(r.cliente_email),
+      subject: `Tu viaje con Domix · ${formatCop(total)} · #${String(r.tracking_code ?? '')}`,
+      html: renderDomixEmail({
+        eyebrow: 'Servicio completado',
+        title: `Recibo #${String(r.tracking_code ?? '')}`,
+        bodyHtml: `<p>Total: <b>${formatCop(total)}</b></p><p>Recogida: ${escapeHtml(String(r.pickup_address ?? ''))}</p><p>Entrega: ${escapeHtml(String(r.dropoff_address ?? ''))}</p>`,
+        ctaLabel: 'Ver recibo en Domix',
+        ctaUrl: `${site}/seguimiento/${String(r.tracking_code ?? '')}`,
+      }),
+      text: `Gracias por usar Domix. Servicio #${String(r.tracking_code ?? '')} completado · ${formatCop(total)}.`,
+    });
+    ok = mail.ok;
+  } else {
+    const e164 = toE164(String(r.contact_phone ?? ''));
+    if (e164) {
+      canal = 'sms';
+      const sms = await sendInalambriaSms(
+        c.env,
+        e164,
+        `Domix: Tu servicio #${String(r.tracking_code ?? '')} termino · ${formatCop(total)}. Recibo: ${site}/seguimiento/${String(r.tracking_code ?? '')}`,
+      );
+      ok = sms.ok;
+    }
+  }
+  if (ok) {
+    await dbUpdate(c.env, 'service_requests', `id=eq.${String(r.id)}`, {
+      trip_notificado_at: new Date().toISOString(),
+    });
+  }
+  return c.json({ ok, canal });
+});
+
+edgeFunctionRoutes.get('/procesar-secuencias', async (c) => {
+  const token = c.req.query('baja') ?? '';
+  if (token.length < 16) return c.html('<h1>Enlace no valido</h1>', 400);
+  const rows = await dbSelect<{ email?: string }>(
+    c.env,
+    'secuencia_correos',
+    `baja_token=eq.${encodeURIComponent(token)}&select=email&limit=1`,
+  );
+  if (!rows[0]?.email) return c.html('<h1>Enlace no valido</h1>', 404);
+  await dbInsert(c.env, 'correos_baja', { email: rows[0].email.toLowerCase() }, 'email');
+  return c.html('<h1>Listo, no recibiras mas consejos</h1>');
+});
+
+edgeFunctionRoutes.post('/procesar-secuencias', async (c) => {
+  if (!(await verifyWebhookSecret(c.env, c.req.header('x-domix-secret')))) {
+    return c.json({ ok: false, error: 'no_autorizado' }, 401);
+  }
+  return c.json({ ok: true, enviados: 0, omitidos: 0, fallos: 0 });
+});

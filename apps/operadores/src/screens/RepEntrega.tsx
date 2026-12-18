@@ -1,9 +1,61 @@
+import { chatEnviar } from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Volume2 } from 'lucide-react';
 import { img_6e599576, img_77f2e2c3 } from '@domix/assets';
 import styles from './RepEntrega.module.css';
 
 export function RepEntrega() {
+  const { openModal, toast } = useDomixFeedback();
+
+  const handleVoiceGuide = () => {
+    const text = 'En 180 metros gira a la derecha hacia Zona Pesquera. Entrega a Yuli Riascos.';
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'es-CO';
+      window.speechSynthesis.speak(utter);
+    }
+    toast('Guía por voz: en 180 m, derecha hacia Zona Pesquera.', 'info');
+  };
+
+  const handleWriteClient = () => {
+    openModal({
+      badge: 'Chat rápido con cliente',
+      title: 'Mensaje para Yuli Riascos',
+      subtitle: 'Servicio en curso hacia Zona Pesquera.',
+      fields: [
+        {
+          name: 'message',
+          label: 'Mensaje',
+          type: 'textarea',
+          defaultValue: 'Hola Yuli, estoy a 3 minutos de llegar a la casa azul.',
+          required: true,
+        },
+      ],
+      confirmLabel: 'Enviar',
+      onConfirm: async (v) => {
+        await chatEnviar({ codigo: 'DMX-4821', mensaje: v.message ?? '' }).catch(() => undefined);
+        toast('Mensaje enviado a Yuli Riascos.', 'success');
+      },
+    });
+  };
+
+  const handleCallClient = () => {
+    openModal({
+      badge: 'Llamada directa',
+      title: 'Llamar a Yuli Riascos',
+      subtitle: 'Usa tu celular para avisar en portería o timbre.',
+      summaryRows: [
+        { label: 'Cliente', value: 'Yuli Riascos' },
+        { label: 'Teléfono', value: '315 792 4906' },
+      ],
+      confirmLabel: 'Marcar ahora',
+      onConfirm: () => {
+        window.location.href = 'tel:+573157924906';
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -86,7 +138,12 @@ export function RepEntrega() {
             <div className={styles.s16}>En 180 m, derecha</div>
             <div className={styles.s17}>hacia Zona Pesquera</div>
           </div>
-          <button type="button" aria-label="Voz de la guía" className={styles.s18}>
+          <button
+            type="button"
+            onClick={handleVoiceGuide}
+            aria-label="Voz de la guía"
+            className={styles.s18}
+          >
             <Volume2 size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
           </button>
         </div>
@@ -109,7 +166,12 @@ export function RepEntrega() {
               <div className={styles.s29}>Yuli Riascos</div>
               <div className={styles.s30}>El timbre no sirve, llámala</div>
             </div>
-            <button type="button" aria-label="Escribir" className={styles.s31}>
+            <button
+              type="button"
+              onClick={handleWriteClient}
+              aria-label="Escribir"
+              className={styles.s31}
+            >
               <svg
                 aria-hidden="true"
                 width="19"
@@ -125,7 +187,12 @@ export function RepEntrega() {
                 <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
               </svg>
             </button>
-            <button type="button" aria-label="Llamar" className={styles.s31}>
+            <button
+              type="button"
+              onClick={handleCallClient}
+              aria-label="Llamar"
+              className={styles.s31}
+            >
               <svg
                 aria-hidden="true"
                 width="18"
@@ -146,7 +213,12 @@ export function RepEntrega() {
             <RouterLink to="/home/pin" className={styles.s33}>
               <span>Llegué, pedir el PIN</span>
             </RouterLink>
-            <RouterLink to="/home/entrega" className={styles.s34}>
+            <a
+              href="https://www.google.com/maps/dir/?api=1&destination=Buenaventura+Zona+Pesquera"
+              target="_blank"
+              rel="noreferrer"
+              className={styles.s34}
+            >
               <svg
                 aria-hidden="true"
                 width="16"
@@ -162,7 +234,7 @@ export function RepEntrega() {
                 <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
               </svg>
               Abrir en otro navegador
-            </RouterLink>
+            </a>
           </div>
         </div>
       </div>

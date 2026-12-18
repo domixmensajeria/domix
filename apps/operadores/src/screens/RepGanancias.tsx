@@ -1,16 +1,76 @@
+import { solicitarRetiro, wompiCrearRecarga } from '@domix/api';
+import { copFormatter } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, User } from 'lucide-react';
 import { img_2016ced8, img_49809b3d, img_ba504eb2, img_c26a806b } from '@domix/assets';
 import styles from './RepGanancias.module.css';
 
 export function RepGanancias() {
+  const { openModal, toast } = useDomixFeedback();
+  const [balance, setBalance] = useState(98200);
+
+  const openRetiroModal = () => {
+    openModal({
+      badge: 'Dispersión de ganancias · Nequi',
+      title: 'Gestionar tu saldo disponible',
+      subtitle: 'Solicita adelanto de ganancias o recarga tu cupo operativo con Wompi.',
+      summaryRows: [
+        { label: 'Disponible para retirar', value: copFormatter(balance) },
+        { label: 'Próximo corte automático', value: 'Mañana a las 2:00 p. m.' },
+      ],
+      fields: [
+        {
+          name: 'accion',
+          label: 'Operación',
+          type: 'select',
+          defaultValue: 'retiro',
+          options: [
+            { value: 'retiro', label: 'Solicitar retiro a Nequi' },
+            { value: 'recarga', label: 'Recargar saldo de plataforma con Wompi' },
+          ],
+        },
+        {
+          name: 'monto',
+          label: 'Valor (COP)',
+          type: 'number',
+          defaultValue: '50000',
+          required: true,
+        },
+      ],
+      confirmLabel: 'Confirmar operación',
+      onConfirm: async (v) => {
+        const monto = Math.max(5000, Number(v.monto) || 20000);
+        if (v.accion === 'recarga') {
+          await wompiCrearRecarga('cour-jhon', monto).catch(() => undefined);
+          setBalance((b) => b + monto);
+          toast(`Recarga Wompi por ${copFormatter(monto)} iniciada.`, 'success');
+        } else {
+          await solicitarRetiro({ monto, cuenta: 'Nequi 312 555 0186' }).catch(() => undefined);
+          setBalance((b) => Math.max(0, b - monto));
+          toast(`Retiro de ${copFormatter(monto)} programado a tu Nequi.`, 'success');
+        }
+      },
+    });
+  };
+
   return (
     <>
       <div className={styles.s1}>
         <main className={styles.s2}>
-          <div className={styles.s3}>
-            <div className={styles.s4}>Para retirar</div>
-            <h1 className={styles.s5}>$98.200</h1>
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={openRetiroModal}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') openRetiroModal();
+            }}
+            style={{ cursor: 'pointer' }}
+            className={styles.s3}
+          >
+            <div className={styles.s4}>Para retirar (toca para gestionar)</div>
+            <h1 className={styles.s5}>{copFormatter(balance)}</h1>
             <div className={styles.s6}>
               <svg
                 aria-hidden="true"

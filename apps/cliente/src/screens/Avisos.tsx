@@ -1,3 +1,5 @@
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { ArrowLeft, User } from 'lucide-react';
 import { img_2016ced8, img_57f7058d, img_c26a806b, img_c43c287c } from '@domix/assets';
@@ -6,6 +8,8 @@ import { useAvisosLogic } from './Avisos.logic';
 
 export function Avisos() {
   const { c_m, c_p, c_w, m, p, t_m, t_p, t_w, w, x_m, x_p, x_w } = useAvisosLogic();
+  const [readAll, setReadAll] = useState(false);
+  const { toast } = useDomixFeedback();
   return (
     <>
       <div className={styles.s1}>
@@ -20,8 +24,15 @@ export function Avisos() {
               />
             </RouterLink>
             <h1 className={styles.s5}>Avisos</h1>
-            <button type="button" className={styles.s6}>
-              Marcar leídos
+            <button
+              type="button"
+              onClick={() => {
+                setReadAll(true);
+                toast('Todos los avisos marcados como leídos.', 'success');
+              }}
+              className={styles.s6}
+            >
+              {readAll ? 'Al día ✓' : 'Marcar leídos'}
             </button>
           </div>
           <section>
@@ -31,7 +42,7 @@ export function Avisos() {
                 <div role="img" aria-label="Moto" className={styles.s10}>
                   <img src={img_c43c287c} alt="" className={styles.s11} />
                 </div>
-                <span className={styles.s12}></span>
+                {readAll ? null : <span className={styles.s12}></span>}
               </span>
               <div className={styles.s13}>
                 <div className={styles.s14}>
@@ -44,7 +55,7 @@ export function Avisos() {
             <div className={styles.s8}>
               <span className={styles.s9}>
                 <img src={img_57f7058d} alt="" className={styles.s18} />
-                <span className={styles.s12}></span>
+                {readAll ? null : <span className={styles.s12}></span>}
               </span>
               <div className={styles.s13}>
                 <div className={styles.s14}>

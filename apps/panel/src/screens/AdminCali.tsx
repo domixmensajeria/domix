@@ -1,9 +1,106 @@
+import { copFormatter } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, LayoutDashboard, Plus } from 'lucide-react';
 import { img_1c130f49, img_d1b9d809 } from '@domix/assets';
+import { panelActions, usePanelStore } from '../lib/panelStore';
 import styles from './AdminCali.module.css';
 
 export function AdminCali() {
+  const store = usePanelStore();
+  const { openModal, toast } = useDomixFeedback();
+
+  const totalPuestosVendidos = store.caliDepartures.reduce((acc, d) => {
+    const n = Number.parseInt(d.ocupacion, 10);
+    return acc + (Number.isFinite(n) ? n : 0);
+  }, 0);
+  const totalCapacidad = store.caliDepartures.reduce((acc, d) => {
+    const parts = d.ocupacion.split(' de ');
+    const n = Number.parseInt(parts[1] || '11', 10);
+    return acc + (Number.isFinite(n) ? n : 11);
+  }, 0);
+  const totalPasajes = store.caliDepartures.reduce((acc, d) => acc + d.abono30, 0);
+  const totalConductores90 = store.caliDepartures.reduce((acc, d) => acc + d.netoConductor, 0);
+  const totalEnv48 = store.caliDepartures.reduce((acc, d) => acc + d.comisionDomix, 0);
+  const totalDomix10 = Math.round(totalPasajes * 0.1);
+
+  const openEncomiendaModal = () => {
+    openModal({
+      badge: 'Carga interurbana Cali',
+      title: 'Registrar encomienda',
+      subtitle: 'Asigna guía ENC y calcula el 30% de Domix en salidas de placa blanca.',
+      fields: [
+        {
+          name: 'destinatario',
+          label: 'Destinatario y ciudad',
+          placeholder: 'Ej. Ferretería La Quinta, Cali',
+          required: true,
+        },
+        {
+          name: 'medidas',
+          label: 'Medidas y peso',
+          defaultValue: '40 × 30 × 25 cm, 6 kg',
+          required: true,
+        },
+        {
+          name: 'cobro',
+          label: 'Valor del flete (COP)',
+          type: 'number',
+          defaultValue: '32000',
+          required: true,
+        },
+      ],
+      confirmLabel: 'Emitir guía',
+      onConfirm: async (v) => {
+        const created = await panelActions.createCaliParcel({
+          destinatario: (v.destinatario ?? 'Destinatario Cali').trim(),
+          medidas: (v.medidas ?? '40 × 30 × 25 cm').trim(),
+          cobro: Math.max(15000, Number(v.cobro) || 32000),
+        });
+        toast(`Guía ${created.guia} registrada por ${copFormatter(created.cobro)}.`, 'success');
+      },
+    });
+  };
+
+  const openProgramarSalidaModal = () => {
+    openModal({
+      badge: 'Corredor Buenaventura ↔ Cali',
+      title: 'Programar salida placa blanca',
+      subtitle: 'Se habilita de inmediato para venta por puesto ($70.000) en Domix.',
+      fields: [
+        { name: 'hora', label: 'Hora de salida', defaultValue: '7:30 p. m.', required: true },
+        {
+          name: 'ruta',
+          label: 'Sentido',
+          type: 'select',
+          defaultValue: 'a Cali',
+          options: [
+            { value: 'a Cali', label: 'Buenaventura → Cali' },
+            { value: 'a Buenaventura', label: 'Cali → Buenaventura' },
+          ],
+        },
+        { name: 'placa', label: 'Placa', defaultValue: 'WXP 309', required: true },
+        {
+          name: 'conductor',
+          label: 'Conductor',
+          defaultValue: 'Jairo Hinestroza',
+          required: true,
+        },
+        { name: 'cupos', label: 'Puestos totales', type: 'number', defaultValue: '4' },
+      ],
+      confirmLabel: 'Publicar salida',
+      onConfirm: async (v) => {
+        const item = await panelActions.createCaliDeparture({
+          hora: (v.hora ?? '7:30 p. m.').trim(),
+          ruta: v.ruta ?? 'a Cali',
+          placa: (v.placa ?? 'WXP 309').trim(),
+          conductor: (v.conductor ?? 'Conductor Domix').trim(),
+          cupos: Math.max(1, Number(v.cupos) || 4),
+        });
+        toast(`Salida ${item.hora} (${item.placa}) publicada para reservas.`, 'success');
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -211,7 +308,7 @@ export function AdminCali() {
           <main className={styles.s18}>
             <header className={styles.s19}>
               <h1 className={styles.s20}>Viajes a Cali</h1>
-              <button type="button" className={styles.s21}>
+              <button type="button" onClick={openEncomiendaModal} className={styles.s21}>
                 <svg
                   aria-hidden="true"
                   width="18"
@@ -231,7 +328,7 @@ export function AdminCali() {
                 </svg>
                 <span>Registrar encomienda</span>
               </button>
-              <button type="button" className={styles.s22}>
+              <button type="button" onClick={openProgramarSalidaModal} className={styles.s22}>
                 <Plus size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
                 <span>Programar salida</span>
               </button>
@@ -240,19 +337,21 @@ export function AdminCali() {
               <img src={img_1c130f49} alt="" className={styles.s24} />
               <div className={styles.s25}>
                 <div className={styles.s26}>Puestos vendidos</div>
-                <div className={styles.s27}>20 de 44</div>
+                <div className={styles.s27}>
+                  {totalPuestosVendidos} de {totalCapacidad}
+                </div>
               </div>
               <div className={styles.s25}>
                 <div className={styles.s26}>Pasajes</div>
-                <div className={styles.s27}>$1.400.000</div>
+                <div className={styles.s27}>{copFormatter(totalPasajes)}</div>
               </div>
               <div className={styles.s25}>
                 <div className={styles.s26}>Conductores, 90%</div>
-                <div className={styles.s27}>$1.260.000</div>
+                <div className={styles.s27}>{copFormatter(totalConductores90)}</div>
               </div>
               <div className={styles.s25}>
                 <div className={styles.s26}>Domix, 10%</div>
-                <div className={styles.s27}>$140.000</div>
+                <div className={styles.s27}>{copFormatter(totalDomix10)}</div>
               </div>
             </section>
             <section>
@@ -286,92 +385,49 @@ export function AdminCali() {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <th scope="row" className={styles.s37}>
-                        5:30 a. m.
-                        <br />
-                        <span className={styles.s38}>a Buenaventura</span>
-                      </th>
-                      <td className={styles.s39}>
-                        <div className={styles.s40}>
-                          <div className={styles.s41}>VMQ 735</div>
-                          <div className={styles.s42}>BUENAVENTURA</div>
-                        </div>
-                      </td>
-                      <td className={styles.s39}>Luis Caicedo</td>
-                      <td className={styles.s43}>7 de 11</td>
-                      <td className={styles.s43}>$490.000</td>
-                      <td className={styles.s43}>$441.000</td>
-                      <td className={styles.s43}>$98.000</td>
-                      <td className={styles.s43}>
-                        <button type="button" className={styles.s22}>
-                          <span>Dispersar</span>
-                        </button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s37}>
-                        2:00 p. m.
-                        <br />
-                        <span className={styles.s38}>a Cali</span>
-                      </th>
-                      <td className={styles.s39}>
-                        <div className={styles.s40}>
-                          <div className={styles.s41}>WXK 482</div>
-                          <div className={styles.s42}>BUENAVENTURA</div>
-                        </div>
-                      </td>
-                      <td className={styles.s39}>Óscar Valencia</td>
-                      <td className={styles.s43}>4 de 11</td>
-                      <td className={styles.s43}>$280.000</td>
-                      <td className={styles.s43}>$252.000</td>
-                      <td className={styles.s43}>$56.000</td>
-                      <td className={styles.s43}>
-                        <span className={styles.s44}>Programada</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s37}>
-                        4:30 p. m.
-                        <br />
-                        <span className={styles.s38}>a Cali</span>
-                      </th>
-                      <td className={styles.s39}>
-                        <div className={styles.s40}>
-                          <div className={styles.s41}>SRT 190</div>
-                          <div className={styles.s42}>BUENAVENTURA</div>
-                        </div>
-                      </td>
-                      <td className={styles.s39}>Nubia Riascos</td>
-                      <td className={styles.s43}>9 de 11</td>
-                      <td className={styles.s43}>$630.000</td>
-                      <td className={styles.s43}>$567.000</td>
-                      <td className={styles.s43}>$126.000</td>
-                      <td className={styles.s43}>
-                        <span className={styles.s44}>Programada</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s37}>
-                        6:00 p. m.
-                        <br />
-                        <span className={styles.s38}>a Cali</span>
-                      </th>
-                      <td className={styles.s39}>
-                        <div className={styles.s40}>
-                          <div className={styles.s41}>VMQ 735</div>
-                          <div className={styles.s42}>BUENAVENTURA</div>
-                        </div>
-                      </td>
-                      <td className={styles.s39}>Luis Caicedo</td>
-                      <td className={styles.s43}>0 de 11</td>
-                      <td className={styles.s43}>$0</td>
-                      <td className={styles.s43}>$0</td>
-                      <td className={styles.s43}>$0</td>
-                      <td className={styles.s43}>
-                        <span className={styles.s44}>Programada</span>
-                      </td>
-                    </tr>
+                    {store.caliDepartures.map((dep, idx) => (
+                      <tr key={dep.id}>
+                        <th scope="row" className={styles.s37}>
+                          {dep.hora}
+                          <br />
+                          <span className={styles.s38}>{dep.ruta}</span>
+                        </th>
+                        <td className={styles.s39}>
+                          <div className={styles.s40}>
+                            <div className={styles.s41}>{dep.placa}</div>
+                            <div className={styles.s42}>BUENAVENTURA</div>
+                          </div>
+                        </td>
+                        <td className={styles.s39}>{dep.conductor}</td>
+                        <td className={styles.s43}>{dep.ocupacion}</td>
+                        <td className={styles.s43}>{copFormatter(dep.abono30)}</td>
+                        <td className={styles.s43}>{copFormatter(dep.netoConductor)}</td>
+                        <td className={styles.s43}>{copFormatter(dep.comisionDomix)}</td>
+                        <td className={styles.s43}>
+                          {idx === 0 || dep.comisionDomix > 0 ? (
+                            dep.dispersado ? (
+                              <span className={styles.s44}>Dispersado</span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await panelActions.dispersarCaliDriver(dep.id);
+                                  toast(
+                                    `Dispersión registrada para ${dep.conductor} (${copFormatter(dep.comisionDomix)}).`,
+                                    'success',
+                                  );
+                                }}
+                                className={styles.s22}
+                              >
+                                <span>Dispersar</span>
+                              </button>
+                            )
+                          ) : (
+                            <span className={styles.s44}>Programada</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                   <tfoot>
                     <tr>
@@ -384,10 +440,12 @@ export function AdminCali() {
                       <td className={styles.s45}>
                         <br />
                       </td>
-                      <td className={styles.s46}>20 de 44</td>
-                      <td className={styles.s46}>$1.400.000</td>
-                      <td className={styles.s46}>$1.260.000</td>
-                      <td className={styles.s46}>$280.000</td>
+                      <td className={styles.s46}>
+                        {totalPuestosVendidos} de {totalCapacidad}
+                      </td>
+                      <td className={styles.s46}>{copFormatter(totalPasajes)}</td>
+                      <td className={styles.s46}>{copFormatter(totalConductores90)}</td>
+                      <td className={styles.s46}>{copFormatter(totalEnv48)}</td>
                       <td className={styles.s46}>
                         <br />
                       </td>
@@ -422,30 +480,20 @@ export function AdminCali() {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <th scope="row" className={styles.s37}>
-                        ENC-4F81
-                      </th>
-                      <td className={styles.s39}>Ferretería La Quinta, Cali</td>
-                      <td className={styles.s39}>40 × 30 × 30 cm, 8 kg</td>
-                      <td className={styles.s43}>$32.000</td>
-                      <td className={styles.s43}>$9.600</td>
-                      <td className={styles.s43}>
-                        <span className={styles.s52}>A bordo</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s37}>
-                        ENC-4F7C
-                      </th>
-                      <td className={styles.s39}>Diana Cuero, Cali</td>
-                      <td className={styles.s39}>60 × 40 × 35 cm, 14 kg</td>
-                      <td className={styles.s43}>$33.500</td>
-                      <td className={styles.s43}>$10.100</td>
-                      <td className={styles.s43}>
-                        <span className={styles.s52}>A bordo</span>
-                      </td>
-                    </tr>
+                    {store.caliParcels.map((parcel) => (
+                      <tr key={parcel.guia}>
+                        <th scope="row" className={styles.s37}>
+                          {parcel.guia}
+                        </th>
+                        <td className={styles.s39}>{parcel.destinatario}</td>
+                        <td className={styles.s39}>{parcel.medidas}</td>
+                        <td className={styles.s43}>{copFormatter(parcel.cobro)}</td>
+                        <td className={styles.s43}>{copFormatter(parcel.domix30)}</td>
+                        <td className={styles.s43}>
+                          <span className={styles.s52}>{parcel.estado}</span>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

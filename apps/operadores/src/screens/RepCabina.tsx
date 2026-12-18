@@ -1,3 +1,4 @@
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, ChevronRight, Power, User, Wallet } from 'lucide-react';
 import { img_77f2e2c3, img_87a3fe6c, img_a59af661 } from '@domix/assets';
@@ -6,6 +7,16 @@ import { useRepCabinaLogic } from './RepCabina.logic';
 
 export function RepCabina() {
   const { bg, d, fg, h, on, t, tg } = useRepCabinaLogic();
+  const { toast } = useDomixFeedback();
+  const handleToggle = () => {
+    tg();
+    toast(
+      on
+        ? 'Pasaste a descanso. No recibirás nuevas ofertas hasta conectarte.'
+        : '¡Conectado! Ya estás recibiendo pedidos en zona Isla.',
+      on ? 'info' : 'success',
+    );
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -106,7 +117,7 @@ export function RepCabina() {
             type="button"
             role="switch"
             aria-checked={on}
-            onClick={tg}
+            onClick={handleToggle}
             style={{
               border: '0',
               font: 'inherit',

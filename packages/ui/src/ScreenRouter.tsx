@@ -1,5 +1,6 @@
 import { type ComponentType, type LazyExoticComponent, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
+import { DomixFeedbackProvider } from './Feedback';
 import { PhoneViewport } from './PhoneViewport';
 import { trackPageView } from './telemetry';
 
@@ -24,39 +25,32 @@ export function ScreenRouter({
 
   const fallback = routes.find((r) => r.path === fallbackPath) ?? routes[0];
 
+  const renderLayout = (
+    layout: 'phone' | 'desktop',
+    Comp: LazyExoticComponent<ComponentType> | ComponentType,
+  ) =>
+    layout === 'phone' ? (
+      <PhoneViewport>
+        <Comp />
+      </PhoneViewport>
+    ) : (
+      <div className="domix-desktop-shell" data-domix-desktop="1">
+        <Comp />
+      </div>
+    );
+
   return (
-    <Suspense fallback={null}>
-      <Routes>
-        {routes.map(({ path, Component, layout }) => (
-          <Route
-            key={path}
-            path={path}
-            element={
-              layout === 'phone' ? (
-                <PhoneViewport>
-                  <Component />
-                </PhoneViewport>
-              ) : (
-                <Component />
-              )
-            }
-          />
-        ))}
-        {fallback ? (
-          <Route
-            path="*"
-            element={
-              fallback.layout === 'phone' ? (
-                <PhoneViewport>
-                  <fallback.Component />
-                </PhoneViewport>
-              ) : (
-                <fallback.Component />
-              )
-            }
-          />
-        ) : null}
-      </Routes>
-    </Suspense>
+    <DomixFeedbackProvider>
+      <Suspense fallback={null}>
+        <Routes>
+          {routes.map(({ path, Component, layout }) => (
+            <Route key={path} path={path} element={renderLayout(layout, Component)} />
+          ))}
+          {fallback ? (
+            <Route path="*" element={renderLayout(fallback.layout, fallback.Component)} />
+          ) : null}
+        </Routes>
+      </Suspense>
+    </DomixFeedbackProvider>
   );
 }

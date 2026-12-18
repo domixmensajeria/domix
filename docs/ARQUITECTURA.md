@@ -5,9 +5,9 @@ Fuente de verdad: `design/` (export de Claude Design, **no se modifica**) + `01_
 
 ## Qué NO se toca (ya está en producción)
 
-- Supabase `pwgofasontumxgzahuph`: 53 migraciones, 118 RPC, RLS (`x-domix-token`), 7 Edge Functions
+- Supabase Self-Hosted en EasyPanel (`supabase.domixmensajeria.com`, expuesto vía `api.domixmensajeria.com`): 54 migraciones, 141 funciones personalizadas, RLS (`x-domix-token`), y las 7 rutas de Edge Functions
   (`verificar-telefono`, `registro-conductor`, `notificar-conductor`, `notificar-viaje`,
-  `procesar-secuencias`, `wompi-firma`, `wompi-webhook`). Wompi/Resend/Inalambria/WhatsApp ya viven ahí.
+  `procesar-secuencias`, `wompi-firma`, `wompi-webhook`). Wompi/Resend/Inalambria/WhatsApp se enrutan por `workers/api`.
 - Auth propio: sesión `localStorage['domix_sesion']`, cabecera `x-domix-token` (wrapper `fetchConSesion`),
   `device_token` SMS (`domix_dispositivo`). Se porta tal cual a `@domix/api`.
 - Fórmulas: `quote()`, `cotizarEncomiendaCali()` ($26.000+), liquidación Cali 90/10 + retención 48 h,

@@ -1,3 +1,5 @@
+import { copFormatter } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, ChevronRight, Eye, LayoutDashboard, Plus } from 'lucide-react';
 import {
@@ -9,11 +11,19 @@ import {
   img_c43c287c,
   img_d1b9d809,
 } from '@domix/assets';
+import { openNewOrderModal } from '../lib/panelModals';
+import { getPanelBadges, panelActions, usePanelStore } from '../lib/panelStore';
 import styles from './AdminInicio.module.css';
 import { useAdminInicioLogic } from './AdminInicio.logic';
 
 export function AdminInicio() {
   const { admin, cambia, ini, otro, quien, rol } = useAdminInicioLogic();
+  const store = usePanelStore();
+  const badges = getPanelBadges(store);
+  const { openModal, toast } = useDomixFeedback();
+  const totalOrdersCount = 52 + store.orders.length - 3;
+  const urgentPayout = store.payouts.find((p) => !p.dispersado);
+  const activeOrdersPreview = store.orders.filter((o) => o.status !== 'Entregado').slice(0, 3);
   return (
     <>
       <div className={styles.s1}>
@@ -239,7 +249,11 @@ export function AdminInicio() {
                   {otro}
                 </span>
               </button>
-              <button type="button" className={styles.s22}>
+              <button
+                type="button"
+                onClick={() => openNewOrderModal(openModal, toast)}
+                className={styles.s22}
+              >
                 <Plus size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
                 <span>Nuevo pedido</span>
               </button>
@@ -251,14 +265,32 @@ export function AdminInicio() {
                 </div>
               </div>
               <div className={styles.s27}>
-                <h2 className={styles.s28}>Va buen día: 57 pedidos</h2>
+                <h2 className={styles.s28}>Va buen día: {totalOrdersCount} pedidos</h2>
                 <p className={styles.s29}>
-                  Dos llevan rato sin repartidor. Kevin está a 4 minutos de ambos.
+                  {badges.unassignedOrders > 0
+                    ? `${badges.unassignedOrders} en espera de repartidor. Kevin está a 4 minutos.`
+                    : 'Todos los pedidos actuales ya cuentan con repartidor asignado.'}
                 </p>
               </div>
-              <RouterLink to="/pedidos" className={styles.s30}>
-                Asignarlos a Kevin
-              </RouterLink>
+              {badges.unassignedOrders > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    panelActions.assignAllUnassigned('Kevin Riascos');
+                    toast(
+                      `${badges.unassignedOrders} pedido(s) asignados a Kevin Riascos.`,
+                      'success',
+                    );
+                  }}
+                  className={styles.s30}
+                >
+                  Asignarlos a Kevin
+                </button>
+              ) : (
+                <RouterLink to="/pedidos" className={styles.s30}>
+                  Ver despacho en vivo
+                </RouterLink>
+              )}
             </section>
             <section className={styles.s31}>
               {admin ? (
@@ -482,8 +514,16 @@ export function AdminInicio() {
                     <img src={img_49809b3d} alt="" className={styles.s63} />
                   </span>
                   <span className={styles.s15}>
-                    <span className={styles.s64}>2 pedidos sin repartidor</span>
-                    <span className={styles.s65}>El más antiguo lleva 9 min</span>
+                    <span className={styles.s64}>
+                      {badges.unassignedOrders > 0
+                        ? `${badges.unassignedOrders} pedidos sin repartidor`
+                        : `${activeOrdersPreview.length} pedidos en ruta activa`}
+                    </span>
+                    <span className={styles.s65}>
+                      {badges.unassignedOrders > 0
+                        ? 'El más antiguo lleva 9 min'
+                        : 'Cola sin demoras en despacho'}
+                    </span>
                   </span>
                   <ChevronRight
                     size={17}
@@ -497,7 +537,7 @@ export function AdminInicio() {
                     <img src={img_25ed5b68} alt="" className={styles.s63} />
                   </span>
                   <span className={styles.s15}>
-                    <span className={styles.s64}>3 chats por responder</span>
+                    <span className={styles.s64}>{badges.unreadInbox} chats por responder</span>
                     <span className={styles.s65}>Ya tienen borrador</span>
                   </span>
                   <ChevronRight
@@ -512,7 +552,9 @@ export function AdminInicio() {
                     <img src={img_48eacd18} alt="" className={styles.s63} />
                   </span>
                   <span className={styles.s15}>
-                    <span className={styles.s64}>4 solicitudes de conductor</span>
+                    <span className={styles.s64}>
+                      {badges.pendingApplicants} solicitudes de conductor
+                    </span>
                     <span className={styles.s65}>2 motos, 2 placas blancas</span>
                   </span>
                   <ChevronRight
@@ -527,8 +569,14 @@ export function AdminInicio() {
                     <img src={img_c26a806b} alt="" className={styles.s63} />
                   </span>
                   <span className={styles.s15}>
-                    <span className={styles.s64}>Pagarle a Luis Caicedo</span>
-                    <span className={styles.s65}>$98.000, vence en 9 h</span>
+                    <span className={styles.s64}>
+                      {urgentPayout ? `Pagarle a ${urgentPayout.conductor}` : 'Pagos 48h al día'}
+                    </span>
+                    <span className={styles.s65}>
+                      {urgentPayout
+                        ? `${copFormatter(urgentPayout.monto)}, ${urgentPayout.vence.toLowerCase()}`
+                        : 'Sin giros pendientes'}
+                    </span>
                   </span>
                   <ChevronRight
                     size={17}

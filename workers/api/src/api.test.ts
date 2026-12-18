@@ -169,4 +169,63 @@ describe('Domix API Worker', () => {
     );
     expect(res.status).toBe(400);
   });
+
+  it('bloquea /pg y /pg/* en el gateway público', async () => {
+    const r1 = await app.fetch(
+      new Request('https://api.domixmensajeria.com/pg/query', { method: 'POST', body: '{}' }),
+      MOCK_ENV,
+      MOCK_CTX,
+    );
+    expect(r1.status).toBe(403);
+    const r2 = await app.fetch(
+      new Request('https://api.domixmensajeria.com/pg'),
+      MOCK_ENV,
+      MOCK_CTX,
+    );
+    expect(r2.status).toBe(403);
+  });
+
+  it('responde CORS completo en rutas proxeadas de Supabase', async () => {
+    const res = await app.fetch(
+      new Request('https://api.domixmensajeria.com/rest/v1/rpc/calcular_tarifa_mandado', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: 'https://domixmensajeria.com',
+          'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'x-domix-token,apikey,authorization,content-type',
+        },
+      }),
+      MOCK_ENV,
+      MOCK_CTX,
+    );
+    expect(res.status).toBe(204);
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://domixmensajeria.com');
+    expect(res.headers.get('Access-Control-Allow-Headers')?.toLowerCase()).toContain(
+      'x-domix-token',
+    );
+  });
+
+  it('/functions/v1/notificar-conductor y wompi-webhook exigen secretos', async () => {
+    const n = await app.fetch(
+      new Request('https://api.domixmensajeria.com/functions/v1/notificar-conductor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      }),
+      MOCK_ENV,
+      MOCK_CTX,
+    );
+    expect(n.status).toBe(401);
+
+    const w = await app.fetch(
+      new Request('https://api.domixmensajeria.com/functions/v1/wompi-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'transaction.updated' }),
+      }),
+      MOCK_ENV,
+      MOCK_CTX,
+    );
+    expect(w.status).toBe(401);
+  });
 });

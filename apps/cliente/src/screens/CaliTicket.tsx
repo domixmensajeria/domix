@@ -1,9 +1,43 @@
-import { Link as RouterLink } from 'react-router';
+import { caliCancelar } from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowLeft, ArrowRight, MapPin, Share2 } from 'lucide-react';
 import { img_bc39efbf, img_c0dc9810 } from '@domix/assets';
 import styles from './CaliTicket.module.css';
 
 export function CaliTicket() {
+  const { openModal, toast } = useDomixFeedback();
+  const navigate = useNavigate();
+  const [reminded, setReminded] = useState(false);
+
+  const handleShare = async () => {
+    const shareText =
+      'Ticket Domix Cali CAL-7K2M9Q · Salida 2:00 p. m. Placa WXK 482 Muelle El Piñal.';
+    if (navigator.share) {
+      await navigator
+        .share({ title: 'Mi pasaje Domix Cali', text: shareText })
+        .catch(() => undefined);
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(shareText).catch(() => undefined);
+    }
+    toast('Ticket CAL-7K2M9Q listo para compartir.', 'success');
+  };
+
+  const handleCancel = () => {
+    openModal({
+      badge: 'Reserva CAL-7K2M9Q',
+      title: '¿Cancelar reserva de puesto?',
+      subtitle: 'Tu abono de $21.000 pasa a saldo Domix sin penalidad si cancelas hasta 1 h antes.',
+      danger: true,
+      confirmLabel: 'Sí, cancelar reserva',
+      onConfirm: async () => {
+        await caliCancelar('CAL-7K2M9Q', '3157924906').catch(() => undefined);
+        toast('Reserva cancelada. $21.000 abonados a tu saldo Domix.', 'info');
+        navigate('/cali');
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -11,7 +45,7 @@ export function CaliTicket() {
           <RouterLink to="/cali" aria-label="Volver" className={styles.s3}>
             <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
           </RouterLink>
-          <button type="button" className={styles.s4}>
+          <button type="button" onClick={handleShare} className={styles.s4}>
             <Share2 size={17} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
             Compartir
           </button>
@@ -80,7 +114,14 @@ export function CaliTicket() {
           </div>
         </article>
         <div className={styles.s31}>
-          <button type="button" className={styles.s32}>
+          <button
+            type="button"
+            onClick={() => {
+              setReminded(true);
+              toast('Recordatorio activado: te avisaremos 30 min antes de salir.', 'success');
+            }}
+            className={styles.s32}
+          >
             <svg
               aria-hidden="true"
               width="18"
@@ -100,14 +141,14 @@ export function CaliTicket() {
               <path d="M16 19h6"></path>
               <path d="M19 16v6"></path>
             </svg>
-            Recordarme
+            {reminded ? 'Recordatorio activo ✓' : 'Recordarme'}
           </button>
           <RouterLink to="/cali" className={styles.s34}>
             <MapPin size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
             Cómo llegar
           </RouterLink>
         </div>
-        <button type="button" className={styles.s35}>
+        <button type="button" onClick={handleCancel} className={styles.s35}>
           Cancelar reserva
         </button>
       </div>

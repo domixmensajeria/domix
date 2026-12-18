@@ -1,4 +1,8 @@
-import { Link as RouterLink } from 'react-router';
+import { clienteWompiCrearRecarga } from '@domix/api';
+import { copFormatter } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
+import { useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowUpRight, ChevronRight, MapPin, Nfc, Plus, User } from 'lucide-react';
 import { img_018527c6, img_2016ced8 } from '@domix/assets';
 import { appUrl } from '@domix/core/links';
@@ -7,6 +11,58 @@ import { useCuentaLogic } from './Cuenta.logic';
 
 export function Cuenta() {
   const { bono, ok } = useCuentaLogic();
+  const { openModal, toast } = useDomixFeedback();
+  const navigate = useNavigate();
+  const [balance, setBalance] = useState(45000);
+
+  const openRecargarModal = () => {
+    openModal({
+      badge: 'Recarga instantánea Wompi',
+      title: 'Recargar saldo Domix',
+      subtitle: 'Úsalo con un toque en domicilios, mandados o reservas a Cali.',
+      summaryRows: [{ label: 'Saldo actual', value: copFormatter(balance) }],
+      fields: [
+        {
+          name: 'monto',
+          label: 'Monto a recargar (COP)',
+          type: 'number',
+          defaultValue: '20000',
+          required: true,
+        },
+        {
+          name: 'metodo',
+          label: 'Medio de pago',
+          type: 'select',
+          defaultValue: 'Nequi / PSE',
+          options: [
+            { value: 'Nequi / PSE', label: 'Wompi · Nequi o Bancolombia' },
+            { value: 'Tarjeta', label: 'Tarjeta débito o crédito' },
+          ],
+        },
+      ],
+      confirmLabel: 'Continuar con Wompi',
+      onConfirm: async (v) => {
+        const monto = Math.max(5000, Number(v.monto) || 20000);
+        await clienteWompiCrearRecarga('3157924906', 'Yuli Riascos', monto).catch(() => undefined);
+        setBalance((b) => b + monto);
+        toast(`Recarga de ${copFormatter(monto)} acreditada en tu tarjeta Domix.`, 'success');
+      },
+    });
+  };
+
+  const openRecibosModal = () => {
+    openModal({
+      badge: 'Historial de movimientos',
+      title: 'Tus recibos recientes',
+      summaryRows: [
+        { label: 'Hoy · Encomienda Bellavista', value: '-$10.200' },
+        { label: 'Ayer · Trámite EPS', value: '-$7.000' },
+        { label: 'Bono Domix pedido #10', value: '+$5.000' },
+        { label: 'Saldo disponible', value: copFormatter(balance) },
+      ],
+      confirmLabel: 'Cerrar',
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -51,7 +107,7 @@ export function Cuenta() {
             <div className={styles.s12}>
               <div>
                 <div className={styles.s13}>Saldo Domix</div>
-                <div className={styles.s14}>$45.000</div>
+                <div className={styles.s14}>{copFormatter(balance)}</div>
               </div>
               <img src={img_018527c6} alt="Domix" className={styles.s15} />
             </div>
@@ -88,11 +144,18 @@ export function Cuenta() {
             </div>
           </div>
           <div className={styles.s21}>
-            <button type="button" className={styles.s22}>
+            <button type="button" onClick={openRecargarModal} className={styles.s22}>
               <Plus size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
               Recargar
             </button>
-            <button type="button" className={styles.s23}>
+            <button
+              type="button"
+              onClick={() => {
+                toast('Elige el servicio que deseas pagar con tu saldo.', 'info');
+                navigate('/pedir');
+              }}
+              className={styles.s23}
+            >
               <ArrowUpRight
                 size={19}
                 strokeWidth={1.7}
@@ -101,7 +164,7 @@ export function Cuenta() {
               />
               Pagar
             </button>
-            <button type="button" className={styles.s23}>
+            <button type="button" onClick={openRecibosModal} className={styles.s23}>
               <svg
                 aria-hidden="true"
                 width="19"

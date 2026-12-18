@@ -1,12 +1,22 @@
-import { Link as RouterLink } from 'react-router';
+import { clienteWompiCrearPagoServicio } from '@domix/api';
+import { useDomixFeedback } from '@domix/ui';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowLeft, ArrowRight, Wallet } from 'lucide-react';
 import { img_1b611469, img_8bb835da, img_ba504eb2, img_d1b9d809 } from '@domix/assets';
 import styles from './WebPago.module.css';
 import { useWebPagoLogic } from './WebPago.logic';
 
 export function WebPago() {
+  const { toast } = useDomixFeedback();
+  const navigate = useNavigate();
   const { c, cT, fi, fo, giro, n, nT, nom, nomT, red, setC, setN, setNom, setV, v, vT } =
     useWebPagoLogic();
+
+  const handleWalletPay = async () => {
+    await clienteWompiCrearPagoServicio('3157924906', 'DMX-WEB-01', 12000).catch(() => undefined);
+    toast('Pago confirmado con tu saldo Domix. Asignando repartidor…', 'success');
+    navigate('/pedir/listo');
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -100,7 +110,7 @@ export function WebPago() {
           <section className={styles.s31}>
             <div className={styles.s32}>
               <h1 className={styles.s33}>Elige cómo pagar</h1>
-              <button type="button" className={styles.s34}>
+              <button type="button" onClick={handleWalletPay} className={styles.s34}>
                 <span className={styles.s35}>
                   <Wallet
                     size={20}

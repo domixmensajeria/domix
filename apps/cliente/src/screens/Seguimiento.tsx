@@ -1,9 +1,39 @@
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { ArrowLeft, Share2 } from 'lucide-react';
 import { img_1b611469, img_5899e530, img_77f2e2c3, img_8bb835da } from '@domix/assets';
 import styles from './Seguimiento.module.css';
 
 export function Seguimiento() {
+  const { openModal, toast } = useDomixFeedback();
+
+  const handleShare = async () => {
+    const shareText = 'Sigue mi entrega Domix en vivo: Jhon Mosquera llega en 8 min.';
+    if (navigator.share) {
+      await navigator
+        .share({ title: 'Seguimiento Domix', text: shareText, url: window.location.href })
+        .catch(() => undefined);
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(window.location.href).catch(() => undefined);
+    }
+    toast('Enlace del recorrido en vivo copiado.', 'success');
+  };
+
+  const handleCallDriver = () => {
+    openModal({
+      badge: 'Repartidor asignado',
+      title: 'Llamar a Jhon Mosquera',
+      subtitle: 'Moto RTK 42F · Calificación 4,9',
+      summaryRows: [
+        { label: 'Conductor', value: 'Jhon Mosquera' },
+        { label: 'Teléfono directo', value: '312 555 0186' },
+      ],
+      confirmLabel: 'Marcar por teléfono',
+      onConfirm: () => {
+        window.location.href = 'tel:+573125550186';
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -58,7 +88,12 @@ export function Seguimiento() {
           <span className={styles.s16}>
             <span className={styles.s17}></span>En vivo
           </span>
-          <button type="button" aria-label="Compartir recorrido" className={styles.s18}>
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="Compartir recorrido"
+            className={styles.s18}
+          >
             <Share2 size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
           </button>
         </div>
@@ -128,7 +163,12 @@ export function Seguimiento() {
               </svg>
               <span className={styles.s41}></span>
             </RouterLink>
-            <button type="button" aria-label="Llamar a Jhon" className={styles.s42}>
+            <button
+              type="button"
+              onClick={handleCallDriver}
+              aria-label="Llamar a Jhon"
+              className={styles.s42}
+            >
               <svg
                 aria-hidden="true"
                 width="19"

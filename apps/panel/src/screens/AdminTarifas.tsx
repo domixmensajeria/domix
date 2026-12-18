@@ -1,34 +1,38 @@
+import { copFormatter } from '@domix/core';
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, Check, LayoutDashboard, MapPin } from 'lucide-react';
 import { img_d1b9d809 } from '@domix/assets';
+import {
+  computeMandadoPreview,
+  panelActions,
+  usePanelStore,
+  type PanelRateRow,
+} from '../lib/panelStore';
 import styles from './AdminTarifas.module.css';
-import { useAdminTarifasLogic } from './AdminTarifas.logic';
+
+function parseMoney(input: string, fallback: number): number {
+  const digits = input.replace(/[^\d]/g, '');
+  if (!digits) return fallback;
+  return Number.parseInt(digits, 10) || fallback;
+}
 
 export function AdminTarifas() {
-  const {
-    c_lluvia,
-    c_noche,
-    c_turbo,
-    con,
-    dom,
-    eta,
-    km,
-    kv,
-    lluvia,
-    noche,
-    setK,
-    setS,
-    surge,
-    sv,
-    t_lluvia,
-    t_noche,
-    t_turbo,
-    total,
-    turbo,
-    x_lluvia,
-    x_noche,
-    x_turbo,
-  } = useAdminTarifasLogic();
+  const store = usePanelStore();
+  const { toast } = useDomixFeedback();
+  const mandadoQuote = computeMandadoPreview(store);
+  const { turbo, noche, lluvia, surge } = store.surcharges;
+  const simKm = store.simDistanceKm;
+  const simWait = store.simWaitMinutes;
+  const mandadoRate = store.rates.find((r) => r.key === 'mandado');
+  const con = copFormatter(
+    Math.round(mandadoQuote.totalWithSurcharges * ((mandadoRate?.courierPct ?? 70) / 100)),
+  );
+  const dom = copFormatter(
+    mandadoQuote.totalWithSurcharges -
+      Math.round(mandadoQuote.totalWithSurcharges * ((mandadoRate?.courierPct ?? 70) / 100)),
+  );
+  const eta = Math.max(12, Math.round(10 + simKm * 2.5));
   return (
     <>
       <div className={styles.s1}>
@@ -236,16 +240,31 @@ export function AdminTarifas() {
           <main className={styles.s18}>
             <header className={styles.s19}>
               <h1 className={styles.s20}>Tarifas y Turbo</h1>
-              <button type="button" className={styles.s21}>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = store.branch === 'Buenaventura' ? 'Cali' : 'Buenaventura';
+                  panelActions.setBranch(next);
+                  toast(`Tarifario cambiado a sede ${next}.`, 'info');
+                }}
+                className={styles.s21}
+              >
                 <MapPin
                   size={18}
                   strokeWidth={1.7}
                   aria-hidden="true"
                   style={{ flexShrink: '0' }}
                 />
-                <span>Buenaventura</span>
+                <span>{store.branch}</span>
               </button>
-              <button type="button" className={styles.s22}>
+              <button
+                type="button"
+                onClick={async () => {
+                  await panelActions.saveRates();
+                  toast(`Tarifas y recargos de ${store.branch} guardados.`, 'success');
+                }}
+                className={styles.s22}
+              >
                 <Check size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
                 <span>Guardar cambios</span>
               </button>
@@ -263,13 +282,13 @@ export function AdminTarifas() {
                         Base
                       </th>
                       <th scope="col" className={styles.s28}>
-                        Km incluidos
+                        Km o min incl.
                       </th>
                       <th scope="col" className={styles.s27}>
                         Km adicional
                       </th>
                       <th scope="col" className={styles.s27}>
-                        Mínima
+                        Mínima / Espera
                       </th>
                       <th scope="col" className={styles.s28}>
                         Conductor
@@ -277,91 +296,104 @@ export function AdminTarifas() {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <th scope="row" className={styles.s29}>
-                        Domicilio
-                      </th>
-                      <td className={styles.s30}>
-                        <input defaultValue="$6.000" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="2" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="$1.200" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="$6.000" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="70%" aria-label="Valor" className={styles.s31} />
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s29}>
-                        Mensajería
-                      </th>
-                      <td className={styles.s30}>
-                        <input defaultValue="$6.000" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="2" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="$1.200" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="$6.000" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="70%" aria-label="Valor" className={styles.s31} />
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s29}>
-                        Mandado
-                      </th>
-                      <td className={styles.s30}>
-                        <input defaultValue="$7.000" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="2" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="$1.200" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="$7.000" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="70%" aria-label="Valor" className={styles.s31} />
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s29}>
-                        Encomienda
-                      </th>
-                      <td className={styles.s30}>
-                        <input defaultValue="$8.000" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="2" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="$1.400" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="$8.000" aria-label="Valor" className={styles.s31} />
-                      </td>
-                      <td className={styles.s30}>
-                        <input defaultValue="70%" aria-label="Valor" className={styles.s31} />
-                      </td>
-                    </tr>
+                    {store.rates.map((row: PanelRateRow) => {
+                      const isMandado = row.key === 'mandado';
+                      return (
+                        <tr key={row.key}>
+                          <th scope="row" className={styles.s29}>
+                            {row.key === 'mandado' ? 'Mandado (15 min)' : row.label}
+                          </th>
+                          <td className={styles.s30}>
+                            <input
+                              value={copFormatter(row.base)}
+                              onChange={(e) =>
+                                panelActions.updateRateField(
+                                  row.key,
+                                  'base',
+                                  parseMoney(e.target.value, row.base),
+                                )
+                              }
+                              aria-label={`${row.label} base`}
+                              className={styles.s31}
+                            />
+                          </td>
+                          <td className={styles.s30}>
+                            <input
+                              value={
+                                isMandado
+                                  ? `${row.waitMinutesIncluded ?? 15} min`
+                                  : String(row.baseKm)
+                              }
+                              onChange={(e) =>
+                                panelActions.updateRateField(
+                                  row.key,
+                                  isMandado ? 'waitMinutesIncluded' : 'baseKm',
+                                  parseMoney(
+                                    e.target.value,
+                                    isMandado ? (row.waitMinutesIncluded ?? 15) : row.baseKm,
+                                  ),
+                                )
+                              }
+                              aria-label={`${row.label} incluidos`}
+                              className={styles.s31}
+                            />
+                          </td>
+                          <td className={styles.s30}>
+                            <input
+                              value={copFormatter(row.perKm)}
+                              onChange={(e) =>
+                                panelActions.updateRateField(
+                                  row.key,
+                                  'perKm',
+                                  parseMoney(e.target.value, row.perKm),
+                                )
+                              }
+                              aria-label={`${row.label} km adicional`}
+                              className={styles.s31}
+                            />
+                          </td>
+                          <td className={styles.s30}>
+                            <input
+                              value={copFormatter(
+                                isMandado ? (row.waitPerMinute ?? 250) : row.minFare,
+                              )}
+                              onChange={(e) =>
+                                panelActions.updateRateField(
+                                  row.key,
+                                  isMandado ? 'waitPerMinute' : 'minFare',
+                                  parseMoney(
+                                    e.target.value,
+                                    isMandado ? (row.waitPerMinute ?? 250) : row.minFare,
+                                  ),
+                                )
+                              }
+                              aria-label={`${row.label} extra`}
+                              className={styles.s31}
+                            />
+                          </td>
+                          <td className={styles.s30}>
+                            <input
+                              value={`${row.courierPct}%`}
+                              onChange={(e) =>
+                                panelActions.updateRateField(
+                                  row.key,
+                                  'courierPct',
+                                  Math.min(100, parseMoney(e.target.value, row.courierPct)),
+                                )
+                              }
+                              aria-label={`${row.label} conductor`}
+                              className={styles.s31}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
               <p className={styles.s32}>
-                Placa blanca va aparte: $70.000 por puesto, 90% para el conductor.
+                Mandado oficial: Base 15 min ($5.000) + Km × $1.200 + min extra × $250. Placa blanca
+                va aparte ($70.000/puesto, 90% conductor).
               </p>
             </section>
             <div className={styles.s33}>
@@ -379,7 +411,7 @@ export function AdminTarifas() {
                     role="switch"
                     aria-label="Domix Turbo"
                     aria-checked={turbo}
-                    onClick={t_turbo}
+                    onClick={() => panelActions.toggleSurcharge('turbo')}
                     style={{
                       border: '0',
                       font: 'inherit',
@@ -392,7 +424,7 @@ export function AdminTarifas() {
                       borderRadius: '16px',
                       flexShrink: '0',
                       padding: '0',
-                      background: `${c_turbo}`,
+                      background: turbo ? '#2B5B82' : '#E2DED7',
                     }}
                   >
                     <span
@@ -403,7 +435,7 @@ export function AdminTarifas() {
                         height: '28px',
                         borderRadius: '14px',
                         background: '#FFFFFF',
-                        left: `${x_turbo}`,
+                        left: turbo ? '22px' : '2px',
                       }}
                     ></span>
                   </button>
@@ -418,7 +450,7 @@ export function AdminTarifas() {
                     role="switch"
                     aria-label="Nocturno"
                     aria-checked={noche}
-                    onClick={t_noche}
+                    onClick={() => panelActions.toggleSurcharge('noche')}
                     style={{
                       border: '0',
                       font: 'inherit',
@@ -431,7 +463,7 @@ export function AdminTarifas() {
                       borderRadius: '16px',
                       flexShrink: '0',
                       padding: '0',
-                      background: `${c_noche}`,
+                      background: noche ? '#2B5B82' : '#E2DED7',
                     }}
                   >
                     <span
@@ -442,7 +474,7 @@ export function AdminTarifas() {
                         height: '28px',
                         borderRadius: '14px',
                         background: '#FFFFFF',
-                        left: `${x_noche}`,
+                        left: noche ? '22px' : '2px',
                       }}
                     ></span>
                   </button>
@@ -457,7 +489,7 @@ export function AdminTarifas() {
                     role="switch"
                     aria-label="Lluvia"
                     aria-checked={lluvia}
-                    onClick={t_lluvia}
+                    onClick={() => panelActions.toggleSurcharge('lluvia')}
                     style={{
                       border: '0',
                       font: 'inherit',
@@ -470,7 +502,7 @@ export function AdminTarifas() {
                       borderRadius: '16px',
                       flexShrink: '0',
                       padding: '0',
-                      background: `${c_lluvia}`,
+                      background: lluvia ? '#2B5B82' : '#E2DED7',
                     }}
                   >
                     <span
@@ -481,7 +513,7 @@ export function AdminTarifas() {
                         height: '28px',
                         borderRadius: '14px',
                         background: '#FFFFFF',
-                        left: `${x_lluvia}`,
+                        left: lluvia ? '22px' : '2px',
                       }}
                     ></span>
                   </button>
@@ -489,41 +521,64 @@ export function AdminTarifas() {
                 <div className={styles.s39}>
                   <div className={styles.s40}>
                     <span>Demanda</span>
-                    <span className={styles.s41}>{surge}x</span>
+                    <span className={styles.s41}>{surge.toFixed(1)}x</span>
                   </div>
                   <input
                     type="range"
                     min="1"
                     max="2"
                     step="0.1"
-                    value={sv}
-                    onChange={setS}
+                    value={surge}
+                    onChange={(e) => panelActions.setSurge(Number.parseFloat(e.target.value) || 1)}
                     aria-label="Multiplicador de demanda"
                     className={styles.s42}
                   />
                 </div>
               </section>
               <section className={styles.s43}>
-                <h2 className={styles.s35}>Prueba una cotización</h2>
+                <h2 className={styles.s35}>Prueba una cotización (Mandado 15 min)</h2>
                 <label className={styles.s44}>
                   <span className={styles.s45}>
-                    <span>Domicilio, distancia</span>
-                    <span className={styles.s46}>
-                      {km}
-                      {' km'}
-                    </span>
+                    <span>Distancia del recorrido</span>
+                    <span className={styles.s46}>{simKm} km</span>
                   </span>
                   <input
                     type="range"
                     min="1"
                     max="15"
-                    step="0.1"
-                    value={kv}
-                    onChange={setK}
+                    step="0.5"
+                    value={simKm}
+                    onChange={(e) =>
+                      panelActions.setSimValues(Number.parseFloat(e.target.value) || 1, simWait)
+                    }
                     className={styles.s47}
                   />
                 </label>
-                <div className={styles.s48}>{total}</div>
+                <label className={styles.s44}>
+                  <span className={styles.s45}>
+                    <span>Tiempo en comercio / compra</span>
+                    <span className={styles.s46}>
+                      {simWait} min ({mandadoQuote.extraWaitMinutes} extra)
+                    </span>
+                  </span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="60"
+                    step="5"
+                    value={simWait}
+                    onChange={(e) =>
+                      panelActions.setSimValues(simKm, Number.parseInt(e.target.value, 10) || 0)
+                    }
+                    className={styles.s47}
+                  />
+                </label>
+                <div className={styles.s48}>{copFormatter(mandadoQuote.totalWithSurcharges)}</div>
+                <div style={{ fontSize: 12, color: '#616E80', marginBottom: 8 }}>
+                  Base {copFormatter(mandadoQuote.baseFare)} + {simKm} km (
+                  {copFormatter(mandadoQuote.distanceFee)}) + {mandadoQuote.extraWaitMinutes} min (
+                  {copFormatter(mandadoQuote.waitFee)})
+                </div>
                 <div className={styles.s49}>
                   <span>
                     {'Conductor '}

@@ -1,11 +1,31 @@
+import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { ArrowLeft, ScanLine, ShieldCheck } from 'lucide-react';
 import styles from './Tarjeta.module.css';
 import { useTarjetaLogic } from './Tarjeta.logic';
 
 export function Tarjeta() {
+  const { openModal, toast } = useDomixFeedback();
   const { c, cT, fi, fo, giro, n, nT, nom, nomT, red, setC, setN, setNom, setV, v, vT } =
     useTarjetaLogic();
+
+  const handleScanCard = () => {
+    openModal({
+      badge: 'Lectura rápida Wompi',
+      title: 'Escanear o autocompletar tarjeta',
+      subtitle: 'En dispositivos móviles puedes usar la cámara o cargar tu tarjeta guardada.',
+      fields: [
+        { name: 'titular', label: 'Nombre en tarjeta', defaultValue: 'YULI RIASCOS' },
+        { name: 'vencimiento', label: 'Vence', defaultValue: '08/29' },
+      ],
+      confirmLabel: 'Completar datos',
+      onConfirm: (vals) => {
+        setNom({ target: { value: vals.titular ?? 'YULI RIASCOS' } });
+        setV({ target: { value: vals.vencimiento ?? '08/29' } });
+        toast('Tarjeta lista para tokenizar con Wompi.', 'success');
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -20,7 +40,7 @@ export function Tarjeta() {
               />
             </RouterLink>
             <h1 className={styles.s5}>Tu tarjeta</h1>
-            <button type="button" className={styles.s6}>
+            <button type="button" onClick={handleScanCard} className={styles.s6}>
               <ScanLine
                 size={17}
                 strokeWidth={1.7}

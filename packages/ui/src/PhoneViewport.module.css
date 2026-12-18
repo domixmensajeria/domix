@@ -2,13 +2,31 @@
   min-height: 100dvh;
   display: flex;
   justify-content: center;
-  background: #e9e5dd;
+  align-items: flex-start;
+  background: linear-gradient(180deg, #ede9e0 0%, #e4dfd3 100%);
+  padding: 0;
 }
+
 .frame {
   position: relative;
   width: 100%;
   max-width: 430px;
-  height: 100dvh;
-  overflow: hidden;
-  background: #fff;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overflow-y: visible;
+  background: #ffffff;
+  container-type: inline-size;
+}
+
+@media (min-width: 520px) {
+  .viewport {
+    padding: 18px 16px;
+  }
+  .frame {
+    min-height: 844px;
+    border-radius: 32px;
+    box-shadow:
+      0 0 0 1px rgba(14, 34, 56, 0.08),
+      0 28px 64px -20px rgba(14, 34, 56, 0.24);
+  }
 }
