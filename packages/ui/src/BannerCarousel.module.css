@@ -72,7 +72,7 @@
   width: 100%;
   box-sizing: border-box;
   scroll-snap-align: center;
-  padding: 18px 44px 36px 20px;
+  padding: 18px 46px 36px 46px;
   min-height: 156px;
   display: flex;
   flex-direction: column;
