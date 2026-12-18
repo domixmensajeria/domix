@@ -29,7 +29,9 @@
         "Cuenta": "/cuenta",
         "Avisos": "/avisos",
         "WebPedir": "/web/pedir",
-        "WebPago": "/web/pago"
+        "WebPago": "/web/pago",
+        "Terminos": "/terminos",
+        "Privacidad": "/privacidad"
       }
     },
     "negocios": {

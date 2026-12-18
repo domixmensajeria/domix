@@ -17,8 +17,10 @@ import {
   DEFAULT_WHATSAPP_WABA_ID,
   META_GRAPH_VERSION,
   resolveTemplateParams,
+  resolveWhatsAppTemplateName,
   WHATSAPP_TEMPLATE_LIST,
   WHATSAPP_TEMPLATES,
+  type AnyWhatsAppTemplateName,
   type WhatsAppTemplateName,
 } from './whatsappTemplates';
 
@@ -40,21 +42,27 @@ export interface CascadeResult {
 
 const ALL_TEMPLATE_NAMES = [
   'domix_otp_verificacion',
-  'domix_pedido_confirmado_pin',
+  'domix_pedido_confirmado_v2',
   'domix_conductor_asignado',
   'domix_tracking_estado',
   'domix_servicio_entregado',
   'domix_wallet_recarga_aprobada',
   'domix_wallet_recarga_rechazada',
-  'domix_pago_servicio_confirmado',
+  'domix_pago_confirmado_v3',
   'domix_retiro_resuelto',
   'domix_wallet_bono_acreditado',
   'domix_cali_reserva_confirmada',
-  'domix_cali_encomienda_estado',
+  'domix_encomienda_cali_v3',
   'domix_cali_recordatorio_salida',
   'domix_conductor_aprobado',
-  'domix_conductor_accion_requerida',
+  'domix_conductor_revision_v2',
   'domix_almacenamiento_ingreso',
+  'domix_tramite_alerta_v2',
+  // Aliases compatibles con versiones anteriores
+  'domix_pedido_confirmado_pin',
+  'domix_pago_servicio_confirmado',
+  'domix_cali_encomienda_estado',
+  'domix_conductor_accion_requerida',
   'domix_recordatorio_domix',
 ] as const;
 
@@ -236,7 +244,7 @@ export async function sendOtpNotificationCascade(
 export async function sendNotificationCascade(
   env: Env,
   opts: {
-    templateName: WhatsAppTemplateName;
+    templateName: AnyWhatsAppTemplateName;
     params: Record<string, unknown>;
     phone?: string | null;
     email?: string | null;
@@ -244,7 +252,8 @@ export async function sendNotificationCascade(
     unsubscribeUrl?: string;
   },
 ): Promise<CascadeResult> {
-  const def = WHATSAPP_TEMPLATES[opts.templateName];
+  const canonical = resolveWhatsAppTemplateName(opts.templateName) ?? 'domix_tramite_alerta_v2';
+  const def = WHATSAPP_TEMPLATES[canonical];
   const orderedParams = resolveTemplateParams(def, opts.params);
   const smsText = def.renderSms(orderedParams);
   const e164 = opts.phone ? toE164(opts.phone) : null;
@@ -324,44 +333,43 @@ export function buildSecuenciaReminderParams(opts: {
 
   const MAP: Record<string, { topic: string; detail: string; url: string }> = {
     terminar_1: {
-      topic: 'tu inscripcion en Domix',
-      detail:
-        'Tus datos siguen guardados, solo falta subir tus documentos para completar el registro',
+      topic: 'REGISTRO-01',
+      detail: 'Falta cargar tus documentos de respaldo para completar la validacion',
       url: appReg,
     },
     terminar_2: {
-      topic: 'finalizar tus documentos',
-      detail: 'Si tuviste inconvenientes con una foto o documento, retoma tu carga en minutos',
+      topic: 'REGISTRO-02',
+      detail: 'Revisa los documentos pendientes en tu solicitud activa para continuar',
       url: appReg,
     },
     dia1: {
-      topic: 'tu primer servicio en Domix',
-      detail: 'Activa tu disponibilidad en la app de operadores para recibir viajes y domicilios',
+      topic: 'ACTIVACION-01',
+      detail: 'Tu cuenta operativa ya quedo habilitada para recibir asignaciones urbanas',
       url: opts.appUrl,
     },
     dia3: {
-      topic: 'consejos para mejores ingresos',
-      detail: 'Revisa los horarios pico y confirma siempre la entrega con el PIN del cliente',
+      topic: 'OP-PIN-03',
+      detail: 'Confirma siempre el codigo de entrega del cliente al completar cada ruta',
       url: opts.appUrl,
     },
     dia7: {
-      topic: 'tus metas semanales Domix',
-      detail: 'Consulta los retos y viajes disponibles en tu cuenta de operador',
+      topic: 'RETOS-07',
+      detail: 'Puedes consultar el avance de tus metas semanales dentro del panel de ganancias',
       url: opts.appUrl,
     },
     dia14: {
-      topic: 'seguimiento operativo',
-      detail: 'Tu cuenta sigue habilitada para servicios urbanos y viajes Cali - Buenaventura',
+      topic: 'CUENTA-14',
+      detail: 'Tu registro sigue habilitado para servicios locales y ruta Cali Buenaventura',
       url: opts.appUrl,
     },
     cliente_dia3: {
-      topic: 'tus beneficios en Domix',
-      detail: 'Pide domicilios, mandados o viajes a Cali pagando facil con Saldo Wallet o Wompi',
+      topic: 'SERVICIOS-03',
+      detail: 'Tus pedidos urbanos, mandados y viajes a Cali quedan confirmados con pago previo',
       url: opts.siteUrl,
     },
     cliente_dia10: {
-      topic: 'tu proximo envio Domix',
-      detail: 'Recuerda que puedes enviar mandados, domicilios y encomiendas a Cali desde la app',
+      topic: 'CUENTA-10',
+      detail: 'Consulta tus puntos Domix acumulados y saldo disponible en tu perfil',
       url: opts.siteUrl,
     },
   };

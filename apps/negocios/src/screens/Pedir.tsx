@@ -49,7 +49,13 @@ export function Pedir() {
     <>
       <div className={styles.s1}>
         <div className={styles.s2}>
-          <img src={img_f47fae34} alt="Vista 3D real de Buenaventura" className={styles.s3} />
+          <img
+            src={img_f47fae34}
+            alt="Vista 3D real de Buenaventura"
+            loading="lazy"
+            decoding="async"
+            className={styles.s3}
+          />
           <svg
             aria-hidden="true"
             viewBox="0 0 390 400"
@@ -176,7 +182,13 @@ export function Pedir() {
                 border: `2px solid ${b_domicilio}`,
               }}
             >
-              <img src={img_ba504eb2} alt="" className={styles.s36} />
+              <img
+                src={img_ba504eb2}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className={styles.s36}
+              />
               <span className={styles.s37}>Domicilio</span>
             </button>
             <button
@@ -201,8 +213,14 @@ export function Pedir() {
                 border: `2px solid ${b_mensajeria}`,
               }}
             >
-              <img src={img_36b4c297} alt="" className={styles.s36} />
-              <span className={styles.s37}>Mensajería</span>
+              <img
+                src={img_36b4c297}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className={styles.s36}
+              />
+              <span className={styles.s37}>Masiva B2B</span>
             </button>
             <button
               type="button"
@@ -226,7 +244,13 @@ export function Pedir() {
                 border: `2px solid ${b_mandado}`,
               }}
             >
-              <img src={img_f2f43f45} alt="" className={styles.s36} />
+              <img
+                src={img_f2f43f45}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className={styles.s36}
+              />
               <span className={styles.s37}>Mandado</span>
             </button>
             <button
@@ -251,8 +275,14 @@ export function Pedir() {
                 border: `2px solid ${b_encomienda}`,
               }}
             >
-              <img src={img_49809b3d} alt="" className={styles.s36} />
-              <span className={styles.s37}>Paquete</span>
+              <img
+                src={img_49809b3d}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className={styles.s36}
+              />
+              <span className={styles.s37}>Envío Cali</span>
             </button>
           </div>
           <div className={styles.s38}>

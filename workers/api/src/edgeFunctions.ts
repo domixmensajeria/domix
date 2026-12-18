@@ -841,7 +841,7 @@ edgeFunctionRoutes.post('/notificar-conductor', async (c) => {
 
   if (s.estado === 'rechazada' || s.estado === 'borrador') {
     const cascade = await sendNotificationCascade(c.env, {
-      templateName: 'domix_conductor_accion_requerida',
+      templateName: 'domix_conductor_revision_v2',
       phone: s.telefono,
       email: s.email,
       alwaysEmail: Boolean(s.email),
@@ -970,9 +970,9 @@ async function handleCaliEncomiendaNotification(env: Env, encomiendaId: string) 
   }
 
   const routeLabel =
-    enc.tipo_ruta === 'traer_de_cali' ? 'Cali -> Buenaventura' : 'Buenaventura -> Cali';
+    enc.tipo_ruta === 'traer_de_cali' ? 'Cali hacia Buenaventura' : 'Buenaventura hacia Cali';
   const cascade = await sendNotificationCascade(env, {
-    templateName: 'domix_cali_encomienda_estado',
+    templateName: 'domix_encomienda_cali_v3',
     phone: enc.remitente_telefono || enc.destinatario_telefono,
     email: enc.remitente_email,
     params: {
@@ -1170,7 +1170,7 @@ edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
       `request_id=eq.${encodeURIComponent(String(r.id))}&select=pin&limit=1`,
     );
     const cascade = await sendNotificationCascade(c.env, {
-      templateName: 'domix_pedido_confirmado_pin',
+      templateName: 'domix_pedido_confirmado_v2',
       phone,
       email,
       params: {
@@ -1331,7 +1331,7 @@ edgeFunctionRoutes.post('/procesar-secuencias', async (c) => {
     }
 
     const cascade = await sendNotificationCascade(c.env, {
-      templateName: 'domix_recordatorio_domix',
+      templateName: 'domix_tramite_alerta_v2',
       phone,
       email: emailLower,
       alwaysEmail: true,

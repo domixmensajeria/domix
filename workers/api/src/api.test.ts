@@ -295,9 +295,9 @@ describe('Domix API Worker', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          template: 'domix_pedido_confirmado_pin',
+          template: 'domix_pedido_confirmado_v2',
           phone: '3106329144',
-          params: { tracking_code: 'DX-1001', total_cop: '$13.600', pin_entrega: '4829' },
+          params: { tracking_code: 'DX-1001', total_cop: '$13.600 COP', pin_entrega: '4829' },
         }),
       }),
       MOCK_ENV,
@@ -324,14 +324,13 @@ describe('Domix API Worker', () => {
     });
 
     const out = await sendNotificationCascade(MOCK_ENV, {
-      templateName: 'domix_pedido_confirmado_pin',
+      templateName: 'domix_pedido_confirmado_v2',
       phone: '3106329144',
       email: 'cliente@example.com',
       params: {
         tracking_code: 'DX-4821',
-        total_cop: '$13.600',
+        total_cop: '$13.600 COP',
         pin_entrega: '4829',
-        tracking_url: 'https://domixmensajeria.com/seguimiento/DX-4821',
       },
     });
 
@@ -347,7 +346,7 @@ describe('Domix API Worker', () => {
     };
     expect(parsedBody.type).toBe('template');
     expect(parsedBody.to).toBe('573106329144');
-    expect(parsedBody.template.name).toBe('domix_pedido_confirmado_pin');
+    expect(parsedBody.template.name).toBe('domix_pedido_confirmado_v2');
   });
 
   it('sendNotificationCascade hace respaldo WhatsApp -> SMS -> Email si WhatsApp y SMS fallan', async () => {

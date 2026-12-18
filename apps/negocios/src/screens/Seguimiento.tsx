@@ -8,7 +8,13 @@ export function Seguimiento() {
     <>
       <div className={styles.s1}>
         <div className={styles.s2}>
-          <img src={img_8bb835da} alt="Vista 3D real de Buenaventura" className={styles.s3} />
+          <img
+            src={img_8bb835da}
+            alt="Vista 3D real de Buenaventura"
+            loading="lazy"
+            decoding="async"
+            className={styles.s3}
+          />
           <svg
             aria-hidden="true"
             viewBox="0 0 390 560"
@@ -41,12 +47,24 @@ export function Seguimiento() {
           <div className={styles.s6}>
             <span className={styles.s7}></span>
             <span className={styles.s8}>
-              <img src={img_77f2e2c3} alt="Repartidor" className={styles.s9} />
+              <img
+                src={img_77f2e2c3}
+                alt="Repartidor"
+                loading="lazy"
+                decoding="async"
+                className={styles.s9}
+              />
             </span>
           </div>
           <div className={styles.s10}>
             <div className={styles.s11}>
-              <img src={img_1b611469} alt="Tu casa" className={styles.s12} />
+              <img
+                src={img_1b611469}
+                alt="Tu casa"
+                loading="lazy"
+                decoding="async"
+                className={styles.s12}
+              />
             </div>
           </div>
           <span className={styles.s13}>© OpenStreetMap</span>
@@ -85,7 +103,13 @@ export function Seguimiento() {
           </div>
           <div className={styles.s32}>
             <span className={styles.s33}>
-              <img src={img_5899e530} alt="" className={styles.s34} />
+              <img
+                src={img_5899e530}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className={styles.s34}
+              />
             </span>
             <div className={styles.s35}>
               <div className={styles.s36}>Jhon Mosquera</div>

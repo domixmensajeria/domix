@@ -18,22 +18,47 @@ export const DEFAULT_WHATSAPP_PHONE_NUMBER_ID = '1423563494182012';
 
 export type WhatsAppTemplateName =
   | 'domix_otp_verificacion'
-  | 'domix_pedido_confirmado_pin'
+  | 'domix_pedido_confirmado_v2'
   | 'domix_conductor_asignado'
   | 'domix_tracking_estado'
   | 'domix_servicio_entregado'
   | 'domix_wallet_recarga_aprobada'
   | 'domix_wallet_recarga_rechazada'
-  | 'domix_pago_servicio_confirmado'
+  | 'domix_pago_confirmado_v3'
   | 'domix_retiro_resuelto'
   | 'domix_wallet_bono_acreditado'
   | 'domix_cali_reserva_confirmada'
-  | 'domix_cali_encomienda_estado'
+  | 'domix_encomienda_cali_v3'
   | 'domix_cali_recordatorio_salida'
   | 'domix_conductor_aprobado'
-  | 'domix_conductor_accion_requerida'
+  | 'domix_conductor_revision_v2'
   | 'domix_almacenamiento_ingreso'
+  | 'domix_tramite_alerta_v2';
+
+export type AnyWhatsAppTemplateName =
+  | WhatsAppTemplateName
+  | 'domix_pedido_confirmado_pin'
+  | 'domix_pago_servicio_confirmado'
+  | 'domix_cali_encomienda_estado'
+  | 'domix_conductor_accion_requerida'
   | 'domix_recordatorio_domix';
+
+export const LEGACY_TEMPLATE_ALIASES: Record<string, WhatsAppTemplateName> = {
+  domix_pedido_confirmado_pin: 'domix_pedido_confirmado_v2',
+  domix_pago_servicio_confirmado: 'domix_pago_confirmado_v3',
+  domix_cali_encomienda_estado: 'domix_encomienda_cali_v3',
+  domix_conductor_accion_requerida: 'domix_conductor_revision_v2',
+  domix_recordatorio_domix: 'domix_tramite_alerta_v2',
+};
+
+export function resolveWhatsAppTemplateName(name: string): WhatsAppTemplateName | null {
+  if (name in LEGACY_TEMPLATE_ALIASES) {
+    return LEGACY_TEMPLATE_ALIASES[name] ?? null;
+  }
+  return Object.prototype.hasOwnProperty.call(WHATSAPP_TEMPLATES, name)
+    ? (name as WhatsAppTemplateName)
+    : null;
+}
 
 export type MetaTemplateCreateComponent =
   | {
@@ -121,32 +146,27 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
     }),
   },
 
-  domix_pedido_confirmado_pin: {
-    name: 'domix_pedido_confirmado_pin',
+  domix_pedido_confirmado_v2: {
+    name: 'domix_pedido_confirmado_v2',
     category: 'UTILITY',
     language: 'es',
     description:
       'Confirmacion de servicio urbano o mandado con total y PIN de seguridad de entrega.',
-    paramNames: ['tracking_code', 'total_cop', 'pin_entrega', 'tracking_url'],
-    headerText: 'Pedido confirmado en Domix',
+    paramNames: ['tracking_code', 'total_cop', 'pin_entrega'],
+    headerText: 'Pedido confirmado Domix',
     bodyText:
-      'Hola, tu servicio #{{1}} quedo confirmado por valor de {{2}}. La referencia asignada para la entrega es {{3}}. Consulta el estado en {{4}} cuando lo necesites.',
+      'Tu pedido #{{1}} fue confirmado por un valor de {{2}}. El codigo asignado para la entrega es {{3}}. Puedes ver el estado del servicio desde domixmensajeria.com/pedidos.',
     footerText: FOOTER_DOMIX,
-    exampleParams: [
-      'DX-4821',
-      '$13.600',
-      '4829',
-      'https://domixmensajeria.com/seguimiento/DX-4821',
-    ],
-    renderSms: ([code, total, pin, url]) =>
-      `Domix: Servicio #${code} confirmado por ${total}. Tu PIN de entrega es ${pin}. Seguimiento: ${url}`,
+    exampleParams: ['DX-4821', '$13.600 COP', '4829'],
+    renderSms: ([code, total, pin]) =>
+      `Domix: Servicio #${code} confirmado por ${total}. Tu PIN de entrega es ${pin}. Seguimiento: https://domixmensajeria.com/seguimiento/${code}`,
     emailSubject: ([code, total]) => `Pedido #${code} confirmado · ${total} · PIN ${code}`,
-    renderEmailBody: ([code, total, pin, url]) => ({
+    renderEmailBody: ([code, total, pin]) => ({
       eyebrow: 'Pedido confirmado',
       title: `Servicio #${code}`,
       summary: `Confirmamos tu servicio por valor de ${total}. Entrega el PIN ${pin} únicamente al repartidor al recibir tu pedido.`,
       ctaLabel: 'Seguir pedido en vivo',
-      ctaUrl: url,
+      ctaUrl: `https://domixmensajeria.com/seguimiento/${encodeURIComponent(code ?? '')}`,
     }),
   },
 
@@ -278,17 +298,17 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
     }),
   },
 
-  domix_pago_servicio_confirmado: {
-    name: 'domix_pago_servicio_confirmado',
+  domix_pago_confirmado_v3: {
+    name: 'domix_pago_confirmado_v3',
     category: 'UTILITY',
     language: 'es',
     description: 'Confirmacion de pago previo obligatorio de un pedido por Wompi o Saldo Domix.',
     paramNames: ['tracking_code', 'amount_cop', 'payment_method', 'pin_or_status'],
-    headerText: 'Pago de servicio confirmado',
+    headerText: 'Comprobante de pago',
     bodyText:
-      'Confirmamos el pago de tu servicio #{{1}} por {{2}} mediante {{3}}. La referencia registrada para la entrega es {{4}} dentro de la plataforma.',
+      'Confirmamos el pago de tu pedido #{{1}} por un valor total de {{2}} a traves de {{3}}. Tu servicio ya figura como {{4}} en la plataforma.',
     footerText: FOOTER_DOMIX,
-    exampleParams: ['DX-4821', '$13.600', 'Wompi', 'PIN 4829'],
+    exampleParams: ['DX-4821', '$13.600 COP', 'Wompi PSE', 'Pagado'],
     renderSms: ([code, amount, method, pin]) =>
       `Domix: Pago de #${code} (${amount}, ${method}) confirmado. Referencia operativa: ${pin}.`,
     emailSubject: ([code, amount]) => `Pago confirmado servicio #${code} · ${amount}`,
@@ -377,18 +397,18 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
     }),
   },
 
-  domix_cali_encomienda_estado: {
-    name: 'domix_cali_encomienda_estado',
+  domix_encomienda_cali_v3: {
+    name: 'domix_encomienda_cali_v3',
     category: 'UTILITY',
     language: 'es',
     description:
-      'Confirmacion y trazabilidad de encomiendas Buenaventura <-> Cali con codigo de entrega.',
+      'Confirmacion y trazabilidad de encomiendas Buenaventura <-> Cali con punto de entrega.',
     paramNames: ['guide_code', 'route_label', 'parcel_status', 'delivery_code'],
-    headerText: 'Estado de encomienda Cali',
+    headerText: 'Seguimiento de encomienda',
     bodyText:
-      'Tu encomienda guia #{{1}} en ruta {{2}} presenta el estado {{3}}. La referencia asignada para entrega es {{4}} en el sistema.',
+      'Tu encomienda guia #{{1}} para el trayecto {{2}} cambio al estado actual: {{3}}. Consulta el registro de entrega en {{4}} dentro de Domix.',
     footerText: FOOTER_DOMIX,
-    exampleParams: ['ENC-204', 'Buenaventura -> Cali', 'En transito', '7F3A'],
+    exampleParams: ['ENC-204', 'Buenaventura hacia Cali', 'En ruta hacia destino', 'Terminal Cali'],
     renderSms: ([guide, route, status, code]) =>
       `Domix Encomiendas #${guide} (${route}): ${status}. Codigo de entrega: ${code}.`,
     emailSubject: ([guide, , status]) => `Encomienda #${guide}: ${status}`,
@@ -397,7 +417,7 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
       title: `Guía #${guide} · ${status}`,
       summary: `Ruta ${route}. Tu encomienda registra estado ${status}. Código de verificación de entrega: ${code}.`,
       ctaLabel: 'Consultar estado',
-      ctaUrl: 'https://domixmensajeria.com/cali-encomienda',
+      ctaUrl: 'https://domixmensajeria.com/cali/encomienda',
     }),
   },
 
@@ -454,31 +474,26 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
     }),
   },
 
-  domix_conductor_accion_requerida: {
-    name: 'domix_conductor_accion_requerida',
+  domix_conductor_revision_v2: {
+    name: 'domix_conductor_revision_v2',
     category: 'UTILITY',
     language: 'es',
     description: 'Aviso de correccion de documentos rechazados o solicitud pendiente de completar.',
-    paramNames: ['driver_name', 'ticket_code', 'review_note', 'portal_url'],
-    headerText: 'Actualizacion de tu solicitud',
+    paramNames: ['driver_name', 'ticket_code', 'review_note'],
+    headerText: 'Actualizacion de verificacion',
     bodyText:
-      'Hola {{1}}, informamos sobre tu solicitud #{{2}} que presenta la siguiente novedad: {{3}}. Consulta y actualiza tus datos en {{4}} directamente.',
+      'Hola {{1}}, la validacion de tu registro #{{2}} tiene la siguiente observacion tecnica: {{3}}. Adjunta el soporte corregido en app.domixmensajeria.com/registro.',
     footerText: FOOTER_DOMIX,
-    exampleParams: [
-      'Carlos',
-      'SOL-2041',
-      'Documento de respaldo con imagen poco nitida en el sistema',
-      'https://app.domixmensajeria.com/registro',
-    ],
-    renderSms: ([name, ticket, note, url]) =>
-      `Domix Registro: Hola ${name}, tu solicitud #${ticket} requiere ajuste (${note}). Retomala en ${url}`,
+    exampleParams: ['Carlos', 'SOL-2041', 'Foto de licencia con poca iluminacion'],
+    renderSms: ([name, ticket, note]) =>
+      `Domix Registro: Hola ${name}, tu solicitud #${ticket} requiere ajuste (${note}). Retomala en https://app.domixmensajeria.com/registro`,
     emailSubject: ([, ticket]) => `Accion requerida en tu registro Domix #${ticket}`,
-    renderEmailBody: ([name, ticket, note, url]) => ({
+    renderEmailBody: ([name, ticket, note]) => ({
       eyebrow: 'Revision de documentos',
       title: `Solicitud #${ticket}`,
       summary: `Hola ${name}, nuestro equipo dejó esta observación en tu solicitud: ${note}.`,
       ctaLabel: 'Corregir documentos',
-      ctaUrl: url,
+      ctaUrl: 'https://app.domixmensajeria.com/registro',
     }),
   },
 
@@ -505,32 +520,27 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
     }),
   },
 
-  domix_recordatorio_domix: {
-    name: 'domix_recordatorio_domix',
+  domix_tramite_alerta_v2: {
+    name: 'domix_tramite_alerta_v2',
     category: 'UTILITY',
     language: 'es',
     description:
-      'Recordatorios programados de onboarding incompleto, activacion operativa o seguimiento de cuenta.',
-    paramNames: ['recipient_name', 'reminder_topic', 'reminder_detail', 'portal_url'],
-    headerText: 'Recordatorio Domix',
+      'Notificaciones de estado y seguimiento operativo sobre tramites o solicitudes en curso.',
+    paramNames: ['recipient_name', 'reminder_topic', 'reminder_detail'],
+    headerText: 'Estado de tramite operativo',
     bodyText:
-      'Hola {{1}}, te compartimos un recordatorio sobre {{2}}: {{3}}. Puedes revisar todos los detalles en {{4}} cuando desees.',
+      'Hola {{1}}, notificamos el avance de tu tramite #{{2}} dentro del sistema: {{3}}. Consulta la informacion vigente en app.domixmensajeria.com.',
     footerText: FOOTER_DOMIX,
-    exampleParams: [
-      'Carlos',
-      'tu inscripcion en Domix',
-      'Tus datos siguen guardados, solo falta confirmar tus documentos para habilitar tu cuenta',
-      'https://app.domixmensajeria.com/registro',
-    ],
-    renderSms: ([name, topic, detail, url]) =>
-      `Domix: Hola ${name}, recordatorio sobre ${topic}: ${detail}. Mas info: ${url}`,
-    emailSubject: ([name, topic]) => `${name ? `${name}, ` : ''}recordatorio sobre ${topic}`,
-    renderEmailBody: ([name, topic, detail, url]) => ({
-      eyebrow: 'Recordatorio operativo',
-      title: topic ?? 'Recordatorio Domix',
+    exampleParams: ['Carlos', 'SOL-2041', 'Validacion documental en curso para habilitacion'],
+    renderSms: ([name, topic, detail]) =>
+      `Domix: Hola ${name}, actualizacion de tramite #${topic}: ${detail}. Portal: https://app.domixmensajeria.com`,
+    emailSubject: ([name, topic]) => `${name ? `${name}, ` : ''}actualizacion de tramite #${topic}`,
+    renderEmailBody: ([name, topic, detail]) => ({
+      eyebrow: 'Estado de tramite operativo',
+      title: `Trámite #${topic}`,
       summary: `Hola ${name}, ${detail}`,
       ctaLabel: 'Abrir en Domix',
-      ctaUrl: url,
+      ctaUrl: 'https://app.domixmensajeria.com',
     }),
   },
 };

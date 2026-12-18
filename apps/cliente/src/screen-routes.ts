@@ -61,6 +61,7 @@ export const WebPedir = lazy(() =>
 export const WebPago = lazy(() =>
   import('./screens/WebPago').then((m) => ({ default: m.WebPago })),
 );
+export const Legal = lazy(() => import('./screens/Legal').then((m) => ({ default: m.Legal })));
 
 export interface ScreenRoute {
   readonly path: string;
@@ -95,4 +96,6 @@ export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/avisos', Component: Avisos, layout: 'phone' },
   { path: '/web/pedir', Component: WebPedir, layout: 'desktop' },
   { path: '/web/pago', Component: WebPago, layout: 'desktop' },
+  { path: '/terminos', Component: Legal, layout: 'phone' },
+  { path: '/privacidad', Component: Legal, layout: 'phone' },
 ];

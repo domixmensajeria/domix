@@ -71,7 +71,13 @@ export function Pago() {
               </div>
             </div>
             <div className={styles.s13}>
-              <img src={img_ba504eb2} alt="Bolsa Domix" className={styles.s14} />
+              <img
+                src={img_ba504eb2}
+                alt="Bolsa Domix"
+                loading="lazy"
+                decoding="async"
+                className={styles.s14}
+              />
             </div>
           </div>
           <h2 className={styles.s15}>¿Cómo quieres pagar?</h2>
@@ -290,8 +296,8 @@ export function Pago() {
                 />
               </span>
               <span className={styles.s8}>
-                <span className={styles.s18}>Efectivo</span>
-                <span className={styles.s19}>Le pagas a Jhon al recibir</span>
+                <span className={styles.s18}>Daviplata o QR</span>
+                <span className={styles.s19}>Pago previo Wompi instantáneo</span>
               </span>
               <span
                 style={{
@@ -311,7 +317,7 @@ export function Pago() {
           <a href={appUrl('cliente', '/pedir/listo')} className={styles.s23}>
             <span>{boton}</span>
           </a>
-          <div className={styles.s24}>Pagos protegidos por Wompi</div>
+          <div className={styles.s24}>Pago previo obligatorio · Protegido por Wompi</div>
         </div>
       </div>
     </>

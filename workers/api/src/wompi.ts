@@ -398,7 +398,7 @@ async function notifyWompiOutcome(
     const amount = formatCop(Number(pago.monto));
 
     await sendNotificationCascade(env, {
-      templateName: aprobada ? 'domix_pago_servicio_confirmado' : 'domix_wallet_recarga_rechazada',
+      templateName: aprobada ? 'domix_pago_confirmado_v3' : 'domix_wallet_recarga_rechazada',
       phone,
       email: sr?.cliente_email,
       params: aprobada

@@ -219,18 +219,26 @@ async function auditScreensAndRbac(config, failures) {
           )
           .catch(() => {});
         await page.evaluate(async () => {
+          const totalH = document.documentElement.scrollHeight;
+          for (let frac = 0.25; frac <= 1; frac += 0.25) {
+            window.scrollTo(0, Math.round(totalH * frac));
+            await new Promise((r) => setTimeout(r, 120));
+          }
           await document.fonts.ready;
-          await Promise.all(
-            Array.from(document.querySelectorAll('img')).map((img) =>
-              img.complete
-                ? Promise.resolve()
-                : new Promise((resolve) => {
-                    img.addEventListener('load', resolve, { once: true });
-                    img.addEventListener('error', resolve, { once: true });
-                    setTimeout(resolve, 4000);
-                  }),
-            ),
-          );
+          for (const img of Array.from(document.querySelectorAll('img'))) {
+            if (img.complete && img.naturalWidth > 0) continue;
+            img.scrollIntoView({ block: 'center' });
+            await new Promise((resolve) => {
+              if (img.complete && img.naturalWidth > 0) {
+                resolve();
+                return;
+              }
+              img.addEventListener('load', resolve, { once: true });
+              img.addEventListener('error', resolve, { once: true });
+              setTimeout(resolve, 4000);
+            });
+          }
+          window.scrollTo(0, 0);
         });
 
         const metrics = await page.evaluate(() => {

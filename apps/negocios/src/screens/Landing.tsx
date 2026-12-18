@@ -1,5 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import {
+  DEFAULT_PER_SERVICE,
+  DEFAULT_RULES,
+  DEFAULT_TARIFA_ENCOMIENDA_CALI,
+  PRECIO_PUESTO_REFERENCIA,
+  copFormatter,
+  liquidacionPuestoCali,
+} from '@domix/core';
 import {
   img_1cfcea97,
   img_2c12fdf6,
@@ -20,14 +28,46 @@ import {
 } from '@domix/assets';
 import { appUrl } from '@domix/core/links';
 import { trackDomixEvent } from '@domix/ui';
-import { Pedir } from './Pedir';
-import { Pago } from './Pago';
-import { Seguimiento } from './Seguimiento';
 import styles from './Landing.module.css';
+
+const Pedir = lazy(() => import('./Pedir').then((m) => ({ default: m.Pedir })));
+const Pago = lazy(() => import('./Pago').then((m) => ({ default: m.Pago })));
+const Seguimiento = lazy(() => import('./Seguimiento').then((m) => ({ default: m.Seguimiento })));
+
+const PhoneMockFallback = () => (
+  <div
+    style={{
+      width: '100%',
+      minHeight: 540,
+      borderRadius: 32,
+      background: '#FAF8F4',
+    }}
+  />
+);
+
+const CALI_PUESTO = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
 
 export function Landing() {
   const [pickup, setPickup] = useState('');
   const [dropoff, setDropoff] = useState('');
+  const [wompiOnline, setWompiOnline] = useState(true);
+
+  useEffect(() => {
+    const apiBase = (
+      (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_URL ||
+      'https://api.domixmensajeria.com'
+    ).replace(/\/$/, '');
+    const controller = new AbortController();
+    fetch(`${apiBase}/api/status`, { signal: controller.signal, credentials: 'omit' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { integrations?: { wompi_checkout?: boolean } } | null) => {
+        if (data?.integrations && typeof data.integrations.wompi_checkout === 'boolean') {
+          setWompiOnline(data.integrations.wompi_checkout);
+        }
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
   const query = new URLSearchParams();
   if (pickup.trim()) query.set('from', pickup.trim());
   if (dropoff.trim()) query.set('to', dropoff.trim());
@@ -63,7 +103,10 @@ export function Landing() {
                   <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
                 </svg>
               </span>
-              <span>Turbo, menos de 20 min por $3.500 más</span>
+              <span>
+                Turbo, menos de 20 min por {copFormatter(DEFAULT_RULES.turboFee)} más ·{' '}
+                {wompiOnline ? 'Pago previo Saldo Domix y Wompi activo' : 'Pago previo requerido'}
+              </span>
             </div>
           </div>
           <header>
@@ -114,6 +157,8 @@ export function Landing() {
                 <img
                   src={img_5899e530}
                   alt="Repartidor de Domix con una caja"
+                  fetchPriority="high"
+                  decoding="async"
                   style={{ objectFit: 'cover' }}
                   className={styles.hfoto}
                 />
@@ -171,7 +216,7 @@ export function Landing() {
                   className={styles.hcard}
                 >
                   <div role="img" aria-label="Moto Domix" className={styles.s21}>
-                    <img src={img_c43c287c} alt="" className={styles.s22} />
+                    <img src={img_c43c287c} alt="" decoding="async" className={styles.s22} />
                   </div>
                   <div>
                     <div className={styles.s23}>Jhon va en camino</div>
@@ -208,11 +253,19 @@ export function Landing() {
                   </span>
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
-                      <img src={img_ba504eb2} alt="" className={styles.s31} />
+                      <img
+                        src={img_ba504eb2}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className={styles.s31}
+                      />
                     </span>
                   </span>
                   <span className={styles.s32}>
-                    <span className={styles.s33}>Desde $6.000</span>
+                    <span className={styles.s33}>
+                      Desde {copFormatter(DEFAULT_PER_SERVICE.domicilio.baseFare)}
+                    </span>
                     <span className={styles.s34}>
                       <ArrowUpRight
                         size={19}
@@ -246,11 +299,19 @@ export function Landing() {
                   </span>
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
-                      <img src={img_f2f43f45} alt="" className={styles.s35} />
+                      <img
+                        src={img_f2f43f45}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className={styles.s35}
+                      />
                     </span>
                   </span>
                   <span className={styles.s32}>
-                    <span className={styles.s33}>Base $5.000</span>
+                    <span className={styles.s33}>
+                      Base {copFormatter(DEFAULT_PER_SERVICE.mandado.baseFare)}
+                    </span>
                     <span className={styles.s34}>
                       <ArrowUpRight
                         size={19}
@@ -279,16 +340,24 @@ export function Landing() {
                   className={styles.svc}
                 >
                   <span className={styles.s28}>Viajes a Cali</span>
-                  <span className={styles.s29}>Buenaventura ⇄ Cali · aparta con $21.000.</span>
+                  <span className={styles.s29}>
+                    Buenaventura ⇄ Cali · aparta con {copFormatter(CALI_PUESTO.abono30)}.
+                  </span>
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
                       <div role="img" aria-label="Van a Cali" className={styles.s38}>
-                        <img src={img_bc39efbf} alt="" className={styles.s39} />
+                        <img
+                          src={img_bc39efbf}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className={styles.s39}
+                        />
                       </div>
                     </span>
                   </span>
                   <span className={styles.s32}>
-                    <span className={styles.s33}>$70.000</span>
+                    <span className={styles.s33}>{copFormatter(CALI_PUESTO.precio)}</span>
                     <span className={styles.s34}>
                       <ArrowUpRight
                         size={19}
@@ -322,7 +391,13 @@ export function Landing() {
                   </span>
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
-                      <img src={img_f56f6ab7} alt="" className={styles.s35} />
+                      <img
+                        src={img_f56f6ab7}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className={styles.s35}
+                      />
                     </span>
                   </span>
                   <span className={styles.s32}>
@@ -360,7 +435,13 @@ export function Landing() {
                   </span>
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
-                      <img src={img_36b4c297} alt="" className={styles.s31} />
+                      <img
+                        src={img_36b4c297}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className={styles.s31}
+                      />
                     </span>
                   </span>
                   <span className={styles.s32}>
@@ -397,12 +478,20 @@ export function Landing() {
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
                       <span className={styles.s40}>
-                        <img src={img_49809b3d} alt="" className={styles.s31} />
+                        <img
+                          src={img_49809b3d}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className={styles.s31}
+                        />
                       </span>
                     </span>
                   </span>
                   <span className={styles.s32}>
-                    <span className={styles.s33}>Desde $26.000</span>
+                    <span className={styles.s33}>
+                      Desde {copFormatter(DEFAULT_TARIFA_ENCOMIENDA_CALI.baseMinima)}
+                    </span>
                     <span className={styles.s34}>
                       <ArrowUpRight
                         size={19}
@@ -425,7 +514,9 @@ export function Landing() {
                 <div className={styles.s44}>
                   <div aria-hidden="true" className={styles.s45}>
                     <div className={styles.s46}>
-                      <Pedir />
+                      <Suspense fallback={<PhoneMockFallback />}>
+                        <Pedir />
+                      </Suspense>
                     </div>
                   </div>
                   <div className={styles.s47}>
@@ -436,7 +527,9 @@ export function Landing() {
                 <div className={styles.s44}>
                   <div aria-hidden="true" className={styles.s45}>
                     <div className={styles.s46}>
-                      <Pago />
+                      <Suspense fallback={<PhoneMockFallback />}>
+                        <Pago />
+                      </Suspense>
                     </div>
                   </div>
                   <div className={styles.s47}>
@@ -449,7 +542,9 @@ export function Landing() {
                 <div className={styles.s44}>
                   <div aria-hidden="true" className={styles.s45}>
                     <div className={styles.s46}>
-                      <Seguimiento />
+                      <Suspense fallback={<PhoneMockFallback />}>
+                        <Seguimiento />
+                      </Suspense>
                     </div>
                   </div>
                   <div className={styles.s47}>
@@ -468,6 +563,8 @@ export function Landing() {
                     <img
                       src={img_1cfcea97}
                       alt="Vista 3D real de Buenaventura"
+                      loading="lazy"
+                      decoding="async"
                       className={styles.s53}
                     />
                     <svg
@@ -499,7 +596,13 @@ export function Landing() {
                     <div className={styles.s56}>
                       <span className={styles.s57}></span>
                       <span className={styles.s58}>
-                        <img src={img_77f2e2c3} alt="Repartidor" className={styles.s59} />
+                        <img
+                          src={img_77f2e2c3}
+                          alt="Repartidor"
+                          loading="lazy"
+                          decoding="async"
+                          className={styles.s59}
+                        />
                       </span>
                     </div>
                     <div className={styles.s60}>
@@ -547,7 +650,13 @@ export function Landing() {
                     </div>
                     <div className={styles.s75}>
                       <div className={styles.s76}>
-                        <img src={img_57f7058d} alt="Candado" className={styles.s77} />
+                        <img
+                          src={img_57f7058d}
+                          alt="Candado"
+                          loading="lazy"
+                          decoding="async"
+                          className={styles.s77}
+                        />
                       </div>
                     </div>
                   </div>
@@ -560,7 +669,13 @@ export function Landing() {
                     </div>
                     <div className={styles.s81}>
                       <div className={styles.s82}>
-                        <img src={img_87a3fe6c} alt="Campana" className={styles.s77} />
+                        <img
+                          src={img_87a3fe6c}
+                          alt="Campana"
+                          loading="lazy"
+                          decoding="async"
+                          className={styles.s77}
+                        />
                       </div>
                     </div>
                   </div>
@@ -572,6 +687,8 @@ export function Landing() {
             <img
               src={img_2c12fdf6}
               alt="Buque de contenedores visto desde el aire"
+              loading="lazy"
+              decoding="async"
               style={{ objectFit: 'cover' }}
               className={styles.barco}
             />
@@ -628,8 +745,11 @@ export function Landing() {
                 <div className={styles.s91}>
                   <div className={styles.s92}>
                     <span className={styles.s90}>Tu puesto</span>
-                    <span className={styles.s93}>$70.000</span>
-                    <span className={styles.s94}>$21.000 hoy, $49.000 al subir</span>
+                    <span className={styles.s93}>{copFormatter(CALI_PUESTO.precio)}</span>
+                    <span className={styles.s94}>
+                      {copFormatter(CALI_PUESTO.abono30)} hoy, {copFormatter(CALI_PUESTO.saldo70)}{' '}
+                      al subir
+                    </span>
                     <span className={styles.s95}>
                       <a href={appUrl('cliente', '/cali')} className={styles.s96}>
                         <span>Ver salidas</span>
@@ -638,7 +758,9 @@ export function Landing() {
                   </div>
                   <div className={styles.s92}>
                     <span className={styles.s90}>Tu paquete, desde</span>
-                    <span className={styles.s93}>$26.000</span>
+                    <span className={styles.s93}>
+                      {copFormatter(DEFAULT_TARIFA_ENCOMIENDA_CALI.baseMinima)}
+                    </span>
                     <span className={styles.s94}>Según medidas, peso y valor</span>
                     <span className={styles.s95}>
                       <a href={appUrl('cliente', '/cali/encomienda')} className={styles.s97}>
@@ -693,6 +815,8 @@ export function Landing() {
                     <img
                       src={img_f56f6ab7}
                       alt="Lote de cajas sobre una estiba"
+                      loading="lazy"
+                      decoding="async"
                       className={styles.s77}
                     />
                   </div>
@@ -741,7 +865,13 @@ export function Landing() {
                   <span className={styles.s117}>Domicilios, mandados y Retos Express.</span>
                   <span className={styles.s118}>
                     <div role="img" aria-label="Moto Domix" className={styles.s119}>
-                      <img src={img_c43c287c} alt="" className={styles.s120} />
+                      <img
+                        src={img_c43c287c}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className={styles.s120}
+                      />
                     </div>
                   </span>
                   <span className={styles.s121}>
@@ -754,7 +884,13 @@ export function Landing() {
                   <span className={styles.s117}>Ida y regreso entre Buenaventura y Cali.</span>
                   <span className={styles.s118}>
                     <div role="img" aria-label="Van placa blanca" className={styles.s124}>
-                      <img src={img_bc39efbf} alt="" className={styles.s125} />
+                      <img
+                        src={img_bc39efbf}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className={styles.s125}
+                      />
                     </div>
                   </span>
                   <span className={styles.s121}>
@@ -778,15 +914,15 @@ export function Landing() {
                   <details open className={styles.s130}>
                     <summary className={styles.s131}>¿Necesito crear una cuenta?</summary>
                     <p className={styles.s132}>
-                      No hay contraseñas. Escribes tu celular y te llega un PIN por WhatsApp, o
-                      entras con tu cuenta de Google.
+                      Sin contraseñas. Escribes tu celular y te llega un código de verificación por
+                      WhatsApp o SMS, o entras directo con tu cuenta de Google.
                     </p>
                   </details>
                   <details className={styles.s130}>
                     <summary className={styles.s131}>¿Cómo pago?</summary>
                     <p className={styles.s132}>
-                      Con tu saldo Domix, por Wompi (Nequi, PSE, Bancolombia o tarjeta) o en
-                      efectivo al recibir.
+                      Todos los servicios operan con pago previo obligatorio usando tu Saldo Domix o
+                      Wompi (Nequi, PSE, Bancolombia, Daviplata o tarjeta).
                     </p>
                   </details>
                   <details className={styles.s130}>
@@ -823,12 +959,20 @@ export function Landing() {
                 <img
                   src={img_d1bd57e2}
                   alt="Puerta abierta con un jardín al fondo"
+                  loading="lazy"
+                  decoding="async"
                   style={{ objectFit: 'cover' }}
                   className={styles.fimg}
                 />
                 <div aria-hidden="true" className={styles.fbol}>
                   <div className={styles.s134}>
-                    <img src={img_ba504eb2} alt="" className={styles.s77} />
+                    <img
+                      src={img_ba504eb2}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className={styles.s77}
+                    />
                   </div>
                 </div>
                 <div style={{ boxSizing: 'border-box' }} className={styles.ftx}>
@@ -849,6 +993,8 @@ export function Landing() {
                 <img
                   src={img_48c4a99e}
                   alt="Domix Mensajería y Logística"
+                  loading="lazy"
+                  decoding="async"
                   className={styles.s139}
                 />
                 <div className={styles.s140}>
@@ -869,10 +1015,10 @@ export function Landing() {
                     <a href={appUrl('operadores', '/')} className={styles.s143}>
                       Entrar como conductor
                     </a>
-                    <a href="https://domixmensajeria.com/terminos" className={styles.s143}>
+                    <a href={appUrl('cliente', '/terminos')} className={styles.s143}>
                       Términos
                     </a>
-                    <a href="https://domixmensajeria.com/privacidad" className={styles.s143}>
+                    <a href={appUrl('cliente', '/privacidad')} className={styles.s143}>
                       Privacidad
                     </a>
                   </div>
