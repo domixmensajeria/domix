@@ -4,6 +4,7 @@ import { trackDomixEvent, trackWhatsAppClick, useDomixFeedback } from '@domix/ui
 import { useState, type FormEvent } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import {
+  ArrowLeft,
   ArrowRight,
   Bell,
   Check,
@@ -112,109 +113,114 @@ export function Logistica() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.topBar}>
-        <div className={styles.brandRow}>
-          <span className={styles.avatarBadge}>DX</span>
-          <div>
-            <h1 className={styles.title}>Logística y Carga</h1>
-            <p className={styles.subtitle}>Buenaventura ⇄ Cali · Entregas y bodega</p>
+      <div className={styles.scrollWrap}>
+        <header className={styles.topBar}>
+          <div className={styles.brandRow}>
+            <RouterLink to="/" aria-label="Volver al inicio" className={styles.bellBtn}>
+              <ArrowLeft size={18} strokeWidth={2} />
+            </RouterLink>
+            <span className={styles.avatarBadge}>DX</span>
+            <div>
+              <h1 className={styles.title}>Logística y Carga</h1>
+              <p className={styles.subtitle}>Buenaventura ⇄ Cali · Entregas y bodega</p>
+            </div>
           </div>
+          <RouterLink to="/avisos" aria-label="Centro de avisos" className={styles.bellBtn}>
+            <Bell size={18} strokeWidth={1.8} />
+          </RouterLink>
+        </header>
+
+        <div className={styles.quickActions}>
+          <button type="button" onClick={openScanModal} className={styles.actionPill}>
+            <ScanLine size={16} strokeWidth={1.8} />
+            <span>Rastrear guía</span>
+          </button>
+          <RouterLink to="/cali/encomienda" className={styles.actionPill}>
+            <PackageCheck size={16} strokeWidth={1.8} />
+            <span>Cotizar caja</span>
+          </RouterLink>
         </div>
-        <RouterLink to="/avisos" aria-label="Centro de avisos" className={styles.bellBtn}>
-          <Bell size={18} strokeWidth={1.8} />
-        </RouterLink>
-      </header>
 
-      <div className={styles.quickActions}>
-        <button type="button" onClick={openScanModal} className={styles.actionPill}>
-          <ScanLine size={16} strokeWidth={1.8} />
-          <span>Rastrear guía</span>
-        </button>
-        <RouterLink to="/cali/encomienda" className={styles.actionPill}>
-          <PackageCheck size={16} strokeWidth={1.8} />
-          <span>Cotizar caja</span>
-        </RouterLink>
-      </div>
-
-      <form onSubmit={handleSearchSubmit} className={styles.searchForm}>
-        <Search size={16} strokeWidth={1.8} color="#64748B" />
-        <input
-          value={trackingCode}
-          onChange={(e) => setTrackingCode(e.target.value)}
-          placeholder="Buscar guía #ENC-204 o ticket #CAL-..."
-          aria-label="Buscar guía o ticket"
-          className={styles.searchInput}
-        />
-        <button type="submit" aria-label="Buscar guía" className={styles.searchBtn}>
-          <Search size={15} strokeWidth={2} />
-        </button>
-      </form>
-
-      <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>Servicios de lanzamiento</h2>
-        <span className={styles.sectionHint}>2 líneas activas</span>
-      </div>
-
-      <div className={styles.cards}>
-        <RouterLink to="/cali/encomienda" className={styles.cardWarm}>
-          <div className={styles.cardContent}>
-            <span className={styles.statusPill}>En ruta · Corredor Cali</span>
-            <h3 className={styles.cardTitle}>Envíos a Cali</h3>
-            <p className={styles.cardPrice}>Desde $26.000 · Cajas, medidas y peso</p>
-            <div className={styles.routeLine} aria-hidden="true">
-              <span className={styles.dotDark} />
-              <span className={styles.lineFill} />
-              <span className={styles.dotRing} />
-              <span className={styles.lineSoft} />
-            </div>
-            <div className={styles.cardMeta}>
-              <div>
-                <span>Origen</span>
-                <strong>Buenaventura</strong>
-              </div>
-              <div>
-                <span>Destino</span>
-                <strong>Cali / B/tura</strong>
-              </div>
-            </div>
-          </div>
-          <img
-            src={img_49809b3d}
-            alt="Caja de encomienda Cali"
-            decoding="async"
-            className={styles.cardBoxImg}
+        <form onSubmit={handleSearchSubmit} className={styles.searchForm}>
+          <Search size={16} strokeWidth={1.8} color="#64748B" />
+          <input
+            value={trackingCode}
+            onChange={(e) => setTrackingCode(e.target.value)}
+            placeholder="Buscar guía #ENC-204 o ticket #CAL-..."
+            aria-label="Buscar guía o ticket"
+            className={styles.searchInput}
           />
-        </RouterLink>
+          <button type="submit" aria-label="Buscar guía" className={styles.searchBtn}>
+            <Search size={15} strokeWidth={2} />
+          </button>
+        </form>
 
-        <button type="button" onClick={() => setShowB2bDrawer(true)} className={styles.cardIce}>
-          <div className={styles.cardContent}>
-            <span className={styles.statusPill}>Bodega B2B</span>
-            <h3 className={styles.cardTitle}>Almacenamiento y Distribución</h3>
-            <p className={styles.cardPrice}>Desde $1.000/ud · Despacho desde 1 unidad</p>
-            <div className={styles.routeLine} aria-hidden="true">
-              <span className={styles.dotDark} />
-              <span className={styles.lineFill} />
-              <span className={styles.dotRing} />
-              <span className={styles.lineSoft} />
-            </div>
-            <div className={styles.cardMeta}>
-              <div>
-                <span>Custodia</span>
-                <strong>Acta + Foto</strong>
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle}>Servicios de lanzamiento</h2>
+          <span className={styles.sectionHint}>2 líneas activas</span>
+        </div>
+
+        <div className={styles.cards}>
+          <RouterLink to="/cali/encomienda" className={styles.cardWarm}>
+            <div className={styles.cardContent}>
+              <span className={styles.statusPill}>En ruta · Corredor Cali</span>
+              <h3 className={styles.cardTitle}>Envíos a Cali</h3>
+              <p className={styles.cardPrice}>Desde $26.000 · Cajas, medidas y peso</p>
+              <div className={styles.routeLine} aria-hidden="true">
+                <span className={styles.dotDark} />
+                <span className={styles.lineFill} />
+                <span className={styles.dotRing} />
+                <span className={styles.lineSoft} />
               </div>
-              <div>
-                <span>Cotización</span>
-                <strong>WhatsApp directo</strong>
+              <div className={styles.cardMeta}>
+                <div>
+                  <span>Origen</span>
+                  <strong>Buenaventura</strong>
+                </div>
+                <div>
+                  <span>Destino</span>
+                  <strong>Cali / B/tura</strong>
+                </div>
               </div>
             </div>
-          </div>
-          <img
-            src={img_f56f6ab7}
-            alt="Estiba de inventario B2B"
-            decoding="async"
-            className={styles.cardBoxImg}
-          />
-        </button>
+            <img
+              src={img_49809b3d}
+              alt="Caja de encomienda Cali"
+              decoding="async"
+              className={styles.cardBoxImg}
+            />
+          </RouterLink>
+
+          <button type="button" onClick={() => setShowB2bDrawer(true)} className={styles.cardIce}>
+            <div className={styles.cardContent}>
+              <span className={styles.statusPill}>Bodega B2B</span>
+              <h3 className={styles.cardTitle}>Almacenamiento y Distribución</h3>
+              <p className={styles.cardPrice}>Desde $1.000/ud · Despacho desde 1 unidad</p>
+              <div className={styles.routeLine} aria-hidden="true">
+                <span className={styles.dotDark} />
+                <span className={styles.lineFill} />
+                <span className={styles.dotRing} />
+                <span className={styles.lineSoft} />
+              </div>
+              <div className={styles.cardMeta}>
+                <div>
+                  <span>Custodia</span>
+                  <strong>Acta + Foto</strong>
+                </div>
+                <div>
+                  <span>Cotización</span>
+                  <strong>WhatsApp directo</strong>
+                </div>
+              </div>
+            </div>
+            <img
+              src={img_f56f6ab7}
+              alt="Estiba de inventario B2B"
+              decoding="async"
+              className={styles.cardBoxImg}
+            />
+          </button>
+        </div>
       </div>
 
       <nav aria-label="Navegación principal" className={styles.navBar}>

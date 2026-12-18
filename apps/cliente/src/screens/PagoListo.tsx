@@ -3,6 +3,8 @@ import { img_cec6e5b5 } from '@domix/assets';
 import styles from './PagoListo.module.css';
 
 export function PagoListo() {
+  const quotedTotal =
+    (typeof window !== 'undefined' && sessionStorage.getItem('domix_quoted_total')) || '$8.000';
   return (
     <>
       <div className={styles.s1}>
@@ -25,7 +27,7 @@ export function PagoListo() {
         <article className={styles.s15}>
           <div className={styles.s16}>
             <div className={styles.s17}>Pagaste</div>
-            <div className={styles.s18}>$8.000</div>
+            <div className={styles.s18}>{quotedTotal}</div>
           </div>
           <div className={styles.s19}></div>
           <div className={styles.s20}>

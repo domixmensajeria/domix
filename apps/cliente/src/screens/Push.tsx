@@ -1,4 +1,5 @@
 import { Link as RouterLink } from 'react-router';
+import { ArrowLeft } from 'lucide-react';
 import {
   img_058b6ed3,
   img_57f7058d,
@@ -18,6 +19,28 @@ export function Push() {
         </div>
         <div className={styles.s5}></div>
         <div className={styles.s6}>
+          <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 8 }}>
+            <RouterLink
+              to="/avisos"
+              aria-label="Volver a avisos"
+              style={{
+                height: 38,
+                padding: '0 14px',
+                borderRadius: 999,
+                background: 'rgba(255, 255, 255, 0.92)',
+                color: '#0E2238',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 13,
+                fontWeight: 700,
+                textDecoration: 'none',
+              }}
+            >
+              <ArrowLeft size={15} strokeWidth={2} />
+              <span>Volver</span>
+            </RouterLink>
+          </div>
           <div className={styles.s7}>
             <div className={styles.s8}>Jueves, 17 de diciembre</div>
             <div className={styles.s9}>12:48</div>

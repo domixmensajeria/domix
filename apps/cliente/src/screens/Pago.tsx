@@ -5,6 +5,11 @@ import styles from './Pago.module.css';
 import { usePagoLogic } from './Pago.logic';
 
 export function Pago() {
+  const quotedTotal =
+    (typeof window !== 'undefined' && sessionStorage.getItem('domix_quoted_total')) || '$8.000';
+  const dropoff =
+    (typeof window !== 'undefined' && sessionStorage.getItem('domix_dropoff_address')) ||
+    'Zona Pesquera';
   const {
     boton,
     m_card,
@@ -49,8 +54,8 @@ export function Pago() {
           </div>
           <div className={styles.s7}>
             <div className={styles.s8}>
-              <div className={styles.s9}>Domicilio a Zona Pesquera</div>
-              <div className={styles.s10}>$8.000</div>
+              <div className={styles.s9}>Domicilio a {dropoff}</div>
+              <div className={styles.s10}>{quotedTotal}</div>
               <div className={styles.s11}>
                 <svg
                   aria-hidden="true"

@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { Link as RouterLink } from 'react-router';
+import { ArrowLeft } from 'lucide-react';
 import { img_ba504eb2, img_d1bd57e2 } from '@domix/assets';
 import styles from './Entregado.module.css';
 import { useEntregadoLogic } from './Entregado.logic';
@@ -9,6 +10,32 @@ export function Entregado() {
   return (
     <>
       <div className={styles.s1}>
+        <RouterLink
+          to="/"
+          aria-label="Volver al inicio"
+          style={{
+            position: 'absolute',
+            top: 18,
+            left: 18,
+            zIndex: 10,
+            height: 42,
+            padding: '0 14px',
+            borderRadius: 999,
+            background: 'rgba(255, 255, 255, 0.92)',
+            backdropFilter: 'blur(12px)',
+            color: '#0E2238',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            fontSize: 13,
+            fontWeight: 700,
+            textDecoration: 'none',
+            boxShadow: '0 8px 20px rgba(14, 34, 56, 0.16)',
+          }}
+        >
+          <ArrowLeft size={16} strokeWidth={2} />
+          <span>Inicio</span>
+        </RouterLink>
         <img src={img_d1bd57e2} alt="Puerta abierta con un jardín al fondo" className={styles.s2} />
         <div className={styles.s3}>
           <div className={styles.s4}>

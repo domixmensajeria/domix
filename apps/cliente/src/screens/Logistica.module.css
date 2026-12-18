@@ -2,9 +2,20 @@
   min-height: 100dvh;
   background: #faf8f4;
   color: #0e2238;
-  padding: 20px 18px 104px;
+  padding: 0;
   box-sizing: border-box;
   font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+}
+
+.scrollWrap {
+  padding: 20px 18px 24px;
+  box-sizing: border-box;
+}
+
+@media (min-width: 760px) {
+  .scrollWrap {
+    padding: 28px 34px 28px;
+  }
 }
 
 .topBar {
@@ -150,6 +161,12 @@
   gap: 14px;
 }
 
+@media (min-width: 760px) {
+  .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .cardWarm,
 .cardIce {
   position: relative;
@@ -274,11 +291,10 @@
 }
 
 .navBar {
-  position: fixed;
-  left: 50%;
+  position: sticky;
   bottom: 14px;
-  transform: translateX(-50%);
-  width: min(354px, calc(100% - 32px));
+  width: min(390px, calc(100% - 36px));
+  margin: 0 auto 18px;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(14, 34, 56, 0.08);

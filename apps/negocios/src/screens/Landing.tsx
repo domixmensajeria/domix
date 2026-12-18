@@ -1,11 +1,25 @@
 import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Building2,
+  CheckCircle2,
+  MapPin,
+  PackageCheck,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  Sparkles,
+  Store,
+  Truck,
+  Warehouse,
+} from 'lucide-react';
 import {
   DEFAULT_PER_SERVICE,
   DEFAULT_RULES,
   DEFAULT_TARIFA_ENCOMIENDA_CALI,
   PRECIO_PUESTO_REFERENCIA,
   copFormatter,
+  cotizarAlmacenamientoB2B,
   liquidacionPuestoCali,
 } from '@domix/core';
 import {
@@ -27,8 +41,107 @@ import {
   img_f56f6ab7,
 } from '@domix/assets';
 import { appUrl } from '@domix/core/links';
-import { trackDomixEvent } from '@domix/ui';
+import { trackDomixEvent, trackWhatsAppClick } from '@domix/ui';
 import styles from './Landing.module.css';
+
+interface BusinessVariant {
+  id: 'ecommerce' | 'local' | 'importador' | 'corporativo';
+  tabLabel: string;
+  badge: string;
+  title: string;
+  description: string;
+  photo: string;
+  photoAlt: string;
+  statValue: string;
+  statLabel: string;
+  bullets: readonly string[];
+  appPath: string;
+  ctaLabel: string;
+  waText: string;
+}
+
+const BUSINESS_VARIANTS: readonly [BusinessVariant, ...BusinessVariant[]] = [
+  {
+    id: 'ecommerce',
+    tabLabel: 'Tiendas Virtuales & E-commerce',
+    badge: 'Bodega B2B · Sin mínimos diarios',
+    title: 'Almacena en Buenaventura o Cali y despacha desde 1 venta',
+    description:
+      'Ideal para tiendas de Instagram, Shopify o WhatsApp de Cali y otras ciudades que venden hacia Buenaventura o local: guardamos tu inventario y entregamos el mismo día.',
+    photo: '/banners/banner-bodega-b2b.jpg',
+    photoAlt: 'Bodega B2B Domix para almacenamiento y despacho de tiendas',
+    statValue: '$1.000/ud',
+    statLabel: 'Bodegaje mensual con acta y foto',
+    bullets: [
+      'Checklist fotográfico de ingreso + TyC por cada unidad',
+      'Despacho urbano desde $6.000 (y escalas B2B hasta $4.000)',
+      'Recaudo seguro previo por Saldo Domix o Wompi',
+    ],
+    appPath: '/logistica',
+    ctaLabel: 'Abrir Logística B2B',
+    waText: 'Hola Domix, tengo una tienda virtual y quiero cotizar Bodega B2B y despachos.',
+  },
+  {
+    id: 'local',
+    tabLabel: 'Comercios, Restaurantes & Farmacias',
+    badge: 'Domicilios Express · Isla y Continente',
+    title: 'Entregas puerta a puerta en minutos con seguimiento en vivo',
+    description:
+      'Restaurantes, droguerías, minimarkets y locales físicos conectan cada venta con repartidores verificados, ruta GPS en tiempo real y PIN o foto de entrega.',
+    photo: '/banners/banner-domicilios.jpg',
+    photoAlt: 'Repartidor Domix realizando domicilio express en moto',
+    statValue: 'Desde $6.000',
+    statLabel: 'Turbo < 20 min por +$3.500',
+    bullets: [
+      'Rutas masivas multi-parada de 1 a 60 entregas programadas',
+      'Tu cliente sigue al repartidor en vivo sin instalar nada',
+      'Botón directo WhatsApp, Nequi, PSE, Daviplata o tarjetas',
+    ],
+    appPath: '/masiva',
+    ctaLabel: 'Programar envíos',
+    waText: 'Hola Domix, tengo un comercio local y necesito domicilios o rutas diarias.',
+  },
+  {
+    id: 'importador',
+    tabLabel: 'Importadores & Carga Cali',
+    badge: 'Corredor Buenaventura ⇄ Cali',
+    title: 'Cajas, repuestos, suministros y traslados ejecutivos todos los días',
+    description:
+      'Importadores y distribuidores en el corredor Pacífico cotizan encomiendas por medidas y peso exactos, además de reservar puestos en van placa blanca con QR.',
+    photo: '/banners/banner-cali-corredor.jpg',
+    photoAlt: 'Corredor vial Buenaventura Cali para carga y transporte ejecutivo',
+    statValue: 'Desde $26.000',
+    statLabel: 'Encomiendas verificadas · Puesto $70.000',
+    bullets: [
+      'Calculadora 3D de cajas (largo, alto, ancho y peso en kg)',
+      'Reserva tu asiento a Cali abonando solo el 30% ($21.000)',
+      'Confirmaciones y tracking por WhatsApp Utility y SMS',
+    ],
+    appPath: '/cali/encomienda',
+    ctaLabel: 'Cotizar caja o viaje',
+    waText: 'Hola Domix, necesito cotizar envío de mercancía o transporte en el corredor Cali.',
+  },
+  {
+    id: 'corporativo',
+    tabLabel: 'Empresas, Mandados & Diligencias',
+    badge: 'Gestión Operativa · Pago Previo',
+    title: 'Compras, documentos, radicados y filas resueltas por tarifa transparente',
+    description:
+      'Oficinas, ferreterías, inmobiliarias y equipos administrativos delegan diligencias urbanas sabiendo exactamente cuánto cuesta antes de confirmar.',
+    photo: '/banners/banner-domicilios.jpg',
+    photoAlt: 'Mensajero Domix para mandados y diligencias corporativas',
+    statValue: '$5.000 base',
+    statLabel: '15 min de espera incluidos + $250/min extra',
+    bullets: [
+      'Foto adjunta de compra o radicado y recibo instantáneo',
+      'Reparto claro y transparente con pago previo Wompi o Wallet',
+      'Soporte directo para cuentas empresariales en el panel',
+    ],
+    appPath: '/pedir?tipo=mandado',
+    ctaLabel: 'Pedir mandado ahora',
+    waText: 'Hola Domix, necesito activar cuenta empresarial para mensajería y diligencias.',
+  },
+];
 
 const Pedir = lazy(() => import('./Pedir').then((m) => ({ default: m.Pedir })));
 const Pago = lazy(() => import('./Pago').then((m) => ({ default: m.Pago })));
@@ -51,6 +164,18 @@ export function Landing() {
   const [pickup, setPickup] = useState('');
   const [dropoff, setDropoff] = useState('');
   const [wompiOnline, setWompiOnline] = useState(true);
+  const [activeVariantId, setActiveVariantId] = useState<BusinessVariant['id']>('ecommerce');
+  const [simUnits, setSimUnits] = useState(100);
+  const [simCity, setSimCity] = useState<'Buenaventura' | 'Cali'>('Buenaventura');
+
+  const activeVariant =
+    BUSINESS_VARIANTS.find((v) => v.id === activeVariantId) ?? BUSINESS_VARIANTS[0];
+  const simQuote = cotizarAlmacenamientoB2B({
+    unidadesAlmacenadas: simUnits,
+    tarifaUnidadMes: 1000,
+    despachosEstimados: 15,
+    tarifaDomicilioUnitario: 6000,
+  });
 
   useEffect(() => {
     const apiBase = (
@@ -109,7 +234,7 @@ export function Landing() {
               </span>
             </div>
           </div>
-          <header>
+          <header className={styles.floatingHeader}>
             <div className={styles.s7}>
               <img src={img_d1b9d809} alt="Domix" className={styles.s8} />
               <nav
@@ -128,11 +253,17 @@ export function Landing() {
                 <a href="#servicios" className={styles.s9}>
                   Servicios
                 </a>
+                <a href="#variantes" className={styles.s9}>
+                  Negocios
+                </a>
+                <a href="#app-nueva" className={styles.s9}>
+                  App nueva
+                </a>
                 <a href="#cali" className={styles.s9}>
                   Cali
                 </a>
                 <a href="#comercios" className={styles.s9}>
-                  Comercios
+                  B2B
                 </a>
                 <a href="#conductores" className={styles.s9}>
                   Conductores
@@ -505,6 +636,199 @@ export function Landing() {
               </div>
             </div>
           </section>
+          <section id="variantes" className={styles.variantSection}>
+            <div className={styles.s25} style={{ paddingTop: '76px', paddingBottom: '76px' }}>
+              <div className={styles.sectionEyebrow}>
+                <Sparkles size={15} strokeWidth={2.2} />
+                <span>Soluciones por tipo de negocio</span>
+              </div>
+              <h2 className={styles.s26}>Elige cómo opera tu negocio con Domix</h2>
+              <p className={styles.variantLead}>
+                Diseñado con el mismo estilo visual y potencia de la app cliente para tiendas
+                virtuales, comercios locales, importadores del corredor Cali y oficinas.
+              </p>
+
+              <div role="tablist" aria-label="Variantes de negocio" className={styles.variantTabs}>
+                {BUSINESS_VARIANTS.map((variant) => {
+                  const isActive = variant.id === activeVariant.id;
+                  const Icon =
+                    variant.id === 'ecommerce'
+                      ? ShoppingBag
+                      : variant.id === 'local'
+                        ? Store
+                        : variant.id === 'importador'
+                          ? Truck
+                          : Building2;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveVariantId(variant.id)}
+                      className={`${styles.variantTab} ${isActive ? styles.variantTabActive : ''}`}
+                    >
+                      <Icon size={16} strokeWidth={2} />
+                      <span>{variant.tabLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div role="tabpanel" className={styles.variantStage}>
+                <div className={styles.variantMedia}>
+                  <img
+                    src={activeVariant.photo}
+                    alt={activeVariant.photoAlt}
+                    loading="lazy"
+                    decoding="async"
+                    className={styles.variantImg}
+                  />
+                  <div className={styles.variantScrim} aria-hidden="true" />
+                  <div className={styles.variantOverlay}>
+                    <span className={styles.variantPhotoBadge}>{activeVariant.badge}</span>
+                    <div className={styles.variantStatCard}>
+                      <strong>{activeVariant.statValue}</strong>
+                      <span>{activeVariant.statLabel}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.variantBody}>
+                  <h3 className={styles.variantTitle}>{activeVariant.title}</h3>
+                  <p className={styles.variantDesc}>{activeVariant.description}</p>
+                  <ul className={styles.variantList}>
+                    {activeVariant.bullets.map((bullet) => (
+                      <li key={bullet}>
+                        <CheckCircle2 size={17} strokeWidth={2.2} className={styles.variantCheck} />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className={styles.variantActions}>
+                    <a
+                      href={appUrl('cliente', activeVariant.appPath)}
+                      data-track-event="InitiateCheckout"
+                      data-track-label={`Variante ${activeVariant.id}`}
+                      className={styles.s10}
+                    >
+                      <span>{activeVariant.ctaLabel}</span>
+                      <ArrowUpRight size={17} strokeWidth={2.1} />
+                    </a>
+                    <a
+                      href={`https://wa.me/573157924906?text=${encodeURIComponent(activeVariant.waText)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() =>
+                        trackWhatsAppClick({
+                          href: `https://wa.me/573157924906?text=${encodeURIComponent(activeVariant.waText)}`,
+                          label: `WhatsApp Variante ${activeVariant.id}`,
+                          section: 'variantes',
+                        })
+                      }
+                      className={styles.s102}
+                    >
+                      <span>Asesor por WhatsApp</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="app-nueva" className={styles.appShowcaseSection}>
+            <div className={styles.s25} style={{ paddingTop: '76px', paddingBottom: '76px' }}>
+              <div className={styles.appShowcaseGrid}>
+                <div className={styles.appShowcaseIntro}>
+                  <span className={styles.appPill}>
+                    <Smartphone size={14} strokeWidth={2.2} />
+                    <span>Nueva App Domix · Mismo look &amp; feel</span>
+                  </span>
+                  <h2 className={styles.s26} style={{ color: '#FFFFFF', marginTop: '14px' }}>
+                    Más visual, rápida y sincronizada con Wompi y WhatsApp
+                  </h2>
+                  <p className={styles.appShowcaseLead}>
+                    Rediseñamos cada módulo en domixmensajeria.com para que clientes y comercios
+                    coticen cajas 3D, reserven bodega B2B por unidades y paguen en un toque sin
+                    fricciones desde celular o computador.
+                  </p>
+                  <div className={styles.appFeaturePills}>
+                    <a href={appUrl('cliente', '/logistica')} className={styles.appMiniCard}>
+                      <Warehouse size={18} strokeWidth={2} />
+                      <div>
+                        <strong>Logística y Carga B2B</strong>
+                        <span>Escalas 50 / 100 / 300+ uds en vivo</span>
+                      </div>
+                    </a>
+                    <a href={appUrl('cliente', '/cali/encomienda')} className={styles.appMiniCard}>
+                      <PackageCheck size={18} strokeWidth={2} />
+                      <div>
+                        <strong>Cubicación 3D a Cali</strong>
+                        <span>Alto, largo, ancho y peso exactos</span>
+                      </div>
+                    </a>
+                    <a href={appUrl('cliente', '/acceso')} className={styles.appMiniCard}>
+                      <ShieldCheck size={18} strokeWidth={2} />
+                      <div>
+                        <strong>OTP WhatsApp + Google</strong>
+                        <span>Acceso seguro sin contraseñas</span>
+                      </div>
+                    </a>
+                    <a href={appUrl('cliente', '/cuenta')} className={styles.appMiniCard}>
+                      <MapPin size={18} strokeWidth={2} />
+                      <div>
+                        <strong>Wallet + Puntos Domix</strong>
+                        <span>Saldo recargable y bonos canjeables</span>
+                      </div>
+                    </a>
+                  </div>
+                </div>
+
+                <div className={styles.appReplicaFrame}>
+                  <div className={styles.appReplicaTop}>
+                    <span className={styles.appReplicaAvatar}>DX</span>
+                    <div>
+                      <strong>Logística y Carga</strong>
+                      <span>Buenaventura ⇄ Cali · Vista previa</span>
+                    </div>
+                    <span className={styles.appReplicaLive}>En vivo</span>
+                  </div>
+
+                  <a
+                    href={appUrl('cliente', '/cali/encomienda')}
+                    className={styles.replicaCardWarm}
+                  >
+                    <div className={styles.replicaContent}>
+                      <span className={styles.replicaBadge}>En ruta · Corredor Cali</span>
+                      <strong>Envíos a Cali</strong>
+                      <small>Desde $26.000 · Cajas, medidas y peso</small>
+                      <div className={styles.replicaRoute} aria-hidden="true">
+                        <span />
+                        <i />
+                        <span />
+                      </div>
+                    </div>
+                    <img src={img_49809b3d} alt="" className={styles.replicaImg} />
+                  </a>
+
+                  <a href={appUrl('cliente', '/logistica')} className={styles.replicaCardIce}>
+                    <div className={styles.replicaContent}>
+                      <span className={styles.replicaBadge}>Bodega B2B</span>
+                      <strong>Almacenamiento y Distribución</strong>
+                      <small>Desde $1.000/ud · Despacho desde 1 unidad</small>
+                      <div className={styles.replicaRoute} aria-hidden="true">
+                        <span />
+                        <i />
+                        <span />
+                      </div>
+                    </div>
+                    <img src={img_f56f6ab7} alt="" className={styles.replicaImg} />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section className={styles.s41}>
             <div className={styles.s25}>
               <div className={styles.s42}>
@@ -843,6 +1167,67 @@ export function Landing() {
                     <div className={styles.s112}>cada uno</div>
                   </div>
                 </div>
+
+                <div className={styles.b2bSimCard}>
+                  <div className={styles.b2bSimTop}>
+                    <div>
+                      <span className={styles.b2bSimEyebrow}>Cotizador B2B instantáneo</span>
+                      <h3 className={styles.b2bSimTitle}>Simula tu bodegaje mensual</h3>
+                    </div>
+                    <div className={styles.b2bCitySwitch} role="group" aria-label="Bodega destino">
+                      {(['Buenaventura', 'Cali'] as const).map((city) => (
+                        <button
+                          key={city}
+                          type="button"
+                          onClick={() => setSimCity(city)}
+                          className={`${styles.b2bCityBtn} ${simCity === city ? styles.b2bCityBtnActive : ''}`}
+                        >
+                          {city}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={styles.b2bPresetRow}>
+                    {[50, 100, 300, 500].map((qty) => (
+                      <button
+                        key={qty}
+                        type="button"
+                        onClick={() => setSimUnits(qty)}
+                        className={`${styles.b2bUnitBtn} ${simUnits === qty ? styles.b2bUnitBtnActive : ''}`}
+                      >
+                        {qty} uds
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className={styles.b2bSimFooter}>
+                    <div>
+                      <span className={styles.b2bSimMeta}>
+                        Estimado en {simCity} ({simUnits} unidades · acta + foto)
+                      </span>
+                      <strong className={styles.b2bSimTotal}>
+                        {copFormatter(simQuote.costoBodegajeMes)} <small>/ mes</small>
+                      </strong>
+                    </div>
+                    <a
+                      href={`https://wa.me/573157924906?text=${encodeURIComponent(`Hola Domix, simule en negocios.domixmensajeria.com bodegaje en ${simCity} para ${simUnits} unidades (${copFormatter(simQuote.costoBodegajeMes)}/mes).`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() =>
+                        trackWhatsAppClick({
+                          href: 'https://wa.me/573157924906',
+                          label: 'Simulador B2B Landing',
+                          section: 'comercios',
+                        })
+                      }
+                      className={styles.b2bSimCta}
+                    >
+                      <span>Activar bodega</span>
+                      <ArrowUpRight size={16} strokeWidth={2.2} />
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -1030,6 +1415,15 @@ export function Landing() {
             </div>
           </footer>
         </div>
+        <nav aria-label="Menú rápido móvil" className={styles.mobileFloatingDock}>
+          <a href="#servicios">Servicios</a>
+          <a href="#variantes">Negocios</a>
+          <a href="#app-nueva">App</a>
+          <a href="#comercios">B2B</a>
+          <a href={appUrl('cliente', '/')} className={styles.mobileDockCta}>
+            Pedir →
+          </a>
+        </nav>
       </div>
     </>
   );

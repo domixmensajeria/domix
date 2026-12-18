@@ -156,12 +156,52 @@ export function Pedir() {
             </div>
             <div className={styles.s29}>
               <div className={styles.s30}>
-                <div className={styles.s31}>Recogemos en</div>
-                <div className={styles.s32}>{pickup}</div>
+                <label htmlFor="pedir-pickup" className={styles.s31}>
+                  Recogemos en
+                </label>
+                <input
+                  id="pedir-pickup"
+                  value={pickup}
+                  onChange={(e) => {
+                    setPickup(e.target.value);
+                    sessionStorage.setItem('domix_pickup_address', e.target.value);
+                  }}
+                  placeholder="Barrio, calle y referencia"
+                  className={styles.s32}
+                  style={{
+                    border: 0,
+                    background: 'transparent',
+                    width: '100%',
+                    padding: 0,
+                    font: 'inherit',
+                    color: 'inherit',
+                    outline: 'none',
+                  }}
+                />
               </div>
               <div className={styles.s33}>
-                <div className={styles.s31}>Entregamos en</div>
-                <div className={styles.s32}>{dropoff}</div>
+                <label htmlFor="pedir-dropoff" className={styles.s31}>
+                  Entregamos en
+                </label>
+                <input
+                  id="pedir-dropoff"
+                  value={dropoff}
+                  onChange={(e) => {
+                    setDropoff(e.target.value);
+                    sessionStorage.setItem('domix_dropoff_address', e.target.value);
+                  }}
+                  placeholder="Destino exacto"
+                  className={styles.s32}
+                  style={{
+                    border: 0,
+                    background: 'transparent',
+                    width: '100%',
+                    padding: 0,
+                    font: 'inherit',
+                    color: 'inherit',
+                    outline: 'none',
+                  }}
+                />
               </div>
             </div>
             <button
@@ -434,6 +474,8 @@ export function Pedir() {
               <RouterLink
                 to="/pedir/paquete"
                 onClick={() => {
+                  sessionStorage.setItem('domix_pickup_address', pickup);
+                  sessionStorage.setItem('domix_dropoff_address', dropoff);
                   sessionStorage.setItem('domix_quoted_total', displayTotal);
                 }}
                 className={styles.s45}

@@ -31,6 +31,9 @@ export default defineConfig({
       },
       workbox: {
         sourcemap: false,
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [

@@ -33,12 +33,20 @@
 
 @media (min-width: 768px) {
   .frame {
-    max-width: 680px;
+    max-width: 720px;
   }
 }
 
 @media (min-width: 1024px) {
+  .viewport {
+    padding: 0;
+    background: #f7f5f1;
+  }
+
   .frame {
-    max-width: 860px;
+    max-width: 1280px;
+    min-height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
   }
 }

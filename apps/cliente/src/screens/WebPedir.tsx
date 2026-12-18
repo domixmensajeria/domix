@@ -69,6 +69,9 @@ export function WebPedir() {
           <div className={styles.s3}>
             <img src={img_d1b9d809} alt="Domix" className={styles.s4} />
             <nav aria-label="Principal" className={styles.s5}>
+              <RouterLink to="/" className={styles.s7}>
+                Inicio
+              </RouterLink>
               <RouterLink to="/web/pedir" className={styles.s6}>
                 Pedir
               </RouterLink>
@@ -173,12 +176,46 @@ export function WebPedir() {
                 </div>
                 <div className={styles.s41}>
                   <div className={styles.s42}>
-                    <div className={styles.s43}>Recogemos en</div>
-                    <div className={styles.s44}>{pickup}</div>
+                    <label htmlFor="web-pickup" className={styles.s43}>
+                      Recogemos en
+                    </label>
+                    <input
+                      id="web-pickup"
+                      value={pickup}
+                      onChange={(e) => setPickup(e.target.value)}
+                      placeholder="Barrio, calle y referencia"
+                      className={styles.s44}
+                      style={{
+                        border: 0,
+                        background: 'transparent',
+                        width: '100%',
+                        padding: 0,
+                        font: 'inherit',
+                        color: 'inherit',
+                        outline: 'none',
+                      }}
+                    />
                   </div>
                   <div className={styles.s45}>
-                    <div className={styles.s43}>Entregamos en</div>
-                    <div className={styles.s44}>{dropoff}</div>
+                    <label htmlFor="web-dropoff" className={styles.s43}>
+                      Entregamos en
+                    </label>
+                    <input
+                      id="web-dropoff"
+                      value={dropoff}
+                      onChange={(e) => setDropoff(e.target.value)}
+                      placeholder="Destino exacto"
+                      className={styles.s44}
+                      style={{
+                        border: 0,
+                        background: 'transparent',
+                        width: '100%',
+                        padding: 0,
+                        font: 'inherit',
+                        color: 'inherit',
+                        outline: 'none',
+                      }}
+                    />
                   </div>
                 </div>
                 <button
