@@ -1,9 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { extraerBorradorConIA } from './ai';
-
-const GRAPH_VERSION = 'v21.0';
-const STAFF_ROLES = new Set(['admin', 'coordinador', 'despachador']);
+import { verifyStaffToken } from './supabaseRest';
+import { META_GRAPH_VERSION as GRAPH_VERSION } from './whatsappTemplates';
 
 async function sha256TimingSafeEqual(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();
@@ -42,29 +41,6 @@ async function supabaseAdminFetch(env: Env, path: string, init: RequestInit = {}
   headers.set('Authorization', `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`);
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   return fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, { ...init, headers });
-}
-
-async function verifyStaffToken(env: Env, token: string | undefined): Promise<boolean> {
-  if (!token) return false;
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/validar_sesion`, {
-    method: 'POST',
-    headers: {
-      apikey: env.SUPABASE_ANON_KEY,
-      'Content-Type': 'application/json',
-      'x-domix-token': token,
-    },
-    body: JSON.stringify({ p_token: token }),
-  });
-  if (!res.ok) return false;
-  const raw = (await res.json()) as unknown;
-  const data = (Array.isArray(raw) ? raw[0] : raw) as {
-    ok?: boolean;
-    rol?: string;
-    role?: string;
-    is_active?: boolean;
-  } | null;
-  const role = data?.rol ?? data?.role;
-  return Boolean(data?.ok !== false && data?.is_active !== false && role && STAFF_ROLES.has(role));
 }
 
 async function obtenerUrlMediaMeta(

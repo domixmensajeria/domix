@@ -1,0 +1,200 @@
+================================================================================
+DOMIX MENSAJERIA S.A.S. — ACTA EJECUTIVA DE CAMBIOS DE PRODUCTO, UX Y OPERACION
+================================================================================
+Reunion analizada : Revision estrategica con Ashly Miranda y Manuelle
+Fecha de grabacion: 18 de diciembre de 2026 (02:00 UTC - duracion 1h 22m 27s)
+Fuente auditada   : Audio completo de Google Meet (9 segmentos / 100% revisado)
+Estado            : LISTO PARA REVISION Y APROBACION ANTES DE MODIFICAR UI
+================================================================================
+
+RESUMEN EJECUTIVO
+-----------------
+La reunion definio la reorganizacion integral de la pantalla principal y de
+Logistica para salir a produccion sin friccion ni saturacion operativa, junto
+con el sistema de gamificacion (Banner Carrusel + Puntos Domix + Retos Yango),
+la regla antifraude de Mandados, los pagos obligatorios previos (Saldo/Wompi) y
+la cascada automatica de notificaciones multicanal (WhatsApp -> SMS -> Email).
+
+
+================================================================================
+1. REDISENO DE PANTALLA PRINCIPAL ("INICIO" — APP CLIENTE)
+================================================================================
+Objetivo: Simplificar el primer impacto del usuario para aumentar conversion y
+evitar que servicios clave queden escondidos en submenus.
+
+[CAMBIOS APROBADO PARA INICIO]
+  - Eliminar la segunda fila de servicios en la vista principal.
+  - Dejar UNA SOLA FILA de 4 iconos principales con estilo visual redondeado.
+  - Eliminar "Tramites" como icono independiente (todo tramite como radicar
+    documentos en juzgados o notarias se solicita dentro de "Mandados").
+  - Unificar "Domicilios" + "Mensajeria" + "Encomiendas locales" bajo el icono
+    unico "Domicilios" (misma mecanica recogida A -> entrega B en ciudad; solo
+    cambia la logistica interna).
+  - Sacar "Viajes a Cali" de la pestana "Logistica" y moverlo directamente a
+    "Inicio" para garantizar 100% de visibilidad desde la apertura de la app.
+  - Renombrar/reemplazar "Lotes" por "Distribucion Masiva", conectado al modulo
+    B2B de entregas recurrentes (tiendas virtuales y comercios locales; ej.
+    6 a 10 entregas diarias o ~20/semana ≈ 80/mes, sin exigir 100-200/dia).
+
+[MAPA FINAL — 4 ICONOS UNICOS EN INICIO]
+  1. Domicilios          -> Domicilios, mensajeria y paquetes urbanos (A -> B).
+  2. Mandados            -> Compras, filas, diligencias y tramites con tiempo.
+  3. Viajes a Cali       -> Cupos de pasajeros Buenaventura <-> Cali con QR.
+  4. Distribucion Masiva -> Rutas B2B para tiendas virtuales y comercios.
+
+[EXPERIENCIA MULTI-CIUDAD]
+  - La app principal debe abrir con la misma estructura base en Buenaventura y
+    en Cali, sin pantallas rotas ni bloqueos visuales al cambiar de ciudad.
+
+
+================================================================================
+2. REESTRUCTURACION DE PESTANA "LOGISTICA" (SOLO 2 SERVICIOS AL LANZAMIENTO)
+================================================================================
+Decision operativa explícita: No saturar "Logistica" en el arranque para no
+desbordar la capacidad de respuesta ni confundir al usuario.
+
+[MAPA FINAL — UNICAMENTE 2 SERVICIOS EN LOGISTICA]
+  1. Envios a Cali (Buenaventura <-> Cali en ambos sentidos)
+     - Exclusivo para encomiendas y paqueteria en vehiculo placa blanca.
+     - NO incluye transporte de pasajeros (pasajeros vive en Inicio -> Viajes a Cali).
+
+  2. Almacenamiento y Distribucion (reemplaza el rotulo "Entrega Masiva" en Logistica)
+     - Enfocado en tiendas virtuales y emprendimientos de Cali o fuera de
+       Buenaventura (y viceversa) que pierden clientes por no ofrecer "entrega
+       inmediata" en destino.
+     - Modelo de cobro orientado a captar volumen: tarifa economica por unidad
+       almacenada (referencia conversada en reunion: $1.000 COP por unidad
+       pequena como lociones o pocillos; ej. 50 cajas x 12 uds = 600 uds) +
+       tarifa de domicilio/envio cada vez que vendan 1, 2 o mas unidades (no
+       exige salidas masivas para despachar desde bodega).
+     - Flujo inicial de contratacion: derivar a atencion directa por WhatsApp
+       para cotizar segun tipo de producto, volumen, tamano y peso.
+     - Requisito de control en bodega: checklist y registro fotografico al
+       recibir mercancia (estado fisico, cajas rotas/abiertas) respaldado por
+       Terminos y Condiciones propios.
+
+
+================================================================================
+3. BANNER CARRUSEL AMPLIADO + PUNTOS DOMIX + RETOS DE CONDUCTORES
+================================================================================
+Al reducir Inicio a una sola fila de 4 iconos, el espacio vertical liberado se
+destina a ampliar el Banner principal y convertirlo en un carrusel rotativo.
+
+[BANNER CARRUSEL ROTATIVO EN INICIO]
+  - Diseno mas amplio, animado y rotativo, preparado para piezas graficas,
+    pauta propia de Domix y futuros videos cortos / pauta comercial.
+  - Lineamientos de contenido para cercania y viralidad boca a boca:
+      a) Top 3 mejores repartidores del mes (publicado durante la primera
+         semana del mes siguiente, visible de 4 dias a 1 semana).
+      b) Hitos de crecimiento de la comunidad (ej. "Llegamos a 1.000 servicios"
+         o "1.000 clientes").
+      c) Reconocimiento a usuarios con hitos de Puntos Domix mostrando
+         nombre + ciudad/barrio (ej. Cali - Aguablanca, Desepaz, Manuela Beltran
+         o Buenaventura) para incentivar capturas en redes sociales.
+
+[SISTEMA DE PUNTOS DOMIX (FIDELIZACION ALCANZABLE)]
+  - Inspirado en Puntos Colombia, pero disenado con metas realmente alcanzables
+    para el usuario frecuente.
+  - Acumulacion automatica por consumo/servicios con vigencia/vencimiento
+    periodico y conversion directa a Saldo Wallet o beneficios in-app.
+
+[RETOS EXPRESS PARA CONDUCTORES (ESTILO YANGO) & DOMIX EXPRESS]
+  - Retos por ventana corta basados en viajes completados (ej. completar 65 o
+    73 servicios en 4 dias para ganar un bono economico adicional).
+  - Modalidad "Domix Express" enfocada en prioridad rapida (Turbo).
+
+
+================================================================================
+4. FORMULA DE MANDADOS Y REGLA SILENCIOSA ANTIFRAUDE
+================================================================================
+Formula oficial ratificada al 100%:
+
+  Valor Mandado = $5.000 (Base + primeros 15 min incluidos)
+                + (Distancia_Km x $1.200)
+                + (max(0, Minutos_Totales - 15) x $250)
+
+  Ejemplo verificado: 3 km + 35 min (20 min extra) = $5.000 + $3.600 + $5.000
+                    = $13.600 COP.
+
+[REGLA OPERATIVA CONFIDENCIAL ("POR DEBAJO")]
+  - El cronometro de tiempo inicia cuando el domiciliario acepta el servicio.
+  - RESTRICCION CRITICA EN APP DE REPARTIDOR: Ningun domiciliario debe visualizar
+    ni conocer la ventana de los 15 minutos en su interfaz para prevenir que
+    retrasen deliberadamente la compra o llegada al comercio (ej. Exito /
+    San Andresito) buscando cobrar minutos extra.
+
+
+================================================================================
+5. PAGOS PREVIOS OBLIGATORIOS, WALLET Y CASCADA DE NOTIFICACIONES
+================================================================================
+[PAGOS Y ONBOARDING]
+  - Todo servicio requiere pago previo obligatorio antes de confirmarse o
+    iniciar despacho: Saldo Domix (Wallet) o Wompi (Nequi, PSE, tarjetas).
+  - Bonos / creditos de bienvenida al registrarse para usuarios y comercios.
+
+[CASCADA AUTOMATICA DE NOTIFICACIONES MULTICANAL (IMPLEMENTADA EN API)]
+  Al confirmarse un servicio, despacho, recibo o reserva, la plataforma dispara
+  notificaciones en cascada automatica:
+    1er intento -> WhatsApp Cloud API (Plantillas transaccionales UTILITY).
+    2do intento -> Si WhatsApp falla o el numero no tiene WhatsApp (2-3 seg),
+                   respaldo automatico por SMS via Inalambria.
+    3er intento -> Si SMS falla o hay correo disponible en eventos criticos,
+                   respaldo por correo electronico via Resend.
+  Complementado con el chat in-app repartidor-cliente (audio, fotos, GPS).
+
+
+================================================================================
+6. ARQUITECTURA DE NOTIFICACIONES WHATSAPP OTP + UTILITY CONSTRUIDA EN API
+================================================================================
+IDs vinculados desde Meta Business Portfolio (Domix Mensajeria):
+  - Meta App ID      : 2070877146950875
+  - WABA ID          : 2748057355667871
+  - Phone Number ID  : 1423563494182012 (+57 310 6329144)
+
+Suite completa de 17 plantillas Meta (workers/api/src/whatsappTemplates.ts):
+  [AUTHENTICATION]
+   1. domix_otp_verificacion         -> Codigo OTP 6 digitos + boton copiar + fallback SMS.
+
+  [UTILITY - Tracking, Mandados, Wallet Wompi, Retiros, Cali y Recordatorios]
+   2. domix_pedido_confirmado_pin    -> Confirmacion de pedido, total y PIN de entrega.
+   3. domix_conductor_asignado       -> Repartidor asignado, vehiculo/placa y enlace.
+   4. domix_tracking_estado          -> Actualizaciones en ruta (recogida/compra/cerca).
+   5. domix_servicio_entregado       -> Recibo digital completado y valor total.
+   6. domix_wallet_recarga_aprobada  -> Recarga de billetera Wallet aprobada por Wompi.
+   7. domix_wallet_recarga_rechazada -> Pago/recarga Wompi declinado o rechazado.
+   8. domix_pago_servicio_confirmado -> Pago previo Wompi/Wallet confirmado + PIN.
+   9. domix_retiro_resuelto          -> Retiro de conductor consignado o rechazado.
+  10. domix_wallet_bono_acreditado   -> Abono de bienvenida, Puntos Domix o bono de reto.
+  11. domix_cali_reserva_confirmada  -> Tiquete, ruta, horario y puesto Cali <-> B/tura.
+  12. domix_cali_encomienda_estado   -> Guia de encomienda Cali + estado + codigo entrega.
+  13. domix_cali_recordatorio_salida -> Recordatorio previo de salida / aviso fin de viaje.
+  14. domix_conductor_aprobado       -> Activacion oficial de cuenta en Operadores.
+  15. domix_conductor_accion_requerida -> Correccion de documentos o retomar registro.
+  16. domix_almacenamiento_ingreso   -> Acta de ingreso de mercancia B2B a bodega Domix.
+  17. domix_recordatorio_domix       -> Recordatorios programados de onboarding y seguimiento.
+
+Pendiente menor de configuracion manual en Meta Developers UI:
+  - Actualizar Callback URL del Webhook en App 2070877146950875 de
+    https://admin.domixmensajeria.com/api/whatsapp hacia
+    https://api.domixmensajeria.com/api/whatsapp.
+
+
+================================================================================
+7. PENDIENTES DOCUMENTALES Y HOJA DE RUTA DE EJECUCION
+================================================================================
+[DOCUMENTACION Y CONTENIDO ACORDADO CON ASHLY Y MANUELLE]
+  - Business Plan resumido por linea de negocio.
+  - Terminos y Condiciones actualizados (bodegaje/almacenamiento e independencia
+    operativa de domiciliarios y conductores).
+  - Actualizacion de textos y oferta B2B en negocios.domixmensajeria.com.
+  - Parrilla de lanzamiento: 16 publicaciones de Instagram.
+  - Definicion final de Piloto Taxis y articulacion de campana.
+
+[SIGUIENTE PASO EN CODIGO (PENDIENTE DE TU "OK")]
+  1. Aplicar en apps/cliente el nuevo Inicio de 4 iconos + Banner Carrusel +
+     Logistica de 2 servicios + modal de Puntos Domix.
+  2. Aplicar en apps/operadores el bloqueo de visualizacion de los 15 minutos
+     de Mandados y el tablero de Retos Express por viajes completados.
+  3. Actualizar apps/negocios y apps/panel con Almacenamiento y Distribucion,
+     gestion del Banner Carrusel y auditoria de notificaciones WhatsApp/SMS/Email.
+================================================================================

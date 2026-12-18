@@ -9,6 +9,8 @@
     "SITE_URL": "https://domixmensajeria.com",
     "APP_URL": "https://app.domixmensajeria.com",
     "ANTHROPIC_MODEL": "claude-sonnet-4-5",
+    "META_APP_ID": "2070877146950875",
+    "WHATSAPP_WABA_ID": "2748057355667871",
     "WHATSAPP_PHONE_NUMBER_ID": "1423563494182012",
     "WOMPI_PUBLIC_KEY": "pub_prod_jzLjKsReqO81ScnWNQPgetqgIGbo1Chd",
     "RESEND_FROM": "Domix <onboarding@resend.dev>",

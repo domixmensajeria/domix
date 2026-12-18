@@ -3,6 +3,7 @@
  */
 
 const BASE_DOMIX = 'https://domixmensajeria.com';
+const STAFF_ROLES = new Set(['admin', 'coordinador', 'despachador']);
 const FOOTER_HTML = `
   <div style="margin-top:24px;padding-top:16px;border-top:1px solid #E5E7EB;font-size:12px;color:#6B7280">
     Domix Mensajer&iacute;a S.A.S. &middot; Buenaventura y Cali &middot;
@@ -271,4 +272,41 @@ export async function sendInalambriaSms(
   } catch {
     return { ok: false, error: 'sms_fallo' };
   }
+}
+
+export async function verifyStaffToken(env: Env, token: string | undefined): Promise<boolean> {
+  if (!token || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return false;
+  try {
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/validar_sesion`, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+        'x-domix-token': token,
+      },
+      body: JSON.stringify({ p_token: token }),
+    });
+    if (!res.ok) return false;
+    const raw = (await res.json()) as unknown;
+    const data = (Array.isArray(raw) ? raw[0] : raw) as {
+      ok?: boolean;
+      rol?: string;
+      role?: string;
+      is_active?: boolean;
+    } | null;
+    const role = data?.rol ?? data?.role;
+    return Boolean(
+      data?.ok !== false && data?.is_active !== false && role && STAFF_ROLES.has(role),
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function verifyWebhookSecret(
+  env: Env,
+  secretHeader: string | undefined,
+): Promise<boolean> {
+  if (!env.WEBHOOK_SECRET || !secretHeader) return false;
+  return timingSafeStrEqual(env.WEBHOOK_SECRET, secretHeader);
 }

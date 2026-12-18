@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { edgeFunctionRoutes } from './edgeFunctions';
 import { geoRoutes } from './geo';
 import { integrationRoutes } from './integrations';
+import { notificationRoutes } from './notifications';
 import { whatsappRoutes } from './whatsapp';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -82,6 +83,15 @@ app.get('/api/openapi.json', (c) =>
       },
       '/api/leer-chat': { post: { summary: 'Re-run AI extraction on WhatsApp conversation' } },
       '/api/responder': { post: { summary: 'Send WhatsApp reply via Meta Graph API v21.0' } },
+      '/api/notificaciones/plantillas': {
+        get: { summary: 'List official Meta WhatsApp UTILITY templates and channel status' },
+      },
+      '/api/notificaciones/enviar': {
+        post: {
+          summary:
+            'Send WhatsApp UTILITY template with automatic SMS (Inalambria) and Email (Resend) cascade',
+        },
+      },
       '/api/mandado/cotizar': {
         post: { summary: 'Official Mandado wait-time quote (15 min base + km + wait)' },
       },
@@ -105,6 +115,7 @@ app.get('/api/openapi.json', (c) =>
 
 app.route('/api', geoRoutes);
 app.route('/api', integrationRoutes);
+app.route('/api', notificationRoutes);
 app.route('/api', whatsappRoutes);
 app.route('/functions/v1', edgeFunctionRoutes);
 

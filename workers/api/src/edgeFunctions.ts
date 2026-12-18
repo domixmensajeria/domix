@@ -1,6 +1,11 @@
 import { normTel } from '@domix/core';
 import { Hono } from 'hono';
 import {
+  buildSecuenciaReminderParams,
+  sendNotificationCascade,
+  sendOtpNotificationCascade,
+} from './notifications';
+import {
   dbConfigValue,
   dbCount,
   dbDelete,
@@ -13,13 +18,12 @@ import {
   numericCode,
   randomTokenHex,
   renderDomixEmail,
-  sendInalambriaSms,
   sendResendEmail,
   sha256Hex,
   storageCreateSignedUploadUrl,
   storageListObjects,
-  timingSafeStrEqual,
   toE164,
+  verifyWebhookSecret,
 } from './supabaseRest';
 import { processWompiCheckout, processWompiWebhook } from './wompi';
 
@@ -247,13 +251,17 @@ export async function handleVerificarTelefono(
     }
 
     const codigo = numericCode(6);
-    const smsRes = await sendInalambriaSms(
-      env,
-      e164,
-      `${codigo} es tu codigo de Domix. Vence en ${CODIGO_MIN_VIDA} minutos. No lo compartas con nadie.\n\n@domixmensajeria.com #${codigo}`,
-    );
-    if (!smsRes.ok) {
-      return { status: 502, body: { ok: false, error: smsRes.error ?? 'sms_fallo' } };
+    const canalPreferido = b.canal === 'sms' ? 'sms' : b.canal === 'whatsapp' ? 'whatsapp' : 'auto';
+    const otpRes = await sendOtpNotificationCascade(env, {
+      e164Phone: e164,
+      codigo,
+      preferredChannel: canalPreferido,
+    });
+    if (!otpRes.ok) {
+      return {
+        status: 502,
+        body: { ok: false, error: 'otp_no_enviado', attempts: otpRes.attempts },
+      };
     }
     await Promise.all([
       dbInsert(env, 'codigos_sms', {
@@ -263,7 +271,7 @@ export async function handleVerificarTelefono(
       }),
       dbInsert(env, 'verificacion_envios', { phone10: tel10 }),
     ]);
-    return { status: 200, body: { ok: true, longitud: 6 } };
+    return { status: 200, body: { ok: true, longitud: 6, canal: otpRes.canal } };
   }
 
   if (accion === 'comprobar') {
@@ -316,11 +324,6 @@ async function sendApplicationEmailCode(env: Env, ticket: string, email: string,
     }),
     text: `Tu codigo de Domix es ${codigo}. Vence en 30 minutos.`,
   });
-}
-
-async function verifyWebhookSecret(env: Env, secretHeader: string | undefined): Promise<boolean> {
-  if (!env.WEBHOOK_SECRET || !secretHeader) return false;
-  return timingSafeStrEqual(env.WEBHOOK_SECRET, secretHeader);
 }
 
 export const edgeFunctionRoutes = new Hono<{ Bindings: Env }>();
@@ -800,37 +803,309 @@ edgeFunctionRoutes.post('/notificar-conductor', async (c) => {
   if (!body?.solicitud_id) return c.json({ ok: false, error: 'falta_solicitud_id' }, 400);
 
   const rows = await dbSelect<{
+    ticket: string | null;
     nombre: string;
     telefono: string;
     email: string | null;
     tipo: string;
     estado: string;
+    notas: string | null;
   }>(
     c.env,
     'solicitudes_conductor',
-    `id=eq.${encodeURIComponent(body.solicitud_id)}&select=nombre,telefono,email,tipo,estado&limit=1`,
+    `id=eq.${encodeURIComponent(body.solicitud_id)}&select=ticket,nombre,telefono,email,tipo,estado,notas&limit=1`,
   );
   const s = rows[0];
-  if (!s || s.estado !== 'aprobada') return c.json({ ok: true, omitido: 'no_aprobada' });
+  if (!s) return c.json({ ok: true, omitido: 'no_encontrada' });
 
-  let enviado = false;
-  if (s.email) {
-    const mail = await sendResendEmail(c.env, {
-      to: s.email,
-      subject: 'Tu inscripcion en Domix fue aprobada',
-      html: renderDomixEmail({
-        eyebrow: 'Cuenta aprobada',
-        title: `¡Bienvenido a Domix, ${s.nombre}!`,
-        bodyHtml: `Ya puedes iniciar sesion como <b>${escapeHtml(ETIQUETA_CONDUCTOR[s.tipo] ?? s.tipo)}</b> en la app de operadores.`,
-        ctaLabel: 'Abrir Domix Operadores',
-        ctaUrl: c.env.APP_URL || 'https://app.domixmensajeria.com',
-      }),
-      text: `Tu inscripcion en Domix fue aprobada. Entra a ${c.env.APP_URL || 'https://app.domixmensajeria.com'}`,
+  const portal = c.env.APP_URL || 'https://app.domixmensajeria.com';
+  if (s.estado === 'aprobada') {
+    const cascade = await sendNotificationCascade(c.env, {
+      templateName: 'domix_conductor_aprobado',
+      phone: s.telefono,
+      email: s.email,
+      alwaysEmail: Boolean(s.email),
+      params: {
+        driver_name: s.nombre,
+        vehicle_category: ETIQUETA_CONDUCTOR[s.tipo] ?? s.tipo,
+        portal_url: portal,
+      },
     });
-    enviado = mail.ok;
+    return c.json({
+      ok: true,
+      enviado: cascade.ok,
+      canal: cascade.canal,
+      attempts: cascade.attempts,
+    });
   }
-  return c.json({ ok: true, enviado });
+
+  if (s.estado === 'rechazada' || s.estado === 'borrador') {
+    const cascade = await sendNotificationCascade(c.env, {
+      templateName: 'domix_conductor_accion_requerida',
+      phone: s.telefono,
+      email: s.email,
+      alwaysEmail: Boolean(s.email),
+      params: {
+        driver_name: s.nombre,
+        ticket_code: s.ticket || body.solicitud_id.slice(0, 8).toUpperCase(),
+        review_note:
+          s.notas ||
+          (s.estado === 'rechazada'
+            ? 'Revisa las observaciones de tus documentos en el portal'
+            : 'Completa tus documentos pendientes para enviar tu solicitud'),
+        portal_url: `${portal}/registro`,
+      },
+    });
+    return c.json({
+      ok: true,
+      enviado: cascade.ok,
+      canal: cascade.canal,
+      attempts: cascade.attempts,
+    });
+  }
+
+  return c.json({ ok: true, omitido: s.estado });
 });
+
+async function formatSalidaMeta(env: Env, salidaId: number | null) {
+  let routeLabel = 'Buenaventura <-> Cali';
+  let scheduleLabel = 'Salida confirmada';
+  let meetingPoint = 'Terminal / Muelle acordado';
+  if (!salidaId) return { routeLabel, scheduleLabel, meetingPoint };
+
+  const salidas = await dbSelect<{
+    origen?: string;
+    destino?: string;
+    hora_programada?: string;
+    placa?: string;
+  }>(env, 'cali_salidas', `id=eq.${salidaId}&select=origen,destino,hora_programada,placa&limit=1`);
+  const sal = salidas[0];
+  if (sal?.origen && sal?.destino) {
+    routeLabel = `${sal.origen} -> ${sal.destino}`;
+    const basePoint =
+      sal.origen === 'Buenaventura' ? 'Muelle El Pinal, Buenaventura' : 'Terminal de Cali';
+    meetingPoint = sal.placa ? `${basePoint} · Placa ${sal.placa}` : basePoint;
+  }
+  if (sal?.hora_programada) {
+    scheduleLabel = new Date(sal.hora_programada).toLocaleString('es-CO', {
+      timeZone: 'America/Bogota',
+      dateStyle: 'short',
+      timeStyle: 'short',
+    });
+  }
+  return { routeLabel, scheduleLabel, meetingPoint };
+}
+
+async function handleCaliReservaNotification(
+  env: Env,
+  caliReservaId: string,
+  evento: 'confirmada' | 'recordatorio' = 'confirmada',
+) {
+  const resRows = await dbSelect<{
+    id: number;
+    salida_id: number | null;
+    codigo: string | null;
+    pasajero_nombre: string;
+    pasajero_telefono: string;
+    pasajero_email: string | null;
+    puesto_numero: number;
+  }>(
+    env,
+    'cali_reservas',
+    `id=eq.${encodeURIComponent(caliReservaId)}&select=id,salida_id,codigo,pasajero_nombre,pasajero_telefono,pasajero_email,puesto_numero&limit=1`,
+  );
+  const res = resRows[0];
+  if (!res) return { status: 404, body: { ok: false, error: 'reserva_no_encontrada' } };
+
+  const meta = await formatSalidaMeta(env, res.salida_id);
+  const ticketCode = res.codigo || `DX-${res.id}`;
+  const cascade = await sendNotificationCascade(env, {
+    templateName:
+      evento === 'recordatorio'
+        ? 'domix_cali_recordatorio_salida'
+        : 'domix_cali_reserva_confirmada',
+    phone: res.pasajero_telefono,
+    email: res.pasajero_email,
+    params:
+      evento === 'recordatorio'
+        ? {
+            passenger_name: res.pasajero_nombre,
+            route_schedule: `${meta.routeLabel} (${meta.scheduleLabel})`,
+            meeting_point: meta.meetingPoint,
+            ticket_code: ticketCode,
+          }
+        : {
+            ticket_code: ticketCode,
+            route_label: meta.routeLabel,
+            schedule_label: meta.scheduleLabel,
+            seat_label: `Puesto ${res.puesto_numero}`,
+          },
+  });
+  return {
+    status: 200,
+    body: { ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts },
+  };
+}
+
+async function handleCaliEncomiendaNotification(env: Env, encomiendaId: string) {
+  const rows = await dbSelect<{
+    id: number;
+    tipo_ruta: string;
+    remitente_nombre: string;
+    remitente_telefono: string;
+    remitente_email: string | null;
+    destinatario_telefono: string;
+    estado: string;
+    codigo_entrega: string;
+    aviso_fin_at: string | null;
+  }>(
+    env,
+    'cali_encomiendas',
+    `id=eq.${encodeURIComponent(encomiendaId)}&select=id,tipo_ruta,remitente_nombre,remitente_telefono,remitente_email,destinatario_telefono,estado,codigo_entrega,aviso_fin_at&limit=1`,
+  );
+  const enc = rows[0];
+  if (!enc) return { status: 404, body: { ok: false, error: 'encomienda_no_encontrada' } };
+  if (enc.estado === 'entregada' && enc.aviso_fin_at) {
+    return { status: 200, body: { ok: true, omitido: 'ya_enviado' } };
+  }
+
+  const routeLabel =
+    enc.tipo_ruta === 'traer_de_cali' ? 'Cali -> Buenaventura' : 'Buenaventura -> Cali';
+  const cascade = await sendNotificationCascade(env, {
+    templateName: 'domix_cali_encomienda_estado',
+    phone: enc.remitente_telefono || enc.destinatario_telefono,
+    email: enc.remitente_email,
+    params: {
+      guide_code: `ENC-${enc.id}`,
+      route_label: routeLabel,
+      parcel_status: enc.estado,
+      delivery_code: enc.codigo_entrega || 'Confirmado',
+    },
+  });
+  if (cascade.ok && enc.estado === 'entregada') {
+    await dbUpdate(env, 'cali_encomiendas', `id=eq.${enc.id}`, {
+      aviso_fin_at: new Date().toISOString(),
+    });
+  }
+  return {
+    status: 200,
+    body: { ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts },
+  };
+}
+
+async function handleCaliSalidaNotification(env: Env, salidaId: string) {
+  const meta = await formatSalidaMeta(env, Number(salidaId));
+  const pasajeros = await dbSelect<{
+    id: number;
+    codigo: string | null;
+    pasajero_nombre: string;
+    pasajero_telefono: string;
+    pasajero_email: string | null;
+  }>(
+    env,
+    'cali_reservas',
+    `salida_id=eq.${encodeURIComponent(salidaId)}&estado=in.(confirmada,abordado)&aviso_fin_at=is.null&select=id,codigo,pasajero_nombre,pasajero_telefono,pasajero_email&limit=20`,
+  );
+
+  let enviados = 0;
+  for (const p of pasajeros) {
+    const res = await sendNotificationCascade(env, {
+      templateName: 'domix_cali_recordatorio_salida',
+      phone: p.pasajero_telefono,
+      email: p.pasajero_email,
+      params: {
+        passenger_name: p.pasajero_nombre,
+        route_schedule: `${meta.routeLabel} (${meta.scheduleLabel})`,
+        meeting_point: meta.meetingPoint,
+        ticket_code: p.codigo || `DX-${p.id}`,
+      },
+    });
+    if (res.ok) {
+      enviados++;
+      await dbUpdate(env, 'cali_reservas', `id=eq.${p.id}`, {
+        aviso_fin_at: new Date().toISOString(),
+      });
+    }
+  }
+  return { status: 200, body: { ok: true, enviados } };
+}
+
+async function handlePayoutNotification(env: Env, payoutId: string) {
+  const rows = await dbSelect<{
+    id: string;
+    courier_id: string;
+    amount: number;
+    status: string;
+    reference: string | null;
+    notes: string | null;
+  }>(
+    env,
+    'payouts',
+    `id=eq.${encodeURIComponent(payoutId)}&select=id,courier_id,amount,status,reference,notes&limit=1`,
+  );
+  const p = rows[0];
+  if (!p) return { status: 404, body: { ok: false, error: 'retiro_no_encontrado' } };
+
+  const profs = await dbSelect<{
+    first_name?: string;
+    last_name?: string;
+    phone_number?: string;
+    email?: string;
+  }>(
+    env,
+    'profiles',
+    `id=eq.${encodeURIComponent(p.courier_id)}&select=first_name,last_name,phone_number,email&limit=1`,
+  );
+  const prof = profs[0];
+  const driverName = [prof?.first_name, prof?.last_name].filter(Boolean).join(' ') || 'aliado';
+  const statusMap: Record<string, string> = {
+    paid: 'Consignado',
+    approved: 'Aprobado',
+    rejected: 'Rechazado',
+    pending: 'En revision',
+  };
+
+  const cascade = await sendNotificationCascade(env, {
+    templateName: 'domix_retiro_resuelto',
+    phone: prof?.phone_number,
+    email: prof?.email,
+    alwaysEmail: Boolean(prof?.email),
+    params: {
+      driver_name: driverName,
+      amount_cop: formatCop(Number(p.amount)),
+      payout_status: statusMap[p.status] ?? p.status,
+      reference_note: p.reference || p.notes || 'Revisar historial de ganancias',
+    },
+  });
+  return {
+    status: 200,
+    body: { ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts },
+  };
+}
+
+async function resolveCourierSummary(env: Env, courierId: string | null | undefined) {
+  if (!courierId) return { driverName: 'Domiciliario Domix', vehicleInfo: 'Vehiculo Domix' };
+  const [profRows, vehRows] = await Promise.all([
+    dbSelect<{ first_name?: string; last_name?: string }>(
+      env,
+      'profiles',
+      `id=eq.${encodeURIComponent(courierId)}&select=first_name,last_name&limit=1`,
+    ),
+    dbSelect<{ vehicle_type?: string; plate?: string }>(
+      env,
+      'vehicles',
+      `courier_id=eq.${encodeURIComponent(courierId)}&is_active=eq.true&select=vehicle_type,plate&limit=1`,
+    ),
+  ]);
+  const full = [profRows[0]?.first_name, profRows[0]?.last_name].filter(Boolean).join(' ');
+  const driverName = full || 'Domiciliario Domix';
+  const v = vehRows[0];
+  const labelTipo = v?.vehicle_type
+    ? (ETIQUETA_CONDUCTOR[v.vehicle_type] ?? v.vehicle_type)
+    : 'Vehiculo';
+  const vehicleInfo = v?.plate ? `${labelTipo} ${v.plate}` : labelTipo;
+  return { driverName, vehicleInfo };
+}
 
 edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
   if (!(await verifyWebhookSecret(c.env, c.req.header('x-domix-secret')))) {
@@ -838,8 +1113,37 @@ edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
   }
   const body = (await c.req.json().catch(() => null)) as {
     request_id?: string;
+    cali_reserva_id?: string | number;
+    cali_encomienda_id?: string | number;
+    cali_salida_id?: string | number;
+    payout_id?: string;
+    evento?: 'confirmado' | 'asignado' | 'tracking' | 'entregado' | 'recordatorio';
+    status_label?: string;
+    status_detail?: string;
     forzar?: boolean;
   } | null;
+
+  if (body?.cali_reserva_id !== undefined && body?.cali_reserva_id !== null) {
+    const res = await handleCaliReservaNotification(
+      c.env,
+      String(body.cali_reserva_id),
+      body.evento === 'recordatorio' ? 'recordatorio' : 'confirmada',
+    );
+    return c.json(res.body, res.status as 200);
+  }
+  if (body?.cali_encomienda_id !== undefined && body?.cali_encomienda_id !== null) {
+    const res = await handleCaliEncomiendaNotification(c.env, String(body.cali_encomienda_id));
+    return c.json(res.body, res.status as 200);
+  }
+  if (body?.cali_salida_id !== undefined && body?.cali_salida_id !== null) {
+    const res = await handleCaliSalidaNotification(c.env, String(body.cali_salida_id));
+    return c.json(res.body, res.status as 200);
+  }
+  if (body?.payout_id) {
+    const res = await handlePayoutNotification(c.env, body.payout_id);
+    return c.json(res.body, res.status as 200);
+  }
+
   if (!body?.request_id) return c.json({ ok: false, error: 'falta_request_id' }, 400);
 
   const rows = await dbSelect<Record<string, unknown>>(
@@ -849,48 +1153,95 @@ edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
   );
   const r = rows[0];
   if (!r) return c.json({ ok: false, error: 'pedido_no_encontrado' }, 404);
-  if (r.status !== 'delivered') return c.json({ ok: false, error: 'aun_no_entregado' });
   if (r.is_demo) return c.json({ ok: true, omitido: 'demo' });
+
+  const evento = body.evento ?? 'entregado';
+  const site = c.env.SITE_URL || 'https://domixmensajeria.com';
+  const trackingCode = String(r.tracking_code ?? '');
+  const trackingUrl = `${site}/seguimiento/${trackingCode}`;
+  const totalCop = formatCop(Number(r.price ?? 0) + Number(r.tip ?? 0));
+  const phone = String(r.contact_phone ?? '');
+  const email = r.cliente_email ? String(r.cliente_email) : null;
+
+  if (evento === 'confirmado') {
+    const pins = await dbSelect<{ pin?: string }>(
+      c.env,
+      'delivery_pins',
+      `request_id=eq.${encodeURIComponent(String(r.id))}&select=pin&limit=1`,
+    );
+    const cascade = await sendNotificationCascade(c.env, {
+      templateName: 'domix_pedido_confirmado_pin',
+      phone,
+      email,
+      params: {
+        tracking_code: trackingCode,
+        total_cop: totalCop,
+        pin_entrega: pins[0]?.pin ?? '0000',
+        tracking_url: trackingUrl,
+      },
+    });
+    return c.json({ ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts });
+  }
+
+  if (evento === 'asignado') {
+    const courier = await resolveCourierSummary(c.env, r.courier_id ? String(r.courier_id) : null);
+    const cascade = await sendNotificationCascade(c.env, {
+      templateName: 'domix_conductor_asignado',
+      phone,
+      email,
+      params: {
+        tracking_code: trackingCode,
+        driver_name: courier.driverName,
+        vehicle_info: courier.vehicleInfo,
+        tracking_url: trackingUrl,
+      },
+    });
+    return c.json({ ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts });
+  }
+
+  if (evento === 'tracking') {
+    const rawStatus = String(r.status ?? '');
+    const statusLabelMap: Record<string, string> = {
+      accepted: 'Domiciliario asignado',
+      at_pickup: 'En punto de compra/recogida',
+      picked_up: 'En ruta hacia tu destino',
+      arriving: 'Cerca del punto de entrega',
+    };
+    const cascade = await sendNotificationCascade(c.env, {
+      templateName: 'domix_tracking_estado',
+      phone,
+      email,
+      params: {
+        tracking_code: trackingCode,
+        status_label: body.status_label || statusLabelMap[rawStatus] || rawStatus || 'En progreso',
+        status_detail:
+          body.status_detail ||
+          `Recogida en ${String(r.pickup_address ?? 'origen')} hacia ${String(r.dropoff_address ?? 'destino')}`,
+        tracking_url: trackingUrl,
+      },
+    });
+    return c.json({ ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts });
+  }
+
+  if (r.status !== 'delivered') return c.json({ ok: false, error: 'aun_no_entregado' });
   if (r.trip_notificado_at && !body.forzar) return c.json({ ok: true, omitido: 'ya_enviado' });
 
-  const total = Number(r.price ?? 0) + Number(r.tip ?? 0);
-  const site = c.env.SITE_URL || 'https://domixmensajeria.com';
-  let ok = false;
-  let canal = 'ninguno';
-
-  if (r.cliente_email) {
-    canal = 'correo';
-    const mail = await sendResendEmail(c.env, {
-      to: String(r.cliente_email),
-      subject: `Tu viaje con Domix · ${formatCop(total)} · #${String(r.tracking_code ?? '')}`,
-      html: renderDomixEmail({
-        eyebrow: 'Servicio completado',
-        title: `Recibo #${String(r.tracking_code ?? '')}`,
-        bodyHtml: `<p>Total: <b>${formatCop(total)}</b></p><p>Recogida: ${escapeHtml(String(r.pickup_address ?? ''))}</p><p>Entrega: ${escapeHtml(String(r.dropoff_address ?? ''))}</p>`,
-        ctaLabel: 'Ver recibo en Domix',
-        ctaUrl: `${site}/seguimiento/${String(r.tracking_code ?? '')}`,
-      }),
-      text: `Gracias por usar Domix. Servicio #${String(r.tracking_code ?? '')} completado · ${formatCop(total)}.`,
-    });
-    ok = mail.ok;
-  } else {
-    const e164 = toE164(String(r.contact_phone ?? ''));
-    if (e164) {
-      canal = 'sms';
-      const sms = await sendInalambriaSms(
-        c.env,
-        e164,
-        `Domix: Tu servicio #${String(r.tracking_code ?? '')} termino · ${formatCop(total)}. Recibo: ${site}/seguimiento/${String(r.tracking_code ?? '')}`,
-      );
-      ok = sms.ok;
-    }
-  }
-  if (ok) {
+  const cascade = await sendNotificationCascade(c.env, {
+    templateName: 'domix_servicio_entregado',
+    phone,
+    email,
+    params: {
+      tracking_code: trackingCode,
+      total_cop: totalCop,
+      receipt_url: trackingUrl,
+    },
+  });
+  if (cascade.ok) {
     await dbUpdate(c.env, 'service_requests', `id=eq.${String(r.id)}`, {
       trip_notificado_at: new Date().toISOString(),
     });
   }
-  return c.json({ ok, canal });
+  return c.json({ ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts });
 });
 
 edgeFunctionRoutes.get('/procesar-secuencias', async (c) => {
@@ -910,5 +1261,92 @@ edgeFunctionRoutes.post('/procesar-secuencias', async (c) => {
   if (!(await verifyWebhookSecret(c.env, c.req.header('x-domix-secret')))) {
     return c.json({ ok: false, error: 'no_autorizado' }, 401);
   }
-  return c.json({ ok: true, enviados: 0, omitidos: 0, fallos: 0 });
+  const nowIso = encodeURIComponent(new Date().toISOString());
+  const rows = await dbSelect<{
+    id: string;
+    email: string;
+    nombre: string | null;
+    rol: string;
+    paso: string;
+    ref: string | null;
+    baja_token: string;
+  }>(
+    c.env,
+    'secuencia_correos',
+    `enviado_at=is.null&omitido=eq.false&enviar_en=lte.${nowIso}&order=enviar_en.asc&limit=40`,
+  );
+
+  let enviados = 0;
+  let omitidos = 0;
+  let fallos = 0;
+  const siteUrl = c.env.SITE_URL || 'https://domixmensajeria.com';
+  const appUrl = c.env.APP_URL || 'https://app.domixmensajeria.com';
+
+  for (const row of rows) {
+    const emailLower = String(row.email || '').toLowerCase();
+    const baja = await dbSelect<{ email: string }>(
+      c.env,
+      'correos_baja',
+      `email=eq.${encodeURIComponent(emailLower)}&select=email&limit=1`,
+    );
+    if (baja[0]?.email) {
+      await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, { omitido: true });
+      omitidos++;
+      continue;
+    }
+
+    let phone: string | null = null;
+    if (String(row.paso).startsWith('terminar_') && row.ref) {
+      const sols = await dbSelect<{ estado?: string; telefono?: string }>(
+        c.env,
+        'solicitudes_conductor',
+        `id=eq.${encodeURIComponent(row.ref)}&select=estado,telefono&limit=1`,
+      );
+      if (!sols[0] || sols[0].estado !== 'borrador') {
+        await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, { omitido: true });
+        omitidos++;
+        continue;
+      }
+      phone = sols[0].telefono ?? null;
+    } else if (row.rol === 'cliente' && emailLower) {
+      const clis = await dbSelect<{ phone10?: string }>(
+        c.env,
+        'clientes',
+        `email=eq.${encodeURIComponent(emailLower)}&select=phone10&limit=1`,
+      );
+      phone = clis[0]?.phone10 ?? null;
+    }
+
+    const params = buildSecuenciaReminderParams({
+      rol: row.rol,
+      paso: row.paso,
+      nombre: row.nombre,
+      siteUrl,
+      appUrl,
+    });
+    if (!params) {
+      await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, { omitido: true });
+      omitidos++;
+      continue;
+    }
+
+    const cascade = await sendNotificationCascade(c.env, {
+      templateName: 'domix_recordatorio_domix',
+      phone,
+      email: emailLower,
+      alwaysEmail: true,
+      unsubscribeUrl: `https://api.domixmensajeria.com/functions/v1/procesar-secuencias?baja=${encodeURIComponent(row.baja_token)}`,
+      params,
+    });
+    if (cascade.ok) {
+      await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, {
+        enviado_at: new Date().toISOString(),
+      });
+      enviados++;
+    } else {
+      fallos++;
+    }
+  }
+
+  return c.json({ ok: true, enviados, omitidos, fallos });
 });

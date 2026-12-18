@@ -2,10 +2,9 @@ import { cotizarMandado, normTel } from '@domix/core';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { handleVerificarTelefono } from './edgeFunctions';
-import { dbRpc, sendResendEmail } from './supabaseRest';
+import { dbRpc, sendResendEmail, verifyStaffToken } from './supabaseRest';
+import { WHATSAPP_TEMPLATE_LIST } from './whatsappTemplates';
 import { processWompiCheckout, processWompiWebhook } from './wompi';
-
-const STAFF_ROLES = new Set(['admin', 'coordinador', 'despachador']);
 
 const MandadoQuoteSchema = z.object({
   distanceKm: z.number().min(0).max(200),
@@ -15,29 +14,6 @@ const MandadoQuoteSchema = z.object({
   perKm: z.number().min(0).optional(),
   waitPerMinute: z.number().min(0).optional(),
 });
-
-async function verifyStaff(env: Env, token: string | undefined): Promise<boolean> {
-  if (!token) return false;
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/validar_sesion`, {
-    method: 'POST',
-    headers: {
-      apikey: env.SUPABASE_ANON_KEY,
-      'Content-Type': 'application/json',
-      'x-domix-token': token,
-    },
-    body: JSON.stringify({ p_token: token }),
-  });
-  if (!res.ok) return false;
-  const raw = (await res.json()) as unknown;
-  const d = (Array.isArray(raw) ? raw[0] : raw) as {
-    ok?: boolean;
-    rol?: string;
-    role?: string;
-    is_active?: boolean;
-  } | null;
-  const role = d?.rol ?? d?.role;
-  return Boolean(d?.ok !== false && d?.is_active !== false && role && STAFF_ROLES.has(role));
-}
 
 export const integrationRoutes = new Hono<{ Bindings: Env }>();
 
@@ -65,7 +41,7 @@ integrationRoutes.post('/sms/verificar', async (c) => {
 
 // ───────────── 3. Correo transaccional vía Resend (solo staff autenticado) ─────────────
 integrationRoutes.post('/email/enviar', async (c) => {
-  if (!(await verifyStaff(c.env, c.req.header('x-domix-token')))) {
+  if (!(await verifyStaffToken(c.env, c.req.header('x-domix-token')))) {
     return c.json({ ok: false, error: 'no_autorizado' }, 401);
   }
   const body = (await c.req.json().catch(() => ({}))) as {
@@ -211,7 +187,11 @@ integrationRoutes.get('/status', async (c) => {
       wompi_signed: Boolean(c.env.WOMPI_INTEGRITY_SECRET && c.env.WOMPI_EVENTS_SECRET),
       inalambria_sms: Boolean(c.env.INALAMBRIA_API_KEY),
       resend_email: Boolean(c.env.RESEND_API_KEY),
-      whatsapp_cloud: Boolean(c.env.WHATSAPP_ACCESS_TOKEN && c.env.WHATSAPP_APP_SECRET),
+      whatsapp_cloud: Boolean(c.env.WHATSAPP_ACCESS_TOKEN && c.env.WHATSAPP_PHONE_NUMBER_ID),
+      whatsapp_waba_id: c.env.WHATSAPP_WABA_ID || '2748057355667871',
+      whatsapp_phone_number_id: c.env.WHATSAPP_PHONE_NUMBER_ID || '1423563494182012',
+      whatsapp_templates_total: WHATSAPP_TEMPLATE_LIST.length,
+      notification_cascade: true,
       anthropic_ia: Boolean(c.env.ANTHROPIC_API_KEY),
       google_auth: Boolean(c.env.GOOGLE_CLIENT_ID || c.env.SUPABASE_URL),
     },

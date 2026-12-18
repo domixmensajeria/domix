@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AiOrderDraftSchema } from './ai';
 import app from './index';
+import { sendNotificationCascade, sendOtpNotificationCascade } from './notifications';
 
 const MOCK_ENV = {
   SUPABASE_URL: 'https://example.supabase.co',
@@ -10,10 +11,13 @@ const MOCK_ENV = {
   APP_URL: 'https://app.domixmensajeria.com',
   ANTHROPIC_API_KEY: '',
   ANTHROPIC_MODEL: 'claude-sonnet-4-5',
-  WHATSAPP_PHONE_NUMBER_ID: '123',
+  META_APP_ID: '2070877146950875',
+  WHATSAPP_WABA_ID: '2748057355667871',
+  WHATSAPP_PHONE_NUMBER_ID: '1423563494182012',
   WHATSAPP_ACCESS_TOKEN: 'tok',
   WHATSAPP_VERIFY_TOKEN: 'domix_wa_2026',
   WHATSAPP_APP_SECRET: 'secret_test',
+  WEBHOOK_SECRET: 'hook_secret',
   RESEND_API_KEY: '',
   RESEND_FROM: 'Domix <onboarding@resend.dev>',
   EMAIL_OPERACIONES: 'domixmensajeriasas@gmail.com',
@@ -227,5 +231,198 @@ describe('Domix API Worker', () => {
       MOCK_CTX,
     );
     expect(w.status).toBe(401);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('GET /api/notificaciones/plantillas devuelve las 17 plantillas (1 AUTH + 16 UTILITY)', async () => {
+    const res = await app.fetch(
+      new Request('https://api.domixmensajeria.com/api/notificaciones/plantillas'),
+      MOCK_ENV,
+      MOCK_CTX,
+    );
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as {
+      ok: boolean;
+      waba_id: string;
+      phone_number_id: string;
+      meta_app_id: string;
+      total_templates: number;
+      templates: Array<{
+        name: string;
+        category: string;
+        language: string;
+        meta_payload: {
+          components: Array<{
+            type: string;
+            text?: string;
+            add_security_recommendation?: boolean;
+            example?: { body_text: string[][] };
+          }>;
+        };
+      }>;
+    };
+    expect(data.ok).toBe(true);
+    expect(data.waba_id).toBe('2748057355667871');
+    expect(data.phone_number_id).toBe('1423563494182012');
+    expect(data.meta_app_id).toBe('2070877146950875');
+    expect(data.total_templates).toBe(17);
+    expect(data.templates).toHaveLength(17);
+
+    const otp = data.templates.find((t) => t.name === 'domix_otp_verificacion');
+    expect(otp?.category).toBe('AUTHENTICATION');
+    expect(
+      otp?.meta_payload.components.find((c) => c.type === 'BODY')?.add_security_recommendation,
+    ).toBe(true);
+
+    const utilities = data.templates.filter((t) => t.category === 'UTILITY');
+    expect(utilities).toHaveLength(16);
+    for (const tpl of utilities) {
+      expect(tpl.language).toBe('es');
+      const body = tpl.meta_payload.components.find((comp) => comp.type === 'BODY');
+      expect(body?.text).toBeTruthy();
+      expect(body!.text!.startsWith('{{')).toBe(false);
+      expect(body!.text!.endsWith('}}')).toBe(false);
+      expect(body!.example?.body_text[0]?.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('POST /api/notificaciones/enviar exige autenticación staff o webhook secret', async () => {
+    const res = await app.fetch(
+      new Request('https://api.domixmensajeria.com/api/notificaciones/enviar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          template: 'domix_pedido_confirmado_pin',
+          phone: '3106329144',
+          params: { tracking_code: 'DX-1001', total_cop: '$13.600', pin_entrega: '4829' },
+        }),
+      }),
+      MOCK_ENV,
+      MOCK_CTX,
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it('sendNotificationCascade envía plantilla UTILITY a Meta cuando está configurado', async () => {
+    const calls: Array<{ url: string; body?: string }> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      calls.push({ url, body: typeof init?.body === 'string' ? init.body : undefined });
+      if (url.includes('graph.facebook.com')) {
+        return new Response(JSON.stringify({ messages: [{ id: 'wamid.12345' }] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify([{ id: 'conv-1' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const out = await sendNotificationCascade(MOCK_ENV, {
+      templateName: 'domix_pedido_confirmado_pin',
+      phone: '3106329144',
+      email: 'cliente@example.com',
+      params: {
+        tracking_code: 'DX-4821',
+        total_cop: '$13.600',
+        pin_entrega: '4829',
+        tracking_url: 'https://domixmensajeria.com/seguimiento/DX-4821',
+      },
+    });
+
+    expect(out.ok).toBe(true);
+    expect(out.canal).toBe('whatsapp');
+    expect(out.attempts).toHaveLength(1);
+    const metaCall = calls.find((c) => c.url.includes('graph.facebook.com'));
+    expect(metaCall?.url).toBe('https://graph.facebook.com/v21.0/1423563494182012/messages');
+    const parsedBody = JSON.parse(metaCall!.body!) as {
+      type: string;
+      to: string;
+      template: { name: string };
+    };
+    expect(parsedBody.type).toBe('template');
+    expect(parsedBody.to).toBe('573106329144');
+    expect(parsedBody.template.name).toBe('domix_pedido_confirmado_pin');
+  });
+
+  it('sendNotificationCascade hace respaldo WhatsApp -> SMS -> Email si WhatsApp y SMS fallan', async () => {
+    const order: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('api.inalambria.express')) {
+        order.push('sms');
+        return new Response('down', { status: 502 });
+      }
+      if (url.includes('api.resend.com')) {
+        order.push('email');
+        return new Response(JSON.stringify({ id: 're_ok_1' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response('{}', { status: 500 });
+    });
+
+    const fallbackEnv = {
+      ...MOCK_ENV,
+      WHATSAPP_ACCESS_TOKEN: '',
+      INALAMBRIA_API_KEY: 'sms_key',
+      RESEND_API_KEY: 're_key',
+    } as unknown as Env;
+
+    const out = await sendNotificationCascade(fallbackEnv, {
+      templateName: 'domix_servicio_entregado',
+      phone: '3106329144',
+      email: 'cliente@example.com',
+      params: {
+        tracking_code: 'DX-4821',
+        total_cop: '$13.600',
+        receipt_url: 'https://domixmensajeria.com/seguimiento/DX-4821',
+      },
+    });
+
+    expect(out.ok).toBe(true);
+    expect(out.canal).toBe('email');
+    expect(order).toEqual(['sms', 'email']);
+    expect(out.attempts.map((a) => `${a.channel}:${a.ok}`)).toEqual([
+      'whatsapp:false',
+      'sms:false',
+      'email:true',
+    ]);
+  });
+
+  it('sendOtpNotificationCascade intenta WhatsApp AUTHENTICATION y cae a SMS Inalambria si falla', async () => {
+    const calls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      calls.push(url);
+      if (url.includes('graph.facebook.com')) {
+        return new Response(JSON.stringify({ error: { message: 'template pending' } }), {
+          status: 400,
+        });
+      }
+      if (url.includes('api.inalambria.express')) {
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      return new Response('{}', { status: 500 });
+    });
+
+    const otpEnv = { ...MOCK_ENV, INALAMBRIA_API_KEY: 'sms_ok' } as unknown as Env;
+    const res = await sendOtpNotificationCascade(otpEnv, {
+      e164Phone: '+573106329144',
+      codigo: '482910',
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.canal).toBe('sms');
+    expect(
+      calls.some((u) => u.includes('graph.facebook.com/v21.0/1423563494182012/messages')),
+    ).toBe(true);
+    expect(calls.some((u) => u.includes('api.inalambria.express'))).toBe(true);
   });
 });
