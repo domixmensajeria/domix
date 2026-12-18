@@ -72,14 +72,66 @@
   width: 100%;
   box-sizing: border-box;
   scroll-snap-align: center;
-  padding: 18px 46px 36px 46px;
-  min-height: 156px;
+  padding: 20px 46px 38px 46px;
+  min-height: 196px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   color: #ffffff;
   text-decoration: none;
   position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.slideVisual {
+  background-color: #0e2238;
+}
+
+.bgImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    98deg,
+    rgba(10, 25, 42, 0.94) 0%,
+    rgba(10, 25, 42, 0.82) 48%,
+    rgba(10, 25, 42, 0.25) 100%
+  );
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  max-width: 78%;
+}
+
+.slide > span {
+  position: relative;
+  z-index: 2;
+}
+
+@media (min-width: 720px) {
+  .slide {
+    min-height: 224px;
+    padding: 24px 56px 42px 56px;
+  }
+
+  .content {
+    max-width: 66%;
+  }
 }
 
 .badge {

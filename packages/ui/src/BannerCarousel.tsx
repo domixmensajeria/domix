@@ -8,6 +8,8 @@ export interface BannerSlide {
   subtitle: string;
   ctaText: string;
   gradient: string;
+  imageUrl?: string;
+  imageAlt?: string;
   onActivate?: () => void;
 }
 
@@ -158,11 +160,23 @@ export function BannerCarousel({ ariaLabel, slides, autoAdvanceMs = 6000 }: Bann
             role="group"
             aria-roledescription="slide"
             aria-label={`${idx + 1} de ${slides.length}`}
-            className={styles.slide}
+            className={`${styles.slide} ${slide.imageUrl ? styles.slideVisual : ''}`}
             style={{ background: slide.gradient, cursor: slide.onActivate ? 'pointer' : 'default' }}
             onClick={slide.onActivate}
           >
-            <div>
+            {slide.imageUrl ? (
+              <>
+                <img
+                  src={slide.imageUrl}
+                  alt={slide.imageAlt || slide.title}
+                  loading="eager"
+                  decoding="async"
+                  className={styles.bgImg}
+                />
+                <div className={styles.scrim} aria-hidden="true" />
+              </>
+            ) : null}
+            <div className={styles.content}>
               <span className={styles.badge}>{slide.badge}</span>
               <h3 className={styles.title}>{slide.title}</h3>
               <p className={styles.subtitle}>{slide.subtitle}</p>

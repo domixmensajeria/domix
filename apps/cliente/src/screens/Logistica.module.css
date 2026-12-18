@@ -309,3 +309,435 @@
   background: #0e2238;
   color: #ffffff;
 }
+
+.sheetBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 22, 36, 0.56);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+
+@media (min-width: 640px) {
+  .sheetBackdrop {
+    align-items: center;
+  }
+}
+
+.sheetCard {
+  width: min(520px, 100%);
+  max-height: min(90dvh, 760px);
+  overflow-y: auto;
+  background: #faf8f4;
+  border-radius: 28px;
+  box-shadow: 0 30px 70px -20px rgba(10, 22, 36, 0.48);
+  border: 1px solid rgba(14, 34, 56, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.sheetHero {
+  position: relative;
+  min-height: 136px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: #0e2238;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.sheetHeroImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.sheetHeroScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 22, 36, 0.35) 0%, rgba(10, 22, 36, 0.92) 95%);
+}
+
+.sheetClose {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(14, 34, 56, 0.6);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sheetHeroText {
+  position: relative;
+  z-index: 2;
+  padding-right: 44px;
+}
+
+.sheetHeroBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #b5ce9e;
+  color: #0e2238;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.sheetHeroTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.sheetHeroSub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.35;
+}
+
+.sheetBody {
+  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sheetLabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sheetLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0e2238;
+}
+
+.sheetHint {
+  font-size: 11px;
+  font-weight: 600;
+  color: #617488;
+}
+
+.presetGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.presetCard {
+  position: relative;
+  background: #ffffff;
+  border: 1.5px solid rgba(14, 34, 56, 0.1);
+  border-radius: 18px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  cursor: pointer;
+  color: #0e2238;
+  font: inherit;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.presetCardActive {
+  border-color: #0e2238;
+  background: #f5faef;
+  box-shadow: 0 10px 20px -12px rgba(14, 34, 56, 0.25);
+  transform: translateY(-1px);
+}
+
+.presetCheck {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(14, 34, 56, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #0e2238;
+}
+
+.presetCardActive .presetCheck {
+  background: #b5ce9e;
+  border-color: #0e2238;
+}
+
+.presetImg {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  margin-top: 2px;
+}
+
+.presetTitle {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.presetUnits {
+  font-size: 11px;
+  font-weight: 600;
+  color: #5b6e82;
+}
+
+.presetPrice {
+  font-size: 11px;
+  font-weight: 800;
+  color: #1f5c35;
+  font-variant-numeric: tabular-nums;
+}
+
+.controlsRow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 460px) {
+  .controlsRow {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.stepperCard,
+.cityCard {
+  background: #ffffff;
+  border: 1px solid rgba(14, 34, 56, 0.08);
+  border-radius: 18px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stepperBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  border: 0;
+  background: #eef2f6;
+  color: #0e2238;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.stepInput {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  border: 1px solid rgba(14, 34, 56, 0.12);
+  border-radius: 10px;
+  text-align: center;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0e2238;
+  font-variant-numeric: tabular-nums;
+}
+
+.cityPills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.cityPill {
+  height: 34px;
+  border-radius: 11px;
+  border: 1px solid rgba(14, 34, 56, 0.12);
+  background: #f5f7f9;
+  color: #42566b;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.cityPillActive {
+  background: #0e2238;
+  border-color: #0e2238;
+  color: #ffffff;
+}
+
+.productField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.productInput {
+  width: 100%;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(14, 34, 56, 0.14);
+  background: #ffffff;
+  color: #0e2238;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.summaryDarkCard {
+  background: linear-gradient(135deg, #0e2238 0%, #173454 100%);
+  color: #ffffff;
+  border-radius: 20px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summaryDarkTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.summaryDarkLabel {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.summaryDarkTotal {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #d8f0b8;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.summaryDarkTotal small {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.summaryDarkTag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.summaryDarkGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+}
+
+.summaryDarkGrid span {
+  display: block;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.summaryDarkGrid strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.sheetFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.sheetCancelBtn {
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(14, 34, 56, 0.16);
+  background: #ffffff;
+  color: #0e2238;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheetSubmitBtn {
+  flex: 1;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  background: #0e2238;
+  color: #d8f0b8;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 14px 26px -14px rgba(14, 34, 56, 0.55);
+}
