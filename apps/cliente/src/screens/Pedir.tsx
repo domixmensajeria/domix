@@ -1,6 +1,6 @@
 import { copFormatter, cotizarMandado } from '@domix/core';
 import { useDomixFeedback } from '@domix/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { ArrowLeft, ArrowUpDown } from 'lucide-react';
 import {
@@ -54,6 +54,15 @@ export function Pedir() {
     total,
     turbo,
   } = usePedirLogic();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const tipo = new URLSearchParams(window.location.search).get('tipo');
+    if (tipo === 'mandado') p_mandado();
+    else if (tipo === 'domicilio') p_domicilio();
+    // Ejecutar solo al montar según query string inicial.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const mandadoQuote = cotizarMandado({ distanceKm: 3, waitMinutes });
   const mandadoFinal = mandadoQuote.total + (turbo ? 3500 : 0);
@@ -355,7 +364,8 @@ export function Pedir() {
                     Tiempo de espera / compra
                   </div>
                   <div style={{ fontSize: 12, color: '#616E80' }}>
-                    Base 15 min ($5.000) gratis · luego $250/min extra
+                    Incluye compras, filas y trámites · Base 15 min ($5.000) gratis, luego $250/min
+                    extra
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -406,7 +416,8 @@ export function Pedir() {
               </div>
               <div style={{ fontSize: 12, color: '#436527', fontWeight: 600 }}>
                 Fórmula: $5.000 base + 3 km ($3.600) + {mandadoQuote.extraWaitMinutes} min extra (
-                {copFormatter(mandadoQuote.waitFee)}){turbo ? ' + $3.500 Turbo' : ''}
+                {copFormatter(mandadoQuote.waitFee)}){turbo ? ' + $3.500 Turbo' : ''} · Pago previo
+                Saldo Domix o Wompi
               </div>
             </div>
           ) : null}

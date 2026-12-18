@@ -1,9 +1,10 @@
 import { trackServiceRequest } from '@domix/api';
-import { useDomixFeedback } from '@domix/ui';
+import { copFormatter, cotizarAlmacenamientoB2B } from '@domix/core';
+import { trackDomixEvent, trackWhatsAppClick, useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { ScanLine, User } from 'lucide-react';
-import { img_529ef9e5, img_59a1254a, img_bc39efbf, img_f56f6ab7 } from '@domix/assets';
+import { img_529ef9e5, img_59a1254a, img_f56f6ab7 } from '@domix/assets';
 import styles from './Logistica.module.css';
 
 export function Logistica() {
@@ -17,6 +18,7 @@ export function Logistica() {
       toast('Escribe tu código de guía o ticket (ej. DMX-4821 o CAL-7K2M9Q).', 'warn');
       return;
     }
+    trackDomixEvent({ eventName: 'Search', metadata: { code, section: 'logistica' } });
     await trackServiceRequest(code).catch(() => undefined);
     if (code.startsWith('CAL')) {
       toast(`Ticket ${code} localizado. Mostrando detalles de abordaje.`, 'success');
@@ -44,6 +46,69 @@ export function Logistica() {
       onConfirm: (v) => handleTrack(v.code ?? 'DMX-4821'),
     });
   };
+  const openAlmacenamientoModal = () => {
+    const ejemplo = cotizarAlmacenamientoB2B({
+      unidadesAlmacenadas: 100,
+      tarifaUnidadMes: 1000,
+      despachosEstimados: 15,
+      tarifaDomicilioUnitario: 6000,
+    });
+    openModal({
+      badge: 'Almacenamiento y Distribución B2B',
+      title: 'Entrega inmediata para tu tienda',
+      subtitle:
+        'Guarda tu stock en nuestra bodega (Buenaventura o Cali) desde $1.000/unidad y despachamos cada venta desde 1 unidad con checklist fotográfico de ingreso.',
+      summaryRows: [
+        {
+          label: 'Bodegaje ejemplo (100 uds)',
+          value: `${copFormatter(ejemplo.costoBodegajeMes)} / mes`,
+        },
+        { label: 'Despacho por venta (1+ uds)', value: 'Desde $6.000 domicilio' },
+        { label: 'Control de ingreso', value: 'Acta + registro fotográfico y TyC' },
+      ],
+      fields: [
+        {
+          name: 'producto',
+          label: 'Producto o categoría',
+          placeholder: 'Ej. Lociones, pocillos, ropa, repuestos',
+          required: true,
+        },
+        {
+          name: 'unidades',
+          label: 'Unidades estimadas a almacenar',
+          type: 'number',
+          defaultValue: '100',
+          required: true,
+        },
+        {
+          name: 'ciudad',
+          label: 'Bodega destino',
+          type: 'select',
+          defaultValue: 'Buenaventura',
+          options: [
+            { value: 'Buenaventura', label: 'Bodega Buenaventura (para tiendas de Cali/fuera)' },
+            { value: 'Cali', label: 'Bodega Cali' },
+          ],
+        },
+      ],
+      confirmLabel: 'Cotizar por WhatsApp',
+      onConfirm: (v) => {
+        const uds = Math.max(1, Number(v.unidades) || 100);
+        const prod = (v.producto ?? 'mercancía').trim();
+        const dest = v.ciudad || 'Buenaventura';
+        const q = cotizarAlmacenamientoB2B({ unidadesAlmacenadas: uds });
+        const msg = `Hola Domix, quiero cotizar Almacenamiento y Distribución en ${dest} para ${uds} unidades de "${prod}" (ref estimada ${copFormatter(q.costoBodegajeMes)}/mes).`;
+        const waHref = `https://wa.me/573157924906?text=${encodeURIComponent(msg)}`;
+        trackWhatsAppClick({
+          href: waHref,
+          label: 'Cotizar Almacenamiento B2B',
+          section: 'logistica',
+        });
+        toast('Abriendo asesor comercial por WhatsApp para finalizar tu cotización.', 'success');
+        window.open(waHref, '_blank', 'noopener');
+      },
+    });
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -55,7 +120,9 @@ export function Logistica() {
             <br />
             &amp; Carga
           </h1>
-          <p className={styles.s6}>Del puerto a Cali y de tu tienda a toda la ciudad.</p>
+          <p className={styles.s6}>
+            Encomiendas Cali ⇄ Buenaventura y almacenamiento con entrega inmediata.
+          </p>
         </div>
         <div className={styles.s7}>
           <label className={styles.s8}>
@@ -86,43 +153,41 @@ export function Logistica() {
               />
             </button>
           </label>
-          <RouterLink to="/cali" className={styles.s11}>
-            <div role="img" aria-label="Van rodando" className={styles.s12}>
-              <img src={img_bc39efbf} alt="" className={styles.s13} />
-            </div>
-            <div className={styles.s14}>
-              <div className={styles.s15}>Viaja a Cali</div>
-              <div className={styles.s16}>Elige tu puesto</div>
-            </div>
-            <div className={styles.s17}>
-              <div className={styles.s18}>por puesto</div>
-              <div className={styles.s19}>$70.000</div>
-            </div>
-          </RouterLink>
           <RouterLink to="/cali/encomienda" className={styles.s11}>
             <div role="img" aria-label="Caja que se abre" className={styles.s20}>
               <img src={img_59a1254a} alt="" className={styles.s21} />
             </div>
             <div className={styles.s14}>
-              <div className={styles.s15}>Envía a Cali</div>
-              <div className={styles.s16}>Por medidas y peso</div>
+              <div className={styles.s15}>Envíos a Cali</div>
+              <div className={styles.s16}>Buenaventura ⇄ Cali · placa blanca</div>
             </div>
             <div className={styles.s17}>
               <div className={styles.s18}>desde</div>
               <div className={styles.s19}>$26.000</div>
             </div>
           </RouterLink>
-          <RouterLink to="/masiva" className={styles.s11}>
+          <button
+            type="button"
+            onClick={openAlmacenamientoModal}
+            className={styles.s11}
+            style={{
+              width: '100%',
+              border: 0,
+              textAlign: 'left',
+              font: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
             <img src={img_f56f6ab7} alt="" className={styles.s22} />
             <div className={styles.s14}>
-              <div className={styles.s15}>Entrega masiva</div>
-              <div className={styles.s16}>Para tu negocio</div>
+              <div className={styles.s15}>Almacenamiento y Distribución</div>
+              <div className={styles.s16}>Stock en bodega + entrega desde 1 ud</div>
             </div>
             <div className={styles.s17}>
-              <div className={styles.s18}>por unidad</div>
-              <div className={styles.s19}>$4.000</div>
+              <div className={styles.s18}>desde</div>
+              <div className={styles.s19}>$1.000/ud</div>
             </div>
-          </RouterLink>
+          </button>
         </div>
         <nav aria-label="Principal" className={styles.s23}>
           <RouterLink to="/" aria-label="Inicio" className={styles.s24}>

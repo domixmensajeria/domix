@@ -4,6 +4,7 @@ import { edgeFunctionRoutes } from './edgeFunctions';
 import { geoRoutes } from './geo';
 import { integrationRoutes } from './integrations';
 import { notificationRoutes } from './notifications';
+import { telemetryRoutes } from './telemetry';
 import { whatsappRoutes } from './whatsapp';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -33,6 +34,7 @@ const corsMiddlewareFactory = (allowedOrigins: string | undefined) => {
   );
   return cors({
     origin: (origin) => (allow.has(origin) ? origin : ''),
+    credentials: true,
     allowHeaders: CORS_ALLOW_HEADERS,
     exposeHeaders: CORS_EXPOSE_HEADERS,
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
@@ -102,6 +104,17 @@ app.get('/api/openapi.json', (c) =>
       },
       '/api/wompi/checkout': { post: { summary: 'Sign Wompi checkout URL (DX-, DXC-, DXS-)' } },
       '/api/wompi/webhook': { post: { summary: 'Receive and triple-verify Wompi events' } },
+      '/api/wompi/merchant': { get: { summary: 'Fetch Wompi merchant acceptance tokens' } },
+      '/api/wompi/transaccion/{reference}': {
+        get: { summary: 'Reconcile live Wompi transaction by reference' },
+      },
+      '/api/tracking/config': {
+        get: { summary: 'Get active Meta Pixel / GTM / GA4 public IDs' },
+        post: { summary: 'Update Meta Pixel / GTM / GA4 IDs in Supabase (staff only)' },
+      },
+      '/api/capi/evento': {
+        post: { summary: 'Ingest web events to Supabase + Meta CAPI + GA4 Measurement Protocol' },
+      },
       '/api/auth/google': { post: { summary: 'Verify Google Auth & link profile session' } },
       '/api/status': { get: { summary: 'Live integration connectivity check' } },
       '/rest/v1/{path}': { post: { summary: 'EasyPanel PostgREST gateway proxy' } },
@@ -116,6 +129,7 @@ app.get('/api/openapi.json', (c) =>
 app.route('/api', geoRoutes);
 app.route('/api', integrationRoutes);
 app.route('/api', notificationRoutes);
+app.route('/api', telemetryRoutes);
 app.route('/api', whatsappRoutes);
 app.route('/functions/v1', edgeFunctionRoutes);
 

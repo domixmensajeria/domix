@@ -96,11 +96,22 @@ export const wompiFirmar = (reference: string, trackingCode?: string) =>
     ...(trackingCode ? { tracking_code: trackingCode } : {}),
   });
 
+function extractWompiRef(raw: unknown): string | null {
+  if (typeof raw === 'string' && raw.trim()) return raw.trim();
+  if (raw && typeof raw === 'object' && 'reference' in raw) {
+    const ref = (raw as { reference?: unknown }).reference;
+    return typeof ref === 'string' && ref.trim() ? ref.trim() : null;
+  }
+  return null;
+}
+
 /** Recarga de billetera de cliente (`DXC-...`) -> checkout firmado de Wompi. */
 export async function iniciarRecargaClienteWompi(phone: string, nombre: string, monto: number) {
   const created = await clienteWompiCrearRecarga(normTel(phone), nombre, monto);
-  if (created.error || !created.data?.reference) return created;
-  return wompiFirmar(created.data.reference);
+  const ref = extractWompiRef(created.data);
+  if (created.error || !ref)
+    return { data: null as { ok: boolean; url: string } | null, error: created.error };
+  return wompiFirmar(ref);
 }
 
 /** Pago directo de un pedido urbano (`DXS-...`) -> checkout firmado de Wompi. */
@@ -111,16 +122,36 @@ export async function iniciarPagoServicioWompi(
   trackingCode?: string,
 ) {
   const created = await clienteWompiCrearPagoServicio(normTel(phone), requestId, monto);
-  if (created.error || !created.data?.reference) return created;
-  return wompiFirmar(created.data.reference, trackingCode);
+  const ref = extractWompiRef(created.data);
+  if (created.error || !ref)
+    return { data: null as { ok: boolean; url: string } | null, error: created.error };
+  return wompiFirmar(ref, trackingCode);
 }
 
 /** Recarga de billetera de conductor / Plan Piloto Taxi (`DX-...`) -> checkout Wompi. */
 export async function iniciarRecargaConductorWompi(courierId: string, monto: number) {
   const created = await wompiCrearRecarga(courierId, monto);
-  if (created.error || !created.data?.reference) return created;
-  return wompiFirmar(created.data.reference);
+  const ref = extractWompiRef(created.data);
+  if (created.error || !ref)
+    return { data: null as { ok: boolean; url: string } | null, error: created.error };
+  return wompiFirmar(ref);
 }
+
+export const obtenerWompiMerchant = () =>
+  apiGatewayFetch<{
+    ok: boolean;
+    id: number | null;
+    name: string;
+    active: boolean;
+    accepted_payment_methods: string[];
+    acceptance_token: string | null;
+    acceptance_permalink: string | null;
+  }>('/api/wompi/merchant');
+
+export const wompiReconciliarTransaccion = (reference: string) =>
+  apiGatewayFetch<{ ok: boolean; estado?: string }>(
+    `/api/wompi/transaccion/${encodeURIComponent(reference)}`,
+  );
 
 // ───────────── Google Auth (Supabase Self-Hosted Easypanel + Google One-Tap) ─────────────
 

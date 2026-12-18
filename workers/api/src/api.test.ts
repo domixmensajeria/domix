@@ -425,4 +425,85 @@ describe('Domix API Worker', () => {
     ).toBe(true);
     expect(calls.some((u) => u.includes('api.inalambria.express'))).toBe(true);
   });
+
+  it('GET /api/tracking/config devuelve ids públicos sin exponer tokens secretos', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify([{ value: '1234567890' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const capiEnv = {
+      ...MOCK_ENV,
+      META_PIXEL_ID: '998877665544',
+      GTM_ID: 'GTM-TEST99',
+      GA4_MEASUREMENT_ID: 'G-TEST99',
+      META_CAPI_TOKEN: 'capi_secret_tok',
+      GA4_API_SECRET: 'ga4_secret',
+    } as unknown as Env;
+
+    const res = await app.fetch(
+      new Request('https://api.domixmensajeria.com/api/tracking/config'),
+      capiEnv,
+      MOCK_CTX,
+    );
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as Record<string, unknown>;
+    expect(data.meta_pixel_id).toBe('998877665544');
+    expect(data.gtm_id).toBe('GTM-TEST99');
+    expect(data.capi_configured).toBe(true);
+    expect(data.ga4_mp_configured).toBe(true);
+    expect(JSON.stringify(data)).not.toContain('capi_secret_tok');
+    expect(JSON.stringify(data)).not.toContain('ga4_secret');
+  });
+
+  it('POST /api/capi/evento envía evento deduplicado a Meta CAPI, GA4 y Supabase', async () => {
+    const calledUrls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      calledUrls.push(url);
+      return new Response(JSON.stringify({ events_received: 1 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const capiEnv = {
+      ...MOCK_ENV,
+      META_PIXEL_ID: '998877665544',
+      META_CAPI_TOKEN: 'capi_tok',
+      GA4_MEASUREMENT_ID: 'G-TEST99',
+      GA4_API_SECRET: 'ga4_sec',
+    } as unknown as Env;
+
+    const res = await app.fetch(
+      new Request('https://api.domixmensajeria.com/api/capi/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event_name: 'ClickWhatsApp',
+          event_id: 'dx_evt_001',
+          app_host: 'negocios.domixmensajeria.com',
+          page_path: '/',
+          fbclid: 'IwAR_click_123',
+          phone: '3157924906',
+          metadata: { section: 'comercios' },
+        }),
+      }),
+      capiEnv,
+      MOCK_CTX,
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      capi_status: string;
+      ga4_status: string;
+      supabase_ok: boolean;
+    };
+    expect(body.capi_status).toBe('enviado');
+    expect(body.ga4_status).toBe('enviado');
+    expect(body.supabase_ok).toBe(true);
+    expect(calledUrls.some((u) => u.includes('/998877665544/events'))).toBe(true);
+    expect(calledUrls.some((u) => u.includes('google-analytics.com/mp/collect'))).toBe(true);
+    expect(calledUrls.some((u) => u.includes('/rest/v1/analytics_eventos'))).toBe(true);
+  });
 });

@@ -281,7 +281,7 @@ export function AdminMasiva() {
           </aside>
           <main className={styles.s18}>
             <header className={styles.s19}>
-              <h1 className={styles.s20}>Entrega masiva</h1>
+              <h1 className={styles.s20}>Distribución Masiva y Bodegaje B2B</h1>
               <button type="button" onClick={openAlliesModal} className={styles.s21}>
                 <svg
                   aria-hidden="true"
@@ -388,7 +388,8 @@ export function AdminMasiva() {
               </div>
             </section>
             <p className={styles.s44}>
-              Calzado El Paso tiene tarifa de convenio: $3.800 por unidad.
+              Almacenamiento y Distribución B2B: bodegaje desde $1.000/unidad con acta y registro
+              fotográfico de ingreso · despacho inmediato desde 1 unidad por venta.
             </p>
             <section>
               <h2 className={styles.s45}>Tarifa por volumen</h2>

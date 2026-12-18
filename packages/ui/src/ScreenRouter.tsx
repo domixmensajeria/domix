@@ -2,7 +2,7 @@ import { type ComponentType, type LazyExoticComponent, Suspense, useEffect } fro
 import { Route, Routes, useLocation } from 'react-router';
 import { DomixFeedbackProvider } from './Feedback';
 import { PhoneViewport } from './PhoneViewport';
-import { trackPageView } from './telemetry';
+import { trackPageView, initDomixTracking } from './telemetry';
 
 export interface AppScreenRoute {
   readonly path: string;
@@ -18,6 +18,10 @@ export function ScreenRouter({
   fallbackPath?: string;
 }) {
   const { pathname } = useLocation();
+
+  useEffect(() => {
+    initDomixTracking();
+  }, []);
 
   useEffect(() => {
     trackPageView(pathname);

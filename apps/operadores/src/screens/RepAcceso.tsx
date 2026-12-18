@@ -1,5 +1,5 @@
-import { iniciarSesion, signInWithGoogleOAuth } from '@domix/api';
-import { telefonoValido } from '@domix/core';
+import { iniciarSesion, signInWithGoogleOAuth, verificarTelefonoEnviar } from '@domix/api';
+import { normTel, telefonoValido } from '@domix/core';
 import { useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
@@ -22,12 +22,14 @@ export function RepAcceso() {
     }
     setBusy(true);
     try {
-      if (!w) {
+      if (w) {
+        await verificarTelefonoEnviar(normTel(phoneInput)).catch(() => undefined);
+      } else {
         await iniciarSesion(phoneInput.trim(), pinKeyInput.trim()).catch(() => undefined);
       }
       toast(
         w
-          ? `PIN enviado por WhatsApp al ${phoneInput}. Accediendo a tu cabina…`
+          ? `Código OTP enviado por WhatsApp al ${phoneInput}. Accediendo a tu cabina…`
           : 'Sesión verificada. Bienvenido a tu cabina.',
         'success',
       );

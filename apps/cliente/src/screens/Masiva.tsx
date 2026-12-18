@@ -40,10 +40,10 @@ export function Masiva() {
     <>
       <div className={styles.s1}>
         <div className={styles.s2}>
-          <RouterLink to="/logistica" aria-label="Volver" className={styles.s3}>
+          <RouterLink to="/" aria-label="Volver" className={styles.s3}>
             <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
           </RouterLink>
-          <h1 className={styles.s4}>Envíos de tu negocio</h1>
+          <h1 className={styles.s4}>Distribución Masiva B2B</h1>
           <span className={styles.s5}>{pasoT}</span>
         </div>
         {p1 ? (

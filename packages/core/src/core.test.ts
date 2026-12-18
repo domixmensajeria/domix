@@ -5,6 +5,8 @@ import {
   autoSurgeFor,
   buildEncomiendaViewModel,
   buildUrbanOrderViewModel,
+  calcularPuntosDomix,
+  cotizarAlmacenamientoB2B,
   cotizarEncomiendaCali,
   cotizarMandado,
   cotizarMasiva,
@@ -13,6 +15,7 @@ import {
   INITIAL_URBAN_ORDER_STATE,
   liquidacionPuestoCali,
   quote,
+  valorarPuntosDomixWallet,
 } from './index';
 
 const NOON = new Date('2026-12-17T12:00:00');
@@ -171,5 +174,20 @@ describe('viewmodels', () => {
     expect(vm.con).toBe('$22.400');
     expect(vm.vol).toBe('$4.500');
     expect(vm.seg).toBe('$1.500');
+  });
+
+  it('cotizarAlmacenamientoB2B y Puntos Domix calculan con exactitud', () => {
+    const alm = cotizarAlmacenamientoB2B({
+      unidadesAlmacenadas: 600,
+      tarifaUnidadMes: 1000,
+      despachosEstimados: 20,
+      tarifaDomicilioUnitario: 6000,
+    });
+    expect(alm.costoBodegajeMes).toBe(600000);
+    expect(alm.costoDespachos).toBe(120000);
+    expect(alm.totalEstimadoMes).toBe(720000);
+
+    expect(calcularPuntosDomix(13600)).toBe(13);
+    expect(valorarPuntosDomixWallet(50)).toBe(5000);
   });
 });

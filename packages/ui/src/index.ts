@@ -1,3 +1,4 @@
+export { BannerCarousel, type BannerSlide } from './BannerCarousel';
 export {
   DomixFeedbackProvider,
   useDomixFeedback,
@@ -8,4 +9,15 @@ export {
 } from './Feedback';
 export { PhoneViewport } from './PhoneViewport';
 export { ScreenRouter, type AppScreenRoute } from './ScreenRouter';
-export { isMeasurementAllowed, sanitizePathForAnalytics, trackPageView } from './telemetry';
+export {
+  buildFbc,
+  extractAttributionParams,
+  initDomixTracking,
+  isMeasurementAllowed,
+  sanitizePathForAnalytics,
+  trackDomixEvent,
+  trackPageView,
+  trackWhatsAppClick,
+  type AttributionParams,
+  type TrackEventOptions,
+} from './telemetry';

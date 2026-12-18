@@ -30,7 +30,7 @@ export function Bienvenida() {
             nosotros lo llevamos
           </h1>
           <p className={styles.s16}>
-            Domicilios, mandados, trámites y envíos a Cali. Todo desde un mismo lugar.
+            Domicilios, mandados, viajes y envíos en Buenaventura y Cali. Todo desde un mismo lugar.
           </p>
           <RouterLink to="/acceso" className={styles.s17}>
             <span>Empezar</span>

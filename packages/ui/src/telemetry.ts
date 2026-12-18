@@ -1,4 +1,70 @@
-/** Limpia códigos de seguimiento y referencias Wompi antes de enviar rutas a GTM/GA4 (doc 02, sec. 12). */
+/**
+ * Motor avanzado de telemetría Domix (GTM + GA4 + Meta Pixel + Supabase / CAPI deduplicado).
+ * Se inicializa una sola vez por sesión en `ScreenRouter`, sincroniza IDs dinámicos desde
+ * `/api/tracking/config` (o Vite env), rastrea clics a WhatsApp, scroll por hitos (25/50/75/90%),
+ * visibilidad de secciones y tiempo activo sin bloquear la navegación ni duplicar conversiones.
+ */
+
+export interface AttributionParams {
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  utm_term?: string;
+  fbclid?: string;
+  gclid?: string;
+  fbp?: string;
+  fbc?: string;
+}
+
+export interface TrackEventOptions {
+  eventName: string;
+  eventId?: string;
+  value?: number;
+  currency?: string;
+  metadata?: Record<string, unknown>;
+}
+
+const META_STANDARD_EVENTS = new Set([
+  'PageView',
+  'ViewContent',
+  'Search',
+  'AddToCart',
+  'InitiateCheckout',
+  'AddPaymentInfo',
+  'Purchase',
+  'Lead',
+  'CompleteRegistration',
+  'Contact',
+]);
+
+let runtimeConfig: {
+  meta_pixel_id: string;
+  gtm_id: string;
+  ga4_measurement_id: string;
+  tracking_activo: boolean;
+} = {
+  meta_pixel_id: '',
+  gtm_id: '',
+  ga4_measurement_id: '',
+  tracking_activo: true,
+};
+
+let initialized = false;
+let currentRoute = '/';
+const scrollMilestonesFired = new Set<string>();
+const observedSectionsFired = new Set<string>();
+
+function readEnv(key: string): string {
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  return (env?.[key] ?? '').trim();
+}
+
+function getApiBase(): string {
+  return (readEnv('VITE_API_URL') || 'https://api.domixmensajeria.com').replace(/\/$/, '');
+}
+
+/** Limpia códigos de seguimiento y referencias Wompi antes de enviar rutas a GTM/GA4/CAPI. */
 export function sanitizePathForAnalytics(pathname: string): string {
   return pathname
     .replace(/\/seguimiento\/[^/]+/g, '/seguimiento/[code]')
@@ -8,20 +74,404 @@ export function sanitizePathForAnalytics(pathname: string): string {
 export function isMeasurementAllowed(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem('domix_medicion') === 'si';
+    return window.localStorage.getItem('domix_medicion') !== 'no' && runtimeConfig.tracking_activo;
   } catch {
-    return false;
+    return runtimeConfig.tracking_activo;
   }
 }
 
-export function trackPageView(pathname: string): void {
-  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  const gtmId = env?.VITE_GTM_ID;
-  if (!gtmId || !isMeasurementAllowed() || typeof window === 'undefined') return;
+export function buildFbc(fbclid: string, timestampMs = Date.now()): string {
+  const clean = fbclid.trim();
+  return clean ? `fb.1.${Math.floor(timestampMs / 1000)}.${clean}` : '';
+}
+
+function readCookie(name: string): string {
+  if (typeof document === 'undefined') return '';
+  const hit = document.cookie
+    .split(';')
+    .map((s) => s.trim())
+    .find((s) => s.startsWith(`${name}=`));
+  return hit ? decodeURIComponent(hit.slice(name.length + 1)) : '';
+}
+
+export function extractAttributionParams(
+  search: string,
+  existingFbp = '',
+  existingFbc = '',
+): AttributionParams {
+  const q = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
+  const out: AttributionParams = {};
+  const keys = [
+    'utm_source',
+    'utm_medium',
+    'utm_campaign',
+    'utm_content',
+    'utm_term',
+    'fbclid',
+    'gclid',
+  ] as const;
+  for (const k of keys) {
+    const val = q.get(k)?.trim();
+    if (val) out[k] = val;
+  }
+  if (existingFbp) out.fbp = existingFbp;
+  if (existingFbc) out.fbc = existingFbc;
+  else if (out.fbclid) out.fbc = buildFbc(out.fbclid);
+  return out;
+}
+
+function getPersistedAttribution(): AttributionParams {
+  if (typeof window === 'undefined') return {};
+  const fbp = readCookie('_fbp');
+  const fbc = readCookie('_fbc');
+  const fresh = extractAttributionParams(window.location.search, fbp, fbc);
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('domix_utm_attr') || '{}') as AttributionParams;
+    const merged: AttributionParams = { ...saved, ...fresh };
+    sessionStorage.setItem('domix_utm_attr', JSON.stringify(merged));
+    return merged;
+  } catch {
+    return fresh;
+  }
+}
+
+export function newEventId(prefix = 'dx'): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function injectGtm(gtmId: string): void {
+  if (!gtmId || typeof document === 'undefined' || document.getElementById('domix-gtm-js')) return;
   const w = window as unknown as { dataLayer?: Array<Record<string, unknown>> };
   w.dataLayer = w.dataLayer ?? [];
-  w.dataLayer.push({
-    event: 'domix_pageview',
-    page_path: sanitizePathForAnalytics(pathname),
+  w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+  const s = document.createElement('script');
+  s.id = 'domix-gtm-js';
+  s.async = true;
+  s.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
+  document.head.appendChild(s);
+}
+
+function injectGa4(ga4Id: string): void {
+  if (!ga4Id || typeof document === 'undefined' || document.getElementById('domix-ga4-js')) return;
+  const w = window as unknown as {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  };
+  w.dataLayer = w.dataLayer ?? [];
+  if (!w.gtag) {
+    w.gtag = function gtag(...args: unknown[]) {
+      w.dataLayer?.push(args);
+    };
+  }
+  const s = document.createElement('script');
+  s.id = 'domix-ga4-js';
+  s.async = true;
+  s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`;
+  document.head.appendChild(s);
+  w.gtag('js', new Date());
+  w.gtag('config', ga4Id, { send_page_view: false });
+}
+
+function injectMetaPixel(pixelId: string): void {
+  if (!pixelId || typeof document === 'undefined' || document.getElementById('domix-fbq-js')) {
+    return;
+  }
+  type FbqFunction = ((...args: unknown[]) => void) & {
+    callMethod?: (...args: unknown[]) => void;
+    queue?: unknown[][];
+    loaded?: boolean;
+    version?: string;
+    push?: unknown;
+  };
+  const w = window as unknown as {
+    fbq?: FbqFunction;
+    _fbq?: unknown;
+  };
+  if (!w.fbq) {
+    const queue: unknown[][] = [];
+    const fbqFn: FbqFunction = function fbq(...args: unknown[]) {
+      if (typeof fbqFn.callMethod === 'function') {
+        fbqFn.callMethod(...args);
+      } else {
+        queue.push(args);
+      }
+    };
+    fbqFn.push = fbqFn;
+    fbqFn.loaded = true;
+    fbqFn.version = '2.0';
+    fbqFn.queue = queue;
+    w.fbq = fbqFn;
+    if (!w._fbq) w._fbq = fbqFn;
+  }
+  const s = document.createElement('script');
+  s.id = 'domix-fbq-js';
+  s.async = true;
+  s.src = 'https://connect.facebook.net/en_US/fbevents.js';
+  document.head.appendChild(s);
+  w.fbq('init', pixelId);
+}
+
+function sendCapiEvent(opts: TrackEventOptions, eventId: string, pagePath: string): void {
+  if (typeof window === 'undefined') return;
+  const host = window.location.hostname;
+  // Evita contaminar optimización de pauta con acciones internas del panel administrativo.
+  if (host.startsWith('panel.')) return;
+
+  const attr = getPersistedAttribution();
+  const payload = JSON.stringify({
+    event_name: opts.eventName,
+    event_id: eventId,
+    app_host: host,
+    page_path: pagePath,
+    page_url: window.location.href,
+    ...(typeof opts.value === 'number'
+      ? { value: opts.value, currency: opts.currency || 'COP' }
+      : {}),
+    ...attr,
+    metadata: opts.metadata ?? {},
   });
+
+  const url = `${getApiBase()}/api/capi/evento`;
+  try {
+    if (typeof fetch === 'function') {
+      void fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true,
+        credentials: 'omit',
+      }).catch(() => undefined);
+      return;
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      const blob = new Blob([payload], { type: 'text/plain;charset=UTF-8' });
+      navigator.sendBeacon(url, blob);
+    }
+  } catch {
+    // Nunca interrumpir flujo UI si un bloqueador impide telemetría.
+  }
+}
+
+export function trackDomixEvent(opts: TrackEventOptions): string {
+  const eventId = opts.eventId || newEventId();
+  if (!isMeasurementAllowed() || typeof window === 'undefined') return eventId;
+
+  const pagePath = sanitizePathForAnalytics(window.location.pathname || currentRoute);
+  const w = window as unknown as {
+    dataLayer?: Array<Record<string, unknown>>;
+    gtag?: (...args: unknown[]) => void;
+    fbq?: (...args: unknown[]) => void;
+  };
+  const attr = getPersistedAttribution();
+
+  w.dataLayer = w.dataLayer ?? [];
+  w.dataLayer.push({
+    event: `domix_${opts.eventName.toLowerCase()}`,
+    domix_event_name: opts.eventName,
+    event_id: eventId,
+    page_path: pagePath,
+    ...(typeof opts.value === 'number'
+      ? { value: opts.value, currency: opts.currency || 'COP' }
+      : {}),
+    ...attr,
+    ...(opts.metadata ?? {}),
+  });
+
+  if (typeof w.gtag === 'function') {
+    w.gtag('event', opts.eventName.toLowerCase(), {
+      event_id: eventId,
+      page_path: pagePath,
+      ...(typeof opts.value === 'number'
+        ? { value: opts.value, currency: opts.currency || 'COP' }
+        : {}),
+      ...(opts.metadata ?? {}),
+    });
+  }
+
+  if (typeof w.fbq === 'function' && !window.location.hostname.startsWith('panel.')) {
+    const fbMethod = META_STANDARD_EVENTS.has(opts.eventName) ? 'track' : 'trackCustom';
+    const fbEvent = opts.eventName === 'ClickWhatsApp' ? 'Contact' : opts.eventName;
+    const fbPayload: Record<string, unknown> = {
+      content_category: opts.metadata?.section ?? 'domix',
+      ...(typeof opts.value === 'number'
+        ? { value: opts.value, currency: opts.currency || 'COP' }
+        : {}),
+      ...(opts.metadata ?? {}),
+    };
+    w.fbq(fbMethod, fbEvent, fbPayload, { eventID: eventId });
+  }
+
+  sendCapiEvent(opts, eventId, pagePath);
+  return eventId;
+}
+
+export function trackWhatsAppClick(details: {
+  href: string;
+  label?: string;
+  section?: string;
+}): void {
+  trackDomixEvent({
+    eventName: 'ClickWhatsApp',
+    metadata: {
+      channel: 'whatsapp',
+      href: details.href,
+      cta_label: (details.label || 'WhatsApp').slice(0, 80),
+      section: details.section || 'general',
+    },
+  });
+}
+
+export function trackPageView(pathname: string): void {
+  currentRoute = pathname || '/';
+  scrollMilestonesFired.clear();
+  trackDomixEvent({
+    eventName: 'PageView',
+    metadata: { route: sanitizePathForAnalytics(pathname) },
+  });
+}
+
+function attachGlobalListeners(): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+
+  // 1. Seguimiento global de clics a WhatsApp (a[href*="wa.me"]) + CTAs marcados
+  document.addEventListener(
+    'click',
+    (ev) => {
+      const target = ev.target as HTMLElement | null;
+      const anchor = target?.closest(
+        'a[href*="wa.me"], a[href*="api.whatsapp.com"]',
+      ) as HTMLAnchorElement | null;
+      if (anchor) {
+        const sec = anchor.closest('section[id], footer, main, header');
+        trackWhatsAppClick({
+          href: anchor.href,
+          label: anchor.textContent?.trim() || anchor.getAttribute('aria-label') || 'WhatsApp',
+          section: sec?.id || sec?.tagName.toLowerCase() || 'general',
+        });
+        return;
+      }
+
+      const cta = target?.closest('[data-track-event]') as HTMLElement | null;
+      if (cta?.dataset.trackEvent) {
+        trackDomixEvent({
+          eventName: cta.dataset.trackEvent,
+          metadata: {
+            cta_label: cta.textContent?.trim().slice(0, 80) || cta.dataset.trackLabel || 'cta',
+            section: cta.closest('section[id]')?.id || 'general',
+          },
+        });
+      }
+    },
+    { capture: true, passive: true },
+  );
+
+  // 2. Scroll depth tracking (25%, 50%, 75%, 90%) compatible con window y PhoneViewport
+  const checkScrollDepth = (el?: HTMLElement) => {
+    const docEl = el && el.scrollHeight > el.clientHeight ? el : document.documentElement;
+    const maxScroll = Math.max(1, docEl.scrollHeight - docEl.clientHeight);
+    const current = el && el.scrollHeight > el.clientHeight ? el.scrollTop : window.scrollY;
+    const pct = Math.min(100, Math.round((current / maxScroll) * 100));
+    const cleanPath = sanitizePathForAnalytics(window.location.pathname || currentRoute);
+
+    for (const milestone of [25, 50, 75, 90]) {
+      const key = `${cleanPath}:${milestone}`;
+      if (pct >= milestone && !scrollMilestonesFired.has(key)) {
+        scrollMilestonesFired.add(key);
+        trackDomixEvent({
+          eventName: 'ScrollDepth',
+          metadata: { percent_scrolled: milestone, route: cleanPath },
+        });
+      }
+    }
+  };
+
+  let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+  const onAnyScroll = (ev: Event) => {
+    if (scrollTimer) clearTimeout(scrollTimer);
+    const el = ev.target instanceof HTMLElement ? ev.target : undefined;
+    scrollTimer = setTimeout(() => checkScrollDepth(el), 160);
+  };
+  window.addEventListener('scroll', onAnyScroll, { passive: true });
+  document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
+
+  // 3. Visibilidad de secciones (#servicios, #cali, #comercios, #conductores)
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const id = (entry.target as HTMLElement).id;
+          const cleanPath = sanitizePathForAnalytics(window.location.pathname);
+          const key = `${cleanPath}#${id}`;
+          if (id && !observedSectionsFired.has(key)) {
+            observedSectionsFired.add(key);
+            trackDomixEvent({
+              eventName: 'SectionView',
+              metadata: { section: id, route: cleanPath },
+            });
+          }
+        }
+      },
+      { threshold: 0.35 },
+    );
+
+    const scanSections = () => {
+      document.querySelectorAll('section[id]').forEach((el) => io.observe(el));
+    };
+    scanSections();
+    setTimeout(scanSections, 1200);
+  }
+
+  // 4. Tiempo comprometido en página (15s, 30s, 60s)
+  for (const seconds of [15, 30, 60]) {
+    setTimeout(() => {
+      if (document.visibilityState === 'visible') {
+        trackDomixEvent({
+          eventName: 'EngagedTime',
+          metadata: { seconds },
+        });
+      }
+    }, seconds * 1000);
+  }
+}
+
+export function initDomixTracking(): void {
+  if (initialized || typeof window === 'undefined') return;
+  initialized = true;
+
+  runtimeConfig = {
+    meta_pixel_id: readEnv('VITE_META_PIXEL_ID'),
+    gtm_id: readEnv('VITE_GTM_ID'),
+    ga4_measurement_id: readEnv('VITE_GA4_ID'),
+    tracking_activo: true,
+  };
+
+  if (runtimeConfig.gtm_id) injectGtm(runtimeConfig.gtm_id);
+  if (runtimeConfig.ga4_measurement_id) injectGa4(runtimeConfig.ga4_measurement_id);
+  if (runtimeConfig.meta_pixel_id) injectMetaPixel(runtimeConfig.meta_pixel_id);
+
+  getPersistedAttribution();
+  attachGlobalListeners();
+
+  // Sincronización dinámica con Supabase / API (sin reconstruir frontends al cargar Pixel/GTM/GA4)
+  void fetch(`${getApiBase()}/api/tracking/config`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((cfg: Partial<typeof runtimeConfig> | null) => {
+      if (!cfg) return;
+      runtimeConfig = {
+        meta_pixel_id: cfg.meta_pixel_id || runtimeConfig.meta_pixel_id,
+        gtm_id: cfg.gtm_id || runtimeConfig.gtm_id,
+        ga4_measurement_id: cfg.ga4_measurement_id || runtimeConfig.ga4_measurement_id,
+        tracking_activo: cfg.tracking_activo !== false,
+      };
+      if (runtimeConfig.tracking_activo) {
+        if (runtimeConfig.gtm_id) injectGtm(runtimeConfig.gtm_id);
+        if (runtimeConfig.ga4_measurement_id) injectGa4(runtimeConfig.ga4_measurement_id);
+        if (runtimeConfig.meta_pixel_id) injectMetaPixel(runtimeConfig.meta_pixel_id);
+      }
+    })
+    .catch(() => undefined);
 }

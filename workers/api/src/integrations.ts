@@ -4,7 +4,12 @@ import { z } from 'zod';
 import { handleVerificarTelefono } from './edgeFunctions';
 import { dbRpc, sendResendEmail, verifyStaffToken } from './supabaseRest';
 import { WHATSAPP_TEMPLATE_LIST } from './whatsappTemplates';
-import { processWompiCheckout, processWompiWebhook } from './wompi';
+import {
+  getWompiMerchantSummary,
+  processWompiCheckout,
+  processWompiWebhook,
+  syncWompiTransactionByReference,
+} from './wompi';
 
 const MandadoQuoteSchema = z.object({
   distanceKm: z.number().min(0).max(200),
@@ -76,6 +81,16 @@ integrationRoutes.post('/wompi/checkout', async (c) => {
 integrationRoutes.post('/wompi/webhook', async (c) => {
   const ev = await c.req.json().catch(() => null);
   const res = await processWompiWebhook(c.env, ev, c.req.header('x-event-checksum'));
+  return c.json(res.body, res.status as 200);
+});
+
+integrationRoutes.get('/wompi/merchant', async (c) => {
+  const res = await getWompiMerchantSummary(c.env);
+  return c.json(res.body, res.status as 200);
+});
+
+integrationRoutes.get('/wompi/transaccion/:reference', async (c) => {
+  const res = await syncWompiTransactionByReference(c.env, c.req.param('reference'));
   return c.json(res.body, res.status as 200);
 });
 
@@ -184,7 +199,11 @@ integrationRoutes.get('/status', async (c) => {
     },
     integrations: {
       wompi_checkout: Boolean(c.env.WOMPI_PUBLIC_KEY),
+      wompi_private: Boolean(c.env.WOMPI_PRIVATE_KEY),
       wompi_signed: Boolean(c.env.WOMPI_INTEGRITY_SECRET && c.env.WOMPI_EVENTS_SECRET),
+      capi_ready: Boolean(
+        c.env.META_PIXEL_ID && (c.env.META_CAPI_TOKEN || c.env.WHATSAPP_ACCESS_TOKEN),
+      ),
       inalambria_sms: Boolean(c.env.INALAMBRIA_API_KEY),
       resend_email: Boolean(c.env.RESEND_API_KEY),
       whatsapp_cloud: Boolean(c.env.WHATSAPP_ACCESS_TOKEN && c.env.WHATSAPP_PHONE_NUMBER_ID),

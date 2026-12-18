@@ -1,6 +1,6 @@
-import { solicitarRetiro, wompiCrearRecarga } from '@domix/api';
-import { copFormatter } from '@domix/core';
-import { useDomixFeedback } from '@domix/ui';
+import { iniciarRecargaConductorWompi, solicitarRetiro } from '@domix/api';
+import { copFormatter, RETOS_CONDUCTORES_DEFAULT } from '@domix/core';
+import { trackDomixEvent, useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, User } from 'lucide-react';
@@ -41,9 +41,20 @@ export function RepGanancias() {
       ],
       confirmLabel: 'Confirmar operación',
       onConfirm: async (v) => {
-        const monto = Math.max(5000, Number(v.monto) || 20000);
+        const monto = Math.max(10000, Number(v.monto) || 20000);
         if (v.accion === 'recarga') {
-          await wompiCrearRecarga('cour-jhon', monto).catch(() => undefined);
+          trackDomixEvent({
+            eventName: 'InitiateCheckout',
+            value: monto,
+            currency: 'COP',
+            metadata: { wompi_flow: 'conductor_wallet' },
+          });
+          const checkout = await iniciarRecargaConductorWompi('cour-jhon', monto).catch(() => null);
+          if (checkout?.data?.url) {
+            toast(`Abriendo pasarela Wompi por ${copFormatter(monto)}…`, 'success');
+            window.open(checkout.data.url, '_blank', 'noopener');
+            return;
+          }
           setBalance((b) => b + monto);
           toast(`Recarga Wompi por ${copFormatter(monto)} iniciada.`, 'success');
         } else {
@@ -146,6 +157,92 @@ export function RepGanancias() {
               </div>
             </div>
             <div className={styles.s29}>En miles de pesos</div>
+          </section>
+          <section
+            aria-label="Retos Express de viajes"
+            style={{
+              background: '#16263A',
+              borderRadius: 22,
+              padding: '14px 16px',
+              marginBottom: 12,
+              border: '1px solid rgba(181,206,158,.24)',
+              color: '#FFFFFF',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span
+                style={{ fontSize: 12, fontWeight: 800, color: '#B5CE9E', letterSpacing: '.04em' }}
+              >
+                RETOS EXPRESS · ESTILO YANGO
+              </span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#E9DAC3' }}>
+                Quedan {RETOS_CONDUCTORES_DEFAULT[0]?.ventanaDias ?? 4} días
+              </span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
+              {RETOS_CONDUCTORES_DEFAULT.map((reto) => {
+                const pct = Math.min(
+                  100,
+                  Math.round((reto.viajesActuales / reto.metaViajes) * 100),
+                );
+                return (
+                  <button
+                    key={reto.id}
+                    type="button"
+                    onClick={() =>
+                      toast(
+                        `${reto.titulo}: llevas ${reto.viajesActuales} de ${reto.metaViajes} viajes (${copFormatter(reto.bonoCop)} de bono).`,
+                        'info',
+                      )
+                    }
+                    style={{
+                      width: '100%',
+                      border: 0,
+                      background: 'rgba(255,255,255,.06)',
+                      borderRadius: 14,
+                      padding: '10px 12px',
+                      color: '#FFFFFF',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 13,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>{reto.titulo}</span>
+                      <span style={{ color: '#B5CE9E' }}>+{copFormatter(reto.bonoCop)}</span>
+                    </div>
+                    <div
+                      style={{
+                        marginTop: 6,
+                        height: 6,
+                        borderRadius: 999,
+                        background: 'rgba(255,255,255,.14)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${pct}%`,
+                          height: '100%',
+                          background: '#B5CE9E',
+                          borderRadius: 999,
+                        }}
+                      />
+                    </div>
+                    <div style={{ marginTop: 4, fontSize: 11, color: '#CBD5E1' }}>
+                      {reto.viajesActuales} / {reto.metaViajes} viajes completados ({pct}%) · Domix
+                      Express
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </section>
           <section>
             <div className={styles.s30}>

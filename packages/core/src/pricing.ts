@@ -336,3 +336,90 @@ export function cotizarMasiva(unidades: number, tarifaAcordadaUnidad = 0) {
   const unidad = tarifaAcordadaUnidad > 0 ? tarifaAcordadaUnidad : escala.unidad;
   return { unidades: q, unidad, total: Math.round(unidad * q), escala };
 }
+
+// ───────────── Almacenamiento y Distribución B2B ─────────────
+
+export interface AlmacenamientoB2BInput {
+  unidadesAlmacenadas: number;
+  tarifaUnidadMes?: number;
+  despachosEstimados?: number;
+  tarifaDomicilioUnitario?: number;
+}
+
+export interface AlmacenamientoB2BQuote {
+  unidadesAlmacenadas: number;
+  tarifaUnidadMes: number;
+  costoBodegajeMes: number;
+  despachosEstimados: number;
+  tarifaDomicilioUnitario: number;
+  costoDespachos: number;
+  totalEstimadoMes: number;
+}
+
+/**
+ * Cotizador oficial de Almacenamiento y Distribución Domix (acuerdo reunión 18-dic):
+ * Tarifa accesible por unidad guardada (ej. $1.000 COP/ud) + domicilio por cada entrega vendida
+ * (desde 1 unidad, sin exigir salidas masivas).
+ */
+export function cotizarAlmacenamientoB2B(input: AlmacenamientoB2BInput): AlmacenamientoB2BQuote {
+  const unidadesAlmacenadas = Math.max(1, Math.round(input.unidadesAlmacenadas || 1));
+  const tarifaUnidadMes = Math.max(500, Math.round(input.tarifaUnidadMes ?? 1000));
+  const despachosEstimados = Math.max(0, Math.round(input.despachosEstimados ?? 0));
+  const tarifaDomicilioUnitario = Math.max(4000, Math.round(input.tarifaDomicilioUnitario ?? 6000));
+  const costoBodegajeMes = unidadesAlmacenadas * tarifaUnidadMes;
+  const costoDespachos = despachosEstimados * tarifaDomicilioUnitario;
+  return {
+    unidadesAlmacenadas,
+    tarifaUnidadMes,
+    costoBodegajeMes,
+    despachosEstimados,
+    tarifaDomicilioUnitario,
+    costoDespachos,
+    totalEstimadoMes: costoBodegajeMes + costoDespachos,
+  };
+}
+
+// ───────────── Puntos Domix & Retos Conductores (Yango) ─────────────
+
+/** 1 punto por cada $1.000 COP pagados en servicios, mandados o viajes; 1 punto = $100 Wallet. */
+export const PUNTOS_DOMIX_PESOS_POR_PUNTO = 100;
+export const PUNTOS_DOMIX_MIN_CANJE = 50;
+
+export function calcularPuntosDomix(montoServicioCop: number): number {
+  return Math.max(0, Math.floor((Number(montoServicioCop) || 0) / 1000));
+}
+
+export function valorarPuntosDomixWallet(puntos: number): number {
+  return Math.max(0, Math.floor(Number(puntos) || 0)) * PUNTOS_DOMIX_PESOS_POR_PUNTO;
+}
+
+export interface RetoExpressConductor {
+  id: string;
+  titulo: string;
+  ventanaDias: number;
+  metaViajes: number;
+  viajesActuales: number;
+  bonoCop: number;
+  ciudad: 'Buenaventura' | 'Cali' | 'Ambas';
+}
+
+export const RETOS_CONDUCTORES_DEFAULT: readonly RetoExpressConductor[] = [
+  {
+    id: 'reto-express-4d-65',
+    titulo: 'Reto Express 4 días',
+    ventanaDias: 4,
+    metaViajes: 65,
+    viajesActuales: 48,
+    bonoCop: 45000,
+    ciudad: 'Ambas',
+  },
+  {
+    id: 'reto-elite-4d-73',
+    titulo: 'Meta Élite 73 viajes',
+    ventanaDias: 4,
+    metaViajes: 73,
+    viajesActuales: 48,
+    bonoCop: 70000,
+    ciudad: 'Ambas',
+  },
+];

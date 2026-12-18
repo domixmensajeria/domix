@@ -74,7 +74,7 @@ export function Pago() {
               <img src={img_ba504eb2} alt="Bolsa Domix" className={styles.s14} />
             </div>
           </div>
-          <h2 className={styles.s15}>¿Cómo quieres pagar?</h2>
+          <h2 className={styles.s15}>Pago previo obligatorio · Saldo o Wompi</h2>
           <div role="group" aria-label="Cómo pagas" className={styles.s16}>
             <button
               type="button"

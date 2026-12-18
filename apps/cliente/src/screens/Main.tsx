@@ -1,11 +1,8 @@
-import { useDomixFeedback } from '@domix/ui';
-import { useState } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { BannerCarousel, type BannerSlide, useDomixFeedback } from '@domix/ui';
+import { useMemo, useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { ChevronDown, ScanLine, User } from 'lucide-react';
 import {
-  img_36b4c297,
-  img_48eacd18,
-  img_49809b3d,
   img_ba504eb2,
   img_c43c287c,
   img_f2f43f45,
@@ -16,25 +13,83 @@ import styles from './Main.module.css';
 
 export function Main() {
   const { openModal, toast } = useDomixFeedback();
+  const navigate = useNavigate();
+  const [city, setCity] = useState<'Buenaventura' | 'Cali'>('Buenaventura');
   const [address, setAddress] = useState('Centro, Cra. 3');
+
+  const bannerSlides: readonly BannerSlide[] = useMemo(
+    () => [
+      {
+        id: 'top-repartidores',
+        badge: 'Top 3 del mes · 1.ª semana',
+        title: 'Mejores repartidores Domix',
+        subtitle: '1.º Jhon Riascos · 2.º María Murillo · 3.º Luis Segura en Buenaventura y Cali.',
+        ctaText: 'Ver retos y servicios',
+        gradient: 'linear-gradient(135deg, #0E2238 0%, #1F4766 100%)',
+        onActivate: () => navigate('/servicios'),
+      },
+      {
+        id: 'hito-1000',
+        badge: 'Comunidad Domix · Hito',
+        title: '¡Superamos los 1.000 servicios!',
+        subtitle:
+          'Gracias por elegirnos en domicilios, mandados, viajes a Cali y distribución B2B.',
+        ctaText: 'Pedir servicio ahora',
+        gradient: 'linear-gradient(135deg, #1E4620 0%, #436527 100%)',
+        onActivate: () => navigate('/pedir'),
+      },
+      {
+        id: 'puntos-domix',
+        badge: 'Puntos Domix · Multi-ciudad',
+        title: 'Laura G. (Cali · Aguablanca) ganó $15.000',
+        subtitle: 'Acumula Puntos Domix alcanzables por cada servicio y canjéalos en tu Wallet.',
+        ctaText: 'Ver mis Puntos Domix',
+        gradient: 'linear-gradient(135deg, #5C3D18 0%, #A96B33 100%)',
+        onActivate: () => navigate('/cuenta'),
+      },
+      {
+        id: 'bodegaje-b2b',
+        badge: 'Tiendas Cali y Buenaventura',
+        title: 'Almacenamiento y entrega inmediata',
+        subtitle: 'Guarda tu inventario desde $1.000/ud y despacha desde 1 unidad por venta.',
+        ctaText: 'Explorar Logística',
+        gradient: 'linear-gradient(135deg, #0B253A 0%, #2C5364 100%)',
+        onActivate: () => navigate('/logistica'),
+      },
+    ],
+    [navigate],
+  );
 
   const openLocationPicker = () => {
     openModal({
-      badge: 'Punto de recogida',
-      title: '¿Dónde estás en Buenaventura?',
-      subtitle: 'Usamos esta dirección para mostrarte tarifas y tiempos reales cerca de ti.',
+      badge: 'Cobertura multi-ciudad',
+      title: `Tu ubicación en ${city}`,
+      subtitle: 'La app funciona unificada en Buenaventura y Cali con tarifas transparentes.',
       fields: [
         {
+          name: 'ciudad',
+          label: 'Ciudad',
+          type: 'select',
+          defaultValue: city,
+          options: [
+            { value: 'Buenaventura', label: 'Buenaventura' },
+            { value: 'Cali', label: 'Cali' },
+          ],
+        },
+        {
           name: 'barrio',
-          label: 'Barrio o dirección',
+          label: 'Barrio o sector',
           type: 'select',
           defaultValue: address,
           options: [
-            { value: 'Centro, Cra. 3', label: 'Centro, Cra. 3 #2-10' },
-            { value: 'Bellavista, Mz 4', label: 'Bellavista, Mz 4 Casa 12' },
-            { value: 'Muelle El Piñal', label: 'Muelle El Piñal' },
-            { value: 'La Independencia', label: 'La Independencia' },
-            { value: 'Zona Pesquera', label: 'Zona Pesquera' },
+            { value: 'Centro, Cra. 3', label: 'Buenaventura · Centro, Cra. 3 #2-10' },
+            { value: 'Bellavista, Mz 4', label: 'Buenaventura · Bellavista, Mz 4' },
+            { value: 'Muelle El Piñal', label: 'Buenaventura · Muelle El Piñal' },
+            { value: 'Zona Pesquera', label: 'Buenaventura · Zona Pesquera' },
+            { value: 'Aguablanca · Cali', label: 'Cali · Distrito de Aguablanca' },
+            { value: 'Desepaz · Cali', label: 'Cali · Desepaz' },
+            { value: 'Manuela Beltrán · Cali', label: 'Cali · Manuela Beltrán' },
+            { value: 'Terminal de Cali', label: 'Cali · Terminal de Transportes' },
           ],
         },
         {
@@ -45,10 +100,13 @@ export function Main() {
       ],
       confirmLabel: 'Confirmar ubicación',
       onConfirm: (v) => {
+        const nextCity = v.ciudad === 'Cali' ? 'Cali' : 'Buenaventura';
         const next = (v.custom ?? '').trim() || (v.barrio ?? 'Centro, Cra. 3');
+        setCity(nextCity);
         setAddress(next);
+        sessionStorage.setItem('domix_city', nextCity);
         sessionStorage.setItem('domix_pickup_address', next);
-        toast(`Ubicación actualizada: ${next}.`, 'success');
+        toast(`Ubicación actualizada (${nextCity}): ${next}.`, 'success');
       },
     });
   };
@@ -60,7 +118,7 @@ export function Main() {
           <header className={styles.s3}>
             <span className={styles.s4}>YR</span>
             <button type="button" onClick={openLocationPicker} className={styles.s5}>
-              <span className={styles.s6}>Hola, Yuli. Estás en</span>
+              <span className={styles.s6}>Hola, Yuli · {city}</span>
               <span className={styles.s7}>
                 {`${address} `}
                 <ChevronDown
@@ -145,45 +203,29 @@ export function Main() {
               </RouterLink>
             </h2>
             <div className={styles.s31}>
-              <RouterLink to="/pedir" className={styles.s32}>
+              <RouterLink to="/pedir?tipo=domicilio" className={styles.s32}>
                 <img src={img_ba504eb2} alt="" className={styles.s33} />
                 <span className={styles.s34}>Domicilios</span>
                 <span className={styles.s35}>$6.000</span>
               </RouterLink>
-              <RouterLink to="/pedir" className={styles.s32}>
-                <img src={img_36b4c297} alt="" className={styles.s33} />
-                <span className={styles.s34}>Mensajería</span>
-                <span className={styles.s35}>$6.000</span>
-              </RouterLink>
-              <RouterLink to="/pedir" className={styles.s32}>
+              <RouterLink to="/pedir?tipo=mandado" className={styles.s32}>
                 <img src={img_f2f43f45} alt="" className={styles.s33} />
                 <span className={styles.s34}>Mandados</span>
-                <span className={styles.s35}>$7.000</span>
+                <span className={styles.s35}>$5.000 base</span>
               </RouterLink>
-              <RouterLink to="/pedir" className={styles.s32}>
-                <img src={img_49809b3d} alt="" className={styles.s33} />
-                <span className={styles.s34}>Encomiendas</span>
-                <span className={styles.s35}>$8.000</span>
-              </RouterLink>
-              <RouterLink to="/pedir" className={styles.s32}>
-                <img src={img_48eacd18} alt="" className={styles.s33} />
-                <span className={styles.s34}>Trámites</span>
-                <span className={styles.s35}>EPS, clínicas</span>
+              <RouterLink to="/cali" className={styles.s32}>
+                <img src={img_fbe41948} alt="" className={styles.s33} />
+                <span className={styles.s34}>Viajes a Cali</span>
+                <span className={styles.s35}>$70.000</span>
               </RouterLink>
               <RouterLink to="/masiva" className={styles.s32}>
                 <img src={img_f56f6ab7} alt="" className={styles.s33} />
-                <span className={styles.s34}>Lotes</span>
-                <span className={styles.s35}>$4.000</span>
+                <span className={styles.s34}>Distribución Masiva</span>
+                <span className={styles.s35}>B2B $4.000</span>
               </RouterLink>
             </div>
           </section>
-          <RouterLink to="/cali" className={styles.s36}>
-            <img src={img_fbe41948} alt="" className={styles.s37} />
-            <span className={styles.s38}>
-              <span className={styles.s39}>Viaja o envía a Cali</span>
-              <span className={styles.s40}>Hoy quedan 8 puestos</span>
-            </span>
-          </RouterLink>
+          <BannerCarousel ariaLabel="Destacados de la comunidad Domix" slides={bannerSlides} />
         </div>
         <nav aria-label="Principal" className={styles.s41}>
           <RouterLink to="/" aria-current="page" className={styles.s42}>

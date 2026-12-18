@@ -178,6 +178,26 @@ export function RepCabina() {
               <div className={styles.s30}>en línea</div>
             </div>
           </div>
+          <RouterLink
+            to="/ganancias"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              padding: '10px 14px',
+              borderRadius: 16,
+              background: '#16263A',
+              color: '#FFFFFF',
+              textDecoration: 'none',
+              marginBottom: 8,
+            }}
+          >
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#B5CE9E' }}>
+              Reto Express · 48/65 viajes (4 días)
+            </span>
+            <span style={{ fontSize: 12, fontWeight: 800, color: '#E9DAC3' }}>Bono $45.000</span>
+          </RouterLink>
           <RouterLink to="/home/oferta" className={styles.s31}>
             <span className={styles.s32}></span>
             <span className={styles.s25}>4 pedidos cerca, zona Isla</span>

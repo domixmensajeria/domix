@@ -1,6 +1,6 @@
-import { signInWithGoogleOAuth } from '@domix/api';
+import { signInWithGoogleOAuth, verificarTelefonoEnviar } from '@domix/api';
 import { normTel, telefonoValido } from '@domix/core';
-import { useDomixFeedback } from '@domix/ui';
+import { trackDomixEvent, useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowLeft, Check } from 'lucide-react';
@@ -13,17 +13,28 @@ export function Acceso() {
   const [phone, setPhone] = useState('315 555 0149');
   const valid = telefonoValido(phone);
 
-  const sendPin = (channel: 'WhatsApp' | 'SMS') => {
+  const [sending, setSending] = useState(false);
+
+  const sendPin = async (channel: 'WhatsApp' | 'SMS') => {
     if (!valid) {
       toast('Ingresa un celular colombiano válido de 10 dígitos (inicia en 3).', 'warn');
       return;
     }
-    sessionStorage.setItem('domix_cliente_phone', normTel(phone));
-    toast(`PIN de acceso enviado por ${channel} al ${phone}.`, 'success');
-    navigate('/verificar');
+    setSending(true);
+    try {
+      const clean = normTel(phone);
+      sessionStorage.setItem('domix_cliente_phone', clean);
+      trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { channel } });
+      await verificarTelefonoEnviar(clean).catch(() => undefined);
+      toast(`Código OTP enviado por ${channel} al +57 ${phone}.`, 'success');
+      navigate('/verificar');
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleGoogle = async () => {
+    trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { channel: 'Google' } });
     toast('Abriendo Google Auth para clientes Domix…', 'info');
     await signInWithGoogleOAuth(`${window.location.origin}/permiso`).catch(() => undefined);
     navigate('/');
@@ -43,8 +54,10 @@ export function Acceso() {
           </div>
         </div>
         <div className={styles.s7}>
-          <h1 className={styles.s8}>¿A qué número te escribimos?</h1>
-          <p className={styles.s9}>Te mandamos un PIN. Nada de contraseñas.</p>
+          <h1 className={styles.s8}>Hola de nuevo</h1>
+          <p className={styles.s9}>
+            Entra con Google o recibe tu código por WhatsApp / SMS en Buenaventura y Cali.
+          </p>
           <label className={styles.s10}>
             <span className={styles.s11}>+57</span>
             <span className={styles.s12}></span>
@@ -68,7 +81,8 @@ export function Acceso() {
         <div className={styles.s14}>
           <button
             type="button"
-            onClick={() => sendPin('WhatsApp')}
+            disabled={sending}
+            onClick={() => void sendPin('WhatsApp')}
             className={styles.s15}
             style={{ width: '100%', border: 0, font: 'inherit', cursor: 'pointer' }}
           >
@@ -113,11 +127,12 @@ export function Acceso() {
           </button>
           <button
             type="button"
-            onClick={() => sendPin('SMS')}
+            disabled={sending}
+            onClick={() => void sendPin('SMS')}
             className={styles.s18}
             style={{ border: 0, font: 'inherit', cursor: 'pointer', background: 'transparent' }}
           >
-            Prefiero un mensaje de texto
+            Recibir código por SMS
           </button>
         </div>
       </div>

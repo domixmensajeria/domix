@@ -328,7 +328,7 @@ export function Pedir() {
               }}
             >
               <span style={{ fontSize: 12, fontWeight: 700, color: '#0E2238' }}>
-                Espera compra (15 min incl.)
+                Mandado / trámite (15 min base) · Pago previo
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button

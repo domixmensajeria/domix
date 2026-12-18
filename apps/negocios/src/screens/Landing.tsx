@@ -5,11 +5,9 @@ import {
   img_2c12fdf6,
   img_36b4c297,
   img_48c4a99e,
-  img_48eacd18,
   img_49809b3d,
   img_57f7058d,
   img_5899e530,
-  img_59a1254a,
   img_77f2e2c3,
   img_87a3fe6c,
   img_ba504eb2,
@@ -21,6 +19,7 @@ import {
   img_f56f6ab7,
 } from '@domix/assets';
 import { appUrl } from '@domix/core/links';
+import { trackDomixEvent } from '@domix/ui';
 import { Pedir } from './Pedir';
 import { Pago } from './Pago';
 import { Seguimiento } from './Seguimiento';
@@ -36,6 +35,10 @@ export function Landing() {
 
   const handleQuoteSubmit = (e: FormEvent) => {
     e.preventDefault();
+    trackDomixEvent({
+      eventName: 'Search',
+      metadata: { pickup: pickup.trim(), dropoff: dropoff.trim(), section: 'landing_hero' },
+    });
     window.location.href = pedirHref;
   };
   return (
@@ -92,7 +95,12 @@ export function Landing() {
                   Conductores
                 </a>
               </nav>
-              <a href={appUrl('cliente', '/')} className={styles.s10}>
+              <a
+                href={appUrl('cliente', '/')}
+                data-track-event="InitiateCheckout"
+                data-track-label="Hero Pedir"
+                className={styles.s10}
+              >
                 <span>Pedir</span>
               </a>
             </div>
@@ -116,8 +124,7 @@ export function Landing() {
                 >
                   <h1 className={styles.s12}>Tú lo necesitas, nosotros lo llevamos</h1>
                   <p className={styles.s13}>
-                    Domicilios, mandados y trámites en Buenaventura desde $6.000. Viajes y carga a
-                    Cali.
+                    Domicilios, mandados, viajes a Cali y distribución B2B en Buenaventura y Cali.
                   </p>
                   <form onSubmit={handleQuoteSubmit} className={styles.s14}>
                     <label className={styles.s15}>
@@ -196,7 +203,9 @@ export function Landing() {
                   className={styles.svc}
                 >
                   <span className={styles.s28}>Domicilios</span>
-                  <span className={styles.s29}>Restaurantes, farmacias y tiendas.</span>
+                  <span className={styles.s29}>
+                    Comida, farmacia, mensajería y paquetes urbanos.
+                  </span>
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
                       <img src={img_ba504eb2} alt="" className={styles.s31} />
@@ -215,43 +224,7 @@ export function Landing() {
                   </span>
                 </a>
                 <a
-                  href={appUrl('cliente', '/pedir')}
-                  style={{
-                    position: 'relative',
-                    overflow: 'hidden',
-                    borderRadius: '30px',
-                    background: '#E6EDF3',
-                    color: '#0E2238',
-                    padding: '24px',
-                    boxSizing: 'border-box',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    textDecoration: 'none',
-                    minHeight: '330px',
-                  }}
-                  className={styles.svc}
-                >
-                  <span className={styles.s28}>Autorizaciones médicas</span>
-                  <span className={styles.s29}>Hacemos la fila en tu EPS o clínica.</span>
-                  <span className={styles.s30}>
-                    <span style={{ display: 'flex' }} className={styles.svo}>
-                      <img src={img_48eacd18} alt="" className={styles.s31} />
-                    </span>
-                  </span>
-                  <span className={styles.s32}>
-                    <span className={styles.s33}>Desde $7.000</span>
-                    <span className={styles.s34}>
-                      <ArrowUpRight
-                        size={19}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                        style={{ flexShrink: '0' }}
-                      />
-                    </span>
-                  </span>
-                </a>
-                <a
-                  href={appUrl('cliente', '/pedir')}
+                  href={appUrl('cliente', '/pedir?tipo=mandado')}
                   style={{
                     position: 'relative',
                     overflow: 'hidden',
@@ -267,89 +240,17 @@ export function Landing() {
                   }}
                   className={styles.svc}
                 >
-                  <span className={styles.s28}>Mandados</span>
-                  <span className={styles.s29}>Compras, pagos y recados.</span>
+                  <span className={styles.s28}>Mandados y trámites</span>
+                  <span className={styles.s29}>
+                    Compras, filas, EPS y diligencias (15 min base).
+                  </span>
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
                       <img src={img_f2f43f45} alt="" className={styles.s35} />
                     </span>
                   </span>
                   <span className={styles.s32}>
-                    <span className={styles.s33}>Desde $7.000</span>
-                    <span className={styles.s34}>
-                      <ArrowUpRight
-                        size={19}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                        style={{ flexShrink: '0' }}
-                      />
-                    </span>
-                  </span>
-                </a>
-                <a
-                  href={appUrl('cliente', '/pedir')}
-                  style={{
-                    position: 'relative',
-                    overflow: 'hidden',
-                    borderRadius: '30px',
-                    background: '#FAEFE5',
-                    color: '#0E2238',
-                    padding: '24px',
-                    boxSizing: 'border-box',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    textDecoration: 'none',
-                    minHeight: '330px',
-                  }}
-                  className={styles.svc}
-                >
-                  <span className={styles.s28}>Mensajería</span>
-                  <span className={styles.s29}>Documentos, sobres y radicación.</span>
-                  <span className={styles.s30}>
-                    <span style={{ display: 'flex' }} className={styles.svo}>
-                      <img src={img_36b4c297} alt="" className={styles.s31} />
-                    </span>
-                  </span>
-                  <span className={styles.s32}>
-                    <span className={styles.s33}>Desde $6.000</span>
-                    <span className={styles.s34}>
-                      <ArrowUpRight
-                        size={19}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                        style={{ flexShrink: '0' }}
-                      />
-                    </span>
-                  </span>
-                </a>
-                <a
-                  href={appUrl('cliente', '/pedir')}
-                  style={{
-                    position: 'relative',
-                    overflow: 'hidden',
-                    borderRadius: '30px',
-                    background: '#F3E9DA',
-                    color: '#0E2238',
-                    padding: '24px',
-                    boxSizing: 'border-box',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    textDecoration: 'none',
-                    minHeight: '330px',
-                  }}
-                  className={styles.svc}
-                >
-                  <span className={styles.s28}>Encomiendas</span>
-                  <span className={styles.s29}>Tu paquete se entrega con PIN.</span>
-                  <span className={styles.s30}>
-                    <span style={{ display: 'flex' }} className={styles.svo}>
-                      <div role="img" aria-label="Caja que se abre" className={styles.s36}>
-                        <img src={img_59a1254a} alt="" className={styles.s37} />
-                      </div>
-                    </span>
-                  </span>
-                  <span className={styles.s32}>
-                    <span className={styles.s33}>Desde $8.000</span>
+                    <span className={styles.s33}>Base $5.000</span>
                     <span className={styles.s34}>
                       <ArrowUpRight
                         size={19}
@@ -366,7 +267,7 @@ export function Landing() {
                     position: 'relative',
                     overflow: 'hidden',
                     borderRadius: '30px',
-                    background: '#F7F5F1',
+                    background: '#F3E9DA',
                     color: '#0E2238',
                     padding: '24px',
                     boxSizing: 'border-box',
@@ -378,7 +279,7 @@ export function Landing() {
                   className={styles.svc}
                 >
                   <span className={styles.s28}>Viajes a Cali</span>
-                  <span className={styles.s29}>Aparta tu puesto con $21.000.</span>
+                  <span className={styles.s29}>Buenaventura ⇄ Cali · aparta con $21.000.</span>
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
                       <div role="img" aria-label="Van a Cali" className={styles.s38}>
@@ -415,8 +316,10 @@ export function Landing() {
                   }}
                   className={styles.svc}
                 >
-                  <span className={styles.s28}>Entrega masiva</span>
-                  <span className={styles.s29}>Para tiendas virtuales y negocios.</span>
+                  <span className={styles.s28}>Distribución Masiva</span>
+                  <span className={styles.s29}>
+                    Rutas B2B para tiendas virtuales sin mínimos altos.
+                  </span>
                   <span className={styles.s30}>
                     <span style={{ display: 'flex' }} className={styles.svo}>
                       <img src={img_f56f6ab7} alt="" className={styles.s35} />
@@ -424,6 +327,44 @@ export function Landing() {
                   </span>
                   <span className={styles.s32}>
                     <span className={styles.s33}>Desde $4.000</span>
+                    <span className={styles.s34}>
+                      <ArrowUpRight
+                        size={19}
+                        strokeWidth={1.7}
+                        aria-hidden="true"
+                        style={{ flexShrink: '0' }}
+                      />
+                    </span>
+                  </span>
+                </a>
+                <a
+                  href={appUrl('cliente', '/logistica')}
+                  style={{
+                    position: 'relative',
+                    overflow: 'hidden',
+                    borderRadius: '30px',
+                    background: '#FAEFE5',
+                    color: '#0E2238',
+                    padding: '24px',
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    textDecoration: 'none',
+                    minHeight: '330px',
+                  }}
+                  className={styles.svc}
+                >
+                  <span className={styles.s28}>Almacenamiento y Distribución</span>
+                  <span className={styles.s29}>
+                    Guarda tu inventario en bodega y vende desde 1 unidad.
+                  </span>
+                  <span className={styles.s30}>
+                    <span style={{ display: 'flex' }} className={styles.svo}>
+                      <img src={img_36b4c297} alt="" className={styles.s31} />
+                    </span>
+                  </span>
+                  <span className={styles.s32}>
+                    <span className={styles.s33}>Desde $1.000/ud</span>
                     <span className={styles.s34}>
                       <ArrowUpRight
                         size={19}
@@ -500,7 +441,9 @@ export function Landing() {
                   </div>
                   <div className={styles.s47}>
                     <h3 className={styles.s48}>Pagas en un toque</h3>
-                    <p className={styles.s49}>Saldo, tarjeta, Nequi, PSE o efectivo.</p>
+                    <p className={styles.s49}>
+                      Pago previo con Saldo Domix o Wompi (Nequi, PSE, tarjeta).
+                    </p>
                   </div>
                 </div>
                 <div className={styles.s44}>
@@ -711,14 +654,20 @@ export function Landing() {
             <div className={styles.s25}>
               <div className={styles.s98}>
                 <div className={styles.s99}>
-                  <h2 className={styles.s26}>Tú vendes, nosotros entregamos</h2>
+                  <h2 className={styles.s26}>Distribución Masiva y Almacenamiento B2B</h2>
                   <p className={styles.s100}>
-                    ¿Tienes tienda virtual y no tienes domiciliario? Recogemos todo el lote, y
-                    mientras más envías, menos pagas.
+                    ¿Tu tienda vende desde Cali u otra ciudad hacia Buenaventura? Guardamos tu stock
+                    desde $1.000/unidad con registro fotográfico y entregamos desde 1 envío sin
+                    exigir mínimos de 100 al día.
                   </p>
                   <div className={styles.s101}>
-                    <a href={appUrl('cliente', '/masiva')} className={styles.s10}>
-                      <span>Programar un lote</span>
+                    <a
+                      href={appUrl('cliente', '/masiva')}
+                      data-track-event="Lead"
+                      data-track-label="Programar Distribucion B2B"
+                      className={styles.s10}
+                    >
+                      <span>Programar distribución</span>
                     </a>
                     <a href="https://wa.me/573157924906" className={styles.s102}>
                       <span>WhatsApp</span>
@@ -777,14 +726,19 @@ export function Landing() {
             <div className={styles.s25}>
               <div className={styles.s113}>
                 <h2 className={styles.s26}>Tu vehículo, tu horario</h2>
-                <a href={appUrl('operadores', '/registro')} className={styles.s10}>
+                <a
+                  href={appUrl('operadores', '/registro')}
+                  data-track-event="CompleteRegistration"
+                  data-track-label="Trabajar con Domix"
+                  className={styles.s10}
+                >
                   <span>Quiero trabajar con Domix</span>
                 </a>
               </div>
               <div className={styles.s114}>
                 <a href={appUrl('operadores', '/registro')} className={styles.s115}>
                   <span className={styles.s116}>Moto</span>
-                  <span className={styles.s117}>Domicilios, mandados y trámites.</span>
+                  <span className={styles.s117}>Domicilios, mandados y Retos Express.</span>
                   <span className={styles.s118}>
                     <div role="img" aria-label="Moto Domix" className={styles.s119}>
                       <img src={img_c43c287c} alt="" className={styles.s120} />
@@ -810,7 +764,7 @@ export function Landing() {
                 </a>
               </div>
               <p className={styles.s126}>
-                Te pagamos cada 48 horas a Nequi, Daviplata o Bancolombia.
+                Retos por meta de viajes y pagos cada 48 horas a Nequi, Daviplata o Bancolombia.
               </p>
             </div>
           </section>

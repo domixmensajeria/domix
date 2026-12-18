@@ -398,10 +398,12 @@ export function WebPedir() {
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700 }}>Espera / compra en tienda</div>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>
+                      Mandado / trámite (15 min incl.)
+                    </div>
                     <div style={{ fontSize: 12, color: '#616E80' }}>
-                      Base 15 min gratis · {mandadoQuote.extraWaitMinutes} min extra (+
-                      {copFormatter(mandadoQuote.waitFee)})
+                      Base $5.000 · {mandadoQuote.extraWaitMinutes} min extra (+
+                      {copFormatter(mandadoQuote.waitFee)}) · Pago previo Wompi/Saldo
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

@@ -1,8 +1,128 @@
 import { wompiFlow } from '@domix/core';
 import { sendNotificationCascade } from './notifications';
 import { dbRpc, dbSelect, formatCop, sha256Hex } from './supabaseRest';
+import { dispatchServerConversion } from './telemetry';
 
 type HandlerResult = { status: number; body: Record<string, unknown> };
+
+function wompiBaseUrl(env: Env): string {
+  return env.WOMPI_PUBLIC_KEY?.startsWith('pub_test')
+    ? 'https://sandbox.wompi.co/v1'
+    : 'https://production.wompi.co/v1';
+}
+
+export async function getWompiMerchantSummary(env: Env): Promise<HandlerResult> {
+  if (!env.WOMPI_PUBLIC_KEY) {
+    return { status: 503, body: { ok: false, error: 'wompi_no_configurado' } };
+  }
+  const res = await fetch(
+    `${wompiBaseUrl(env)}/merchants/${encodeURIComponent(env.WOMPI_PUBLIC_KEY)}`,
+  );
+  if (!res.ok) return { status: 502, body: { ok: false, error: 'wompi_merchant_error' } };
+  const raw = (await res.json()) as {
+    data?: {
+      id?: number;
+      name?: string;
+      active?: boolean;
+      accepted_payment_methods?: string[];
+      presigned_acceptance?: { acceptance_token?: string; permalink?: string };
+    };
+  };
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      id: raw.data?.id ?? null,
+      name: raw.data?.name ?? 'Domix Mensajeria',
+      active: Boolean(raw.data?.active),
+      accepted_payment_methods: raw.data?.accepted_payment_methods ?? [],
+      acceptance_token: raw.data?.presigned_acceptance?.acceptance_token ?? null,
+      acceptance_permalink: raw.data?.presigned_acceptance?.permalink ?? null,
+    },
+  };
+}
+
+async function applyWompiTransaction(
+  env: Env,
+  flow: 'cliente' | 'servicio' | 'conductor',
+  ref: string,
+  tx: { id: string; status: string; amount_in_cents: number },
+): Promise<HandlerResult> {
+  const estado = tx.status;
+  if (estado === 'PENDING') return { status: 200, body: { ok: true, omitido: 'pendiente' } };
+  const aprobada = estado === 'APPROVED';
+  if (!aprobada && !['DECLINED', 'VOIDED', 'ERROR'].includes(estado)) {
+    return { status: 200, body: { ok: true, omitido: estado } };
+  }
+
+  const rpcNombre =
+    flow === 'cliente'
+      ? 'wompi_acreditar_cliente'
+      : flow === 'servicio'
+        ? 'wompi_acreditar_servicio'
+        : 'wompi_acreditar';
+  const rpcRes = await dbRpc<{
+    ok?: boolean;
+    estado?: string;
+    omitido?: string;
+    request_id?: string;
+  }>(env, rpcNombre, {
+    p_reference: ref,
+    p_tx: tx.id,
+    p_centavos: Number(tx.amount_in_cents ?? 0),
+    p_aprobada: aprobada,
+  });
+  if (rpcRes.ok && !rpcRes.data?.omitido) {
+    await notifyWompiOutcome(
+      env,
+      flow,
+      ref,
+      tx.id,
+      aprobada,
+      estado,
+      Number(tx.amount_in_cents ?? 0),
+    );
+  }
+  return {
+    status: rpcRes.ok ? 200 : 400,
+    body: { ok: rpcRes.ok, estado, resultado: rpcRes.data },
+  };
+}
+
+/**
+ * Consulta directa a Wompi con llave privada (`prv_prod_...`) para reconciliación inmediata
+ * si el cliente vuelve del checkout antes de llegar el webhook.
+ */
+export async function syncWompiTransactionByReference(
+  env: Env,
+  reference: string,
+): Promise<HandlerResult> {
+  const ref = String(reference ?? '').trim();
+  const flow = wompiFlow(ref);
+  if (!flow) return { status: 400, body: { ok: false, error: 'referencia_invalida' } };
+  const bearer = env.WOMPI_PRIVATE_KEY || env.WOMPI_PUBLIC_KEY;
+  if (!bearer) return { status: 503, body: { ok: false, error: 'wompi_no_configurado' } };
+
+  const res = await fetch(
+    `${wompiBaseUrl(env)}/transactions?reference=${encodeURIComponent(ref)}`,
+    {
+      headers: { Authorization: `Bearer ${bearer}` },
+    },
+  );
+  if (!res.ok) return { status: 502, body: { ok: false, error: 'wompi_consulta_error' } };
+  const json = (await res.json()) as {
+    data?: Array<{ id?: string; reference?: string; status?: string; amount_in_cents?: number }>;
+  };
+  const match = (json.data ?? []).find((t) => String(t.reference) === ref);
+  if (!match?.id || !match.status) {
+    return { status: 200, body: { ok: true, estado: 'PENDIENTE_WOMPI', reference: ref } };
+  }
+  return applyWompiTransaction(env, flow, ref, {
+    id: match.id,
+    status: match.status,
+    amount_in_cents: Number(match.amount_in_cents ?? 0),
+  });
+}
 
 /**
  * Shared Wompi checkout signing handler used by `/api/wompi/checkout` and `/functions/v1/wompi-firma`.
@@ -107,11 +227,9 @@ export async function processWompiWebhook(
   const flow = wompiFlow(ref);
   if (!id || !flow) return { status: 200, body: { ok: true, omitido: 'no_es_nuestra' } };
 
-  const wompiApi = env.WOMPI_PUBLIC_KEY?.startsWith('pub_test')
-    ? 'https://sandbox.wompi.co/v1'
-    : 'https://production.wompi.co/v1';
-  const realRes = await fetch(`${wompiApi}/transactions/${encodeURIComponent(id)}`, {
-    headers: { Authorization: `Bearer ${env.WOMPI_PUBLIC_KEY}` },
+  const bearer = env.WOMPI_PRIVATE_KEY || env.WOMPI_PUBLIC_KEY;
+  const realRes = await fetch(`${wompiBaseUrl(env)}/transactions/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${bearer}` },
   });
   if (!realRes.ok) return { status: 502, body: { ok: false, error: 'no_pude_confirmar' } };
   const real = ((await realRes.json()) as { data?: Record<string, unknown> }).data;
@@ -119,37 +237,11 @@ export async function processWompiWebhook(
     return { status: 400, body: { ok: false, error: 'referencia_no_coincide' } };
   }
 
-  const estado = String(real.status);
-  if (estado === 'PENDING') return { status: 200, body: { ok: true, omitido: 'pendiente' } };
-  const aprobada = estado === 'APPROVED';
-  if (!aprobada && !['DECLINED', 'VOIDED', 'ERROR'].includes(estado)) {
-    return { status: 200, body: { ok: true, omitido: estado } };
-  }
-
-  const rpcNombre =
-    flow === 'cliente'
-      ? 'wompi_acreditar_cliente'
-      : flow === 'servicio'
-        ? 'wompi_acreditar_servicio'
-        : 'wompi_acreditar';
-  const rpcRes = await dbRpc<{
-    ok?: boolean;
-    estado?: string;
-    omitido?: string;
-    request_id?: string;
-  }>(env, rpcNombre, {
-    p_reference: ref,
-    p_tx: id,
-    p_centavos: Number(real.amount_in_cents ?? 0),
-    p_aprobada: aprobada,
+  return applyWompiTransaction(env, flow, ref, {
+    id,
+    status: String(real.status),
+    amount_in_cents: Number(real.amount_in_cents ?? 0),
   });
-  if (rpcRes.ok && !rpcRes.data?.omitido) {
-    await notifyWompiOutcome(env, flow, ref, id, aprobada, estado);
-  }
-  return {
-    status: rpcRes.ok ? 200 : 400,
-    body: { ok: rpcRes.ok, resultado: rpcRes.data },
-  };
 }
 
 async function notifyWompiOutcome(
@@ -159,6 +251,7 @@ async function notifyWompiOutcome(
   txId: string,
   aprobada: boolean,
   rawStatus: string,
+  amountCents = 0,
 ): Promise<void> {
   try {
     const site = env.SITE_URL || 'https://domixmensajeria.com';
@@ -198,6 +291,21 @@ async function notifyWompiOutcome(
               reference_code: `${ref} / ${txId}`,
             },
       });
+      if (aprobada) {
+        await dispatchServerConversion(env, {
+          eventName: 'Purchase',
+          eventId: ref,
+          source: 'wompi_webhook',
+          appHost: 'domixmensajeria.com',
+          pagePath: '/cuenta',
+          value: Number(r.monto) || Math.round(amountCents / 100),
+          currency: 'COP',
+          phone: r.phone10,
+          email: clis[0]?.email,
+          firstName: name,
+          metadata: { wompi_flow: 'cliente_wallet', wompi_tx: txId },
+        });
+      }
       return;
     }
 
@@ -242,6 +350,21 @@ async function notifyWompiOutcome(
               reference_code: `${ref} / ${txId}`,
             },
       });
+      if (aprobada) {
+        await dispatchServerConversion(env, {
+          eventName: 'Purchase',
+          eventId: ref,
+          source: 'wompi_webhook',
+          appHost: 'app.domixmensajeria.com',
+          pagePath: '/ganancias',
+          value: Number(r.monto) || Math.round(amountCents / 100),
+          currency: 'COP',
+          phone: p.phone_number,
+          email: p.email,
+          firstName: p.first_name,
+          metadata: { wompi_flow: 'conductor_wallet', wompi_tx: txId },
+        });
+      }
       return;
     }
 
@@ -292,6 +415,21 @@ async function notifyWompiOutcome(
             reference_code: ref,
           },
     });
+    if (aprobada) {
+      await dispatchServerConversion(env, {
+        eventName: 'Purchase',
+        eventId: ref,
+        source: 'wompi_webhook',
+        appHost: 'domixmensajeria.com',
+        pagePath: '/pedir/pago',
+        value: Number(pago.monto) || Math.round(amountCents / 100),
+        currency: 'COP',
+        phone,
+        email: sr?.cliente_email,
+        firstName: sr?.contact_name,
+        metadata: { wompi_flow: 'servicio', tracking_code: trackingCode, wompi_tx: txId },
+      });
+    }
   } catch {
     // Nunca fallar el ACK del webhook de Wompi por un fallo secundario de notificación.
   }

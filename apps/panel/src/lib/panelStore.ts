@@ -784,12 +784,21 @@ const INITIAL_STATE: PanelState = {
     },
     {
       id: 'av-5',
-      title: 'Pago 48h dispersado',
-      subtitle: 'Confirmación Nequi / Daviplata al conductor',
-      active: false,
+      title: 'Pago 48h y Reto Express',
+      subtitle: 'Confirmación Nequi / Daviplata + avance 65 o 73 viajes',
+      active: true,
       channel: 'WhatsApp',
       template:
-        'Domix te transfirió tu liquidación por placa {Placa}. Verifica tu Nequi en los próximos minutos.',
+        'Domix te transfirió tu liquidación por placa {Placa} y actualizó tu avance en el Reto Express de 4 días.',
+    },
+    {
+      id: 'av-6',
+      title: 'Banner Carrusel · Top 3 y Puntos Domix',
+      subtitle: 'Carrusel rotativo mensual + canje de Puntos Domix a Wallet',
+      active: true,
+      channel: 'Push',
+      template:
+        '¡Felicidades Top 3 repartidores del mes y ganadores de Puntos Domix en Buenaventura y Cali!',
     },
   ],
   selectedNoticeId: 'av-1',

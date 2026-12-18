@@ -1,6 +1,6 @@
-import { clienteWompiCrearRecarga } from '@domix/api';
-import { copFormatter } from '@domix/core';
-import { useDomixFeedback } from '@domix/ui';
+import { iniciarRecargaClienteWompi } from '@domix/api';
+import { copFormatter, PUNTOS_DOMIX_MIN_CANJE, valorarPuntosDomixWallet } from '@domix/core';
+import { trackDomixEvent, useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowUpRight, ChevronRight, MapPin, Nfc, Plus, User } from 'lucide-react';
@@ -14,6 +14,33 @@ export function Cuenta() {
   const { openModal, toast } = useDomixFeedback();
   const navigate = useNavigate();
   const [balance, setBalance] = useState(45000);
+  const [puntos, setPuntos] = useState(140);
+
+  const openCanjeModal = () => {
+    const min = PUNTOS_DOMIX_MIN_CANJE;
+    const canCanjear = puntos >= min;
+    const bonoCop = valorarPuntosDomixWallet(puntos);
+    openModal({
+      badge: 'Puntos Domix · Alcanzables',
+      title: canCanjear ? 'Canjear puntos a tu Wallet' : `Te faltan ${min - puntos} puntos`,
+      subtitle:
+        'Acumula puntos con cada domicilio, mandado o viaje a Cali (vence cada 60 días) y conviértelos directo en Saldo Domix.',
+      summaryRows: [
+        { label: 'Puntos disponibles', value: `${puntos} pts` },
+        { label: 'Equivalente en Saldo Domix', value: copFormatter(bonoCop) },
+        { label: 'Mínimo para redimir', value: `${min} pts ($5.000)` },
+      ],
+      confirmLabel: canCanjear
+        ? `Abonar ${copFormatter(bonoCop)} a mi Wallet`
+        : 'Seguir acumulando',
+      onConfirm: () => {
+        if (!canCanjear) return;
+        setBalance((b) => b + bonoCop);
+        setPuntos(0);
+        toast(`¡Listo! Se abonaron ${copFormatter(bonoCop)} a tu Saldo Domix.`, 'success');
+      },
+    });
+  };
 
   const openRecargarModal = () => {
     openModal({
@@ -42,8 +69,23 @@ export function Cuenta() {
       ],
       confirmLabel: 'Continuar con Wompi',
       onConfirm: async (v) => {
-        const monto = Math.max(5000, Number(v.monto) || 20000);
-        await clienteWompiCrearRecarga('3157924906', 'Yuli Riascos', monto).catch(() => undefined);
+        const monto = Math.max(10000, Number(v.monto) || 20000);
+        trackDomixEvent({
+          eventName: 'InitiateCheckout',
+          value: monto,
+          currency: 'COP',
+          metadata: { wompi_flow: 'cliente_wallet', metodo: v.metodo || 'Nequi / PSE' },
+        });
+        const checkout = await iniciarRecargaClienteWompi(
+          '3157924906',
+          'Yuli Riascos',
+          monto,
+        ).catch(() => null);
+        if (checkout?.data?.url) {
+          toast(`Redirigiendo a Wompi por ${copFormatter(monto)}…`, 'success');
+          window.open(checkout.data.url, '_blank', 'noopener');
+          return;
+        }
         setBalance((b) => b + monto);
         toast(`Recarga de ${copFormatter(monto)} acreditada en tu tarjeta Domix.`, 'success');
       },
@@ -56,7 +98,7 @@ export function Cuenta() {
       title: 'Tus recibos recientes',
       summaryRows: [
         { label: 'Hoy · Encomienda Bellavista', value: '-$10.200' },
-        { label: 'Ayer · Trámite EPS', value: '-$7.000' },
+        { label: 'Ayer · Mandado / Trámite EPS', value: '-$7.000' },
         { label: 'Bono Domix pedido #10', value: '+$5.000' },
         { label: 'Saldo disponible', value: copFormatter(balance) },
       ],
@@ -183,6 +225,52 @@ export function Cuenta() {
                 <path d="M13 16H8"></path>
               </svg>
               Recibos
+            </button>
+          </div>
+          <div
+            role="region"
+            aria-label="Puntos Domix"
+            style={{
+              background: 'linear-gradient(135deg, #0E2238 0%, #1F4766 100%)',
+              color: '#FFFFFF',
+              borderRadius: 22,
+              padding: '14px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              marginBottom: 4,
+            }}
+          >
+            <div>
+              <div
+                style={{ fontSize: 11, fontWeight: 700, color: '#B5CE9E', letterSpacing: '.04em' }}
+              >
+                PUNTOS DOMIX · VENCE EN 54 DÍAS
+              </div>
+              <div style={{ fontSize: 17, fontWeight: 800, marginTop: 2 }}>
+                {puntos} pts · {copFormatter(valorarPuntosDomixWallet(puntos))}
+              </div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,.82)', marginTop: 2 }}>
+                Meta accesible desde {PUNTOS_DOMIX_MIN_CANJE} pts · Canje directo a Wallet
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={openCanjeModal}
+              style={{
+                border: 0,
+                borderRadius: 999,
+                padding: '9px 14px',
+                background: '#B5CE9E',
+                color: '#0E2238',
+                fontWeight: 800,
+                fontSize: 12,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              Canjear
             </button>
           </div>
           {bono ? (
