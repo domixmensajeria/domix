@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Landing en el celular</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+@keyframes flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@keyframes mece{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}@keyframes rebota{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-2px) rotate(-.6deg)}60%{transform:translateY(1px) rotate(.3deg)}}
+@keyframes tira{to{transform:translateX(-100%)}}@keyframes abre{0%,14%{transform:translateX(0);animation-timing-function:steps(17)}46%,74%{transform:translateX(-94.4444%);animation-timing-function:steps(17)}96%,100%{transform:translateX(0)}}
+@keyframes late{0%{transform:scale(.5);opacity:.55}100%{transform:scale(1.9);opacity:0}}@keyframes brillo{0%,55%{transform:translateX(-140%) skewX(-18deg)}90%,100%{transform:translateX(320%) skewX(-18deg)}}@keyframes entra{from{opacity:0;transform:translateY(16px)}}@keyframes tilin{0%,50%,100%{transform:rotate(0)}8%,24%{transform:rotate(11deg)}16%,32%{transform:rotate(-10deg)}40%{transform:rotate(4deg)}}@keyframes avanza{to{stroke-dashoffset:0}}@keyframes corre{to{background-position:-48px 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}a{color:inherit}a:hover{color:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #6E8F52;outline-offset:2px}input[type=range]{accent-color:#6E8F52}
+</style>
+</helmet>
+<div style="position:relative;overflow:hidden;box-sizing:border-box;width:390px;height:844px;color:#0E2238;background:#FFFFFF;font-family:Manrope,'Segoe UI',system-ui,sans-serif">
+<div style="width:390px;height:844px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none"><dc-import name="Landing" hint-size="390px,844px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

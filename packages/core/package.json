@@ -1,0 +1,20 @@
+{
+  "name": "@domix/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./links": "./src/links.ts",
+    "./pricing": "./src/pricing.ts",
+    "./format": "./src/format.ts",
+    "./viewmodels": "./src/viewmodels.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^3.0.0"
+  }
+}

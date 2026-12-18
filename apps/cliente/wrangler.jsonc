@@ -1,0 +1,12 @@
+{
+  // Workers Static Assets (SPA). Deploy: `pnpm --filter @domix/cliente deploy`
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "domix-cliente",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+  "routes": [{ "pattern": "domixmensajeria.com", "custom_domain": true }],
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+}

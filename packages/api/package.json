@@ -1,0 +1,24 @@
+{
+  "name": "@domix/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./storage": "./src/storage.ts",
+    "./rpcs": "./src/rpcs.ts",
+    "./functions": "./src/functions.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@domix/core": "workspace:*",
+    "@supabase/supabase-js": "^2.112.1"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.7"
+  }
+}

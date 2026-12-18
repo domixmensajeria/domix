@@ -1,0 +1,306 @@
+import type { ServiceType } from '@domix/core/pricing';
+import { callRpc } from './client';
+import type { PanelRole } from './storage';
+
+// ───────────── Autenticación y Equipo ─────────────
+
+export const iniciarSesion = (p_usuario: string, p_clave: string) =>
+  callRpc('iniciar_sesion', { p_usuario, p_clave });
+
+export const iniciarSesionVerificada = (p_usuario: string, p_token: string) =>
+  callRpc('iniciar_sesion_verificada', { p_usuario, p_token });
+
+export const validarSesion = (p_token: string) => callRpc('validar_sesion', { p_token });
+
+export const cerrarSesion = (p_token: string) => callRpc('cerrar_sesion', { p_token });
+
+export const asignarClave = (p_profile_id: string, p_clave: string) =>
+  callRpc('asignar_clave', { p_profile_id, p_clave });
+
+export const adminAsignarClave = (p_profile_id: string, p_clave: string) =>
+  callRpc('admin_asignar_clave', { p_profile_id, p_clave });
+
+export const listarEquipoPanel = () => callRpc('listar_equipo_panel');
+
+export const crearCuentaPanel = (params: {
+  p_nombre: string;
+  p_apellido: string;
+  p_celular: string;
+  p_correo: string;
+  p_clave: string;
+  p_rol: PanelRole;
+}) => callRpc('crear_cuenta_panel', params);
+
+export const toggleUsuarioPanel = (p_profile_id: string, p_activo: boolean) =>
+  callRpc('toggle_usuario_panel', { p_profile_id, p_activo });
+
+export const estadoVerificacion = (p_phone: string, p_token: string) =>
+  callRpc('estado_verificacion', { p_phone, p_token });
+
+export const revocarDispositivo = (p_token: string) => callRpc('revocar_dispositivo', { p_token });
+
+// ───────────── Pedidos Urbanos, PIN y Chat ─────────────
+
+export interface CrearSolicitudPayload {
+  service_type: ServiceType;
+  contact_name: string;
+  contact_phone: string;
+  cliente_email?: string;
+  description?: string;
+  instrucciones_detalladas?: string;
+  servicio_especial?: Record<string, unknown>;
+  pickup_address: string;
+  dropoff_address: string;
+  pickup_lat: number;
+  pickup_lon: number;
+  dropoff_lat: number;
+  dropoff_lon: number;
+  distance_km: number;
+  eta_minutes: number;
+  price: number;
+  price_breakdown?: Record<string, unknown>;
+  max_budget?: number;
+  payment_method: 'cash' | 'transfer' | 'wallet';
+  turbo?: boolean;
+  branch_id?: string;
+  device_token?: string | null;
+  wait_minutes?: number;
+  included_wait_minutes?: number;
+  wait_per_minute?: number;
+}
+
+export const crearSolicitud = (p: CrearSolicitudPayload) => callRpc('crear_solicitud', { p });
+
+export const calcularTarifaMandado = (params: {
+  p_distance_km: number;
+  p_wait_minutes?: number;
+  p_base_fare?: number;
+  p_included_wait_minutes?: number;
+  p_per_km?: number;
+  p_wait_per_minute?: number;
+}) => callRpc('calcular_tarifa_mandado', params);
+
+export const actualizarEsperaMandado = (p_request_id: string, p_wait_minutes: number) =>
+  callRpc('actualizar_espera_mandado', { p_request_id, p_wait_minutes });
+
+export const vincularGoogleSesion = (p_phone?: string) =>
+  callRpc('vincular_google_sesion', { p_phone: p_phone ?? null });
+
+export const nearbyRequestsForCourier = (p_lat: number, p_lon: number, p_radius_meters: number) =>
+  callRpc('nearby_requests_for_courier', { p_lat, p_lon, p_radius_meters });
+
+export const trackServiceRequest = (p_tracking_code: string) =>
+  callRpc('track_service_request', { p_tracking_code });
+
+export const misViajes = (p_phone: string, p_token?: string | null) =>
+  callRpc('mis_viajes', { p_phone, p_token: p_token ?? null });
+
+export const misPedidos = (p_phone: string) => callRpc('mis_pedidos', { p_phone });
+
+export const confirmDelivery = (p_request_id: string, p_pin: string) =>
+  callRpc('confirm_delivery', { p_request_id, p_pin });
+
+export const adminDeliveryPin = (p_request_id: string) =>
+  callRpc('admin_delivery_pin', { p_request_id });
+
+export const guardarTarifasSede = (p_branch_id: string, p_rules: Record<string, unknown>) =>
+  callRpc('guardar_tarifas_sede', { p_branch_id, p_rules });
+
+export const chatListar = (
+  p_codigo: string,
+  p_phone?: string | null,
+  p_token?: string | null,
+  p_desde?: string | null,
+) => callRpc('chat_listar', { p_codigo, p_phone, p_token, p_desde });
+
+export const chatEnviar = (params: Record<string, unknown>) => callRpc('chat_enviar', params);
+export const chatAudio = (params: Record<string, unknown>) => callRpc('chat_audio', params);
+export const chatNoLeidos = (params: Record<string, unknown>) => callRpc('chat_no_leidos', params);
+export const chatContexto = (params: Record<string, unknown>) => callRpc('chat_contexto', params);
+
+// ───────────── Viajes y Encomiendas Cali ─────────────
+
+export const caliSalidasPublicas = (p_origen?: string) =>
+  callRpc('cali_salidas_publicas', p_origen ? { p_origen } : undefined);
+
+export const caliReservar = (p: Record<string, unknown>) => callRpc('cali_reservar', { p });
+
+export const caliTicket = (p_codigo: string, p_telefono: string) =>
+  callRpc('cali_ticket', { p_codigo, p_telefono });
+
+export const caliMisTickets = (p_phone: string, p_token?: string | null) =>
+  callRpc('cali_mis_tickets', { p_phone, p_token: p_token ?? null });
+
+export const caliCancelar = (p_codigo: string, p_telefono: string) =>
+  callRpc('cali_cancelar', { p_codigo, p_telefono });
+
+export const caliMisSalidas = () => callRpc('cali_mis_salidas');
+
+export const caliProgramarMiSalida = (p: Record<string, unknown>) =>
+  callRpc('cali_programar_mi_salida', { p });
+
+export const caliCambiarEstadoSalida = (params: Record<string, unknown>) =>
+  callRpc('cali_cambiar_estado_salida', params);
+
+export const caliMarcarAbordado = (params: Record<string, unknown>) =>
+  callRpc('cali_marcar_abordado', params);
+
+export const trasladarPasajeroCali = (params: Record<string, unknown>) =>
+  callRpc('trasladar_pasajero_cali', params);
+
+export const caliConductoresElegibles = () => callRpc('cali_conductores_elegibles');
+export const caliTarifasEncomienda = () => callRpc('cali_tarifas_encomienda');
+
+export const caliGuardarTarifasEncomienda = (p: Record<string, unknown>) =>
+  callRpc('cali_guardar_tarifas_encomienda', { p });
+
+export const caliCalcularTarifaEncomienda = (params: Record<string, unknown>) =>
+  callRpc('cali_calcular_tarifa_encomienda', params);
+
+export const caliCrearEncomienda = (p: Record<string, unknown>) =>
+  callRpc('cali_crear_encomienda', { p });
+
+export const caliConductorCrearEncomienda = (p: Record<string, unknown>) =>
+  callRpc('cali_conductor_crear_encomienda', { p });
+
+export const caliEncomiendaAvanzar = (params: Record<string, unknown>) =>
+  callRpc('cali_encomienda_avanzar', params);
+
+export const liquidarConductorCali = (p_salida_id: string, p_liquidado: boolean, p_nota?: string) =>
+  callRpc('liquidar_conductor_cali', { p_salida_id, p_liquidado, p_nota: p_nota ?? '' });
+
+// ───────────── Entrega Masiva B2B ─────────────
+
+export const crearEntregaMasiva = (p: Record<string, unknown>) =>
+  callRpc('crear_entrega_masiva', { p });
+
+export const misEntregasMasivas = (p_telefono: string) =>
+  callRpc('mis_entregas_masivas', { p_telefono });
+
+export const panelActualizarEntregaMasiva = (p_id: string, p_estado: string, p_notas?: string) =>
+  callRpc('panel_actualizar_entrega_masiva', { p_id, p_estado, p_notas: p_notas ?? null });
+
+// ───────────── Conductores, Ganancias, Wallets, Wompi y Bonos ─────────────
+
+export const aprobarSolicitudConductor = (p_id: string) =>
+  callRpc('aprobar_solicitud_conductor', { p_id });
+
+export const rechazarSolicitudConductor = (p_id: string, p_notas: string) =>
+  callRpc('rechazar_solicitud_conductor', { p_id, p_notas });
+
+export const registrarDocumento = (params: Record<string, unknown>) =>
+  callRpc('registrar_documento', params);
+
+export const revisarDocumento = (params: Record<string, unknown>) =>
+  callRpc('revisar_documento', params);
+
+export const guardarVehiculo = (params: Record<string, unknown>) =>
+  callRpc('guardar_vehiculo', params);
+
+export const guardarPreferencias = (params: Record<string, unknown>) =>
+  callRpc('guardar_preferencias', params);
+
+export const guardarCuentaRetiro = (params: Record<string, unknown>) =>
+  callRpc('guardar_cuenta_retiro', params);
+
+export const conductorResumen = (p_dias: number) => callRpc('conductor_resumen', { p_dias });
+
+export const saldoRepartidor = (p_courier_id: string) =>
+  callRpc('saldo_repartidor', { p_courier_id });
+
+export const solicitarRetiro = (params: Record<string, unknown>) =>
+  callRpc('solicitar_retiro', params);
+
+export const resolverRetiro = (params: Record<string, unknown>) =>
+  callRpc('resolver_retiro', params);
+
+export const retiros48hPanel = () => callRpc('retiros_48h_panel');
+
+export const registrarDispersion48h = (
+  p_courier_id: string,
+  p_monto: number,
+  p_referencia: string,
+  p_nota?: string,
+) =>
+  callRpc('registrar_dispersion_48h', {
+    p_courier_id,
+    p_monto,
+    p_referencia,
+    p_nota: p_nota ?? '',
+  });
+
+export const porcentajesConductor = () => callRpc('porcentajes_conductor');
+export const listarComisiones = () => callRpc('listar_comisiones');
+export const setComision = (p_tipo: string, p_pct: number) =>
+  callRpc('set_comision', { p_tipo, p_pct });
+export const quitarComision = (p_tipo: string) => callRpc('quitar_comision', { p_tipo });
+
+export const walletEstado = (p_courier_id: string) => callRpc('wallet_estado', { p_courier_id });
+export const walletResumen = () => callRpc('wallet_resumen');
+export const setWalletConfig = (p_modo: string, p_tipos: string[], p_minimo: number) =>
+  callRpc('set_wallet_config', { p_modo, p_tipos, p_minimo });
+
+export const solicitarRecarga = (params: Record<string, unknown>) =>
+  callRpc('solicitar_recarga', params);
+export const listarRecargas = () => callRpc('listar_recargas');
+export const resolverRecarga = (params: Record<string, unknown>) =>
+  callRpc('resolver_recarga', params);
+export const ajustarWallet = (params: Record<string, unknown>) => callRpc('ajustar_wallet', params);
+
+export const taxiPilotoConfig = () => callRpc('taxi_piloto_config');
+export const setTaxiPilotoConfig = (p_activo: string, p_monto: number, p_viajes: number) =>
+  callRpc('set_taxi_piloto_config', { p_activo, p_monto, p_viajes });
+
+export const wompiCrearRecarga = (p_courier_id: string, p_monto: number) =>
+  callRpc<{ reference: string; amount_in_cents: number }>('wompi_crear_recarga', {
+    p_courier_id,
+    p_monto,
+  });
+export const wompiEstado = (p_reference: string) => callRpc('wompi_estado', { p_reference });
+
+export const clienteWalletEstado = (p_phone: string) =>
+  callRpc('cliente_wallet_estado', { p_phone });
+export const clienteMarcarBonosLeidos = (p_phone: string) =>
+  callRpc('cliente_marcar_bonos_leidos', { p_phone });
+
+export const clienteWompiCrearRecarga = (p_phone: string, p_nombre: string, p_monto: number) =>
+  callRpc<{ reference: string; amount_in_cents: number }>('cliente_wompi_crear_recarga', {
+    p_phone,
+    p_nombre,
+    p_monto,
+  });
+
+export const clienteWompiCrearPagoServicio = (
+  p_phone: string,
+  p_request_id: string,
+  p_monto: number,
+) =>
+  callRpc<{ reference: string; amount_in_cents: number }>('cliente_wompi_crear_pago_servicio', {
+    p_phone,
+    p_request_id,
+    p_monto,
+  });
+
+export const wompiClienteEstado = (p_reference: string) =>
+  callRpc('wompi_cliente_estado', { p_reference });
+
+export const buscarDestinatariosSaldo = (p_query: string) =>
+  callRpc('buscar_destinatarios_saldo', { p_query });
+
+export const ajustarSaldo = (p_courier_id: string, p_monto: number, p_motivo: string) =>
+  callRpc('ajustar_saldo', { p_courier_id, p_monto, p_motivo });
+
+export const ajustarSaldoCliente = (
+  p_phone: string,
+  p_nombre: string,
+  p_monto: number,
+  p_motivo: string,
+) => callRpc('ajustar_saldo_cliente', { p_phone, p_nombre, p_monto, p_motivo });
+
+export const listarAjustes = () => callRpc('listar_ajustes');
+export const listarAjustesClientes = () => callRpc('listar_ajustes_clientes');
+
+export const courierBonosNoLeidos = (p_courier_id: string) =>
+  callRpc('courier_bonos_no_leidos', { p_courier_id });
+export const courierMarcarBonosLeidos = (p_courier_id: string) =>
+  callRpc('courier_marcar_bonos_leidos', { p_courier_id });

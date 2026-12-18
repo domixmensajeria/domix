@@ -1,0 +1,46 @@
+name: Deploy to Cloudflare
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - name: cliente
+            cmd: pnpm --filter @domix/cliente build && pnpm --filter @domix/api-worker exec wrangler deploy --config apps/cliente/wrangler.jsonc
+          - name: negocios
+            cmd: pnpm --filter @domix/negocios build && pnpm --filter @domix/api-worker exec wrangler deploy --config apps/negocios/wrangler.jsonc
+          - name: operadores
+            cmd: pnpm --filter @domix/operadores build && pnpm --filter @domix/api-worker exec wrangler deploy --config apps/operadores/wrangler.jsonc
+          - name: panel
+            cmd: pnpm --filter @domix/panel build && pnpm --filter @domix/api-worker exec wrangler deploy --config apps/panel/wrangler.jsonc
+          - name: api
+            cmd: pnpm --filter @domix/api-worker exec wrangler deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Deploy ${{ matrix.target.name }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_URL_CLIENTE: https://domixmensajeria.com
+          VITE_URL_NEGOCIOS: https://negocios.domixmensajeria.com
+          VITE_URL_OPERADORES: https://app.domixmensajeria.com
+          VITE_URL_PANEL: https://panel.domixmensajeria.com
+          VITE_API_URL: https://api.domixmensajeria.com
+          VITE_GTM_ID: ${{ vars.VITE_GTM_ID }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+        run: ${{ matrix.target.cmd }}

@@ -1,0 +1,166 @@
+import { normTel } from '@domix/core/format';
+import { getSupabaseClient } from './client';
+import { clienteWompiCrearPagoServicio, clienteWompiCrearRecarga, wompiCrearRecarga } from './rpcs';
+import { getSession, setDeviceToken, setSession, type DomixSession } from './storage';
+
+type EnvMeta = { env?: Record<string, string | undefined> };
+
+export const API_BASE_URL = (
+  (import.meta as unknown as EnvMeta).env?.VITE_API_URL || 'https://api.domixmensajeria.com'
+).replace(/\/$/, '');
+
+export async function apiGatewayFetch<T = unknown>(
+  path: string,
+  init: RequestInit = {},
+): Promise<{ data: T | null; error: Error | null }> {
+  const headers = new Headers(init.headers);
+  const sesion = getSession();
+  if (sesion?.token && !headers.has('x-domix-token')) {
+    headers.set('x-domix-token', sesion.token);
+  }
+  if (!headers.has('Content-Type') && init.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+    const body = (await res.json().catch(() => null)) as T | { error?: string } | null;
+    if (!res.ok) {
+      const msg = (body as { error?: string } | null)?.error ?? `HTTP ${res.status}`;
+      return { data: null, error: new Error(msg) };
+    }
+    return { data: body as T, error: null };
+  } catch (err) {
+    return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
+  }
+}
+
+async function invokeFn<T = unknown>(
+  name: string,
+  body: Record<string, unknown>,
+): Promise<{ data: T | null; error: Error | null }> {
+  const sb = getSupabaseClient();
+  const { data, error } = await sb.functions.invoke(name, { body });
+  if (error) return { data: null, error: new Error(error.message) };
+  return { data: data as T, error: null };
+}
+
+/** Edge Function `verificar-telefono`: usa `{ accion: 'enviar' | 'comprobar', telefono, ... }`. */
+export const verificarTelefonoEnviar = (phone: string) =>
+  invokeFn<{ ok: boolean; provisional?: boolean; omitido?: boolean }>('verificar-telefono', {
+    accion: 'enviar',
+    telefono: normTel(phone),
+  });
+
+export async function verificarTelefonoConfirmar(
+  phone: string,
+  code: string,
+  dispositivo?: string,
+) {
+  const phone10 = normTel(phone);
+  const res = await invokeFn<{ ok: boolean; token?: string; dias?: number; pedidos?: string[] }>(
+    'verificar-telefono',
+    {
+      accion: 'comprobar',
+      telefono: phone10,
+      codigo: code,
+      ...(dispositivo ? { dispositivo } : {}),
+    },
+  );
+  if (res.data?.token) {
+    setDeviceToken({
+      token: res.data.token,
+      phone: phone10,
+      desde: new Date().toISOString(),
+    });
+  }
+  return res;
+}
+
+export const registroConductor = (
+  action:
+    | 'config'
+    | 'iniciar'
+    | 'iniciar_rapido'
+    | 'actualizar'
+    | 'retomar'
+    | 'confirmar_correo'
+    | 'enviar'
+    | 'estado',
+  payload: Record<string, unknown> = {},
+) => invokeFn('registro-conductor', { action, ...payload });
+
+/** Edge Function `wompi-firma`: recibe `{ reference, tracking_code? }` y devuelve `{ ok, url }`. */
+export const wompiFirmar = (reference: string, trackingCode?: string) =>
+  invokeFn<{ ok: boolean; url: string }>('wompi-firma', {
+    reference,
+    ...(trackingCode ? { tracking_code: trackingCode } : {}),
+  });
+
+/** Recarga de billetera de cliente (`DXC-...`) -> checkout firmado de Wompi. */
+export async function iniciarRecargaClienteWompi(phone: string, nombre: string, monto: number) {
+  const created = await clienteWompiCrearRecarga(normTel(phone), nombre, monto);
+  if (created.error || !created.data?.reference) return created;
+  return wompiFirmar(created.data.reference);
+}
+
+/** Pago directo de un pedido urbano (`DXS-...`) -> checkout firmado de Wompi. */
+export async function iniciarPagoServicioWompi(
+  phone: string,
+  requestId: string,
+  monto: number,
+  trackingCode?: string,
+) {
+  const created = await clienteWompiCrearPagoServicio(normTel(phone), requestId, monto);
+  if (created.error || !created.data?.reference) return created;
+  return wompiFirmar(created.data.reference, trackingCode);
+}
+
+/** Recarga de billetera de conductor / Plan Piloto Taxi (`DX-...`) -> checkout Wompi. */
+export async function iniciarRecargaConductorWompi(courierId: string, monto: number) {
+  const created = await wompiCrearRecarga(courierId, monto);
+  if (created.error || !created.data?.reference) return created;
+  return wompiFirmar(created.data.reference);
+}
+
+// ───────────── Google Auth (Supabase Self-Hosted Easypanel + Google One-Tap) ─────────────
+
+export async function signInWithGoogleOAuth(redirectTo?: string) {
+  const sb = getSupabaseClient();
+  const target = redirectTo ?? (typeof window !== 'undefined' ? window.location.origin : undefined);
+  return sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: target ? { redirectTo: target } : undefined,
+  });
+}
+
+export async function exchangeGoogleIdToken(idToken: string, phone?: string) {
+  const res = await apiGatewayFetch<{
+    ok: boolean;
+    linked: boolean;
+    token?: string;
+    profile_id?: string;
+    role?: DomixSession['role'];
+    nombre?: string;
+    email?: string;
+  }>('/api/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ id_token: idToken, ...(phone ? { phone: normTel(phone) } : {}) }),
+  });
+  if (res.data?.linked && res.data.token) {
+    setSession({
+      token: res.data.token,
+      profileId: res.data.profile_id,
+      role: res.data.role,
+      firstName: res.data.nombre,
+    });
+  }
+  return res;
+}
+
+export const cotizarMandadoViaApi = (distanceKm: number, waitMinutes: number) =>
+  apiGatewayFetch('/api/mandado/cotizar', {
+    method: 'POST',
+    body: JSON.stringify({ distanceKm, waitMinutes }),
+  });
+
+export const estadoServiciosApi = () => apiGatewayFetch('/api/status');

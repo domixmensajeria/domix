@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /registro
+Disallow: /home
+Disallow: /ganancias
+Disallow: /cuenta
+Disallow: /cali

@@ -1,0 +1,30 @@
+{
+  "name": "domix-platform",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:cliente": "pnpm --filter @domix/cliente dev",
+    "dev:negocios": "pnpm --filter @domix/negocios dev",
+    "dev:operadores": "pnpm --filter @domix/operadores dev",
+    "dev:panel": "pnpm --filter @domix/panel dev",
+    "build": "pnpm -r --filter \"./apps/*\" build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "pnpm -r --filter \"./packages/*\" --filter \"./workers/*\" --filter \"@domix/panel\" --if-present test",
+    "visual": "pnpm --filter @domix/visual test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

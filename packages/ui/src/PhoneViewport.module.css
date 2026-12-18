@@ -1,0 +1,14 @@
+.viewport {
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: #e9e5dd;
+}
+.frame {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  height: 100dvh;
+  overflow: hidden;
+  background: #fff;
+}

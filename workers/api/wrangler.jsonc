@@ -1,0 +1,33 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "domix-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "SUPABASE_URL": "https://pwgofasontumxgzahuph.supabase.co",
+    "SITE_URL": "https://domixmensajeria.com",
+    "APP_URL": "https://app.domixmensajeria.com",
+    "ANTHROPIC_MODEL": "claude-sonnet-4-5",
+    "WHATSAPP_PHONE_NUMBER_ID": "1423563494182012",
+    "WOMPI_PUBLIC_KEY": "pub_prod_jzLjKsReqO81ScnWNQPgetqgIGbo1Chd",
+    "RESEND_FROM": "Domix <onboarding@resend.dev>",
+    "EMAIL_OPERACIONES": "domixmensajeriasas@gmail.com",
+    "GOOGLE_CLIENT_ID": "",
+    "ALLOWED_ORIGINS": "https://domixmensajeria.com,https://negocios.domixmensajeria.com,https://app.domixmensajeria.com,https://panel.domixmensajeria.com,http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003",
+  },
+  "routes": [{ "pattern": "api.domixmensajeria.com", "custom_domain": true }],
+  "secrets": {
+    "required": [
+      "SUPABASE_ANON_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "WHATSAPP_VERIFY_TOKEN",
+      "RESEND_API_KEY",
+    ],
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 },
+  },
+}

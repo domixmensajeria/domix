@@ -1,0 +1,12 @@
+﻿node_modules
+dist
+.wrangler
+.dev.vars
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.turbo
+playwright-report
+test-results
+tools/visual/__screens__/

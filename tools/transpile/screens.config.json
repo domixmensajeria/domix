@@ -1,0 +1,75 @@
+{
+  "$comment": "Route names follow the production contract (doc 02, sec. 13): never rename these. Wompi returns to /cuenta?recarga=DXC-..., /seguimiento/:code?pago=DXS-..., and app.* /ganancias?recarga=DX-...",
+  "apps": {
+    "cliente": {
+      "host": "domixmensajeria.com",
+      "screens": {
+        "Bienvenida": "/bienvenida",
+        "Acceso": "/acceso",
+        "Verificar": "/verificar",
+        "Permiso": "/permiso",
+        "Main": "/",
+        "Servicios": "/servicios",
+        "Pedir": "/pedir",
+        "Paquete": "/pedir/paquete",
+        "Pago": "/pedir/pago",
+        "Tarjeta": "/pedir/tarjeta",
+        "PagoListo": "/pedir/listo",
+        "Push": "/avisos/celular",
+        "Seguimiento": "/seguimiento/:code",
+        "Chat": "/seguimiento/:code/chat",
+        "Entregado": "/seguimiento/:code/entregado",
+        "Logistica": "/logistica",
+        "CaliSalidas": "/cali",
+        "CaliPuesto": "/cali/puesto",
+        "CaliTicket": "/cali/ticket",
+        "CaliEncomienda": "/cali/encomienda",
+        "Masiva": "/masiva",
+        "Actividad": "/pedidos",
+        "Cuenta": "/cuenta",
+        "Avisos": "/avisos",
+        "WebPedir": "/web/pedir",
+        "WebPago": "/web/pago"
+      }
+    },
+    "negocios": {
+      "host": "negocios.domixmensajeria.com",
+      "screens": { "Landing": "/" },
+      "skip": ["LandingMovil"]
+    },
+    "operadores": {
+      "host": "app.domixmensajeria.com",
+      "screens": {
+        "RepAcceso": "/",
+        "RepRegistro": "/registro",
+        "RepCabina": "/home",
+        "RepOferta": "/home/oferta",
+        "RepEntrega": "/home/entrega",
+        "RepPin": "/home/pin",
+        "RepGanancias": "/ganancias",
+        "RepCuenta": "/cuenta",
+        "PlacaSalida": "/cali",
+        "PlacaProgramar": "/cali/programar",
+        "PlacaCarga": "/cali/encomienda",
+        "PlacaLiquidacion": "/cali/liquidacion",
+        "PlacaWeb": "/cali/panel"
+      }
+    },
+    "panel": {
+      "host": "panel.domixmensajeria.com",
+      "screens": {
+        "AdminInicio": "/",
+        "AdminPedidos": "/pedidos",
+        "AdminCali": "/cali",
+        "AdminMasiva": "/masiva",
+        "AdminBandeja": "/bandeja",
+        "AdminSolicitudes": "/solicitudes",
+        "AdminPagos": "/pagos",
+        "AdminTarifas": "/despacho",
+        "AdminEquipo": "/equipo",
+        "AdminAvisos": "/avisos"
+      }
+    }
+  },
+  "phoneArtboard": { "width": 390, "height": 844 }
+}

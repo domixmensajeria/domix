@@ -1,0 +1,657 @@
+{
+  "artboards": [
+    {
+      "file": "Bienvenida.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Bienvenida",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Acceso.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Entrar",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Verificar.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Tu PIN",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Permiso.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Permiso de avisos",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Inicio",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Servicios.dc.html",
+      "x": 470,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Todos los servicios",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Pedir.dc.html",
+      "x": 940,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Elige y cotiza",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Paquete.dc.html",
+      "x": 1410,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Cuéntanos qué es",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Pago.dc.html",
+      "x": 0,
+      "y": 2580,
+      "w": 390,
+      "h": 844,
+      "title": "Pago en un toque",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Tarjeta.dc.html",
+      "x": 470,
+      "y": 2580,
+      "w": 390,
+      "h": 844,
+      "title": "Agregar tarjeta",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "PagoListo.dc.html",
+      "x": 940,
+      "y": 2580,
+      "w": 390,
+      "h": 844,
+      "title": "Pago listo",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Push.dc.html",
+      "x": 0,
+      "y": 3870,
+      "w": 390,
+      "h": 844,
+      "title": "Avisos en el celular",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Seguimiento.dc.html",
+      "x": 470,
+      "y": 3870,
+      "w": 390,
+      "h": 844,
+      "title": "Seguimiento en vivo",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Chat.dc.html",
+      "x": 940,
+      "y": 3870,
+      "w": 390,
+      "h": 844,
+      "title": "Chat con el repartidor",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Entregado.dc.html",
+      "x": 1410,
+      "y": 3870,
+      "w": 390,
+      "h": 844,
+      "title": "¡Llegó!",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Logistica.dc.html",
+      "x": 0,
+      "y": 5160,
+      "w": 390,
+      "h": 844,
+      "title": "Logística & Carga",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "CaliSalidas.dc.html",
+      "x": 470,
+      "y": 5160,
+      "w": 390,
+      "h": 844,
+      "title": "Cali, salidas",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "CaliPuesto.dc.html",
+      "x": 940,
+      "y": 5160,
+      "w": 390,
+      "h": 844,
+      "title": "Cali, tu puesto",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "CaliTicket.dc.html",
+      "x": 1410,
+      "y": 5160,
+      "w": 390,
+      "h": 844,
+      "title": "Cali, ticket",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "CaliEncomienda.dc.html",
+      "x": 1880,
+      "y": 5160,
+      "w": 390,
+      "h": 844,
+      "title": "Cali, cotizar envío",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Masiva.dc.html",
+      "x": 2350,
+      "y": 5160,
+      "w": 390,
+      "h": 844,
+      "title": "Entrega masiva",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Actividad.dc.html",
+      "x": 0,
+      "y": 6450,
+      "w": 390,
+      "h": 844,
+      "title": "Actividad",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Cuenta.dc.html",
+      "x": 470,
+      "y": 6450,
+      "w": 390,
+      "h": 844,
+      "title": "Cuenta y billetera",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "Avisos.dc.html",
+      "x": 940,
+      "y": 6450,
+      "w": 390,
+      "h": 844,
+      "title": "Centro de avisos",
+      "page": "app",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "WebPedir.dc.html",
+      "x": 0,
+      "y": 7740,
+      "w": 1280,
+      "h": 1000,
+      "title": "Web, pedir",
+      "expand": "fill",
+      "page": "app",
+      "is_interactive": true
+    },
+    {
+      "file": "WebPago.dc.html",
+      "x": 1360,
+      "y": 7740,
+      "w": 1280,
+      "h": 900,
+      "title": "Web, pagar",
+      "expand": "fill",
+      "page": "app",
+      "is_interactive": true
+    },
+    {
+      "file": "Landing.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 7335,
+      "title": "Landing comercial",
+      "expand": "fill",
+      "page": "landing",
+      "is_interactive": true
+    },
+    {
+      "file": "LandingMovil.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Landing en el celular",
+      "page": "landing",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "RepAcceso.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Acceso",
+      "page": "rep",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "RepRegistro.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Inscripción",
+      "page": "rep",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "RepCabina.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Cabina en línea",
+      "page": "rep",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "RepOferta.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Oferta entrante",
+      "page": "rep",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "RepEntrega.dc.html",
+      "x": 0,
+      "y": 994,
+      "w": 390,
+      "h": 844,
+      "title": "Entrega en curso",
+      "page": "rep",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "RepPin.dc.html",
+      "x": 470,
+      "y": 994,
+      "w": 390,
+      "h": 844,
+      "title": "PIN de entrega",
+      "page": "rep",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "RepGanancias.dc.html",
+      "x": 940,
+      "y": 994,
+      "w": 390,
+      "h": 844,
+      "title": "Ganancias",
+      "page": "rep",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "RepCuenta.dc.html",
+      "x": 1410,
+      "y": 994,
+      "w": 390,
+      "h": 844,
+      "title": "Cuenta y documentos",
+      "page": "rep",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "PlacaSalida.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Mi salida",
+      "page": "placas",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "PlacaProgramar.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Programar salida",
+      "page": "placas",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "PlacaCarga.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Registrar carga",
+      "page": "placas",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "PlacaLiquidacion.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Liquidación",
+      "page": "placas",
+      "is_interactive": true,
+      "radius": 44
+    },
+    {
+      "file": "PlacaWeb.dc.html",
+      "x": 0,
+      "y": 994,
+      "w": 1440,
+      "h": 1060,
+      "title": "Panel en el computador",
+      "expand": "fill",
+      "page": "placas",
+      "is_interactive": true
+    },
+    {
+      "file": "AdminInicio.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1180,
+      "title": "Hoy en Domix",
+      "expand": "fill",
+      "page": "admin",
+      "is_interactive": true
+    },
+    {
+      "file": "AdminPedidos.dc.html",
+      "x": 1540,
+      "y": 0,
+      "w": 1440,
+      "h": 1080,
+      "title": "Pedidos en vivo",
+      "expand": "fill",
+      "page": "admin"
+    },
+    {
+      "file": "AdminCali.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 1440,
+      "h": 920,
+      "title": "Viajes a Cali",
+      "expand": "fill",
+      "page": "admin"
+    },
+    {
+      "file": "AdminMasiva.dc.html",
+      "x": 0,
+      "y": 1180,
+      "w": 1440,
+      "h": 900,
+      "title": "Entrega masiva",
+      "expand": "fill",
+      "page": "admin"
+    },
+    {
+      "file": "AdminBandeja.dc.html",
+      "x": 1540,
+      "y": 1180,
+      "w": 1440,
+      "h": 900,
+      "title": "Bandeja WhatsApp",
+      "expand": "fill",
+      "page": "admin"
+    },
+    {
+      "file": "AdminSolicitudes.dc.html",
+      "x": 3080,
+      "y": 1180,
+      "w": 1440,
+      "h": 860,
+      "title": "Solicitudes de conductores",
+      "expand": "fill",
+      "page": "admin"
+    },
+    {
+      "file": "AdminPagos.dc.html",
+      "x": 0,
+      "y": 2360,
+      "w": 1440,
+      "h": 900,
+      "title": "Pagos y dispersión 48 h",
+      "expand": "fill",
+      "page": "admin",
+      "is_interactive": true
+    },
+    {
+      "file": "AdminTarifas.dc.html",
+      "x": 1540,
+      "y": 2360,
+      "w": 1440,
+      "h": 960,
+      "title": "Tarifas y Turbo",
+      "expand": "fill",
+      "page": "admin",
+      "is_interactive": true
+    },
+    {
+      "file": "AdminEquipo.dc.html",
+      "x": 3080,
+      "y": 2360,
+      "w": 1440,
+      "h": 860,
+      "title": "Equipo y roles",
+      "expand": "fill",
+      "page": "admin"
+    },
+    {
+      "file": "AdminAvisos.dc.html",
+      "x": 0,
+      "y": 3540,
+      "w": 1440,
+      "h": 1060,
+      "title": "Avisos y PIN",
+      "expand": "fill",
+      "page": "admin",
+      "is_interactive": true
+    }
+  ],
+  "annotations": [
+    {
+      "id": "f0",
+      "x": 0,
+      "y": -236,
+      "w": 240,
+      "maxW": 2300,
+      "text": "1. Bienvenida y acceso",
+      "kind": "title1",
+      "page": "app"
+    },
+    {
+      "id": "f1",
+      "x": 0,
+      "y": 1054,
+      "w": 240,
+      "maxW": 2300,
+      "text": "2. Pedir",
+      "kind": "title1",
+      "page": "app"
+    },
+    {
+      "id": "f2",
+      "x": 0,
+      "y": 2344,
+      "w": 240,
+      "maxW": 2300,
+      "text": "3. Pagar en un toque",
+      "kind": "title1",
+      "page": "app"
+    },
+    {
+      "id": "f3",
+      "x": 0,
+      "y": 3634,
+      "w": 240,
+      "maxW": 2300,
+      "text": "4. Seguir, conversar y recibir",
+      "kind": "title1",
+      "page": "app"
+    },
+    {
+      "id": "f4",
+      "x": 0,
+      "y": 4924,
+      "w": 240,
+      "maxW": 2300,
+      "text": "5. Logística y Cali",
+      "kind": "title1",
+      "page": "app"
+    },
+    {
+      "id": "f5",
+      "x": 0,
+      "y": 6214,
+      "w": 240,
+      "maxW": 2300,
+      "text": "6. Actividad, billetera y avisos",
+      "kind": "title1",
+      "page": "app"
+    },
+    {
+      "id": "f6",
+      "x": 0,
+      "y": 7504,
+      "w": 240,
+      "maxW": 2300,
+      "text": "7. En el computador",
+      "kind": "title1",
+      "page": "app"
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "app"
+  },
+  "pages": [
+    {
+      "id": "app",
+      "name": "App cliente"
+    },
+    {
+      "id": "landing",
+      "name": "Landing"
+    },
+    {
+      "id": "admin",
+      "name": "Super admin"
+    },
+    {
+      "id": "rep",
+      "name": "App repartidor"
+    },
+    {
+      "id": "placas",
+      "name": "Placas blancas"
+    }
+  ]
+}

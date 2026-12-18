@@ -1,0 +1,258 @@
+.s1 {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  color: #ffffff;
+  background: #0d1d2f;
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+}
+
+.s2 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  object-fit: cover;
+  height: 440px;
+}
+
+.s3 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 440px;
+  background: linear-gradient(
+    180deg,
+    rgba(13, 29, 47, 0.25),
+    rgba(13, 29, 47, 0) 40%,
+    #0d1d2f 100%
+  );
+}
+
+.s4 {
+  position: absolute;
+  left: 24px;
+  top: 28px;
+  color: #ffffff;
+}
+
+.s5 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.06;
+}
+
+.s6 {
+  margin: 0;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  max-width: 152px;
+  color: #dce7ec;
+}
+
+.s7 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding-left: 20px;
+  padding-right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  top: 344px;
+}
+
+.s8 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 58px;
+  border-radius: 29px;
+  background: #ffffff;
+  color: #0e2238;
+  padding-left: 20px;
+  padding-right: 6px;
+  margin-bottom: 6px;
+  box-shadow:
+    0 0 0 1px rgba(14, 34, 56, 0.06),
+    0 2px 6px rgba(14, 34, 56, 0.06),
+    0 24px 48px -20px rgba(14, 34, 56, 0.32);
+}
+
+.s9 {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: #0e2238;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-family: inherit;
+  width: 100%;
+}
+
+.s10 {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  box-sizing: border-box;
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  background: #0e2238;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.s11 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 22px;
+  color: #ffffff;
+  background: #15293e;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  text-decoration: none;
+}
+
+.s12 {
+  position: relative;
+  overflow: hidden;
+  width: 73px;
+  height: 58px;
+  flex-shrink: 0;
+  animation: rebota 0.7s ease-in-out infinite;
+}
+
+.s13 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 438px;
+  height: 58px;
+  max-width: none;
+  animation: tira 0.5s steps(6) infinite;
+}
+
+.s14 {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.s15 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.s16 {
+  font-size: 13px;
+  font-weight: 500;
+  color: #aebccb;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.s17 {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.s18 {
+  font-size: 12px;
+  font-weight: 500;
+  color: #aebccb;
+}
+
+.s19 {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+  color: #ebd9bc;
+}
+
+.s20 {
+  position: relative;
+  overflow: hidden;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.s21 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1296px;
+  height: 72px;
+  max-width: none;
+  animation: abre 5.5s infinite;
+}
+
+.s22 {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.s23 {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  height: 64px;
+  border-radius: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 6px;
+  padding-right: 6px;
+  z-index: 5;
+  background: rgba(30, 56, 80, 0.82);
+  backdrop-filter: blur(22px);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 18px 36px -14px rgba(14, 34, 56, 0.38);
+}
+
+.s24 {
+  width: 60px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #aebccb;
+  text-decoration: none;
+}
+
+.s25 {
+  flex-shrink: 0;
+}
+
+.s26 {
+  height: 52px;
+  border-radius: 26px;
+  padding-left: 18px;
+  padding-right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #f8f2e7;
+  color: #0e2238;
+  text-decoration: none;
+}

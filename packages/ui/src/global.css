@@ -1,0 +1,147 @@
+@import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/500.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+
+/* Base lifted verbatim from the design export (keyframes, focus ring, reduced motion). */
+
+body {
+  margin: 0;
+}
+@keyframes flota {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes mece {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+@keyframes rebota {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  30% {
+    transform: translateY(-2px) rotate(-0.6deg);
+  }
+  60% {
+    transform: translateY(1px) rotate(0.3deg);
+  }
+}
+@keyframes tira {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes abre {
+  0%,
+  14% {
+    transform: translateX(0);
+    animation-timing-function: steps(17);
+  }
+  46%,
+  74% {
+    transform: translateX(-94.4444%);
+    animation-timing-function: steps(17);
+  }
+  96%,
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes late {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes brillo {
+  0%,
+  55% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  90%,
+  100% {
+    transform: translateX(320%) skewX(-18deg);
+  }
+}
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes tilin {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0);
+  }
+  8%,
+  24% {
+    transform: rotate(11deg);
+  }
+  16%,
+  32% {
+    transform: rotate(-10deg);
+  }
+  40% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes avanza {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes corre {
+  to {
+    background-position: -48px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+a {
+  color: inherit;
+}
+a:hover {
+  color: inherit;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #6e8f52;
+  outline-offset: 2px;
+}
+:where(input[type='range']) {
+  accent-color: #6e8f52;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+body {
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}

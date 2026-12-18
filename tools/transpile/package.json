@@ -1,0 +1,10 @@
+{
+  "name": "@domix/transpile",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "lucide": "^1.93.0",
+    "parse5": "^8.1.1"
+  }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¡Llegó!</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@keyframes mece{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}@keyframes rebota{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-2px) rotate(-.6deg)}60%{transform:translateY(1px) rotate(.3deg)}}
+@keyframes tira{to{transform:translateX(-100%)}}@keyframes abre{0%,14%{transform:translateX(0);animation-timing-function:steps(17)}46%,74%{transform:translateX(-94.4444%);animation-timing-function:steps(17)}96%,100%{transform:translateX(0)}}
+@keyframes late{0%{transform:scale(.5);opacity:.55}100%{transform:scale(1.9);opacity:0}}@keyframes brillo{0%,55%{transform:translateX(-140%) skewX(-18deg)}90%,100%{transform:translateX(320%) skewX(-18deg)}}@keyframes entra{from{opacity:0;transform:translateY(16px)}}@keyframes tilin{0%,50%,100%{transform:rotate(0)}8%,24%{transform:rotate(11deg)}16%,32%{transform:rotate(-10deg)}40%{transform:rotate(4deg)}}@keyframes avanza{to{stroke-dashoffset:0}}@keyframes corre{to{background-position:-48px 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}a{color:inherit}a:hover{color:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #6E8F52;outline-offset:2px}input[type=range]{accent-color:#6E8F52}
+</style>
+</helmet>
+<div style="position:relative;overflow:hidden;box-sizing:border-box;width:390px;height:844px;color:#0E2238;background:#FFFFFF;font-family:Manrope,'Segoe UI',system-ui,sans-serif">
+<img src="./assets/d1bd57e2203b87b114e8fad59e903742.webp" alt="Puerta abierta con un jardín al fondo" style="position:absolute;top:0;left:0;width:390px;object-fit:cover;height:470px"><div style="position:absolute;left:104px;top:132px"><div style="width:208px;height:260px;flex-shrink:0;animation:mece 3.6s ease-in-out infinite;transform-origin:50% 8%;filter:drop-shadow(0 26px 22px rgba(14,34,56,.32));"><img src="./assets/ba504eb2b33a469aa160538e72a0bd3f.webp" alt="Tu bolsa Domix" style="width:100%;height:100%;object-fit:contain;display:block"></div></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;padding-left:24px;padding-right:24px;padding-top:24px;padding-bottom:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;box-shadow:0 0 0 1px rgba(14,34,56,.06),0 2px 6px rgba(14,34,56,.06),0 24px 48px -20px rgba(14,34,56,.32);top:430px;border-radius:30px 30px 0 0"><div style="text-align:center"><h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em">¡Llegó!</h1><p style="margin:0;margin-top:6px;font-size:15px;font-weight:500;color:#46556A">Entregado a las 12:56 con tu PIN.</p></div>
+<div style="display:flex;justify-content:center;gap:6px" role="group" aria-label="Califica a Jhon"><sc-for list="{{ st }}" as="s" hint-placeholder-count="5"><button type="button" onClick="{{ s.p }}" aria-label="{{ s.a }}" style="border:0;font:inherit;cursor:pointer;text-decoration:none;box-sizing:border-box;width:48px;height:48px;display:flex;align-items:center;justify-content:center;padding:0;background:none;color:{{ s.c }}"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.5 0 .9.3 1.1.7l2.4 4.9 5.4.8c1 .1 1.4 1.4.7 2.1l-3.9 3.8.9 5.4c.2 1-.9 1.8-1.8 1.3L12 19l-4.8 2.5c-.9.5-2-.3-1.8-1.3l.9-5.4L2.4 11c-.7-.7-.3-2 .7-2.1l5.4-.8 2.4-4.9c.2-.4.6-.7 1.1-.7Z"></path></svg></button></sc-for></div><div style="text-align:center;font-size:14px;font-weight:600;color:#46556A">{{ txt }}</div>
+<div style="display:flex;gap:8px" role="group" aria-label="Propina"><sc-for list="{{ tp }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ t.p }}" aria-pressed="{{ t.on }}" style="border:0;font:inherit;cursor:pointer;text-decoration:none;box-sizing:border-box;flex:1 1 0;min-width:0;height:48px;border-radius:16px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for></div><div style="margin-top:auto"><a href="Main.dc.html" style="display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:28px;background:#0E2238;color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 2px rgba(14,34,56,.24),0 14px 26px -14px rgba(14,34,56,.6);font-size:16px;font-weight:600;white-space:nowrap;text-decoration:none"><span>{{ cta }}</span></a></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { n: 5, t: 1 };
+renderVals() { const s = this.state, T = ['Sin propina', '$1.000', '$2.000', '$3.000'];
+  return { st: [1, 2, 3, 4, 5].map(i => ({ a: i + ' estrellas', c: i <= s.n ? '#DDBF8B' : '#E9E5DD', p: () => this.setState({ n: i }) })), txt: ['', 'Cuéntanos qué pasó', 'Podemos mejorar', 'Estuvo bien', 'Muy bien', 'Jhon la rompió'][s.n], tp: T.map((n, i) => ({ n: i ? n : 'No', on: s.t === i, bg: s.t === i ? '#0E2238' : '#F7F5F1', fg: s.t === i ? '#FFFFFF' : '#0E2238', p: () => this.setState({ t: i }) })), cta: s.t ? 'Enviar con ' + T[s.t] : 'Enviar' }; }
+}
+</script>
+</body>
+</html>
