@@ -33,7 +33,7 @@ export type WhatsAppTemplateName =
   | 'domix_conductor_aprobado'
   | 'domix_conductor_revision_v2'
   | 'domix_almacenamiento_ingreso'
-  | 'domix_tramite_alerta_v2';
+  | 'domix_solicitud_estado_v3';
 
 export type AnyWhatsAppTemplateName =
   | WhatsAppTemplateName
@@ -41,14 +41,16 @@ export type AnyWhatsAppTemplateName =
   | 'domix_pago_servicio_confirmado'
   | 'domix_cali_encomienda_estado'
   | 'domix_conductor_accion_requerida'
-  | 'domix_recordatorio_domix';
+  | 'domix_recordatorio_domix'
+  | 'domix_tramite_alerta_v2';
 
 export const LEGACY_TEMPLATE_ALIASES: Record<string, WhatsAppTemplateName> = {
   domix_pedido_confirmado_pin: 'domix_pedido_confirmado_v2',
   domix_pago_servicio_confirmado: 'domix_pago_confirmado_v3',
   domix_cali_encomienda_estado: 'domix_encomienda_cali_v3',
   domix_conductor_accion_requerida: 'domix_conductor_revision_v2',
-  domix_recordatorio_domix: 'domix_tramite_alerta_v2',
+  domix_recordatorio_domix: 'domix_solicitud_estado_v3',
+  domix_tramite_alerta_v2: 'domix_solicitud_estado_v3',
 };
 
 export function resolveWhatsAppTemplateName(name: string): WhatsAppTemplateName | null {
@@ -520,24 +522,24 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
     }),
   },
 
-  domix_tramite_alerta_v2: {
-    name: 'domix_tramite_alerta_v2',
+  domix_solicitud_estado_v3: {
+    name: 'domix_solicitud_estado_v3',
     category: 'UTILITY',
     language: 'es',
     description:
-      'Notificaciones de estado y seguimiento operativo sobre tramites o solicitudes en curso.',
+      'Notificaciones de estado operativo sobre solicitudes o procesos activos en Domix.',
     paramNames: ['recipient_name', 'reminder_topic', 'reminder_detail'],
-    headerText: 'Estado de tramite operativo',
+    headerText: 'Estado de solicitud Domix',
     bodyText:
-      'Hola {{1}}, notificamos el avance de tu tramite #{{2}} dentro del sistema: {{3}}. Consulta la informacion vigente en app.domixmensajeria.com.',
+      'Hola {{1}}, tu solicitud #{{2}} registrada en Domix Mensajeria paso al estado {{3}} segun la validacion operativa del sistema.',
     footerText: FOOTER_DOMIX,
-    exampleParams: ['Carlos', 'SOL-2041', 'Validacion documental en curso para habilitacion'],
+    exampleParams: ['Carlos', 'SOL-2041', 'En revision documental'],
     renderSms: ([name, topic, detail]) =>
-      `Domix: Hola ${name}, actualizacion de tramite #${topic}: ${detail}. Portal: https://app.domixmensajeria.com`,
-    emailSubject: ([name, topic]) => `${name ? `${name}, ` : ''}actualizacion de tramite #${topic}`,
+      `Domix: Hola ${name}, solicitud #${topic} paso al estado: ${detail}. Portal: https://app.domixmensajeria.com`,
+    emailSubject: ([name, topic]) => `${name ? `${name}, ` : ''}estado de solicitud #${topic}`,
     renderEmailBody: ([name, topic, detail]) => ({
-      eyebrow: 'Estado de tramite operativo',
-      title: `Trámite #${topic}`,
+      eyebrow: 'Estado de solicitud Domix',
+      title: `Solicitud #${topic}`,
       summary: `Hola ${name}, ${detail}`,
       ctaLabel: 'Abrir en Domix',
       ctaUrl: 'https://app.domixmensajeria.com',

@@ -57,13 +57,14 @@ const ALL_TEMPLATE_NAMES = [
   'domix_conductor_aprobado',
   'domix_conductor_revision_v2',
   'domix_almacenamiento_ingreso',
-  'domix_tramite_alerta_v2',
+  'domix_solicitud_estado_v3',
   // Aliases compatibles con versiones anteriores
   'domix_pedido_confirmado_pin',
   'domix_pago_servicio_confirmado',
   'domix_cali_encomienda_estado',
   'domix_conductor_accion_requerida',
   'domix_recordatorio_domix',
+  'domix_tramite_alerta_v2',
 ] as const;
 
 const SendNotificationSchema = z.object({
@@ -252,7 +253,7 @@ export async function sendNotificationCascade(
     unsubscribeUrl?: string;
   },
 ): Promise<CascadeResult> {
-  const canonical = resolveWhatsAppTemplateName(opts.templateName) ?? 'domix_tramite_alerta_v2';
+  const canonical = resolveWhatsAppTemplateName(opts.templateName) ?? 'domix_solicitud_estado_v3';
   const def = WHATSAPP_TEMPLATES[canonical];
   const orderedParams = resolveTemplateParams(def, opts.params);
   const smsText = def.renderSms(orderedParams);

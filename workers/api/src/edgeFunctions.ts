@@ -1331,7 +1331,7 @@ edgeFunctionRoutes.post('/procesar-secuencias', async (c) => {
     }
 
     const cascade = await sendNotificationCascade(c.env, {
-      templateName: 'domix_tramite_alerta_v2',
+      templateName: 'domix_solicitud_estado_v3',
       phone,
       email: emailLower,
       alwaysEmail: true,
