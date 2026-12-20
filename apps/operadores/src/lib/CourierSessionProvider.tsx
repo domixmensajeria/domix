@@ -5,7 +5,6 @@ import {
   confirmDelivery,
   courierBonosNoLeidos,
   courierMarcarBonosLeidos,
-  taxiPilotoConfig,
   iniciarSesion,
   validarSesion,
   wompiEstado,
@@ -15,13 +14,12 @@ import { wompiFlow } from '@domix/core';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 
-export type CourierVehicleRole = 'taxi' | 'placa_blanca' | 'repartidor';
+export type CourierVehicleRole = 'placa_blanca' | 'repartidor';
 
 export interface CourierSessionContextValue {
   session: DomixSession | null;
   vehicleRole: CourierVehicleRole;
   bonosNoLeidos: Array<{ id: string; monto: number; motivo: string }>;
-  pilotoConfig: { activo: boolean; monto: number; viajes: number } | null;
   wompiStatus: string | null;
   markBonusesRead: () => Promise<void>;
   startTopupWompi: (monto: number) => Promise<string | null>;
@@ -46,11 +44,6 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
   const [bonosNoLeidos, setBonos] = useState<Array<{ id: string; monto: number; motivo: string }>>(
     [],
   );
-  const [pilotoConfig, setPilotoConfig] = useState<{
-    activo: boolean;
-    monto: number;
-    viajes: number;
-  } | null>(null);
   const [wompiStatus, setWompiStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -82,7 +75,6 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
       }
       if (!active) return;
       if (vType === 'placa_blanca') setVehicleRole('placa_blanca');
-      else if (vType === 'taxi') setVehicleRole('taxi');
       else setVehicleRole('repartidor');
 
       if (courierId) {
@@ -90,15 +82,6 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
         if (active && Array.isArray(bonos.data)) {
           setBonos(bonos.data as Array<{ id: string; monto: number; motivo: string }>);
         }
-      }
-      const piloto = await taxiPilotoConfig();
-      if (active && piloto.data && typeof piloto.data === 'object') {
-        const p = piloto.data as { activo?: boolean | string; monto?: number; viajes?: number };
-        setPilotoConfig({
-          activo: p.activo === true || p.activo === 'on',
-          monto: Number(p.monto ?? 20000),
-          viajes: Number(p.viajes ?? 150),
-        });
       }
     })();
 
@@ -188,7 +171,6 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
         session,
         vehicleRole,
         bonosNoLeidos,
-        pilotoConfig,
         wompiStatus,
         markBonusesRead,
         startTopupWompi,

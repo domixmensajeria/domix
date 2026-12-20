@@ -213,8 +213,8 @@ export function Seguimiento() {
   const enCurso = Boolean(pedido && !['delivered', 'cancelled'].includes(pedido.status));
   const tipo = servicio(pedido?.service_type ?? '');
   const carro =
-    ['taxi', 'placa_blanca'].includes(pedido?.service_type ?? '') ||
-    /carro|taxi|camioneta|van/i.test(pedido?.vehicle_type ?? '');
+    (pedido?.service_type ?? '') === 'placa_blanca' ||
+    /carro|camioneta|van/i.test(pedido?.vehicle_type ?? '');
   const placa =
     pedido?.vehicle_plate && pedido.vehicle_plate !== 'Por asignar' ? pedido.vehicle_plate : null;
   const hora = (m: number) =>

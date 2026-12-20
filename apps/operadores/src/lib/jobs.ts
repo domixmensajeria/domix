@@ -31,7 +31,6 @@ export const NOMBRE_SERVICIO: Record<string, string> = {
   mensajeria: 'Mensajería',
   mandado: 'Mandado',
   encomienda: 'Encomienda',
-  taxi: 'Taxi',
 };
 
 export interface Posicion {

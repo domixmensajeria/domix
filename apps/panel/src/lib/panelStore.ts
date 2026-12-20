@@ -198,7 +198,6 @@ export const DEFAULT_PANEL_COMMISSIONS: PanelCommissionRow[] = [
     group: 'Corredor Cali',
     courierPct: 60,
   },
-  { serviceType: 'taxi', label: 'Taxi urbano', group: 'Movilidad', courierPct: 88 },
   {
     serviceType: 'placa_blanca',
     label: 'Placa blanca (30% online / 70% conductor)',

@@ -7,7 +7,6 @@ export const AiOrderDraftSchema = z.object({
       'mensajeria',
       'mandado',
       'encomienda',
-      'taxi',
       'cali',
       'masiva',
       'consulta',
@@ -27,7 +26,7 @@ export type AiOrderDraft = z.infer<typeof AiOrderDraftSchema>;
 
 const SYSTEM_PROMPT = `Eres el asistente de despacho de Domix Mensajería & Logística en Buenaventura, Colombia (zonas: Isla Cascajal, Continente; y corredor Buenaventura <-> Cali).
 Lee el historial reciente de WhatsApp del cliente y responde ÚNICAMENTE con un objeto JSON válido con estas claves:
-- servicio: "domicilio" | "mensajeria" | "mandado" | "encomienda" | "taxi" | "cali" | "masiva" | "consulta"
+- servicio: "domicilio" | "mensajeria" | "mandado" | "encomienda" | "cali" | "masiva" | "consulta"
 - cliente_nombre: string | null
 - direccion_recogida: string | null
 - direccion_entrega: string | null

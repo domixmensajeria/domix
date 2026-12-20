@@ -104,7 +104,7 @@ pushRoutes.post('/push/suscribir', async (c) => {
         'vehicles',
         `courier_id=eq.${encodeURIComponent(d.profile_id)}&is_active=eq.true&select=vehicle_type&limit=1`,
       );
-      referencias.push(v[0]?.vehicle_type === 'taxi' ? 'conductores:taxi' : 'conductores:reparto');
+      referencias.push('conductores:reparto');
     }
   }
   if (!referencias.length) return c.json({ ok: false, error: 'sin_referencias' }, 400);

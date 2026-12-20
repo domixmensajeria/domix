@@ -143,7 +143,7 @@ export async function iniciarPagoServicioWompi(
   return wompiFirmar(ref, trackingCode);
 }
 
-/** Recarga de billetera de conductor / Plan Piloto Taxi (`DX-...`) -> checkout Wompi. */
+/** Recarga de billetera de conductor (`DX-...`) -> checkout Wompi. */
 export async function iniciarRecargaConductorWompi(courierId: string, monto: number) {
   const created = await wompiCrearRecarga(courierId, monto);
   const ref = extractWompiRef(created.data);

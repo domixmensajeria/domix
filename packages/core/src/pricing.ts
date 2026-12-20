@@ -4,7 +4,7 @@
  */
 
 export type ServiceType =
-  'domicilio' | 'mensajeria' | 'mandado' | 'encomienda' | 'taxi' | 'placa_blanca';
+  'domicilio' | 'mensajeria' | 'mandado' | 'encomienda' | 'placa_blanca';
 
 export interface ServiceRule {
   baseFare: number;
@@ -29,7 +29,6 @@ export const DEFAULT_PER_SERVICE: Record<ServiceType, ServiceRule> = {
     waitPerMinute: 250,
   },
   encomienda: { baseFare: 8000, baseKm: 2, perKm: 1400, minFare: 8000, courierSharePct: 60 },
-  taxi: { baseFare: 7000, baseKm: 2, perKm: 1800, minFare: 7000, courierSharePct: 90 },
   placa_blanca: {
     baseFare: 70000,
     baseKm: Number.POSITIVE_INFINITY,

@@ -176,7 +176,7 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
     name: 'domix_conductor_asignado',
     category: 'UTILITY',
     language: 'es',
-    description: 'Aviso al cliente cuando un repartidor o taxista toma el servicio.',
+    description: 'Aviso al cliente cuando un repartidor o conductor toma el servicio.',
     paramNames: ['tracking_code', 'driver_name', 'vehicle_info', 'tracking_url'],
     headerText: 'Domiciliario asignado',
     bodyText:
@@ -457,7 +457,7 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
     category: 'UTILITY',
     language: 'es',
     description:
-      'Activacion oficial de cuenta aprobada para repartidores, motorratones, taxis y placa blanca.',
+      'Activacion oficial de cuenta aprobada para repartidores, motorratones y placa blanca.',
     paramNames: ['driver_name', 'vehicle_category', 'portal_url'],
     headerText: 'Cuenta habilitada en Domix',
     bodyText:

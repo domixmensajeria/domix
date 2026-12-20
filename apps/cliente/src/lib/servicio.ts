@@ -13,7 +13,6 @@ const SERVICIO: Record<string, { nombre: string; icono: string }> = {
   mandado: { nombre: 'Mandado', icono: pide_carrito },
   encomienda: { nombre: 'Encomienda', icono: pide_caja },
   masiva: { nombre: 'Distribución', icono: pide_repartidor },
-  taxi: { nombre: 'Taxi', icono: pide_carro },
   placa_blanca: { nombre: 'Placa blanca', icono: pide_carro },
 };
 

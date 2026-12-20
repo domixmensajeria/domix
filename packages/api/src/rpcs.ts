@@ -267,10 +267,6 @@ export const resolverRecarga = (params: Record<string, unknown>) =>
   callRpc('resolver_recarga', params);
 export const ajustarWallet = (params: Record<string, unknown>) => callRpc('ajustar_wallet', params);
 
-export const taxiPilotoConfig = () => callRpc('taxi_piloto_config');
-export const setTaxiPilotoConfig = (p_activo: string, p_monto: number, p_viajes: number) =>
-  callRpc('set_taxi_piloto_config', { p_activo, p_monto, p_viajes });
-
 export const wompiCrearRecarga = (p_courier_id: string, p_monto: number) =>
   callRpc<{ reference: string; amount_in_cents: number }>('wompi_crear_recarga', {
     p_courier_id,

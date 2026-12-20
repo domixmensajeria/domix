@@ -12,7 +12,7 @@ export default defineConfig({
       manifest: {
         name: 'Domix Conductores',
         short_name: 'Domix Pro',
-        description: 'Cabina de repartidores, taxis y rutas Placa Blanca Buenaventura ⇄ Cali',
+        description: 'Cabina de repartidores y rutas Placa Blanca Buenaventura ⇄ Cali',
         theme_color: '#0B0B0C',
         background_color: '#0B0B0C',
         display: 'standalone',

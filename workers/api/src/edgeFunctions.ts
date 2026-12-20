@@ -37,15 +37,6 @@ const MAX_INTENTOS_PROVISIONAL = 10;
 const MAX_INTENTOS_CORREO = 5;
 
 const DOCS_REQUERIDOS: Record<string, string[]> = {
-  taxi: [
-    'cedula',
-    'licencia',
-    'soat',
-    'tarjeta_propiedad',
-    'tecnomecanica',
-    'tarjeta_operacion',
-    'selfie',
-  ],
   placa_blanca: [
     'cedula',
     'licencia',
@@ -62,7 +53,6 @@ const DOCS_REQUERIDOS: Record<string, string[]> = {
 };
 
 const ETIQUETA_CONDUCTOR: Record<string, string> = {
-  taxi: 'Taxi urbano',
   placa_blanca: 'Placa blanca · Cali',
   motorraton: 'Motorraton',
   camioneta_platon: 'Camioneta de platon · Encomiendas',
