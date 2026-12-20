@@ -10,6 +10,7 @@ import {
   cotizarEncomiendaCali,
   cotizarMandado,
   cotizarMasiva,
+  desgloseFinancieroServicio,
   etaMinutes,
   INITIAL_ENCOMIENDA_STATE,
   INITIAL_URBAN_ORDER_STATE,
@@ -202,6 +203,22 @@ describe('viewmodels', () => {
     expect(man.domixMargin).toBe(man.total - man.courierNet);
     const pb = quote({ distanceKm: 100, serviceType: 'placa_blanca', now: NOON });
     expect(pb.courierSharePct).toBe(90);
+  });
+
+  it('desgloseFinancieroServicio: domicilio $8.000 (nota de voz Manuelle)', () => {
+    const d = desgloseFinancieroServicio({
+      totalCliente: 8000,
+      courierPct: 60,
+      pagoPorPasarela: true,
+      incluirReservaIva: true,
+    });
+    expect(d.pagoConductor).toBe(4800);
+    expect(d.ingresoBrutoDomix).toBe(3200);
+    expect(d.comisionWompi).toBe(992); // 3.65% de 8000 (292) + 700
+    expect(d.gmf4x1000).toBe(32); // 0.4% de 8000
+    expect(d.reservaIva).toBe(608); // 19% de 3200
+    expect(d.utilidadNetaDomix).toBe(1568);
+    expect(d.margenNetoPct).toBe(19.6);
   });
 });
 

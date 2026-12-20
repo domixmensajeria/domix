@@ -430,3 +430,82 @@ export const RETOS_CONDUCTORES_DEFAULT: readonly RetoExpressConductor[] = [
     ciudad: 'Ambas',
   },
 ];
+
+// ───────────── Desglose financiero real por servicio (nota de voz Manuelle 20-dic) ─────────────
+
+export const WOMPI_PCT = 0.0365;
+export const WOMPI_FIJO_COP = 700;
+export const GMF_4X1000_PCT = 0.004;
+export const RESERVA_IVA_PCT = 0.19;
+
+export interface DesgloseFinancieroInput {
+  totalCliente: number;
+  courierPct: number;
+  pagoPorPasarela: boolean;
+  incluirReservaIva?: boolean;
+  wompiPct?: number;
+  wompiFijoCop?: number;
+  gmfPct?: number;
+  ivaPct?: number;
+}
+
+export interface DesgloseFinancieroServicio {
+  totalCliente: number;
+  courierPct: number;
+  domixBrutoPct: number;
+  pagoConductor: number;
+  /** NO es utilidad neta: de aquí salen pasarela, 4×1000 y reserva fiscal. */
+  ingresoBrutoDomix: number;
+  comisionWompi: number;
+  gmf4x1000: number;
+  reservaIva: number;
+  totalDeducciones: number;
+  utilidadNetaDomix: number;
+  margenNetoPct: number;
+}
+
+/**
+ * Calcula cuánto va al conductor, cuánto es ingreso bruto Domix y cuánto debe
+ * provisionarse por servicio (pasarela Wompi, 4×1000 y reserva IVA 19%) para
+ * obtener la utilidad neta real estimada.
+ */
+export function desgloseFinancieroServicio(
+  input: DesgloseFinancieroInput,
+): DesgloseFinancieroServicio {
+  const totalCliente = Math.max(0, Math.round(input.totalCliente || 0));
+  const courierPct = Math.min(100, Math.max(0, input.courierPct));
+  const domixBrutoPct = Math.round((100 - courierPct) * 100) / 100;
+  const pagoConductor = Math.round((totalCliente * courierPct) / 100);
+  const ingresoBrutoDomix = totalCliente - pagoConductor;
+
+  const wompiPct = input.wompiPct ?? WOMPI_PCT;
+  const wompiFijoCop = input.wompiFijoCop ?? WOMPI_FIJO_COP;
+  const gmfPct = input.gmfPct ?? GMF_4X1000_PCT;
+  const ivaPct = input.ivaPct ?? RESERVA_IVA_PCT;
+
+  const comisionWompi =
+    input.pagoPorPasarela && totalCliente > 0 ? Math.round(totalCliente * wompiPct + wompiFijoCop) : 0;
+  const gmf4x1000 = totalCliente > 0 ? Math.round(totalCliente * gmfPct) : 0;
+  const reservaIva =
+    (input.incluirReservaIva ?? true) && ingresoBrutoDomix > 0
+      ? Math.round(ingresoBrutoDomix * ivaPct)
+      : 0;
+  const totalDeducciones = comisionWompi + gmf4x1000 + reservaIva;
+  const utilidadNetaDomix = ingresoBrutoDomix - totalDeducciones;
+  const margenNetoPct =
+    totalCliente > 0 ? Math.round((utilidadNetaDomix / totalCliente) * 1000) / 10 : 0;
+
+  return {
+    totalCliente,
+    courierPct,
+    domixBrutoPct,
+    pagoConductor,
+    ingresoBrutoDomix,
+    comisionWompi,
+    gmf4x1000,
+    reservaIva,
+    totalDeducciones,
+    utilidadNetaDomix,
+    margenNetoPct,
+  };
+}

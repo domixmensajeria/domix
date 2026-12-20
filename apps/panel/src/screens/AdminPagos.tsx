@@ -1,4 +1,4 @@
-import { copFormatter } from '@domix/core';
+import { copFormatter, desgloseFinancieroServicio } from '@domix/core';
 import { useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
@@ -15,6 +15,39 @@ export function AdminPagos() {
   const [montoText, setMontoText] = useState('$5.000');
   const [motivoText, setMotivoText] = useState('Bono de puntualidad Domix');
   const [guardandoTipo, setGuardandoTipo] = useState<string | null>(null);
+  const [simServicio, setSimServicio] = useState('domicilio');
+  const [simTicket, setSimTicket] = useState('8000');
+  const [simPasarela, setSimPasarela] = useState(true);
+  const [simIva, setSimIva] = useState(true);
+
+  const simRow =
+    store.commissions.find((c) => c.serviceType === simServicio) ?? store.commissions[0];
+  const simDesglose = desgloseFinancieroServicio({
+    totalCliente: Number.parseInt(simTicket.replace(/[^\d]/g, ''), 10) || 0,
+    courierPct: simRow?.courierPct ?? 60,
+    pagoPorPasarela: simPasarela,
+    incluirReservaIva: simIva,
+  });
+
+  const bolsaProvisiones = store.orders.reduce(
+    (acc, o) => {
+      const pct =
+        store.commissions.find((c) => c.serviceType === o.service)?.courierPct ?? 60;
+      const d = desgloseFinancieroServicio({
+        totalCliente: o.totalCop,
+        courierPct: pct,
+        pagoPorPasarela: o.payment === 'Wompi' || o.payment === 'Pasarela',
+        incluirReservaIva: simIva,
+      });
+      acc.bruto += d.ingresoBrutoDomix;
+      acc.wompi += d.comisionWompi;
+      acc.gmf += d.gmf4x1000;
+      acc.iva += d.reservaIva;
+      acc.neto += d.utilidadNetaDomix;
+      return acc;
+    },
+    { bruto: 0, wompi: 0, gmf: 0, iva: 0, neto: 0 },
+  );
 
   const desc = !bono;
   const b1 = bono ? '#3A3A3E' : 'transparent';
@@ -546,13 +579,156 @@ export function AdminPagos() {
                 </div>
                 <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#A3A3A6' }}>
                   Cada cambio se guarda en base de datos y actualiza al instante lo que ve el
-                  conductor en su app.
+                  conductor en su app. Domicilios, mandados y distribución masiva comparten regla
+                  base 60/40 (independiente y editable).
                   <br />
                   Pedidos cargados por medio de pago — Saldo Domix:{' '}
                   <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.wallet}</b> · Pasarela en línea:{' '}
                   <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.pasarela}</b> · Efectivo:{' '}
                   <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.efectivo}</b>
                 </p>
+
+                <div
+                  style={{
+                    marginTop: 18,
+                    padding: 16,
+                    borderRadius: 18,
+                    background: '#161618',
+                    border: '1px solid #2A2A2D',
+                    display: 'grid',
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                    <div>
+                      <b style={{ fontSize: 15, color: '#F5F5F4' }}>
+                        Ingreso bruto Domix y provisiones por servicio
+                      </b>
+                      <p style={{ margin: '2px 0 0', fontSize: 12, color: '#A3A3A6' }}>
+                        El {simDesglose.domixBrutoPct}% es ingreso bruto — no utilidad neta. Separa
+                        pasarela, 4×1000 y reserva fiscal (IVA 19%) desde cada venta.
+                      </p>
+                    </div>
+                    <span
+                      style={{
+                        alignSelf: 'flex-start',
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        background: 'rgba(124,194,67,0.16)',
+                        color: '#9BE061',
+                      }}
+                    >
+                      Neto est. {simDesglose.margenNetoPct}%
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <select
+                      aria-label="Servicio a simular"
+                      value={simServicio}
+                      onChange={(e) => setSimServicio(e.target.value)}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        border: '1px solid #3A3A3E',
+                        background: '#0B0B0C',
+                        color: '#F5F5F4',
+                        font: 'inherit',
+                        fontSize: 13,
+                      }}
+                    >
+                      {store.commissions.map((c) => (
+                        <option key={c.serviceType} value={c.serviceType}>
+                          {c.label} ({c.courierPct}%/{100 - c.courierPct}%)
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      aria-label="Valor del servicio en COP"
+                      value={simTicket}
+                      onChange={(e) => setSimTicket(e.target.value.replace(/[^\d]/g, ''))}
+                      placeholder="8000"
+                      style={{
+                        width: 110,
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        border: '1px solid #3A3A3E',
+                        background: '#0B0B0C',
+                        color: '#F5F5F4',
+                        font: 'inherit',
+                        fontSize: 13,
+                        fontWeight: 700,
+                      }}
+                    />
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: '#D6DBE0' }}>
+                      <input
+                        type="checkbox"
+                        checked={simPasarela}
+                        onChange={(e) => setSimPasarela(e.target.checked)}
+                      />
+                      Pasarela (3,65% + $700)
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: '#D6DBE0' }}>
+                      <input
+                        type="checkbox"
+                        checked={simIva}
+                        onChange={(e) => setSimIva(e.target.checked)}
+                      />
+                      Reserva IVA (19%)
+                    </label>
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+                      gap: 8,
+                    }}
+                  >
+                    {[
+                      { k: `Conductor (${simDesglose.courierPct}%)`, v: copFormatter(simDesglose.pagoConductor), c: '#F5F5F4' },
+                      { k: `Ingreso bruto Domix (${simDesglose.domixBrutoPct}%)`, v: copFormatter(simDesglose.ingresoBrutoDomix), c: '#EBD9BC' },
+                      { k: 'Comisión Wompi', v: `-${copFormatter(simDesglose.comisionWompi)}`, c: '#FF8A75' },
+                      { k: '4×1000 (0,4%)', v: `-${copFormatter(simDesglose.gmf4x1000)}`, c: '#FF8A75' },
+                      { k: 'Reserva IVA (19%)', v: `-${copFormatter(simDesglose.reservaIva)}`, c: '#F2C97D' },
+                      { k: 'Utilidad neta real', v: copFormatter(simDesglose.utilidadNetaDomix), c: '#9BE061' },
+                    ].map((it) => (
+                      <div
+                        key={it.k}
+                        style={{
+                          padding: '9px 10px',
+                          borderRadius: 12,
+                          background: '#0B0B0C',
+                          border: '1px solid #232326',
+                        }}
+                      >
+                        <div style={{ fontSize: 11, color: '#A3A3A6' }}>{it.k}</div>
+                        <div style={{ fontSize: 14.5, fontWeight: 800, color: it.c, marginTop: 2 }}>
+                          {it.v}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div
+                    style={{
+                      paddingTop: 10,
+                      borderTop: '1px solid #232326',
+                      fontSize: 12,
+                      color: '#A3A3A6',
+                    }}
+                  >
+                    Bolsa acumulada (pedidos cargados en panel): Ingreso bruto{' '}
+                    <b style={{ color: '#EBD9BC' }}>{copFormatter(bolsaProvisiones.bruto)}</b> ·
+                    Wompi <b style={{ color: '#FF8A75' }}>{copFormatter(bolsaProvisiones.wompi)}</b>{' '}
+                    · 4×1000 <b style={{ color: '#FF8A75' }}>{copFormatter(bolsaProvisiones.gmf)}</b>{' '}
+                    · Reserva IVA{' '}
+                    <b style={{ color: '#F2C97D' }}>{copFormatter(bolsaProvisiones.iva)}</b> · Neto
+                    real <b style={{ color: '#9BE061' }}>{copFormatter(bolsaProvisiones.neto)}</b>
+                  </div>
+                </div>
               </section>
               <section className={styles.s48}>
                 <h2 className={styles.s26}>Bono o descuento</h2>

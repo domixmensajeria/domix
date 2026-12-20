@@ -185,6 +185,12 @@ export const DEFAULT_PANEL_COMMISSIONS: PanelCommissionRow[] = [
   { serviceType: 'domicilio', label: 'Domicilios urbanos', group: 'Urbano', courierPct: 60 },
   { serviceType: 'mensajeria', label: 'Mensajería urbana', group: 'Urbano', courierPct: 60 },
   { serviceType: 'mandado', label: 'Mandados y compras', group: 'Urbano', courierPct: 60 },
+  {
+    serviceType: 'distribucion_masiva',
+    label: 'Distribución masiva',
+    group: 'Urbano / B2B',
+    courierPct: 60,
+  },
   { serviceType: 'encomienda', label: 'Encomienda urbana', group: 'Urbano', courierPct: 60 },
   {
     serviceType: 'encomienda_cali',
@@ -508,7 +514,9 @@ async function cargarSalidasCali(): Promise<PanelCaliDeparture[] | null> {
     );
     const venta = activas.length * Number(x.precio_por_puesto);
     const abono = activas.reduce((acc, r) => acc + Number(r.abono_pagado ?? 0), 0);
-    const comision = Math.round(venta * 0.1);
+    const pbPct =
+      state.commissions.find((c) => c.serviceType === 'placa_blanca')?.courierPct ?? 90;
+    const comision = Math.round((venta * (100 - pbPct)) / 100);
     return {
       id: String(x.id),
       hora: horaSalida(x.hora_programada),
