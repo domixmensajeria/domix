@@ -5,9 +5,14 @@
 const BASE_DOMIX = 'https://domixmensajeria.com';
 const STAFF_ROLES = new Set(['admin', 'coordinador', 'despachador']);
 const FOOTER_HTML = `
-  <div style="margin-top:24px;padding-top:16px;border-top:1px solid #E5E7EB;font-size:12px;color:#6B7280">
-    Domix Mensajer&iacute;a S.A.S. &middot; Buenaventura y Cali &middot;
-    <a href="${BASE_DOMIX}" style="color:#10B981;text-decoration:none">domixmensajeria.com</a>
+  <div style="margin-top:28px;padding:18px 24px;background:#F7F5F1;border-top:1px solid rgba(14,34,56,0.08);border-radius:0 0 18px 18px;font-size:12px;line-height:1.5;color:#616E80;text-align:center">
+    <strong style="color:#0E2238">Domix Mensajer&iacute;a &amp; Log&iacute;stica S.A.S.</strong><br>
+    Buenaventura &#8644; Cali &middot; Valle del Cauca, Colombia<br>
+    <a href="${BASE_DOMIX}" style="color:#0E2238;font-weight:600;text-decoration:none">domixmensajeria.com</a>
+    &nbsp;&middot;&nbsp;
+    <a href="${BASE_DOMIX}/privacidad" style="color:#616E80;text-decoration:none">Privacidad</a>
+    &nbsp;&middot;&nbsp;
+    <a href="${BASE_DOMIX}/terminos" style="color:#616E80;text-decoration:none">T&eacute;rminos</a>
   </div>`;
 
 export async function sha256Hex(text: string): Promise<string> {
@@ -240,18 +245,41 @@ export function renderDomixEmail(opts: {
   bodyHtml: string;
   ctaLabel?: string;
   ctaUrl?: string;
+  highlight?: { label: string; value: string };
 }): string {
+  const highlightHtml = opts.highlight
+    ? `<div style="margin:20px 0;padding:14px 18px;background:#F7F5F1;border-radius:14px;border:1px solid rgba(14,34,56,0.08);text-align:center">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#616E80">${escapeHtml(opts.highlight.label)}</div>
+        <div style="margin-top:4px;font-size:26px;font-weight:800;letter-spacing:.12em;color:#0E2238;font-variant-numeric:tabular-nums">${escapeHtml(opts.highlight.value)}</div>
+      </div>`
+    : '';
   const cta =
     opts.ctaLabel && opts.ctaUrl
-      ? `<p style="margin:22px 0 0"><a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background:#10B981;color:#fff;font-weight:700;padding:12px 22px;border-radius:10px;text-decoration:none">${escapeHtml(opts.ctaLabel)}</a></p>`
+      ? `<p style="margin:24px 0 0;text-align:center"><a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background:#0E2238;color:#FFFFFF;font-size:15px;font-weight:700;padding:14px 28px;border-radius:999px;text-decoration:none">${escapeHtml(opts.ctaLabel)}</a></p>`
       : '';
-  return `<!doctype html><html><body style="margin:0;padding:24px;background:#F3F4F6;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#111827">
-  <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:28px;border:1px solid #E5E7EB">
-    <div style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#10B981">${escapeHtml(opts.eyebrow)}</div>
-    <h1 style="margin:8px 0 14px;font-size:22px;line-height:1.25">${escapeHtml(opts.title)}</h1>
-    <div style="font-size:15px;line-height:1.6;color:#374151">${opts.bodyHtml}</div>
-    ${cta}${FOOTER_HTML}
-  </div></body></html>`;
+  return `<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px 12px;background:#F7F5F1;font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0E2238">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto">
+    <tr>
+      <td style="background:#FFFFFF;border-radius:18px;border:1px solid rgba(14,34,56,0.07);overflow:hidden;box-shadow:0 12px 30px -16px rgba(14,34,56,0.18)">
+        <div style="background:#0E2238;padding:22px 28px;display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:24px;font-weight:900;font-style:italic;letter-spacing:-0.04em;color:#FFFFFF">Domi<span style="color:#7CC243">X</span></span>
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(124,194,67,0.18);color:#A8E06E;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">${escapeHtml(opts.eyebrow)}</span>
+        </div>
+        <div style="padding:28px 28px 10px">
+          <h1 style="margin:0 0 14px;font-size:23px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:#0E2238">${escapeHtml(opts.title)}</h1>
+          <div style="font-size:15px;line-height:1.65;color:#334155">${opts.bodyHtml}</div>
+          ${highlightHtml}
+          ${cta}
+        </div>
+        ${FOOTER_HTML}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 }
 
 export async function sendInalambriaSms(

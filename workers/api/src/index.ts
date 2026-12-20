@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { edgeFunctionRoutes } from './edgeFunctions';
+import { emailSequenceRoutes } from './emailSequences';
 import { geoRoutes } from './geo';
 import { integrationRoutes } from './integrations';
 import { notificationRoutes } from './notifications';
@@ -135,6 +136,7 @@ app.use('/api/geocode/*', rateLimit('geocode', 40));
 app.use('/api/ruta', rateLimit('ruta', 40));
 app.use('/api/tiles/*', rateLimit('tiles', 900));
 app.use('/api/capi/evento', rateLimit('capi', 60));
+app.use('/api/emails/*', rateLimit('emails', 15));
 // El webhook de Wompi llega desde sus servidores: no se limita para no perder eventos.
 app.use('/api/wompi/checkout', rateLimit('wompi', 30));
 app.use('/api/wompi/merchant', rateLimit('wompi', 30));
@@ -147,6 +149,7 @@ app.use('/functions/v1/*', rateLimit('functions', 60));
 app.route('/api', geoRoutes);
 app.route('/api', integrationRoutes);
 app.route('/api', notificationRoutes);
+app.route('/', emailSequenceRoutes);
 app.route('/api', telemetryRoutes);
 app.route('/api', whatsappRoutes);
 app.route('/functions/v1', edgeFunctionRoutes);
