@@ -31,10 +31,17 @@ export interface CourierSessionContextValue {
   logout: () => void;
 }
 
+// Entrada directa SOLO con `vite` en este computador; en la versión publicada no existe.
+// No es una sesión real: la base de datos sigue sin entregar información protegida.
+const DIRECTO: DomixSession | null =
+  import.meta.env.MODE === 'development'
+    ? { token: 'local', role: 'courier', firstName: 'Local' }
+    : null;
+
 const CourierSessionContext = createContext<CourierSessionContextValue | null>(null);
 
 export function CourierSessionProvider({ children }: { children: ReactNode }) {
-  const [session, setSessionState] = useState<DomixSession | null>(() => getSession());
+  const [session, setSessionState] = useState<DomixSession | null>(() => getSession() ?? DIRECTO);
   const [vehicleRole, setVehicleRole] = useState<CourierVehicleRole>('repartidor');
   const [bonosNoLeidos, setBonos] = useState<Array<{ id: string; monto: number; motivo: string }>>(
     [],
@@ -47,7 +54,7 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
   const [wompiStatus, setWompiStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!session?.token || !isSupabaseConfigured()) return;
+    if (!session?.token || session === DIRECTO || !isSupabaseConfigured()) return;
     let active = true;
 
     (async () => {
@@ -98,7 +105,7 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [session?.token, session?.profileId]);
+  }, [session]);
 
   // Handle Wompi return `?recarga=DX-...` on /ganancias
   useEffect(() => {

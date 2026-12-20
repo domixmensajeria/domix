@@ -9,6 +9,7 @@ import styles from './pedidoActivo.module.css';
 
 const CLAVE = 'domix_pedido_activo';
 const TEXTO: Record<string, [string, number]> = {
+  pending_payment: ['Falta tu pago', 0],
   pending_verification: ['Verifica tu celular para despachar', 0],
   requested: ['Buscando domiciliario', 0],
   assigned: ['Tu domiciliario va a recoger', 1],

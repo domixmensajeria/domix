@@ -25,6 +25,7 @@ export const pasoPedido = (estado: string) =>
   ({ assigned: 1, picked_up: 2, in_progress: 3, delivered: 4 })[estado] ?? 0;
 
 export const ESTADO_PEDIDO: Record<string, string> = {
+  pending_payment: 'Falta el pago',
   pending_verification: 'Por verificar',
   requested: 'Buscando domiciliario',
   assigned: 'Va a recoger',

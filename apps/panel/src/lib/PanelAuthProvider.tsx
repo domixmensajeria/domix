@@ -30,17 +30,24 @@ export interface PanelAuthContextValue {
   login: (usuario: string, clave: string) => Promise<string | null>;
 }
 
+// Entrada directa SOLO con `vite` en este computador; en la versión publicada no existe.
+// No es una sesión real: la base de datos sigue sin entregar información protegida.
+const DIRECTO: DomixSession | null =
+  import.meta.env.MODE === 'development'
+    ? { token: 'local', role: 'admin', firstName: 'Local' }
+    : null;
+
 const PanelAuthContext = createContext<PanelAuthContextValue | null>(null);
 
 export function PanelAuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSessionState] = useState<DomixSession | null>(() => getSession());
+  const [session, setSessionState] = useState<DomixSession | null>(() => getSession() ?? DIRECTO);
   const role: PanelRole =
     session?.role === 'admin' || session?.role === 'coordinador' || session?.role === 'despachador'
       ? session.role
       : 'despachador'; // sin sesión válida, el mínimo privilegio
 
   useEffect(() => {
-    if (!session?.token || !isSupabaseConfigured()) return;
+    if (!session?.token || session === DIRECTO || !isSupabaseConfigured()) return;
     let active = true;
     (async () => {
       const { data } = await validarSesion(session.token);
@@ -53,15 +60,15 @@ export function PanelAuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [session?.token]);
+  }, [session]);
 
   // Con sesión, el panel se alimenta de datos reales y se refresca cada 20 s.
   useEffect(() => {
-    if (!session?.token || !isSupabaseConfigured()) return;
+    if (!session?.token || session === DIRECTO || !isSupabaseConfigured()) return;
     void hidratarPanel().catch(() => undefined);
     const t = window.setInterval(() => void hidratarPanel().catch(() => undefined), 20000);
     return () => window.clearInterval(t);
-  }, [session?.token]);
+  }, [session]);
 
   const logout = useCallback(() => {
     setSession(null);

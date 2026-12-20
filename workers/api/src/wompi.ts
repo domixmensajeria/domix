@@ -115,7 +115,12 @@ export async function syncWompiTransactionByReference(
   const json = (await res.json()) as {
     data?: Array<{ id?: string; reference?: string; status?: string; amount_in_cents?: number }>;
   };
-  const match = (json.data ?? []).find((t) => String(t.reference) === ref);
+  // Una referencia puede tener varios intentos: manda el aprobado, luego el que sigue en curso.
+  const intentos = (json.data ?? []).filter((t) => String(t.reference) === ref);
+  const match =
+    intentos.find((t) => t.status === 'APPROVED') ??
+    intentos.find((t) => t.status === 'PENDING') ??
+    intentos[0];
   if (!match?.id || !match.status) {
     return { status: 200, body: { ok: true, estado: 'PENDIENTE_WOMPI', reference: ref } };
   }

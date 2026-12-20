@@ -43,6 +43,8 @@ export const revocarDispositivo = (p_token: string) => callRpc('revocar_disposit
 
 export interface CrearSolicitudPayload {
   service_type: ServiceType;
+  /** Se paga en línea: el pedido espera la aprobación antes de despacharse. */
+  pago_online?: boolean;
   contact_name: string;
   contact_phone: string;
   cliente_email?: string;
@@ -181,8 +183,11 @@ export const caliConductorCrearEncomienda = (p: Record<string, unknown>) =>
 export const caliEncomiendaAvanzar = (params: Record<string, unknown>) =>
   callRpc('cali_encomienda_avanzar', params);
 
-export const liquidarConductorCali = (p_salida_id: string | number, p_pagada: boolean, p_nota?: string) =>
-  callRpc('liquidar_conductor_cali', { p_salida_id, p_pagada, p_nota: p_nota ?? null });
+export const liquidarConductorCali = (
+  p_salida_id: string | number,
+  p_pagada: boolean,
+  p_nota?: string,
+) => callRpc('liquidar_conductor_cali', { p_salida_id, p_pagada, p_nota: p_nota ?? null });
 
 // ───────────── Entrega Masiva B2B ─────────────
 

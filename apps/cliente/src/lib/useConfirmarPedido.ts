@@ -37,7 +37,10 @@ export function useConfirmarPedido(draft: PedidoDraft, cot: CotizacionPedido) {
       return;
     }
     if (telefono.trim().startsWith('+') && !/^\+57/.test(telefono.replace(/[\s()-]/g, ''))) {
-      toast('Para pedir necesitamos un celular colombiano (+57). Otros indicativos sirven para quien recibe.', 'warn');
+      toast(
+        'Para pedir necesitamos un celular colombiano (+57). Otros indicativos sirven para quien recibe.',
+        'warn',
+      );
       return;
     }
     if (!telefonoValido(telefono)) {
@@ -77,6 +80,8 @@ export function useConfirmarPedido(draft: PedidoDraft, cot: CotizacionPedido) {
       price_breakdown: cot.desglose,
       payment_method: metodo === 'card' ? 'transfer' : metodo,
       turbo: draft.turbo,
+      // Con Wompi el pedido no se despacha hasta que el pago quede aprobado.
+      pago_online: metodo === 'card',
       device_token: session.deviceToken,
       ...(draft.svc === 'mandado' ? { wait_minutes: draft.waitMinutes } : {}),
     });
@@ -87,7 +92,13 @@ export function useConfirmarPedido(draft: PedidoDraft, cot: CotizacionPedido) {
       return;
     }
     recordarPedido(pedido.tracking_code);
-    trackDomixEvent({ eventName: 'Purchase', value: cot.total, metadata: { service: draft.svc, method: metodo } });
+    // La compra en línea la mide el servidor cuando Wompi la aprueba.
+    if (metodo !== 'card')
+      trackDomixEvent({
+        eventName: 'Purchase',
+        value: cot.total,
+        metadata: { service: draft.svc, method: metodo },
+      });
     const resumen = {
       codigo: pedido.tracking_code,
       id: pedido.id,
@@ -96,10 +107,13 @@ export function useConfirmarPedido(draft: PedidoDraft, cot: CotizacionPedido) {
       etaMin: cot.etaMin,
     };
     if (metodo === 'card') {
-      const url = (await iniciarPagoServicioWompi(telefono, pedido.id, cot.total)).data?.url;
+      const url = (
+        await iniciarPagoServicioWompi(telefono, pedido.id, cot.total, pedido.tracking_code)
+      ).data?.url;
       if (!url) {
         soltar();
-        toast('Creamos tu pedido pero no pudimos abrir el pago. Reintenta desde Actividad.', 'warn');
+        toast('Falta el pago y no pudimos abrirlo. Intenta desde tu pedido.', 'warn');
+        navigate(`/seguimiento/${pedido.tracking_code}`);
         return;
       }
       reiniciarDraft({ ultimo: resumen });

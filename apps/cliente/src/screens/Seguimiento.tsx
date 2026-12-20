@@ -5,6 +5,7 @@ import {
   TILE_URL,
   trackServiceRequest,
 } from '@domix/api';
+import { iniciarPagoServicioWompi, wompiReconciliarTransaccion } from '@domix/api/functions';
 import { copFormatter } from '@domix/core';
 import { MapaDomix, useDomixFeedback } from '@domix/ui';
 import { useEffect, useState, type CSSProperties } from 'react';
@@ -57,6 +58,8 @@ const ICONOS = [ClipboardCheck, UserCheck, Package, Bike, House];
 
 function titulo(p: Pedido): { h: string; sub: string } {
   switch (p.status) {
+    case 'pending_payment':
+      return { h: 'Falta tu pago', sub: 'Buscamos domiciliario apenas Wompi lo apruebe' };
     case 'pending_verification':
       return { h: 'Verifica tu celular', sub: 'Confirma el código para que despachemos tu pedido' };
     case 'requested':
@@ -119,6 +122,24 @@ export function Seguimiento() {
       window.clearTimeout(timer);
     };
   }, [code]);
+
+  // Al volver de Wompi se pregunta el resultado, por si el aviso automático no llega.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get('pago');
+    if (ref) void wompiReconciliarTransaccion(ref);
+  }, []);
+
+  const pagar = async () => {
+    if (!pedido?.price) return;
+    const { data } = await iniciarPagoServicioWompi(
+      localStorage.getItem('domix_cliente_phone') ?? '',
+      pedido.id,
+      Number(pedido.price),
+      pedido.tracking_code,
+    );
+    if (data?.url) window.location.href = data.url;
+    else toast('No pudimos abrir el pago. Ábrelo desde el celular con el que pediste.', 'warn');
+  };
 
   const origen = punto(pedido?.pickup_lat, pedido?.pickup_lon);
   const destino = punto(pedido?.dropoff_lat, pedido?.dropoff_lon);
@@ -297,7 +318,13 @@ export function Seguimiento() {
 
           {enCurso ? <VerificarCuenta volver={`/seguimiento/${code}`} /> : null}
 
-          {pedido?.delivery_pin && enCurso ? (
+          {pedido?.status === 'pending_payment' ? (
+            <button type="button" className={styles.calificar} onClick={() => void pagar()}>
+              Pagar con Wompi
+            </button>
+          ) : null}
+
+          {pedido?.delivery_pin && enCurso && pedido.status !== 'pending_payment' ? (
             <section className={styles.pin}>
               <div>
                 <b>Tu PIN de entrega</b>
