@@ -1,4 +1,4 @@
-import { normTel } from '@domix/core';
+import { normTel, telefonoValido } from '@domix/core';
 import { Hono } from 'hono';
 import {
   buildSecuenciaReminderParams,
@@ -181,7 +181,7 @@ export async function handleVerificarTelefono(
   const rawTel = String(b.telefono ?? b.phone ?? '');
   const tel10 = normTel(rawTel);
   const e164 = toE164(rawTel);
-  if (tel10.length !== 10 || !/^3\d{9}$/.test(tel10) || !e164) {
+  if (!telefonoValido(tel10) || !e164) {
     return { status: 400, body: { ok: false, error: 'celular_invalido' } };
   }
 

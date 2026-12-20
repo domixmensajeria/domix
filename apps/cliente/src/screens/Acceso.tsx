@@ -21,7 +21,7 @@ export function Acceso() {
 
   const pedirCodigo = async (canal?: 'sms') => {
     if (!telefonoValido(celular)) {
-      setError('Escribe un celular colombiano de 10 dígitos.');
+      setError('Revisa el número. Si no es de Colombia, elige tu país.');
       return;
     }
     setError(null);

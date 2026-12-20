@@ -47,6 +47,8 @@ export function toE164(raw: string): string | null {
   if (String(raw).trim().startsWith('+') && digits.length >= 10) return `+${digits}`;
   if (digits.length === 12 && digits.startsWith('57')) return `+${digits}`;
   if (digits.length === 10) return `+57${digits}`;
+  // Claves de otros países: ya traen su indicativo.
+  if (digits.length >= 11 && digits.length <= 15) return `+${digits}`;
   return null;
 }
 

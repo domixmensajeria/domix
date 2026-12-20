@@ -1,3 +1,4 @@
+import { telIntl } from '@domix/core/format';
 import { caliEquipajesSalida } from '@domix/api';
 import { copFormatter, EQUIPAJE_CALI, textoEquipaje, type Equipaje } from '@domix/core';
 import { MessageCircle, Phone } from 'lucide-react';
@@ -45,7 +46,7 @@ export function Manifiesto({
         const on = p.estado === 'abordado';
         const e = extra[p.codigo];
         const cosas = textoEquipaje(e?.detalle);
-        const tel = p.telefono.replace(/\D/g, '').slice(-10);
+        const tel = telIntl(p.telefono);
         return (
           <article
             key={p.codigo}
@@ -80,11 +81,11 @@ export function Manifiesto({
             </p>
             {e?.nota ? <blockquote>{e.nota}</blockquote> : null}
             <footer>
-              <a href={`tel:+57${tel}`} aria-label={`Llamar a ${p.nombre}`}>
+              <a href={`tel:${tel}`} aria-label={`Llamar a ${p.nombre}`}>
                 <Phone size={20} aria-hidden="true" />
               </a>
               <a
-                href={`https://wa.me/57${tel}`}
+                href={`https://wa.me/${tel.slice(1)}`}
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`WhatsApp de ${p.nombre}`}

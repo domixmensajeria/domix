@@ -1,3 +1,4 @@
+import { telIntl } from '@domix/core/format';
 import { BUENAVENTURA, calcularRuta, chatEnviar, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { copFormatter } from '@domix/core/format';
 import { MapaDomix, useDomixFeedback } from '@domix/ui';
@@ -189,7 +190,7 @@ export function RepEntrega() {
               </button>
               {telefono ? (
                 <a
-                  href={`tel:+57${telefono.slice(-10)}`}
+                  href={`tel:${telIntl(telefono)}`}
                   aria-label={`Llamar a ${cliente}`}
                   className={s.redondo}
                 >

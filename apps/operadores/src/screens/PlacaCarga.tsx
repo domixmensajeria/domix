@@ -1,3 +1,4 @@
+import { telIntl } from '@domix/core/format';
 import { caliConductorCrearEncomienda, caliEncomiendaAvanzar } from '@domix/api';
 import { copFormatter } from '@domix/core/format';
 import {
@@ -216,7 +217,7 @@ export function PlacaCarga() {
                         : 'Ya la recogí'}
                   </button>
                   <a
-                    href={`tel:+57${(e.estado === 'en_transito' ? e.destinatario_tel : e.remitente_tel).replace(/\D/g, '').slice(-10)}`}
+                    href={`tel:${telIntl(e.estado === 'en_transito' ? e.destinatario_tel : e.remitente_tel)}`}
                     aria-label={`Llamar a ${e.estado === 'en_transito' ? e.destinatario : e.remitente}`}
                     className={`${s.redondo} ${c.llamar}`}
                   >

@@ -57,9 +57,10 @@ export function Verificar() {
     } else setCanal(por);
   };
 
-  const local = telefono.startsWith('+')
-    ? telefono
-    : `+57 ${telefono.slice(0, 3)} ${telefono.slice(3, 6)} ${telefono.slice(6)}`;
+  const local =
+    telefono.length > 10
+      ? `+${telefono.replace('+', '')}`
+      : `+57 ${telefono.slice(0, 3)} ${telefono.slice(3, 6)} ${telefono.slice(6)}`;
 
   return (
     <MarcoAcceso

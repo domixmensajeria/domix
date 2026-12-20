@@ -139,7 +139,7 @@ export async function dispatchServerConversion(
       }
       if (input.phone) {
         const clean10 = normTel(input.phone);
-        const e164Digits = clean10 ? `57${clean10}` : input.phone.replace(/\D/g, '');
+        const e164Digits = clean10.length === 10 ? `57${clean10}` : input.phone.replace(/\D/g, '');
         if (e164Digits.length >= 10) userData.ph = [await sha256Hex(e164Digits)];
       }
       if (input.firstName) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copFormatter, normTel, telefonoValido } from './format';
+import { copFormatter, normTel, telefonoValido, telIntl } from './format';
 import { wompiFlow } from './links';
 import {
   autoSurgeFor,
@@ -190,5 +190,16 @@ describe('viewmodels', () => {
 
     expect(calcularPuntosDomix(13600)).toBe(13);
     expect(valorarPuntosDomixWallet(50)).toBe(5000);
+  });
+});
+
+describe('celulares de otros países', () => {
+  it('conserva el indicativo y no se confunde con Colombia', () => {
+    expect(normTel('+1 385 594 0372')).toBe('13855940372');
+    expect(normTel('573157924906')).toBe('3157924906');
+    expect(telefonoValido('+1 385 594 0372')).toBe(true);
+    expect(telefonoValido('31579249')).toBe(false);
+    expect(telIntl('13855940372')).toBe('+13855940372');
+    expect(telIntl('315 792 4906')).toBe('+573157924906');
   });
 });

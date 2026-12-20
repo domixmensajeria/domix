@@ -1,3 +1,4 @@
+import { telIntl } from '@domix/core/format';
 import { caliInteresesLista } from '@domix/api/rpcs';
 import { MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -53,7 +54,7 @@ export function QuierenViajar() {
                   </span>
                 </div>
                 <a
-                  href={`https://wa.me/57${x.telefono.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hola ${x.nombre}, te escribimos de Domix por tu viaje a ${destino} el ${dia}.`)}`}
+                  href={`https://wa.me/${telIntl(x.telefono).slice(1)}?text=${encodeURIComponent(`Hola ${x.nombre}, te escribimos de Domix por tu viaje a ${destino} el ${dia}.`)}`}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`Escribir a ${x.nombre}`}

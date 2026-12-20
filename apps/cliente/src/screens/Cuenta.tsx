@@ -1,3 +1,4 @@
+import { telIntl } from '@domix/core/format';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { Volver } from '../lib/Volver';
 import { suscribirPush } from '@domix/api/push';
@@ -5,7 +6,22 @@ import { copFormatter, PUNTOS_DOMIX_MIN_CANJE, valorarPuntosDomixWallet } from '
 import { trackDomixEvent, useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowUpRight, Bell, BellRing, Bike, ChevronRight, Crown, Gift, LogIn, LogOut, MessageCircle, Plus, Receipt, Star, Ticket } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Bell,
+  BellRing,
+  Bike,
+  ChevronRight,
+  Crown,
+  Gift,
+  LogIn,
+  LogOut,
+  MessageCircle,
+  Plus,
+  Receipt,
+  Star,
+  Ticket,
+} from 'lucide-react';
 import { appUrl } from '@domix/core/links';
 import { useClientSession } from '../lib/ClientSessionProvider';
 import { leerTicketCali } from '../lib/cali';
@@ -19,7 +35,8 @@ export function Cuenta() {
   const primerBono = session.wallet?.bonosNoLeidos[0];
   // Los puntos aún no tienen backend: se muestran en 0 y el canje queda en espera.
   const puntos = 0;
-  const nombre = (typeof window !== 'undefined' && localStorage.getItem('domix_cliente_nombre')) || '';
+  const nombre =
+    (typeof window !== 'undefined' && localStorage.getItem('domix_cliente_nombre')) || '';
   const iniciales =
     nombre
       .split(' ')
@@ -113,9 +130,11 @@ export function Cuenta() {
       confirmLabel: 'Cerrar',
     });
   };
-  const [permiso, setPermiso] = useState(() => ('Notification' in window ? Notification.permission : 'denied'));
+  const [permiso, setPermiso] = useState(() =>
+    'Notification' in window ? Notification.permission : 'denied',
+  );
   const ticket = leerTicketCali();
-  const celular = session.phone ? `+57 ${session.phone.slice(-10)}` : 'Sin ingresar';
+  const celular = session.phone ? telIntl(session.phone) : 'Sin ingresar';
 
   const activarAvisos = () =>
     void Notification.requestPermission().then((r) => {
@@ -130,95 +149,108 @@ export function Cuenta() {
   return (
     <div className={styles.pantalla}>
       <div>
-      <header className={styles.cabeza}>
-        <Volver />
-        <span className={styles.avatar}>{iniciales}</span>
-        <div>
-          <h1>{nombre || 'Tu cuenta'}</h1>
-          <p>{session.verified ? `${celular} · verificado` : celular}</p>
-        </div>
-      </header>
+        <header className={styles.cabeza}>
+          <Volver />
+          <span className={styles.avatar}>{iniciales}</span>
+          <div>
+            <h1>{nombre || 'Tu cuenta'}</h1>
+            <p>{session.verified ? `${celular} · verificado` : celular}</p>
+          </div>
+        </header>
 
-      <div className={styles.columnas}>
-        <div>
-          <div className={styles.banner}>
-            <i>
-              <Crown size={20} />
-            </i>
-            <div>
-              <small>Saldo Domix</small>
-              <b>{copFormatter(balance)}</b>
+        <div className={styles.columnas}>
+          <div>
+            <div className={styles.banner}>
+              <i>
+                <Crown size={20} />
+              </i>
+              <div>
+                <small>Saldo Domix</small>
+                <b>{copFormatter(balance)}</b>
+              </div>
+              <em>Cliente</em>
             </div>
-            <em>Cliente</em>
-          </div>
-          <div className={styles.acciones}>
-            <button type="button" onClick={openRecargarModal}>
-              <Plus size={19} /> Recargar
-            </button>
-            <button type="button" onClick={() => navigate('/pedir')}>
-              <ArrowUpRight size={19} /> Pagar
-            </button>
-            <button type="button" onClick={openRecibosModal}>
-              <Receipt size={19} /> Recibos
-            </button>
-          </div>
-          {primerBono ? (
-            <div className={styles.lista} role="status">
-              <button type="button" className={styles.fila} onClick={() => void session.markBonusesRead()}>
-                <Gift size={18} />
-                <span>
-                  {copFormatter(primerBono.monto)} de regalo · {primerBono.motivo}
-                </span>
-                <b>Gracias</b>
+            <div className={styles.acciones}>
+              <button type="button" onClick={openRecargarModal}>
+                <Plus size={19} /> Recargar
+              </button>
+              <button type="button" onClick={() => navigate('/pedir')}>
+                <ArrowUpRight size={19} /> Pagar
+              </button>
+              <button type="button" onClick={openRecibosModal}>
+                <Receipt size={19} /> Recibos
               </button>
             </div>
-          ) : null}
-        </div>
-
-        <div>
-          <nav className={styles.lista} aria-label="Mi cuenta">
-            <Link to="/avisos" className={styles.fila}>
-              <Bell size={18} /> <span>Notificaciones</span> {flecha}
-            </Link>
-            {permiso === 'default' ? (
-              <button type="button" className={`${styles.fila} ${styles.oro}`} onClick={activarAvisos}>
-                <BellRing size={18} /> <span>Activar notificaciones push</span>
-              </button>
+            {primerBono ? (
+              <div className={styles.lista} role="status">
+                <button
+                  type="button"
+                  className={styles.fila}
+                  onClick={() => void session.markBonusesRead()}
+                >
+                  <Gift size={18} />
+                  <span>
+                    {copFormatter(primerBono.monto)} de regalo · {primerBono.motivo}
+                  </span>
+                  <b>Gracias</b>
+                </button>
+              </div>
             ) : null}
-            <Link to="/pedidos" className={styles.fila}>
-              <Receipt size={18} /> <span>Mis pedidos</span> {flecha}
-            </Link>
-            <Link to="/cali/ticket" className={styles.fila}>
-              <Ticket size={18} /> <span>Mis pases a Cali</span> {ticket ? <b>{ticket.codigo}</b> : flecha}
-            </Link>
-            <button type="button" className={styles.fila} onClick={openCanjeModal}>
-              <Star size={18} /> <span>Puntos Domix</span> <b>{puntos} pts</b>
-            </button>
-            <a href={appUrl('operadores', '/registro')} className={styles.fila}>
-              <Bike size={18} /> <span>Trabaja con Domix</span> {flecha}
-            </a>
-          </nav>
-          <div className={styles.lista}>
-            <a
-              href="https://wa.me/573157924906?text=Hola%20Domix%2C%20necesito%20ayuda"
-              target="_blank"
-              rel="noreferrer"
-              className={styles.fila}
-            >
-              <MessageCircle size={18} color="#1f9d55" /> <span>Centro de ayuda</span> {flecha}
-            </a>
-            {session.verified ? (
-              <button type="button" className={`${styles.fila} ${styles.salir}`} onClick={session.forgetDevice}>
-                <LogOut size={18} /> <span>Cerrar sesión</span>
-              </button>
-            ) : (
-              <Link to="/acceso" className={styles.fila}>
-                <LogIn size={18} /> <span>Iniciar sesión</span> {flecha}
+          </div>
+
+          <div>
+            <nav className={styles.lista} aria-label="Mi cuenta">
+              <Link to="/avisos" className={styles.fila}>
+                <Bell size={18} /> <span>Notificaciones</span> {flecha}
               </Link>
-            )}
+              {permiso === 'default' ? (
+                <button
+                  type="button"
+                  className={`${styles.fila} ${styles.oro}`}
+                  onClick={activarAvisos}
+                >
+                  <BellRing size={18} /> <span>Activar notificaciones push</span>
+                </button>
+              ) : null}
+              <Link to="/pedidos" className={styles.fila}>
+                <Receipt size={18} /> <span>Mis pedidos</span> {flecha}
+              </Link>
+              <Link to="/cali/ticket" className={styles.fila}>
+                <Ticket size={18} /> <span>Mis pases a Cali</span>{' '}
+                {ticket ? <b>{ticket.codigo}</b> : flecha}
+              </Link>
+              <button type="button" className={styles.fila} onClick={openCanjeModal}>
+                <Star size={18} /> <span>Puntos Domix</span> <b>{puntos} pts</b>
+              </button>
+              <a href={appUrl('operadores', '/registro')} className={styles.fila}>
+                <Bike size={18} /> <span>Trabaja con Domix</span> {flecha}
+              </a>
+            </nav>
+            <div className={styles.lista}>
+              <a
+                href="https://wa.me/573157924906?text=Hola%20Domix%2C%20necesito%20ayuda"
+                target="_blank"
+                rel="noreferrer"
+                className={styles.fila}
+              >
+                <MessageCircle size={18} color="#1f9d55" /> <span>Centro de ayuda</span> {flecha}
+              </a>
+              {session.verified ? (
+                <button
+                  type="button"
+                  className={`${styles.fila} ${styles.salir}`}
+                  onClick={session.forgetDevice}
+                >
+                  <LogOut size={18} /> <span>Cerrar sesión</span>
+                </button>
+              ) : (
+                <Link to="/acceso" className={styles.fila}>
+                  <LogIn size={18} /> <span>Iniciar sesión</span> {flecha}
+                </Link>
+              )}
+            </div>
           </div>
         </div>
-      </div>
       </div>
       <BarraFlotante />
     </div>
