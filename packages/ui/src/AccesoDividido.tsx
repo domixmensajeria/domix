@@ -138,6 +138,7 @@ export function AccesoDividido({
   const [celular, setCelular] = useState('');
   const [correo, setCorreo] = useState('');
   const [clave, setClave] = useState('');
+  const [verClave, setVerClave] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [recuperando, setRecuperando] = useState(false);
@@ -301,13 +302,48 @@ export function AccesoDividido({
             )}
             <label className={styles.campo}>
               Clave
-              <input
-                type="password"
-                autoComplete="current-password"
-                placeholder="Tu clave"
-                value={clave}
-                onChange={(e) => setClave(e.target.value)}
-              />
+              <div className={styles.claveWrap}>
+                <input
+                  type={verClave ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Tu clave"
+                  value={clave}
+                  onChange={(e) => setClave(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className={styles.ojo}
+                  onClick={() => setVerClave((v) => !v)}
+                  aria-label={verClave ? 'Ocultar clave' : 'Ver clave'}
+                  aria-pressed={verClave}
+                >
+                  <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    {verClave ? (
+                      <>
+                        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+                        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+                        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+                        <path d="m2 2 20 20" />
+                      </>
+                    ) : (
+                      <>
+                        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                        <circle cx="12" cy="12" r="3" />
+                      </>
+                    )}
+                  </svg>
+                </button>
+              </div>
             </label>
             {error ? (
               <p role="alert" className={styles.error}>
