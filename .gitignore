@@ -18,3 +18,12 @@ scratch_*
 
 .claude/settings.local.json
 supabase/.temp/
+
+# Secretos de OAuth de Google: nunca se suben
+client_secret*.json
+
+.easypanel-token*
+.meta-token*
+.inalambria-token*
+.google-secret*
+.vapid*
