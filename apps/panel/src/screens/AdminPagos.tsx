@@ -14,6 +14,7 @@ export function AdminPagos() {
   const [bono, setBono] = useState(true);
   const [montoText, setMontoText] = useState('$5.000');
   const [motivoText, setMotivoText] = useState('Bono de puntualidad Domix');
+  const [guardandoTipo, setGuardandoTipo] = useState<string | null>(null);
 
   const desc = !bono;
   const b1 = bono ? '#3A3A3E' : 'transparent';
@@ -446,7 +447,7 @@ export function AdminPagos() {
                     </tfoot>
                   </table>
                 </div>
-                <h2 className={styles.s44}>Porcentaje del conductor</h2>
+                <h2 className={styles.s44}>Porcentaje del conductor (editable por servicio)</h2>
                 <div className={styles.s28}>
                   <table className={['t', styles.s45].join(' ')}>
                     <thead>
@@ -455,40 +456,102 @@ export function AdminPagos() {
                           Servicio
                         </th>
                         <th scope="col" className={styles.s47}>
-                          Conductor
+                          Conductor %
                         </th>
                         <th scope="col" className={styles.s47}>
-                          Domix
+                          Domix %
                         </th>
+                        <th scope="col" className={styles.s32}></th>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <th scope="row" className={styles.s33}>
-                          Servicios urbanos
-                        </th>
-                        <td className={styles.s38}>60%</td>
-                        <td className={styles.s38}>40%</td>
-                      </tr>
-                      <tr>
-                        <th scope="row" className={styles.s33}>
-                          Encomienda a Cali
-                        </th>
-                        <td className={styles.s38}>60%</td>
-                        <td className={styles.s38}>40%</td>
-                      </tr>
-                      <tr>
-                        <th scope="row" className={styles.s33}>
-                          Placa blanca (30% online / 70% conductor)
-                        </th>
-                        <td className={styles.s38}>90%</td>
-                        <td className={styles.s38}>10%</td>
-                      </tr>
+                      {store.commissions.map((row) => (
+                        <tr key={row.serviceType}>
+                          <th scope="row" className={styles.s33}>
+                            {row.label}{' '}
+                            <span style={{ fontWeight: 500, fontSize: 11.5, color: '#A3A3A6' }}>
+                              · {row.group}
+                            </span>
+                          </th>
+                          <td className={styles.s38}>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={row.courierPct}
+                              aria-label={`Porcentaje conductor ${row.label}`}
+                              onChange={(e) => {
+                                const val = Number.parseFloat(e.target.value);
+                                panelActions.updateCommissionPct(
+                                  row.serviceType,
+                                  Number.isFinite(val) ? val : 0,
+                                );
+                              }}
+                              style={{
+                                width: 68,
+                                padding: '6px 8px',
+                                borderRadius: 10,
+                                border: '1px solid #3A3A3E',
+                                background: '#161618',
+                                color: '#F5F5F4',
+                                font: 'inherit',
+                                fontSize: 13.5,
+                                fontWeight: 700,
+                                textAlign: 'right',
+                              }}
+                            />
+                          </td>
+                          <td className={styles.s38}>
+                            {Math.max(0, Math.round((100 - row.courierPct) * 100) / 100)}%
+                          </td>
+                          <td className={styles.s38}>
+                            <button
+                              type="button"
+                              disabled={guardandoTipo === row.serviceType}
+                              onClick={async () => {
+                                setGuardandoTipo(row.serviceType);
+                                try {
+                                  await panelActions.saveCommission(
+                                    row.serviceType,
+                                    row.courierPct,
+                                  );
+                                  toast(
+                                    `${row.label}: ${row.courierPct}% conductor / ${100 - row.courierPct}% Domix guardado.`,
+                                    'success',
+                                  );
+                                } catch (err) {
+                                  toast(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'No pudimos guardar este porcentaje.',
+                                    'warn',
+                                  );
+                                } finally {
+                                  setGuardandoTipo(null);
+                                }
+                              }}
+                              className={styles.s21}
+                              style={{ padding: '6px 12px', fontSize: 12.5 }}
+                            >
+                              <span>
+                                {guardandoTipo === row.serviceType ? 'Guardando…' : 'Guardar'}
+                              </span>
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
                 <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#A3A3A6' }}>
-                  Pedidos cargados por medio de pago — Saldo Domix: <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.wallet}</b> · Pasarela en línea: <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.pasarela}</b> · Efectivo: <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.efectivo}</b>
+                  Cada cambio se guarda en base de datos y actualiza al instante lo que ve el
+                  conductor en su app.
+                  <br />
+                  Pedidos cargados por medio de pago — Saldo Domix:{' '}
+                  <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.wallet}</b> · Pasarela en línea:{' '}
+                  <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.pasarela}</b> · Efectivo:{' '}
+                  <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.efectivo}</b>
                 </p>
               </section>
               <section className={styles.s48}>

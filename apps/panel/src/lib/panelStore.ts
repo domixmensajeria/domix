@@ -17,9 +17,11 @@ import {
   crearSolicitud,
   getSupabaseClient,
   guardarTarifasSede,
+  listarComisiones,
   listarEquipoPanel,
   rechazarSolicitudConductor,
   registrarDispersion48h,
+  setComision,
   toggleUsuarioPanel,
 } from '@domix/api';
 
@@ -172,6 +174,33 @@ export interface PanelRateRow {
   waitPerMinute?: number;
 }
 
+export interface PanelCommissionRow {
+  serviceType: string;
+  label: string;
+  group: string;
+  courierPct: number;
+}
+
+export const DEFAULT_PANEL_COMMISSIONS: PanelCommissionRow[] = [
+  { serviceType: 'domicilio', label: 'Domicilios urbanos', group: 'Urbano', courierPct: 60 },
+  { serviceType: 'mensajeria', label: 'Mensajería urbana', group: 'Urbano', courierPct: 60 },
+  { serviceType: 'mandado', label: 'Mandados y compras', group: 'Urbano', courierPct: 60 },
+  { serviceType: 'encomienda', label: 'Encomienda urbana', group: 'Urbano', courierPct: 60 },
+  {
+    serviceType: 'encomienda_cali',
+    label: 'Encomienda a Cali',
+    group: 'Corredor Cali',
+    courierPct: 60,
+  },
+  { serviceType: 'taxi', label: 'Taxi urbano', group: 'Movilidad', courierPct: 88 },
+  {
+    serviceType: 'placa_blanca',
+    label: 'Placa blanca (30% online / 70% conductor)',
+    group: 'Corredor Cali',
+    courierPct: 90,
+  },
+];
+
 export interface PanelTriggerNotice {
   id: string;
   title: string;
@@ -208,6 +237,7 @@ export interface PanelState {
   selectedWalletId: string;
   walletQuery: string;
   team: PanelTeamMember[];
+  commissions: PanelCommissionRow[];
   rates: PanelRateRow[];
   surcharges: { turbo: boolean; noche: boolean; lluvia: boolean; surge: number };
   simDistanceKm: number;
@@ -235,6 +265,7 @@ const INITIAL_STATE: PanelState = {
   selectedWalletId: '',
   walletQuery: '',
   team: [],
+  commissions: DEFAULT_PANEL_COMMISSIONS.map((c) => ({ ...c })),
   rates: [
     {
       key: 'domicilio',
@@ -783,18 +814,42 @@ export async function hidratarPanel(): Promise<void> {
       }>)
     : null;
 
-  const [caliDepartures, applicants, payouts, caliParcels, masivaBatches] = await Promise.all([
-    cargarSalidasCali(),
-    cargarSolicitudes(),
-    cargarPagos().catch(() => null),
-    cargarEncomiendas(),
-    cargarLotes(),
-  ]);
+  const [caliDepartures, applicants, payouts, caliParcels, masivaBatches, comisionesRes] =
+    await Promise.all([
+      cargarSalidasCali(),
+      cargarSolicitudes(),
+      cargarPagos().catch(() => null),
+      cargarEncomiendas(),
+      cargarLotes(),
+      listarComisiones(),
+    ]);
+
+  const comMap = new Map<string, number>();
+  if (Array.isArray(comisionesRes.data)) {
+    for (const row of comisionesRes.data as Array<{
+      service_type?: string;
+      courier_pct?: number;
+    }>) {
+      if (row.service_type && Number.isFinite(Number(row.courier_pct))) {
+        comMap.set(row.service_type, Number(row.courier_pct));
+      }
+    }
+  }
 
   updateState((prev) => ({
     ...prev,
     orders,
     drivers,
+    ...(comMap.size > 0
+      ? {
+          commissions: prev.commissions.map((c) =>
+            comMap.has(c.serviceType) ? { ...c, courierPct: comMap.get(c.serviceType)! } : c,
+          ),
+          rates: prev.rates.map((r) =>
+            comMap.has(r.key) ? { ...r, courierPct: comMap.get(r.key)! } : r,
+          ),
+        }
+      : {}),
     ...(caliParcels ? { caliParcels } : {}),
     ...(masivaBatches ? { masivaBatches } : {}),
     ...(caliDepartures ? { caliDepartures } : {}),
@@ -1147,6 +1202,36 @@ export const panelActions = {
     updateState((prev) => ({
       ...prev,
       rates: prev.rates.map((r) => (r.key === key ? { ...r, [field]: Math.max(0, value) } : r)),
+      ...(field === 'courierPct'
+        ? {
+            commissions: prev.commissions.map((c) =>
+              c.serviceType === key
+                ? { ...c, courierPct: Math.min(100, Math.max(0, value)) }
+                : c,
+            ),
+          }
+        : {}),
+    }));
+  },
+  updateCommissionPct(serviceType: string, courierPct: number) {
+    const clamped = Math.min(100, Math.max(0, Math.round(courierPct * 100) / 100));
+    updateState((prev) => ({
+      ...prev,
+      commissions: prev.commissions.map((c) =>
+        c.serviceType === serviceType ? { ...c, courierPct: clamped } : c,
+      ),
+      rates: prev.rates.map((r) => (r.key === serviceType ? { ...r, courierPct: clamped } : r)),
+    }));
+  },
+  async saveCommission(serviceType: string, courierPct: number) {
+    const clamped = Math.min(100, Math.max(0, Math.round(courierPct * 100) / 100));
+    await exigir(setComision(serviceType, clamped));
+    updateState((prev) => ({
+      ...prev,
+      commissions: prev.commissions.map((c) =>
+        c.serviceType === serviceType ? { ...c, courierPct: clamped } : c,
+      ),
+      rates: prev.rates.map((r) => (r.key === serviceType ? { ...r, courierPct: clamped } : r)),
     }));
   },
   toggleSurcharge(key: 'turbo' | 'noche' | 'lluvia') {
@@ -1168,6 +1253,9 @@ export const panelActions = {
     const rules = Object.fromEntries(state.rates.map((r) => [r.key, r]));
     await exigir(
       guardarTarifasSede(state.branch.toLowerCase(), { rules, surcharges: state.surcharges }),
+    );
+    await Promise.all(
+      state.rates.map((r) => exigir(setComision(r.key, Math.min(100, Math.max(0, r.courierPct))))),
     );
   },
   selectNotice(selectedNoticeId: string) {
