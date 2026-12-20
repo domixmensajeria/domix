@@ -2,22 +2,22 @@ import { pide_carrito, pide_carro, pide_moto, pide_repartidor } from '@domix/ass
 import { Link } from 'react-router';
 import styles from './PideAhora.module.css';
 
-const TARJETAS = [
-  { a: '/pedir?tipo=domicilio', nombre: 'Domicilios', detalle: 'desde $6.000', img: pide_moto, clase: 'domicilios', boton: 'Pedir ahora' },
-  { a: '/masiva', nombre: 'Distribución', detalle: 'Masiva B2B $4.000', img: pide_repartidor, clase: 'distribucion' },
-  { a: '/pedir?tipo=mandado', nombre: 'Mandados', detalle: 'desde $5.000', img: pide_carrito, clase: 'mandados' },
-  { a: '/cali', nombre: 'Viajes a Cali', detalle: '$70.000 puesto', img: pide_carro, clase: 'cali', boton: 'Elige tu puesto' },
+const ITEMS = [
+  { a: '/pedir?tipo=domicilio', nombre: 'Domicilios', img: pide_moto, bg: '#FFF3E6' },
+  { a: '/pedir?tipo=mandado', nombre: 'Mandados', img: pide_carrito, bg: '#EDF6E8' },
+  { a: '/cali', nombre: 'Viajes a Cali', img: pide_carro, bg: '#EAF2FC' },
+  { a: '/masiva', nombre: 'Distribución', img: pide_repartidor, bg: '#F6F0E4' },
 ];
 
 export function PideAhora({ ancha = false }: { ancha?: boolean }) {
   return (
-    <div className={ancha ? `${styles.rejilla} ${styles.ancha}` : styles.rejilla}>
-      {TARJETAS.map((t) => (
-        <Link key={t.a} to={t.a} className={`${styles.tarjeta} ${styles[t.clase]}`}>
+    <div className={ancha ? `${styles.fila} ${styles.ancha}` : styles.fila} role="navigation" aria-label="Servicios principales">
+      {ITEMS.map((t) => (
+        <Link key={t.a} to={t.a} className={styles.item}>
+          <span className={styles.icono} style={{ background: t.bg }}>
+            <img src={t.img} alt="" />
+          </span>
           <b>{t.nombre}</b>
-          <small>{t.detalle}</small>
-          {t.boton ? <em>{t.boton}</em> : null}
-          <img src={t.img} alt="" />
         </Link>
       ))}
     </div>
