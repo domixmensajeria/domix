@@ -783,7 +783,7 @@ export function Landing() {
                     />
                   </span>
                   <span className={styles.s121}>
-                    <span className={styles.s122}>70%</span>
+                    <span className={styles.s122}>60%</span>
                     <span className={styles.s123}>de cada servicio es tuyo</span>
                   </span>
                 </a>

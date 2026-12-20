@@ -17,18 +17,18 @@ export interface ServiceRule {
 }
 
 export const DEFAULT_PER_SERVICE: Record<ServiceType, ServiceRule> = {
-  domicilio: { baseFare: 6000, baseKm: 2, perKm: 1200, minFare: 6000, courierSharePct: 70 },
-  mensajeria: { baseFare: 6000, baseKm: 2, perKm: 1200, minFare: 6000, courierSharePct: 70 },
+  domicilio: { baseFare: 6000, baseKm: 2, perKm: 1200, minFare: 6000, courierSharePct: 60 },
+  mensajeria: { baseFare: 6000, baseKm: 2, perKm: 1200, minFare: 6000, courierSharePct: 60 },
   mandado: {
     baseFare: 5000,
     baseKm: 0,
     perKm: 1200,
     minFare: 5000,
-    courierSharePct: 70,
+    courierSharePct: 60,
     includedWaitMinutes: 15,
     waitPerMinute: 250,
   },
-  encomienda: { baseFare: 8000, baseKm: 2, perKm: 1400, minFare: 8000, courierSharePct: 70 },
+  encomienda: { baseFare: 8000, baseKm: 2, perKm: 1400, minFare: 8000, courierSharePct: 60 },
   taxi: { baseFare: 7000, baseKm: 2, perKm: 1800, minFare: 7000, courierSharePct: 90 },
   placa_blanca: {
     baseFare: 70000,
@@ -381,12 +381,19 @@ export function cotizarAlmacenamientoB2B(input: AlmacenamientoB2BInput): Almacen
 
 // ───────────── Puntos Domix & Retos Conductores (Yango) ─────────────
 
-/** 1 punto por cada $1.000 COP pagados en servicios, mandados o viajes; 1 punto = $100 Wallet. */
-export const PUNTOS_DOMIX_PESOS_POR_PUNTO = 100;
+/**
+ * Fórmula oficial (acuerdo reunión 20-dic-2026):
+ *   - 1 punto por cada $2.000 COP consumidos.
+ *   - 1 punto = $20 COP en Saldo Wallet (equivale al 1% de cashback).
+ *   - Vigencia / caducidad: 60 días.
+ */
+export const PUNTOS_DOMIX_MONTO_POR_PUNTO = 2000;
+export const PUNTOS_DOMIX_PESOS_POR_PUNTO = 20;
+export const PUNTOS_DOMIX_VIGENCIA_DIAS = 60;
 export const PUNTOS_DOMIX_MIN_CANJE = 50;
 
 export function calcularPuntosDomix(montoServicioCop: number): number {
-  return Math.max(0, Math.floor((Number(montoServicioCop) || 0) / 1000));
+  return Math.max(0, Math.floor((Number(montoServicioCop) || 0) / PUNTOS_DOMIX_MONTO_POR_PUNTO));
 }
 
 export function valorarPuntosDomixWallet(puntos: number): number {

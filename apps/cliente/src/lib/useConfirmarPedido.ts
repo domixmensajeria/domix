@@ -103,7 +103,12 @@ export function useConfirmarPedido(draft: PedidoDraft, cot: CotizacionPedido) {
       codigo: pedido.tracking_code,
       id: pedido.id,
       total: cot.total,
-      metodo: metodo === 'wallet' ? 'Mi saldo Domix' : metodo === 'cash' ? 'Efectivo' : 'Wompi',
+      metodo:
+        metodo === 'wallet'
+          ? 'Mi saldo Domix'
+          : metodo === 'cash'
+            ? 'Efectivo'
+            : 'Pasarela de pagos',
       etaMin: cot.etaMin,
     };
     if (metodo === 'card') {

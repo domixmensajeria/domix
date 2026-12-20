@@ -119,6 +119,7 @@ export function MarcoAcceso({
 export function AccesoDividido({
   area,
   onEntrar,
+  onRecuperarClave,
   googleActivo = false,
   onGoogle,
   pie,
@@ -127,6 +128,8 @@ export function AccesoDividido({
   area: string;
   /** Devuelve el motivo del rechazo, o null si entró. */
   onEntrar: (usuario: string, clave: string) => Promise<string | null>;
+  /** Recuperación de clave dentro de la app (sin enviar a WhatsApp). */
+  onRecuperarClave?: (usuario: string) => Promise<{ ok: boolean; mensaje: string }>;
   googleActivo?: boolean;
   onGoogle?: () => void;
   pie?: ReactNode;
@@ -137,6 +140,10 @@ export function AccesoDividido({
   const [clave, setClave] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [recuperando, setRecuperando] = useState(false);
+  const [avisoRecuperar, setAvisoRecuperar] = useState<{ ok: boolean; mensaje: string } | null>(
+    null,
+  );
 
   const entrar = async (e: FormEvent) => {
     e.preventDefault();
@@ -152,70 +159,183 @@ export function AccesoDividido({
     if (motivo) setError(motivo);
   };
 
+  const enviarRecuperacion = async (e: FormEvent) => {
+    e.preventDefault();
+    const usuario = porCorreo ? correo.trim() : celular;
+    if (!usuario) {
+      setError(
+        porCorreo
+          ? 'Escribe tu correo registrado para recuperar tu clave.'
+          : 'Escribe tu celular registrado para recuperar tu clave.',
+      );
+      return;
+    }
+    setEnviando(true);
+    setError(null);
+    setAvisoRecuperar(null);
+    try {
+      if (onRecuperarClave) {
+        const res = await onRecuperarClave(usuario);
+        setAvisoRecuperar(res);
+      } else {
+        setAvisoRecuperar({
+          ok: true,
+          mensaje: porCorreo
+            ? `Si ${usuario} está registrado, recibirás instrucciones de restablecimiento en tu correo.`
+            : `Solicitud registrada para ${usuario}. Revisa tu correo o solicita el reinicio a tu coordinador dentro de la app.`,
+        });
+      }
+    } catch {
+      setAvisoRecuperar({
+        ok: false,
+        mensaje: 'No pudimos procesar la solicitud ahora. Intenta de nuevo en unos minutos.',
+      });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   return (
     <MarcoAcceso {...vitrina}>
-      {(claro) => (
-        <form onSubmit={(e) => void entrar(e)} noValidate>
-          <h1>Hola de nuevo</h1>
-          <p className={styles.sub}>{area}</p>
-          {googleActivo ? (
-            <button type="button" className={styles.google} onClick={onGoogle}>
-              <LogoGoogle />
-              Continuar con Google
+      {(claro) =>
+        recuperando ? (
+          <form onSubmit={(e) => void enviarRecuperacion(e)} noValidate>
+            <h1>Recuperar clave</h1>
+            <p className={styles.sub}>
+              Sin salir de la app: escribe tu {porCorreo ? 'correo' : 'celular'} registrado y te
+              indicamos cómo restablecerla.
+            </p>
+            {porCorreo ? (
+              <label className={styles.campo}>
+                Correo registrado
+                <input
+                  type="email"
+                  autoComplete="email"
+                  placeholder="tucorreo@ejemplo.com"
+                  value={correo}
+                  onChange={(e) => setCorreo(e.target.value)}
+                />
+              </label>
+            ) : (
+              <CampoCelular
+                oscuro={!claro}
+                etiqueta="Celular registrado"
+                value={celular}
+                onChange={setCelular}
+              />
+            )}
+            {error ? (
+              <p role="alert" className={styles.error}>
+                {error}
+              </p>
+            ) : null}
+            {avisoRecuperar ? (
+              <p
+                role="status"
+                style={{
+                  margin: 0,
+                  padding: '12px 14px',
+                  borderRadius: 14,
+                  fontSize: 13.5,
+                  lineHeight: 1.45,
+                  fontWeight: 600,
+                  color: avisoRecuperar.ok ? (claro ? '#2d5714' : '#c6f09c') : '#ff7a64',
+                  background: avisoRecuperar.ok
+                    ? claro
+                      ? 'rgba(124,194,67,0.14)'
+                      : 'rgba(124,194,67,0.14)'
+                    : 'rgba(255,122,100,0.12)',
+                  border: `1px solid ${avisoRecuperar.ok ? 'rgba(124,194,67,0.35)' : 'rgba(255,122,100,0.35)'}`,
+                }}
+              >
+                {avisoRecuperar.mensaje}
+              </p>
+            ) : null}
+            <button type="submit" className={styles.entrar} disabled={enviando}>
+              {enviando ? 'Enviando…' : 'Restablecer mi clave'}
             </button>
-          ) : null}
-          {porCorreo ? (
+            <div className={styles.alternos}>
+              <button type="button" onClick={() => setPorCorreo((v) => !v)}>
+                {porCorreo ? 'Usar mi celular' : 'Usar mi correo'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecuperando(false);
+                  setError(null);
+                  setAvisoRecuperar(null);
+                }}
+              >
+                Volver a entrar
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={(e) => void entrar(e)} noValidate>
+            <h1>Hola de nuevo</h1>
+            <p className={styles.sub}>{area}</p>
+            {googleActivo ? (
+              <button type="button" className={styles.google} onClick={onGoogle}>
+                <LogoGoogle />
+                Continuar con Google
+              </button>
+            ) : null}
+            {porCorreo ? (
+              <label className={styles.campo}>
+                Correo
+                <input
+                  type="email"
+                  autoComplete="username"
+                  placeholder="tucorreo@ejemplo.com"
+                  value={correo}
+                  onChange={(e) => setCorreo(e.target.value)}
+                />
+              </label>
+            ) : (
+              <CampoCelular
+                oscuro={!claro}
+                etiqueta="Celular"
+                value={celular}
+                onChange={setCelular}
+              />
+            )}
             <label className={styles.campo}>
-              Correo
+              Clave
               <input
-                type="email"
-                autoComplete="username"
-                placeholder="tucorreo@ejemplo.com"
-                value={correo}
-                onChange={(e) => setCorreo(e.target.value)}
+                type="password"
+                autoComplete="current-password"
+                placeholder="Tu clave"
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
               />
             </label>
-          ) : (
-            <CampoCelular
-              oscuro={!claro}
-              etiqueta="Celular"
-              value={celular}
-              onChange={setCelular}
-            />
-          )}
-          <label className={styles.campo}>
-            Clave
-            <input
-              type="password"
-              autoComplete="current-password"
-              placeholder="Tu clave"
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-            />
-          </label>
-          {error ? (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          ) : null}
-          <button type="submit" className={styles.entrar} disabled={enviando}>
-            {enviando ? 'Entrando…' : 'Entrar'}
-          </button>
-          <div className={styles.alternos}>
-            <button type="button" onClick={() => setPorCorreo((v) => !v)}>
-              {porCorreo ? 'Usar mi celular' : 'Usar mi correo'}
+            {error ? (
+              <p role="alert" className={styles.error}>
+                {error}
+              </p>
+            ) : null}
+            <button type="submit" className={styles.entrar} disabled={enviando}>
+              {enviando ? 'Entrando…' : 'Entrar'}
             </button>
-            <a
-              href="https://wa.me/573157924906?text=Hola%20Domix%2C%20olvid%C3%A9%20mi%20clave"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Olvidé mi clave
-            </a>
-          </div>
-          {pie ? <div className={styles.pie}>{pie}</div> : null}
-        </form>
-      )}
+            <div className={styles.alternos}>
+              <button type="button" onClick={() => setPorCorreo((v) => !v)}>
+                {porCorreo ? 'Usar mi celular' : 'Usar mi correo'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecuperando(true);
+                  setError(null);
+                  setAvisoRecuperar(null);
+                }}
+              >
+                Olvidé mi clave
+              </button>
+            </div>
+            {pie ? <div className={styles.pie}>{pie}</div> : null}
+          </form>
+        )
+      }
     </MarcoAcceso>
   );
 }

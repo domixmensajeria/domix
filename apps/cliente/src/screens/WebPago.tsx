@@ -17,7 +17,7 @@ const SERVICIO: Record<string, string> = {
   encomienda: 'Paquete',
 };
 
-/** Pago en computador y tablet. Los datos de tarjeta se escriben en Wompi, nunca aquí. */
+/** Pago en computador y tablet. Los datos de tarjeta se escriben en la pasarela segura, nunca aquí. */
 export function WebPago() {
   const session = useClientSession();
   const { draft, update, cot, baseTxt, extraTxt, turboTxt } = usePedidoLogic();
@@ -167,7 +167,8 @@ export function WebPago() {
               {enviando ? 'Creando tu pedido…' : `Pagar ${total}`}
             </button>
             <div className={styles.s64}>
-              <span className={styles.s65}>Tarjeta en Wompi, también con</span>
+              <span className={styles.s65}>Pasarela de pagos segura</span>
+              <div className={styles.s66}>Tarjeta</div>
               <div className={styles.s66}>Nequi</div>
               <div className={styles.s66}>PSE</div>
               <div className={styles.s66}>Banco</div>

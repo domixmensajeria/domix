@@ -298,11 +298,11 @@ export function CaliViaje() {
                 </li>
                 <li>
                   <b>Apartas el puesto con {copFormatter(liq.abono30)}</b>
-                  <span>Pago seguro con Wompi</span>
+                  <span>Pago seguro en línea (30%)</span>
                 </li>
                 <li>
-                  <b>Subes y viajas</b>
-                  <span>Le pagas {copFormatter(liq.saldo70)} al conductor</span>
+                  <b>Subes, dictas tu PIN y viajas</b>
+                  <span>Le pagas {copFormatter(liq.saldo70)} al conductor · ruta monitoreada</span>
                 </li>
               </ol>
               <div className={styles.acciones}>
@@ -397,7 +397,13 @@ export function CaliViaje() {
                             onClick={() => setSalidaId(x.id)}
                           >
                             <b>{horaCorta(x.hora)}</b>
-                            <span>{n ? `${n} libre${n === 1 ? '' : 's'}` : 'Lleno'}</span>
+                            <span>
+                              {n === 1
+                                ? '¡Falta 1 puesto para salir!'
+                                : n > 1
+                                  ? `Faltan ${n} puestos`
+                                  : 'Carro lleno'}
+                            </span>
                           </button>
                         );
                       })}
@@ -570,8 +576,8 @@ export function CaliViaje() {
                     </li>
                   </ol>
                   <p className={styles.medios}>
-                    <Lock size={14} aria-hidden="true" /> Wompi: tarjeta, PSE, Nequi, Daviplata o
-                    Bancolombia
+                    <Lock size={14} aria-hidden="true" /> Pasarela segura: tarjeta, PSE, Nequi,
+                    Daviplata o Bancolombia · Monitoreo en vivo en ruta
                   </p>
                 </>
               ) : null}
@@ -580,7 +586,7 @@ export function CaliViaje() {
                 <button type="submit" className={styles.seguir} disabled={enviando || !libres}>
                   {enviando
                     ? salida
-                      ? 'Abriendo Wompi…'
+                      ? 'Abriendo pago seguro…'
                       : 'Guardando…'
                     : paso === 0
                       ? 'Continuar'

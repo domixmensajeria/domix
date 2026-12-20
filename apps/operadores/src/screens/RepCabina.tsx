@@ -1,8 +1,9 @@
 import { BUENAVENTURA, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
+import { getSupabaseClient } from '@domix/api/client';
 import { conductorResumen } from '@domix/api/rpcs';
 import { copFormatter } from '@domix/core/format';
 import { MapaDomix, useDomixFeedback } from '@domix/ui';
-import { ChevronRight, Power, Zap } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Circle, Power, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import s from '../lib/app.module.css';
@@ -29,6 +30,34 @@ export function RepCabina() {
   const pct = usePorcentajes();
   const { ofertas, activo, error } = useTrabajos(on);
   const [hoy, setHoy] = useState<{ viajes: number; ganado: number } | null>(null);
+  const [requisitos, setRequisitos] = useState<{
+    placa: boolean;
+    cuenta: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    const pid = session?.profileId;
+    if (!pid) return;
+    const sb = getSupabaseClient();
+    void Promise.all([
+      sb
+        .from('vehicles')
+        .select('plate')
+        .eq('courier_id', pid)
+        .eq('is_active', true)
+        .maybeSingle(),
+      sb.from('courier_profiles').select('payout_account').eq('id', pid).maybeSingle(),
+    ]).then(([v, cp]) => {
+      if (!vivo) return;
+      const plate = (v.data as { plate?: string } | null)?.plate ?? '';
+      const payout = (cp.data as { payout_account?: string } | null)?.payout_account ?? '';
+      setRequisitos({ placa: Boolean(plate.trim()), cuenta: Boolean(payout.trim()) });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [session?.profileId]);
 
   useEffect(() => {
     let vivo = true;
@@ -104,6 +133,40 @@ export function RepCabina() {
     </div>
   ));
 
+  const checklist =
+    requisitos && (!requisitos.placa || !requisitos.cuenta) ? (
+      <div className={s.caja} style={{ display: 'grid', gap: 10 }}>
+        <div className={s.fila}>
+          <b>Completa tu perfil para activarte</b>
+          <Link to="/cuenta" className={s.enlace}>
+            Completar
+          </Link>
+        </div>
+        <div style={{ display: 'grid', gap: 6, fontSize: 13.5 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <CheckCircle2 size={16} color="#7CC243" aria-hidden="true" />
+            WhatsApp verificado · acceso al panel habilitado
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {requisitos.placa ? (
+              <CheckCircle2 size={16} color="#7CC243" aria-hidden="true" />
+            ) : (
+              <Circle size={16} color="#A3A3A6" aria-hidden="true" />
+            )}
+            Placa y datos del vehículo
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {requisitos.cuenta ? (
+              <CheckCircle2 size={16} color="#7CC243" aria-hidden="true" />
+            ) : (
+              <Circle size={16} color="#A3A3A6" aria-hidden="true" />
+            )}
+            Cuenta Nequi, Daviplata o banco para tus pagos
+          </span>
+        </div>
+      </div>
+    ) : null;
+
   if (!on) {
     return (
       <Marco {...(activo ? { aviso: '/home/entrega' } : {})}>
@@ -127,6 +190,7 @@ export function RepCabina() {
               </button>
             </Portada>
             <div className={s.col}>
+              {checklist}
               {curso}
               {bonos}
               {resumen}

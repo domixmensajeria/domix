@@ -188,8 +188,20 @@ describe('viewmodels', () => {
     expect(alm.costoDespachos).toBe(120000);
     expect(alm.totalEstimadoMes).toBe(720000);
 
-    expect(calcularPuntosDomix(13600)).toBe(13);
-    expect(valorarPuntosDomixWallet(50)).toBe(5000);
+    expect(calcularPuntosDomix(200000)).toBe(100);
+    expect(valorarPuntosDomixWallet(100)).toBe(2000);
+    expect(calcularPuntosDomix(13600)).toBe(6);
+    expect(valorarPuntosDomixWallet(50)).toBe(1000);
+  });
+
+  it('comisiones urbanas 60/40 y Placa Blanca 90/10', () => {
+    const dom = quote({ distanceKm: 2, serviceType: 'domicilio', now: NOON });
+    expect(dom.courierSharePct).toBe(60);
+    const man = cotizarMandado({ distanceKm: 3, waitMinutes: 35 });
+    expect(man.courierNet).toBe(Math.round(man.total * 0.6));
+    expect(man.domixMargin).toBe(man.total - man.courierNet);
+    const pb = quote({ distanceKm: 100, serviceType: 'placa_blanca', now: NOON });
+    expect(pb.courierSharePct).toBe(90);
   });
 });
 

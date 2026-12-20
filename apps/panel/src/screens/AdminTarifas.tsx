@@ -27,11 +27,11 @@ export function AdminTarifas() {
   const simWait = store.simWaitMinutes;
   const mandadoRate = store.rates.find((r) => r.key === 'mandado');
   const con = copFormatter(
-    Math.round(mandadoQuote.totalWithSurcharges * ((mandadoRate?.courierPct ?? 70) / 100)),
+    Math.round(mandadoQuote.totalWithSurcharges * ((mandadoRate?.courierPct ?? 60) / 100)),
   );
   const dom = copFormatter(
     mandadoQuote.totalWithSurcharges -
-      Math.round(mandadoQuote.totalWithSurcharges * ((mandadoRate?.courierPct ?? 70) / 100)),
+      Math.round(mandadoQuote.totalWithSurcharges * ((mandadoRate?.courierPct ?? 60) / 100)),
   );
   const eta = Math.max(12, Math.round(10 + simKm * 2.5));
   return (
@@ -399,8 +399,10 @@ export function AdminTarifas() {
                 </table>
               </div>
               <p className={styles.s32}>
-                Mandado oficial: Base 15 min ($5.000) + Km × $1.200 + min extra × $250. Placa blanca
-                va aparte ($70.000/puesto, 90% conductor).
+                Mandado oficial: Base 15 min ($5.000) + Km × $1.200 + min extra × $250 (reparto
+                60% conductor / 40% Domix). Placa blanca editable aquí para ajuste 2027 ($70.000
+                actual · 30% online / 70% al conductor · 90% conductor / 10% Domix). Puntos Domix:
+                1 pt por cada $2.000 · $20/pt (1% cashback) · vigencia 60 días.
               </p>
             </section>
             <div className={styles.s33}>

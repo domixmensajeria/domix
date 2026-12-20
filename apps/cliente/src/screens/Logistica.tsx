@@ -141,6 +141,46 @@ export function Logistica() {
           <img src={pide_mano} alt="" />
         </button>
 
+        <section
+          aria-label="Niveles de logística empresarial"
+          style={{
+            marginTop: 14,
+            padding: 16,
+            borderRadius: 20,
+            background: '#111317',
+            color: '#F5F5F4',
+            display: 'grid',
+            gap: 10,
+          }}
+        >
+          <div>
+            <b style={{ fontSize: 15 }}>3 niveles para tu operación B2B</b>
+            <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#B4BCC6' }}>
+              Seguimiento por etapas: En preparación → En despacho → En camino → Entregado.
+            </p>
+          </div>
+          <div style={{ display: 'grid', gap: 8 }}>
+            <div style={{ padding: '10px 12px', borderRadius: 14, background: 'rgba(255,255,255,0.06)' }}>
+              <b style={{ fontSize: 13, color: '#9BE061' }}>Nivel 1 · Emprendimientos</b>
+              <div style={{ fontSize: 12, color: '#D3D9DF' }}>
+                Autoservicio ágil + asistente IA para pedidos rápidos sin mínimos.
+              </div>
+            </div>
+            <div style={{ padding: '10px 12px', borderRadius: 14, background: 'rgba(255,255,255,0.06)' }}>
+              <b style={{ fontSize: 13, color: '#9BE061' }}>Nivel 2 · Tiendas medianas (100–400 uds/mes)</b>
+              <div style={{ fontSize: 12, color: '#D3D9DF' }}>
+                Panel de inventario/stock con variantes y descuento automático por despacho.
+              </div>
+            </div>
+            <div style={{ padding: '10px 12px', borderRadius: 14, background: 'rgba(255,255,255,0.06)' }}>
+              <b style={{ fontSize: 13, color: '#9BE061' }}>Nivel 3 · Empresas grandes</b>
+              <div style={{ fontSize: 12, color: '#D3D9DF' }}>
+                Panel completo + asesoría dedicada, garantías y condiciones premium de bodega.
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className={styles.portada}>
           <img
             src="/banners/banner-bodega-b2b.jpg"

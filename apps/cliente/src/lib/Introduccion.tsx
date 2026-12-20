@@ -29,7 +29,8 @@ const INTRO: Record<string, Guia> = {
         foto: '/intro/entrega-puerta.webp',
         foco: '50% 26%',
         titulo: 'Solo tú tienes el PIN',
-        texto: 'Díctalo con tu pedido en la mano. Así nadie más lo recibe.',
+        texto:
+          'Díctalo con tu pedido en la mano. Instala Domix en tu inicio para seguir todo en un toque.',
       },
     ],
   },
@@ -86,7 +87,8 @@ const INTRO: Record<string, Guia> = {
         foco: '50% 25%',
         dato: 'Aparta con $21.000',
         titulo: 'Paga y relájate',
-        texto: 'Abonas el 30% con Wompi, pagas el resto al subir y muestras tu pase con QR.',
+        texto:
+          'Abonas el 30% en línea, pagas el 70% al subir y viajas monitoreado desde nuestra torre de control.',
       },
     ],
   },

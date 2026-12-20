@@ -92,7 +92,7 @@ export function Pago() {
             </div>
           </div>
           <h2 className={styles.s15}>
-            {esMandado ? 'Pago previo obligatorio · Saldo o Wompi' : 'Elige cómo pagas'}
+            {esMandado ? 'Pago previo obligatorio · Saldo o pasarela' : 'Elige cómo pagas'}
           </h2>
           <label style={{ display: 'block', margin: '0 0 12px', fontSize: 12, color: '#616E80' }}>
             Tu nombre
@@ -206,7 +206,7 @@ export function Pago() {
             >
               <span className={styles.s17}><CreditCard size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} /></span>
               <span className={styles.s8}>
-                <span className={styles.s18}>Pagar en línea con Wompi</span>
+                <span className={styles.s18}>Pasarela de pagos</span>
                 <span className={styles.s19}>Tarjeta, Nequi, PSE o Bancolombia</span>
               </span>
               <span
@@ -283,7 +283,7 @@ export function Pago() {
           >
             <span>{enviando ? 'Creando tu pedido…' : boton}</span>
           </button>
-          <div className={styles.s24}>Pagos protegidos por Wompi</div>
+          <div className={styles.s24}>Pagos cifrados y protegidos en línea</div>
         </div>
       </div>
     </>

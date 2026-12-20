@@ -14,6 +14,7 @@ export {
   type ToastTone,
 } from './Feedback';
 export { AccesoDividido } from './AccesoDividido';
+export { InstalarPwa, type InstalarPwaProps } from './InstalarPwa';
 export { Bandera } from './Banderas';
 export { CampoCelular } from './CampoCelular';
 export { Carro } from './Carro';

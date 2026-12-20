@@ -25,16 +25,16 @@ import { VerificarCuenta } from '../lib/VerificarCuenta';
 type EstadoPago = 'revisando' | 'listo' | 'saldo' | 'rechazado' | 'demora' | null;
 
 const MENSAJE: Record<Exclude<EstadoPago, null>, [string, string]> = {
-  revisando: ['Confirmando tu pago', 'Estamos hablando con Wompi. No cierres esta pantalla.'],
-  listo: ['¡Puesto confirmado!', 'Recibimos tu abono. El resto lo pagas al subir.'],
+  revisando: ['Confirmando tu pago', 'Estamos validando con la pasarela de pagos. No cierres esta pantalla.'],
+  listo: ['¡Puesto confirmado!', 'Recibimos tu abono (30%). El 70% lo pagas al subir con tu PIN.'],
   saldo: [
     'Tu abono quedó en tu Saldo Domix',
     'El puesto se ocupó antes de que entrara el pago. Elige otro y usa tu saldo.',
   ],
   rechazado: ['El pago no pasó', 'Tu banco no lo aprobó. Puedes intentarlo con otro medio.'],
   demora: [
-    'Wompi sigue procesando',
-    'Cuando tu banco apruebe el pago, el puesto se confirma solo.',
+    'Tu pago sigue en validación',
+    'Cuando tu banco lo apruebe, el puesto se confirma solo.',
   ],
 };
 
@@ -268,7 +268,7 @@ export function CaliTicket() {
             <p>Guardamos el puesto {ticket.puesto} durante 30 minutos.</p>
           </div>
           <button type="button" onClick={() => void pagarAbono()} disabled={abriendo}>
-            {abriendo ? 'Abriendo Wompi…' : `Pagar ${copFormatter(abono)}`}
+            {abriendo ? 'Abriendo pago seguro…' : `Pagar ${copFormatter(abono)}`}
           </button>
         </div>
       ) : null}

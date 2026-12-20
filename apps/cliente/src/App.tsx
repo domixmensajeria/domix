@@ -1,4 +1,4 @@
-import { ScreenRouter, type AppScreenRoute } from '@domix/ui';
+import { InstalarPwa, ScreenRouter, type AppScreenRoute } from '@domix/ui';
 import { useSyncExternalStore, type ComponentType } from 'react';
 import { BrowserRouter } from 'react-router';
 import { ClientSessionProvider } from './lib/ClientSessionProvider';
@@ -68,6 +68,7 @@ export function App() {
         <VigilarPedido />
         <Introduccion />
         <ScreenRouter routes={escritorio ? rutasEscritorio : routes} fallbackPath="/" />
+        <InstalarPwa variante="prompt" retrasoMs={20000} />
       </ClientSessionProvider>
     </BrowserRouter>
   );

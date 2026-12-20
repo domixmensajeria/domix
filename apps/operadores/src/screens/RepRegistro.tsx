@@ -1,4 +1,5 @@
 import { registroConductor } from '@domix/api';
+import { normTel, telefonoValido } from '@domix/core';
 import { domix_logo_blanco } from '@domix/assets';
 import { CampoCelular, useDomixFeedback } from '@domix/ui';
 import { ArrowLeft, Copy } from 'lucide-react';
@@ -9,7 +10,7 @@ import c from './RepRegistro.module.css';
 
 const ERRORES: Record<string, string> = {
   nombre_invalido: 'Escribe tu nombre completo.',
-  celular_invalido: 'Escribe un celular colombiano de 10 dígitos (empieza por 3).',
+  celular_invalido: 'Escribe un celular válido (10 dígitos en Colombia o con indicativo +).',
   clave_corta: 'La clave debe tener al menos 6 caracteres.',
   telefono_registrado: 'Ese celular ya tiene cuenta. Entra con tu clave.',
   inscripcion_existente: 'Ese celular ya tiene una inscripción en revisión.',
@@ -28,7 +29,7 @@ const OFICIOS: Record<
   moto: {
     foto: 'domi-moto',
     foco: '55% 26%',
-    dato: '70% de cada servicio',
+    dato: '60% de cada servicio',
     nombre: 'Reparto en moto',
     texto: 'Domicilios, mandados y trámites en Buenaventura.',
   },
@@ -54,10 +55,9 @@ export function RepRegistro() {
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
     if (!tipo || enviando) return;
-    const tel = celular.replace(/\D/g, '');
+    const tel = normTel(celular);
     if (nombre.trim().length < 3) return setError(ERRORES.nombre_invalido!);
-    if (celular.startsWith('+') || !/^3\d{9}$/.test(tel))
-      return setError(ERRORES.celular_invalido!);
+    if (!telefonoValido(celular)) return setError(ERRORES.celular_invalido!);
     if (clave.length < 6) return setError(ERRORES.clave_corta!);
     setError('');
     setEnviando(true);
@@ -169,9 +169,12 @@ export function RepRegistro() {
             >
               <b>{ticket}</b> <Copy size={20} aria-label="Copiar" />
             </button>
-            <p className={s.suave}>Un asesor te escribe para revisar tus documentos.</p>
+            <p className={s.suave}>
+              Ya puedes entrar a conocer tu panel y ver qué documentos pendientes (SOAT, licencia)
+              debes cargar para empezar a recibir servicios.
+            </p>
             <Link to="/" className={s.boton}>
-              Ir a entrar
+              Entrar a mi panel
             </Link>
           </div>
         ) : (

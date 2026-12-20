@@ -52,9 +52,9 @@ export function haversineKm(a: Posicion, b: Posicion): number {
 
 export const km1 = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 });
 
-/** Parte de la tarifa que se queda el conductor (porcentaje configurado por servicio, 70 % si no hay dato). */
+/** Parte de la tarifa que se queda el conductor (porcentaje configurado por servicio, 60 % si no hay dato). */
 export function aTuFavor(job: Pick<Job, 'price' | 'service_type'>, pct: Record<string, number>) {
-  const p = pct[job.service_type] ?? pct['*'] ?? 70;
+  const p = pct[job.service_type] ?? pct['*'] ?? 60;
   return Math.round((Number(job.price) * p) / 100);
 }
 

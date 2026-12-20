@@ -169,7 +169,7 @@ export function PlacaCarga() {
           </div>
           <div className={s.col}>
             <section className={`${s.caja} ${c.precio}`}>
-              <span className={s.suave}>Para ti, el 70%</span>
+              <span className={s.suave}>Para ti, el 60%</span>
               <div className={s.cifra}>{v.con}</div>
               <div className={s.fila}>
                 <span className={s.suave}>Le cobras al cliente</span>

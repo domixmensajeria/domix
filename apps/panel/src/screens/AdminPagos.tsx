@@ -25,6 +25,12 @@ export function AdminPagos() {
     .filter((p) => !p.dispersado)
     .reduce((sum, p) => sum + p.monto, 0);
 
+  const pagosPorMetodo = {
+    wallet: store.orders.filter((o) => o.payment === 'Saldo Domix').length,
+    pasarela: store.orders.filter((o) => o.payment === 'Wompi' || o.payment === 'Pasarela').length,
+    efectivo: store.orders.filter((o) => o.payment === 'Efectivo').length,
+  };
+
   const selectedWallet =
     store.walletTargets.find((w) => w.id === store.selectedWalletId) ?? store.walletTargets[0];
 
@@ -461,19 +467,19 @@ export function AdminPagos() {
                         <th scope="row" className={styles.s33}>
                           Servicios urbanos
                         </th>
-                        <td className={styles.s38}>70%</td>
-                        <td className={styles.s38}>30%</td>
+                        <td className={styles.s38}>60%</td>
+                        <td className={styles.s38}>40%</td>
                       </tr>
                       <tr>
                         <th scope="row" className={styles.s33}>
                           Encomienda a Cali
                         </th>
-                        <td className={styles.s38}>70%</td>
-                        <td className={styles.s38}>30%</td>
+                        <td className={styles.s38}>60%</td>
+                        <td className={styles.s38}>40%</td>
                       </tr>
                       <tr>
                         <th scope="row" className={styles.s33}>
-                          Placa blanca
+                          Placa blanca (30% online / 70% conductor)
                         </th>
                         <td className={styles.s38}>90%</td>
                         <td className={styles.s38}>10%</td>
@@ -481,6 +487,9 @@ export function AdminPagos() {
                     </tbody>
                   </table>
                 </div>
+                <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#A3A3A6' }}>
+                  Pedidos cargados por medio de pago — Saldo Domix: <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.wallet}</b> · Pasarela en línea: <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.pasarela}</b> · Efectivo: <b style={{ color: '#F5F5F4' }}>{pagosPorMetodo.efectivo}</b>
+                </p>
               </section>
               <section className={styles.s48}>
                 <h2 className={styles.s26}>Bono o descuento</h2>

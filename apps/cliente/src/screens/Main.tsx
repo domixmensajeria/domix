@@ -1,6 +1,6 @@
 import { PedidoActivo } from '../lib/pedidoActivo';
 import { BarraFlotante } from '../lib/BarraFlotante';
-import { BannerCarousel, type BannerSlide, useDomixFeedback } from '@domix/ui';
+import { BannerCarousel, type BannerSlide, InstalarPwa, useDomixFeedback } from '@domix/ui';
 import { useMemo, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { ChevronDown, ScanLine } from 'lucide-react';
@@ -66,9 +66,9 @@ export function Main() {
       },
       {
         id: 'comunidad-top',
-        badge: 'Top 3 & Puntos',
+        badge: 'Puntos Domix · 1%',
         title: 'Gana en tu Wallet Domix',
-        subtitle: 'Suma puntos con cada pedido y úsalos como saldo.',
+        subtitle: '1 pt por cada $2.000 · $20/pt · Vigencia 60 días.',
         ctaText: 'Ver mis puntos',
         gradient: 'linear-gradient(135deg, #111111 0%, #242424 100%)',
         imageUrl: '/banners/banner-domicilios.jpg',
@@ -216,6 +216,7 @@ export function Main() {
             <PideAhora />
           </section>
           <BannerCarousel ariaLabel="Destacados de la comunidad Domix" slides={bannerSlides} />
+          <InstalarPwa variante="banner" />
         </div>
         <BarraFlotante />
       </div>

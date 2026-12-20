@@ -1,4 +1,6 @@
 import { copFormatter } from '@domix/core';
+import { InstalarPwa, useDomixFeedback } from '@domix/ui';
+import { useState, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { useClientSession } from '../lib/ClientSessionProvider';
 import { usePedidoDraft } from '../lib/pedidoDraft';
@@ -10,6 +12,26 @@ export function PagoListo() {
   const [{ ultimo }] = usePedidoDraft();
   const { wallet } = useClientSession();
   const nombre = typeof window === 'undefined' ? '' : (localStorage.getItem('domix_cliente_nombre') ?? '').split(' ')[0];
+  const { toast } = useDomixFeedback();
+  const [doc, setDoc] = useState(() =>
+    typeof window === 'undefined' ? '' : (localStorage.getItem('domix_cliente_doc') ?? ''),
+  );
+  const [cumple, setCumple] = useState(() =>
+    typeof window === 'undefined' ? '' : (localStorage.getItem('domix_cliente_cumple') ?? ''),
+  );
+  const [datosGuardados, setDatosGuardados] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return Boolean(
+      localStorage.getItem('domix_cliente_doc') && localStorage.getItem('domix_cliente_cumple'),
+    );
+  });
+  const guardarDatosExtra = (e: FormEvent) => {
+    e.preventDefault();
+    if (doc.trim()) localStorage.setItem('domix_cliente_doc', doc.trim());
+    if (cumple.trim()) localStorage.setItem('domix_cliente_cumple', cumple.trim());
+    setDatosGuardados(true);
+    toast('¡Gracias! Guardamos tus datos para beneficios y cumpleaños.', 'success');
+  };
   const quotedTotal = ultimo ? copFormatter(ultimo.total) : '—';
   return (
     <>
@@ -74,6 +96,66 @@ export function PagoListo() {
           </div>
         </article>
         <VerificarCuenta volver={ultimo ? `/seguimiento/${ultimo.codigo}` : '/pedidos'} />
+        {!datosGuardados ? (
+          <form
+            onSubmit={guardarDatosExtra}
+            style={{
+              background: '#fff',
+              borderRadius: 18,
+              padding: 16,
+              border: '1px solid #E6E0D6',
+              display: 'grid',
+              gap: 10,
+              marginTop: 12,
+            }}
+          >
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0E2238' }}>
+              Desbloquea beneficios y regalos de cumpleaños (opcional)
+            </div>
+            <input
+              value={doc}
+              onChange={(e) => setDoc(e.target.value)}
+              placeholder="Tu cédula / documento"
+              style={{
+                padding: '10px 12px',
+                borderRadius: 12,
+                border: '1px solid #D7D0C4',
+                font: 'inherit',
+                fontSize: 14,
+              }}
+            />
+            <input
+              type="date"
+              value={cumple}
+              onChange={(e) => setCumple(e.target.value)}
+              aria-label="Fecha de cumpleaños"
+              style={{
+                padding: '10px 12px',
+                borderRadius: 12,
+                border: '1px solid #D7D0C4',
+                font: 'inherit',
+                fontSize: 14,
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                border: 0,
+                borderRadius: 12,
+                padding: '10px 14px',
+                background: '#0E2238',
+                color: '#fff',
+                font: 'inherit',
+                fontSize: 13.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Guardar y seguir
+            </button>
+          </form>
+        ) : null}
+        <InstalarPwa variante="banner" />
         </div>
         <div className={styles.s26}>
           <RouterLink to={ultimo ? `/seguimiento/${ultimo.codigo}` : '/pedidos'} className={styles.s27}>

@@ -104,7 +104,7 @@ export interface ModalFieldOption {
 export interface ModalField {
   name: string;
   label: string;
-  type?: 'text' | 'tel' | 'password' | 'number' | 'textarea' | 'select';
+  type?: 'text' | 'tel' | 'password' | 'number' | 'date' | 'textarea' | 'select';
   defaultValue?: string;
   placeholder?: string;
   required?: boolean;

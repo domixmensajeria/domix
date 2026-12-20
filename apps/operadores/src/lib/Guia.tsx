@@ -60,7 +60,7 @@ const GUIAS: Record<Tipo, { accion: string; paginas: PaginaOnboarding[] }> = {
       {
         foto: '/fotos/van.webp',
         foco: '50% 45%',
-        dato: 'El 70% del envío es tuyo',
+        dato: 'El 60% del envío es tuyo',
         titulo: 'Lleva encomiendas también',
         texto: 'Mide la caja y la app calcula cuánto cobrar.',
       },

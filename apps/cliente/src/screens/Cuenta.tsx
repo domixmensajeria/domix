@@ -2,8 +2,15 @@ import { telIntl } from '@domix/core/format';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { Volver } from '../lib/Volver';
 import { suscribirPush } from '@domix/api/push';
-import { copFormatter, PUNTOS_DOMIX_MIN_CANJE, valorarPuntosDomixWallet } from '@domix/core';
-import { trackDomixEvent, useDomixFeedback } from '@domix/ui';
+import {
+  copFormatter,
+  PUNTOS_DOMIX_MIN_CANJE,
+  PUNTOS_DOMIX_MONTO_POR_PUNTO,
+  PUNTOS_DOMIX_PESOS_POR_PUNTO,
+  PUNTOS_DOMIX_VIGENCIA_DIAS,
+  valorarPuntosDomixWallet,
+} from '@domix/core';
+import { InstalarPwa, trackDomixEvent, useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -49,15 +56,16 @@ export function Cuenta() {
     const min = PUNTOS_DOMIX_MIN_CANJE;
     const canCanjear = puntos >= min;
     const bonoCop = valorarPuntosDomixWallet(puntos);
+    const minCop = valorarPuntosDomixWallet(min);
     openModal({
-      badge: 'Puntos Domix · Alcanzables',
+      badge: 'Puntos Domix · 1% cashback',
       title: canCanjear ? 'Canjear puntos a tu Wallet' : `Te faltan ${min - puntos} puntos`,
-      subtitle:
-        'Acumula puntos con cada domicilio, mandado o viaje a Cali (vence cada 60 días) y conviértelos directo en Saldo Domix.',
+      subtitle: `Ganas 1 punto por cada ${copFormatter(PUNTOS_DOMIX_MONTO_POR_PUNTO)} consumidos. Cada punto vale ${copFormatter(PUNTOS_DOMIX_PESOS_POR_PUNTO)} en Saldo Domix y vence a los ${PUNTOS_DOMIX_VIGENCIA_DIAS} días.`,
       summaryRows: [
         { label: 'Puntos disponibles', value: `${puntos} pts` },
         { label: 'Equivalente en Saldo Domix', value: copFormatter(bonoCop) },
-        { label: 'Mínimo para redimir', value: `${min} pts ($5.000)` },
+        { label: 'Mínimo para redimir', value: `${min} pts (${copFormatter(minCop)})` },
+        { label: 'Vigencia de puntos', value: `${PUNTOS_DOMIX_VIGENCIA_DIAS} días` },
       ],
       confirmLabel: canCanjear
         ? `Abonar ${copFormatter(bonoCop)} a mi Wallet`
@@ -69,9 +77,43 @@ export function Cuenta() {
     });
   };
 
+  const openPerfilExtraModal = () => {
+    const docActual =
+      typeof window === 'undefined' ? '' : (localStorage.getItem('domix_cliente_doc') ?? '');
+    const cumpleActual =
+      typeof window === 'undefined' ? '' : (localStorage.getItem('domix_cliente_cumple') ?? '');
+    openModal({
+      badge: 'Beneficios y cumpleaños',
+      title: 'Completa tus datos opcionales',
+      subtitle:
+        'Compártenos tu documento y fecha de cumpleaños para sorpresas, facturación y beneficios en Puntos Domix.',
+      fields: [
+        {
+          name: 'documento',
+          label: 'Número de documento / cédula',
+          defaultValue: docActual,
+          placeholder: 'Ej. 1111222333',
+        },
+        {
+          name: 'cumpleanos',
+          label: 'Fecha de cumpleaños',
+          type: 'date',
+          defaultValue: cumpleActual,
+        },
+      ],
+      confirmLabel: 'Guardar datos',
+      onConfirm: (v) => {
+        if (v.documento?.trim()) localStorage.setItem('domix_cliente_doc', v.documento.trim());
+        if (v.cumpleanos?.trim())
+          localStorage.setItem('domix_cliente_cumple', v.cumpleanos.trim());
+        toast('¡Gracias! Tus datos quedaron guardados para beneficios.', 'success');
+      },
+    });
+  };
+
   const openRecargarModal = () => {
     openModal({
-      badge: 'Recarga instantánea Wompi',
+      badge: 'Recarga instantánea segura',
       title: 'Recargar saldo Domix',
       subtitle: 'Úsalo con un toque en domicilios, mandados o reservas a Cali.',
       summaryRows: [{ label: 'Saldo actual', value: copFormatter(balance) }],
@@ -89,12 +131,12 @@ export function Cuenta() {
           type: 'select',
           defaultValue: 'Nequi / PSE',
           options: [
-            { value: 'Nequi / PSE', label: 'Wompi · Nequi o Bancolombia' },
+            { value: 'Nequi / PSE', label: 'Pasarela segura · Nequi, PSE o Bancolombia' },
             { value: 'Tarjeta', label: 'Tarjeta débito o crédito' },
           ],
         },
       ],
-      confirmLabel: 'Continuar con Wompi',
+      confirmLabel: 'Ir a pasarela de pagos',
       onConfirm: async (v) => {
         const monto = Math.max(10000, Number(v.monto) || 20000);
         trackDomixEvent({
@@ -110,10 +152,10 @@ export function Cuenta() {
         }
         const url = await session.startWalletTopup(monto, nombre || 'Cliente Domix');
         if (!url) {
-          toast('No pudimos abrir Wompi. Intenta de nuevo en unos minutos.', 'warn');
+          toast('No pudimos abrir la pasarela de pagos. Intenta en unos minutos.', 'warn');
           return;
         }
-        toast(`Redirigiendo a Wompi por ${copFormatter(monto)}…`, 'success');
+        toast(`Abriendo pasarela de pagos por ${copFormatter(monto)}…`, 'success');
         window.location.href = url;
       },
     });
@@ -222,10 +264,14 @@ export function Cuenta() {
               <button type="button" className={styles.fila} onClick={openCanjeModal}>
                 <Star size={18} /> <span>Puntos Domix</span> <b>{puntos} pts</b>
               </button>
+              <button type="button" className={styles.fila} onClick={openPerfilExtraModal}>
+                <Gift size={18} /> <span>Cédula y cumpleaños</span> {flecha}
+              </button>
               <a href={appUrl('operadores', '/registro')} className={styles.fila}>
                 <Bike size={18} /> <span>Trabaja con Domix</span> {flecha}
               </a>
             </nav>
+            <InstalarPwa variante="banner" />
             <div className={styles.lista}>
               <a
                 href="https://wa.me/573157924906?text=Hola%20Domix%2C%20necesito%20ayuda"
