@@ -2,16 +2,19 @@ import { useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, Image, LayoutDashboard, MapPin } from 'lucide-react';
-import { img_d1b9d809 } from '@domix/assets';
+import { domix_logo_blanco } from '@domix/assets';
 import { openNewOrderModal } from '../lib/panelModals';
+import { PanelVacio } from '../lib/PanelVacio';
 import { panelActions, usePanelStore } from '../lib/panelStore';
+import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
 import styles from './AdminBandeja.module.css';
 
-export function AdminBandeja() {
+function AdminBandejaConDatos() {
   const store = usePanelStore();
   const { openModal, toast } = useDomixFeedback();
   const activeThread =
-    store.threads.find((t) => t.id === store.selectedThreadId) ?? store.threads[0]!;
+    store.threads.find((t) => t.id === store.selectedThreadId) ??
+    (store.threads[0] as NonNullable<(typeof store.threads)[number]>);
   const [replyText, setReplyText] = useState(activeThread.aiDraft);
 
   const visibleThreads = store.onlyUnreadThreads
@@ -30,7 +33,7 @@ export function AdminBandeja() {
         <div className={styles.s2}>
           <aside className={styles.s3}>
             <div className={styles.s4}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s5} />
+              <img src={domix_logo_blanco} alt="Domix" className={styles.s5} />
             </div>
             <div className={styles.s6}>
               <div className={styles.s7}>Operación</div>
@@ -62,7 +65,7 @@ export function AdminBandeja() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span className={styles.s9}>Pedidos en vivo</span>
-                <span className={styles.s11}>5</span>
+                <NavBadge tipo="pedidos" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/cali" className={styles.s8}>
                 <BusFront
@@ -117,7 +120,7 @@ export function AdminBandeja() {
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
                 </svg>
                 <span className={styles.s9}>Bandeja WhatsApp</span>
-                <span className={styles.s11}>3</span>
+                <NavBadge tipo="bandeja" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/solicitudes" className={styles.s8}>
                 <svg
@@ -137,7 +140,7 @@ export function AdminBandeja() {
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
                 <span className={styles.s9}>Solicitudes</span>
-                <span className={styles.s11}>4</span>
+                <NavBadge tipo="solicitudes" className={styles.s11} />
               </RouterLink>
             </div>
             <div className={styles.s6}>
@@ -221,10 +224,16 @@ export function AdminBandeja() {
               </RouterLink>
             </div>
             <div className={styles.s13}>
-              <span className={styles.s14}>MA</span>
+              <span className={styles.s14}>
+                <SesionIniciales />
+              </span>
               <div className={styles.s15}>
-                <div className={styles.s16}>Manuelle</div>
-                <div className={styles.s17}>Super admin</div>
+                <div className={styles.s16}>
+                  <SesionNombre />
+                </div>
+                <div className={styles.s17}>
+                  <SesionRol />
+                </div>
               </div>
             </div>
           </aside>
@@ -237,7 +246,7 @@ export function AdminBandeja() {
                 onClick={() => panelActions.toggleOnlyUnreadThreads()}
                 className={styles.s21}
                 style={
-                  store.onlyUnreadThreads ? { background: '#0E2238', color: '#FFFFFF' } : undefined
+                  store.onlyUnreadThreads ? { background: '#7CC243', color: '#0B0B0C' } : undefined
                 }
               >
                 <svg
@@ -320,7 +329,7 @@ export function AdminBandeja() {
                       className={styles.s37}
                       style={
                         m.from === 'agente'
-                          ? { marginLeft: 'auto', background: '#0E2238', color: '#FFFFFF' }
+                          ? { marginLeft: 'auto', background: '#7CC243', color: '#0B0B0C' }
                           : undefined
                       }
                     >
@@ -493,4 +502,17 @@ export function AdminBandeja() {
       </div>
     </>
   );
+}
+
+export function AdminBandeja() {
+  const store = usePanelStore();
+  if (store.threads.length === 0) {
+    return (
+      <PanelVacio
+        titulo="Sin datos todavía"
+        detalle="Aún no hay conversaciones de clientes. Cuando lleguen mensajes de WhatsApp aparecerán aquí."
+      />
+    );
+  }
+  return <AdminBandejaConDatos />;
 }

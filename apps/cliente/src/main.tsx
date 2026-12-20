@@ -10,3 +10,13 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
+// Revisa si hay versión nueva al volver a la pestaña y cada 30 minutos.
+if ('serviceWorker' in navigator) {
+  const revisar = () =>
+    void navigator.serviceWorker.getRegistration().then((r) => r?.update().catch(() => undefined));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') revisar();
+  });
+  window.setInterval(revisar, 30 * 60_000);
+}

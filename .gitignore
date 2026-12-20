@@ -10,3 +10,6 @@ dist
 playwright-report
 test-results
 tools/visual/__screens__/
+
+# Secretos de OAuth de Google
+client_secret*.json

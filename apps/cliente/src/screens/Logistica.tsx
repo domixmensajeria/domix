@@ -1,4 +1,4 @@
-import { trackServiceRequest } from '@domix/api';
+import { BarraFlotante } from '../lib/BarraFlotante';
 import { copFormatter, cotizarAlmacenamientoB2B } from '@domix/core';
 import { trackDomixEvent, trackWhatsAppClick, useDomixFeedback } from '@domix/ui';
 import { useState, type FormEvent } from 'react';
@@ -8,21 +8,18 @@ import {
   ArrowRight,
   Bell,
   Check,
-  Home,
   MapPin,
   Minus,
   Package,
-  PackageCheck,
   Plus,
-  ReceiptText,
   ScanLine,
   Search,
-  Ship,
-  User,
   Warehouse,
   X,
 } from 'lucide-react';
-import { img_49809b3d, img_f56f6ab7 } from '@domix/assets';
+import { img_49809b3d, img_f56f6ab7, pide_caja, pide_mano, pide_repartidor } from '@domix/assets';
+import { PedidoActivo } from '../lib/pedidoActivo';
+import { rutaDeCodigo } from '../lib/servicio';
 import styles from './Logistica.module.css';
 
 interface B2bPreset {
@@ -46,46 +43,21 @@ export function Logistica() {
   const [b2bCity, setB2bCity] = useState<'Buenaventura' | 'Cali'>('Buenaventura');
   const [b2bProduct, setB2bProduct] = useState('');
   const navigate = useNavigate();
-  const { openModal, toast } = useDomixFeedback();
+  const { toast } = useDomixFeedback();
 
-  const handleTrack = async (rawCode: string) => {
-    const code = rawCode.trim().toUpperCase();
+  const handleTrack = (rawCode: string) => {
+    const code = rawCode.trim();
     if (!code) {
-      toast('Escribe tu código de guía o ticket (ej. DMX-4821 o CAL-7K2M9Q).', 'warn');
+      toast('Escribe el código que te llegó por mensaje.', 'warn');
       return;
     }
     trackDomixEvent({ eventName: 'Search', metadata: { code, section: 'logistica' } });
-    await trackServiceRequest(code).catch(() => undefined);
-    if (code.startsWith('CAL')) {
-      toast(`Ticket ${code} localizado. Mostrando detalles de abordaje.`, 'success');
-      navigate('/cali/ticket');
-    } else {
-      toast(`Guía ${code} localizada: en ruta por Buenaventura.`, 'success');
-      navigate(`/seguimiento/${encodeURIComponent(code)}`);
-    }
+    navigate(rutaDeCodigo(code));
   };
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void handleTrack(trackingCode);
-  };
-
-  const openScanModal = () => {
-    openModal({
-      badge: 'Rastreo rápido Domix',
-      title: 'Ingresar o escanear guía',
-      subtitle: 'Consulta entregas urbanas, encomiendas ENC o tickets Cali CAL.',
-      fields: [
-        {
-          name: 'code',
-          label: 'Código de guía / ticket',
-          defaultValue: 'DMX-4821',
-          required: true,
-        },
-      ],
-      confirmLabel: 'Rastrear ahora',
-      onConfirm: (v) => handleTrack(v.code ?? 'DMX-4821'),
-    });
+    handleTrack(trackingCode);
   };
 
   const b2bQuote = cotizarAlmacenamientoB2B({
@@ -117,130 +89,76 @@ export function Logistica() {
         <header className={styles.topBar}>
           <div className={styles.brandRow}>
             <RouterLink to="/" aria-label="Volver al inicio" className={styles.bellBtn}>
-              <ArrowLeft size={18} strokeWidth={2} />
+              <ArrowLeft size={18} />
             </RouterLink>
-            <span className={styles.avatarBadge}>DX</span>
             <div>
-              <h1 className={styles.title}>Logística y Carga</h1>
-              <p className={styles.subtitle}>Buenaventura ⇄ Cali · Entregas y bodega</p>
+              <h1 className={styles.title}>Logística</h1>
+              <p className={styles.subtitle}>Buenaventura ⇄ Cali</p>
             </div>
           </div>
           <RouterLink to="/avisos" aria-label="Centro de avisos" className={styles.bellBtn}>
-            <Bell size={18} strokeWidth={1.8} />
+            <Bell size={18} />
           </RouterLink>
         </header>
 
-        <div className={styles.quickActions}>
-          <button type="button" onClick={openScanModal} className={styles.actionPill}>
-            <ScanLine size={16} strokeWidth={1.8} />
-            <span>Rastrear guía</span>
-          </button>
-          <RouterLink to="/cali/encomienda" className={styles.actionPill}>
-            <PackageCheck size={16} strokeWidth={1.8} />
-            <span>Cotizar caja</span>
-          </RouterLink>
-        </div>
-
         <form onSubmit={handleSearchSubmit} className={styles.searchForm}>
-          <Search size={16} strokeWidth={1.8} color="#64748B" />
+          <Search size={17} color="#64748B" />
           <input
             value={trackingCode}
             onChange={(e) => setTrackingCode(e.target.value)}
-            placeholder="Buscar guía #ENC-204 o ticket #CAL-..."
-            aria-label="Buscar guía o ticket"
+            placeholder="Código de tu guía o ticket"
+            aria-label="Código de guía o ticket"
             className={styles.searchInput}
           />
-          <button type="submit" aria-label="Buscar guía" className={styles.searchBtn}>
-            <Search size={15} strokeWidth={2} />
+          <button type="submit" aria-label="Rastrear" className={styles.searchBtn}>
+            <ScanLine size={19} />
           </button>
         </form>
 
-        <div className={styles.sectionHead}>
-          <h2 className={styles.sectionTitle}>Servicios de lanzamiento</h2>
-          <span className={styles.sectionHint}>2 líneas activas</span>
-        </div>
+        <PedidoActivo />
 
-        <div className={styles.cards}>
-          <RouterLink to="/cali/encomienda" className={styles.cardWarm}>
-            <div className={styles.cardContent}>
-              <span className={styles.statusPill}>En ruta · Corredor Cali</span>
-              <h3 className={styles.cardTitle}>Envíos a Cali</h3>
-              <p className={styles.cardPrice}>Desde $26.000 · Cajas, medidas y peso</p>
-              <div className={styles.routeLine} aria-hidden="true">
-                <span className={styles.dotDark} />
-                <span className={styles.lineFill} />
-                <span className={styles.dotRing} />
-                <span className={styles.lineSoft} />
-              </div>
-              <div className={styles.cardMeta}>
-                <div>
-                  <span>Origen</span>
-                  <strong>Buenaventura</strong>
-                </div>
-                <div>
-                  <span>Destino</span>
-                  <strong>Cali / B/tura</strong>
-                </div>
-              </div>
-            </div>
-            <img
-              src={img_49809b3d}
-              alt="Caja de encomienda Cali"
-              decoding="async"
-              className={styles.cardBoxImg}
-            />
+        <div className={styles.atajos}>
+          <RouterLink to="/cali/encomienda" className={styles.atajo}>
+            <b>Enviar a Cali</b>
+            <small>Desde $26.000</small>
+            <img src={pide_caja} alt="" />
           </RouterLink>
-
-          <button type="button" onClick={() => setShowB2bDrawer(true)} className={styles.cardIce}>
-            <div className={styles.cardContent}>
-              <span className={styles.statusPill}>Bodega B2B</span>
-              <h3 className={styles.cardTitle}>Almacenamiento y Distribución</h3>
-              <p className={styles.cardPrice}>Desde $1.000/ud · Despacho desde 1 unidad</p>
-              <div className={styles.routeLine} aria-hidden="true">
-                <span className={styles.dotDark} />
-                <span className={styles.lineFill} />
-                <span className={styles.dotRing} />
-                <span className={styles.lineSoft} />
-              </div>
-              <div className={styles.cardMeta}>
-                <div>
-                  <span>Custodia</span>
-                  <strong>Acta + Foto</strong>
-                </div>
-                <div>
-                  <span>Cotización</span>
-                  <strong>WhatsApp directo</strong>
-                </div>
-              </div>
-            </div>
-            <img
-              src={img_f56f6ab7}
-              alt="Estiba de inventario B2B"
-              decoding="async"
-              className={styles.cardBoxImg}
-            />
-          </button>
+          <RouterLink to="/masiva" className={styles.atajo}>
+            <b>Entrega masiva</b>
+            <small>$4.000 por punto</small>
+            <img src={pide_repartidor} alt="" />
+          </RouterLink>
         </div>
-      </div>
 
-      <nav aria-label="Navegación principal" className={styles.navBar}>
-        <RouterLink to="/" className={styles.navItem}>
-          <Home size={17} strokeWidth={1.8} />
-          <span>Inicio</span>
-        </RouterLink>
-        <RouterLink to="/logistica" className={styles.navItemActive}>
-          <Ship size={17} strokeWidth={1.8} />
-          <span>Logística</span>
-        </RouterLink>
-        <RouterLink to="/pedidos" className={styles.navItem}>
-          <ReceiptText size={17} strokeWidth={1.8} />
-          <span>Pedidos</span>
-        </RouterLink>
-        <RouterLink to="/cuenta" className={styles.navItem}>
-          <User size={17} strokeWidth={1.8} />
-          <span>Cuenta</span>
-        </RouterLink>
-      </nav>
+        <button type="button" onClick={() => setShowB2bDrawer(true)} className={styles.bodega}>
+          <span>
+            <b>Bodega y despacho</b>
+            <small>Desde $1.000 por unidad al mes, con acta y foto</small>
+            <em>
+              Cotizar <ArrowRight size={14} />
+            </em>
+          </span>
+          <img src={pide_mano} alt="" />
+        </button>
+
+        <section className={styles.portada}>
+          <img
+            src="/banners/banner-bodega-b2b.jpg"
+            alt="Equipo de Domix alistando cajas en bodega"
+          />
+          <div>
+            <h2>Tus cajas, en buenas manos</h2>
+            <p>Recibimos, guardamos y despachamos por ti en Buenaventura y Cali.</p>
+            <a
+              href="https://wa.me/573157924906?text=Hola%20Domix%2C%20quiero%20guardar%20y%20despachar%20mi%20inventario"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Hablar con un asesor <ArrowRight size={15} />
+            </a>
+          </div>
+        </section>
+      </div>
 
       {showB2bDrawer ? (
         <div
@@ -421,6 +339,8 @@ export function Logistica() {
           </section>
         </div>
       ) : null}
+      <div style={{ height: 90, flexShrink: 0 }} />
+      <BarraFlotante />
     </div>
   );
 }

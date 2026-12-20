@@ -91,7 +91,7 @@ async function activatePendingOrders(env: Env, tel10: string): Promise<string[]>
   const caliRes = await dbSelect<{ id: string; pasajero_telefono: string }>(
     env,
     'cali_reservas',
-    `estado=eq.por_verificar&created_at=gte.${encodeURIComponent(desde)}&select=id,pasajero_telefono&limit=100`,
+    `estado=eq.por_verificar&metodo_pago=neq.wompi&created_at=gte.${encodeURIComponent(desde)}&select=id,pasajero_telefono&limit=100`,
   );
   const myRes = caliRes.filter((r) => normTel(r.pasajero_telefono) === tel10);
   if (myRes.length) {
@@ -252,12 +252,23 @@ export async function handleVerificarTelefono(
 
     const codigo = numericCode(6);
     const canalPreferido = b.canal === 'sms' ? 'sms' : b.canal === 'whatsapp' ? 'whatsapp' : 'auto';
-    const otpRes = await sendOtpNotificationCascade(env, {
+    // OTP_CANAL='sms' mientras Meta acepte los códigos por WhatsApp sin entregarlos.
+    const smsPrimero = env.OTP_CANAL === 'sms' && canalPreferido === 'auto';
+    let otpRes = await sendOtpNotificationCascade(env, {
       e164Phone: e164,
       codigo,
-      preferredChannel: canalPreferido,
+      preferredChannel: smsPrimero ? 'sms' : canalPreferido,
     });
+    // Si el SMS principal falla, queda WhatsApp como respaldo.
+    if (!otpRes.ok && smsPrimero) {
+      otpRes = await sendOtpNotificationCascade(env, {
+        e164Phone: e164,
+        codigo,
+        preferredChannel: 'whatsapp',
+      });
+    }
     if (!otpRes.ok) {
+      console.warn('otp_no_enviado', JSON.stringify(otpRes.attempts).replace(/\d{7,}/g, '***'));
       return {
         status: 502,
         body: { ok: false, error: 'otp_no_enviado', attempts: otpRes.attempts },
@@ -993,6 +1004,36 @@ async function handleCaliEncomiendaNotification(env: Env, encomiendaId: string) 
   };
 }
 
+/** Se publicó una salida del día que el pasajero estaba esperando. */
+async function handleCaliInteresNotification(env: Env, interesId: string) {
+  const rows = await dbSelect<{
+    codigo: string;
+    nombre: string;
+    telefono: string;
+    salida_id: number | null;
+  }>(
+    env,
+    'cali_intereses',
+    `id=eq.${encodeURIComponent(interesId)}&select=codigo,nombre,telefono,salida_id&limit=1`,
+  );
+  const i = rows[0];
+  if (!i?.salida_id) return { status: 404, body: { ok: false, error: 'interes_no_encontrado' } };
+  const meta = await formatSalidaMeta(env, i.salida_id);
+  const cascade = await sendNotificationCascade(env, {
+    templateName: 'domix_solicitud_estado_v3',
+    phone: i.telefono,
+    params: {
+      recipient_name: i.nombre,
+      reminder_topic: i.codigo,
+      reminder_detail: `Ya hay carro ${meta.routeLabel}, ${meta.scheduleLabel}. Aparta tu puesto en domixmensajeria.com/cali`,
+    },
+  });
+  return {
+    status: 200,
+    body: { ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts },
+  };
+}
+
 async function handleCaliSalidaNotification(env: Env, salidaId: string) {
   const meta = await formatSalidaMeta(env, Number(salidaId));
   const pasajeros = await dbSelect<{
@@ -1116,6 +1157,7 @@ edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
     cali_reserva_id?: string | number;
     cali_encomienda_id?: string | number;
     cali_salida_id?: string | number;
+    cali_interes_id?: string | number;
     payout_id?: string;
     evento?: 'confirmado' | 'asignado' | 'tracking' | 'entregado' | 'recordatorio';
     status_label?: string;
@@ -1137,6 +1179,10 @@ edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
   }
   if (body?.cali_salida_id !== undefined && body?.cali_salida_id !== null) {
     const res = await handleCaliSalidaNotification(c.env, String(body.cali_salida_id));
+    return c.json(res.body, res.status as 200);
+  }
+  if (body?.cali_interes_id !== undefined && body?.cali_interes_id !== null) {
+    const res = await handleCaliInteresNotification(c.env, String(body.cali_interes_id));
     return c.json(res.body, res.status as 200);
   }
   if (body?.payout_id) {

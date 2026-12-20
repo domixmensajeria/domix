@@ -1,12 +1,6 @@
 import { Link as RouterLink } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
-import {
-  img_49809b3d,
-  img_99c92027,
-  img_ba504eb2,
-  img_f2f43f45,
-  img_f56f6ab7,
-} from '@domix/assets';
+import { pide_caja, pide_carrito, pide_carro, pide_mano, pide_moto, pide_repartidor } from '@domix/assets';
 import styles from './Servicios.module.css';
 
 export function Servicios() {
@@ -27,7 +21,7 @@ export function Servicios() {
           </div>
           <RouterLink to="/pedir?tipo=domicilio" className={styles.s6}>
             <span className={styles.s7}>
-              <img src={img_ba504eb2} alt="" className={styles.s8} />
+              <img src={pide_moto} alt="" className={styles.s8} />
             </span>
             <span className={styles.s9}>
               <span className={styles.s10}>Domicilios y mensajería</span>
@@ -40,7 +34,7 @@ export function Servicios() {
           </RouterLink>
           <RouterLink to="/pedir?tipo=mandado" className={styles.s6}>
             <span className={styles.s7}>
-              <img src={img_f2f43f45} alt="" className={styles.s8} />
+              <img src={pide_carrito} alt="" className={styles.s8} />
             </span>
             <span className={styles.s9}>
               <span className={styles.s10}>Mandados y trámites</span>
@@ -53,7 +47,7 @@ export function Servicios() {
           </RouterLink>
           <RouterLink to="/cali" className={styles.s6}>
             <span className={styles.s7}>
-              <img src={img_99c92027} alt="" className={styles.s8} />
+              <img src={pide_carro} alt="" className={styles.s8} />
             </span>
             <span className={styles.s9}>
               <span className={styles.s10}>Viajes a Cali</span>
@@ -66,7 +60,7 @@ export function Servicios() {
           </RouterLink>
           <RouterLink to="/masiva" className={styles.s6}>
             <span className={styles.s7}>
-              <img src={img_f56f6ab7} alt="" className={styles.s8} />
+              <img src={pide_repartidor} alt="" className={styles.s8} />
             </span>
             <span className={styles.s9}>
               <span className={styles.s10}>Distribución Masiva</span>
@@ -80,7 +74,7 @@ export function Servicios() {
           <h2 className={styles.s15}>Logística</h2>
           <RouterLink to="/cali/encomienda" className={styles.s6}>
             <span className={styles.s7}>
-              <img src={img_49809b3d} alt="" className={styles.s8} />
+              <img src={pide_caja} alt="" className={styles.s8} />
             </span>
             <span className={styles.s9}>
               <span className={styles.s10}>Envíos a Cali</span>
@@ -93,7 +87,7 @@ export function Servicios() {
           </RouterLink>
           <RouterLink to="/logistica" className={styles.s6}>
             <span className={styles.s7}>
-              <img src={img_f56f6ab7} alt="" className={styles.s8} />
+              <img src={pide_mano} alt="" className={styles.s8} />
             </span>
             <span className={styles.s9}>
               <span className={styles.s10}>Almacenamiento y Distribución</span>

@@ -1,491 +1,497 @@
-import { copFormatter, cotizarMandado } from '@domix/core';
-import { useDomixFeedback } from '@domix/ui';
-import { useEffect, useState } from 'react';
-import { Link as RouterLink } from 'react-router';
-import { ArrowLeft, ArrowUpDown } from 'lucide-react';
 import {
-  img_1b611469,
-  img_36b4c297,
-  img_49809b3d,
-  img_ba504eb2,
-  img_f2f43f45,
-  img_f47fae34,
-} from '@domix/assets';
+  BUENAVENTURA,
+  buscarDirecciones,
+  CALI,
+  calcularRuta,
+  ciudadDe,
+  COBERTURA_BOUNDS,
+  direccionDesdePunto,
+  TILE_URL,
+  type CiudadDomix,
+  type PuntoMapa,
+} from '@domix/api';
+import { copFormatter, type ServiceType } from '@domix/core';
+import { MapaDomix, useDomixFeedback, type MapaPunto } from '@domix/ui';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
+import { ArrowLeft, ArrowUpDown, Clock, LocateFixed, MapPin, Star, Zap } from 'lucide-react';
+import { pide_caja, pide_carrito, pide_mano, pide_moto } from '@domix/assets';
+import { BarraFlotante } from '../lib/BarraFlotante';
+import { PedidoActivo } from '../lib/pedidoActivo';
+import { cotizarDraft, usePedidoDraft } from '../lib/pedidoDraft';
 import styles from './Pedir.module.css';
-import { usePedirLogic } from './Pedir.logic';
 
+type Extremo = 'pickup' | 'dropoff';
+
+const SERVICIOS: Array<{ id: ServiceType; nombre: string; detalle: string; img: string }> = [
+  {
+    id: 'domicilio',
+    nombre: 'Domicilio',
+    detalle: 'Comidas, farmacia y paquetes cortos',
+    img: pide_moto,
+  },
+  {
+    id: 'mensajeria',
+    nombre: 'Mensajería',
+    detalle: 'Sobres, firmas y diligencias',
+    img: pide_mano,
+  },
+  { id: 'mandado', nombre: 'Mandado', detalle: 'Compramos o hacemos la fila', img: pide_carrito },
+  { id: 'encomienda', nombre: 'Paquete', detalle: 'Cajas medianas', img: pide_caja },
+];
+
+const DESTACADOS: Record<CiudadDomix, string[]> = {
+  buenaventura: ['Terminal de Transporte', 'Muelle Turístico', 'Hospital', 'Aeropuerto'],
+  cali: ['Terminal de Transportes', 'Unicentro', 'Chipichape', 'Universidad del Valle'],
+};
+
+const RECIENTES = 'domix_direcciones_recientes';
+const leerRecientes = (): PuntoMapa[] => {
+  try {
+    return JSON.parse(localStorage.getItem(RECIENTES) ?? '[]') as PuntoMapa[];
+  } catch {
+    return [];
+  }
+};
+const nombreCiudad = (c: CiudadDomix) => (c === 'cali' ? 'Cali' : 'Buenaventura');
+
+/** Pedido en pasos: 1) direcciones, 2) servicio y precio. Sigue en /pedir/paquete y /pedir/pago. */
 export function Pedir() {
   const { toast } = useDomixFeedback();
-  const [pickup, setPickup] = useState(
-    () =>
-      (typeof window !== 'undefined' &&
-        (new URLSearchParams(window.location.search).get('from') ||
-          sessionStorage.getItem('domix_pickup_address'))) ||
-      'Centro, Cra. 3 #2-10',
+  const navigate = useNavigate();
+  const [draft, update] = usePedidoDraft();
+  const { pickup, dropoff, pickupText, dropoffText, waitMinutes, turbo } = draft;
+  const [ciudad, setCiudad] = useState<CiudadDomix>(() =>
+    pickup ? ciudadDe(pickup) : 'buenaventura',
   );
-  const [dropoff, setDropoff] = useState(
-    () =>
-      (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('to')) ||
-      'Zona Pesquera, casa azul',
+  const [paso, setPaso] = useState<1 | 2>(pickup && dropoff ? 2 : 1);
+  const [campo, setCampo] = useState<Extremo>(pickup ? 'dropoff' : 'pickup');
+  const [hallazgos, setHallazgos] = useState<{ clave: string; items: PuntoMapa[] } | null>(null);
+  const [marcando, setMarcando] = useState<Extremo | null>(null);
+  const [linea, setLinea] = useState<{
+    clave: string;
+    puntos: Array<[number, number]> | null;
+  } | null>(null);
+  const [recientes, setRecientes] = useState<PuntoMapa[]>(leerRecientes);
+  const [editando, setEditando] = useState(() =>
+    new URLSearchParams(window.location.search).has('buscar'),
   );
-  const [waitMinutes, setWaitMinutes] = useState(15);
-  const {
-    b_domicilio,
-    b_encomienda,
-    b_mandado,
-    b_mensajeria,
-    eta,
-    g_domicilio,
-    g_encomienda,
-    g_mandado,
-    g_mensajeria,
-    km,
-    p_domicilio,
-    p_encomienda,
-    p_mandado,
-    p_mensajeria,
-    s_domicilio,
-    s_encomienda,
-    s_mandado,
-    s_mensajeria,
-    tBg,
-    tX,
-    tgl,
-    total,
-    turbo,
-  } = usePedirLogic();
+  const cajaRecogida = useRef<HTMLInputElement | null>(null);
+  const cajaEntrega = useRef<HTMLInputElement | null>(null);
+  const cerrar = () => {
+    setEditando(false);
+    (document.activeElement as HTMLElement | null)?.blur();
+    window.scrollTo({ top: 0 });
+  };
+
+  const texto = (campo === 'pickup' ? pickupText : dropoffText).trim();
+  const elegido = campo === 'pickup' ? pickup : dropoff;
+  const buscando = !elegido && texto.length >= 3;
+  const claveBusqueda = `${ciudad}|${texto}`;
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const tipo = new URLSearchParams(window.location.search).get('tipo');
-    if (tipo === 'mandado') p_mandado();
-    else if (tipo === 'domicilio') p_domicilio();
-    // Ejecutar solo al montar según query string inicial.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!buscando) return;
+    const control = new AbortController();
+    const t = window.setTimeout(() => {
+      buscarDirecciones(texto, control.signal, ciudad)
+        .catch(() => [] as PuntoMapa[])
+        .then((items) => {
+          if (!control.signal.aborted) setHallazgos({ clave: claveBusqueda, items });
+        });
+    }, 300);
+    return () => {
+      window.clearTimeout(t);
+      control.abort();
+    };
+  }, [buscando, texto, ciudad, claveBusqueda]);
 
-  const mandadoQuote = cotizarMandado({ distanceKm: 3, waitMinutes });
-  const mandadoFinal = mandadoQuote.total + (turbo ? 3500 : 0);
-  const displayTotal = s_mandado ? copFormatter(mandadoFinal) : total;
-
-  const swapAddresses = () => {
-    setPickup(dropoff);
-    setDropoff(pickup);
-    toast('Direcciones invertidas.', 'info');
+  const poner = async (extremo: Extremo, p: MapaPunto, etiqueta?: string) => {
+    const [[sur, oeste], [norte, este]] = COBERTURA_BOUNDS;
+    if (p.lat < sur || p.lat > norte || p.lon < oeste || p.lon > este) {
+      toast('Ese punto está fuera de nuestra cobertura (Buenaventura y Cali).', 'warn');
+      return;
+    }
+    const label =
+      etiqueta ?? (await direccionDesdePunto(p.lat, p.lon))?.label ?? 'Punto marcado en el mapa';
+    const punto = { label, lat: p.lat, lon: p.lon };
+    update(
+      extremo === 'pickup'
+        ? { pickup: punto, pickupText: label }
+        : { dropoff: punto, dropoffText: label },
+    );
+    setCiudad(ciudadDe(punto));
+    const lista = [punto, ...leerRecientes().filter((r) => r.label !== label)].slice(0, 5);
+    try {
+      localStorage.setItem(RECIENTES, JSON.stringify(lista));
+    } catch {
+      /* sin almacenamiento */
+    }
+    setRecientes(lista);
+    // Si falta el otro punto, se sigue escribiendo; con los dos, se muestra el mapa.
+    const falta = extremo === 'pickup' ? !dropoff : !pickup;
+    if (falta) {
+      const otro = extremo === 'pickup' ? 'dropoff' : 'pickup';
+      setCampo(otro);
+      (otro === 'pickup' ? cajaRecogida : cajaEntrega).current?.focus();
+    } else cerrar();
   };
+
+  const miUbicacion = () => {
+    if (!navigator.geolocation) {
+      toast('Tu navegador no permite ubicarte. Márcalo en el mapa.', 'info');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => void poner(campo, { lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () =>
+        toast('No pudimos obtener tu ubicación. Revisa el permiso o márcala en el mapa.', 'info'),
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
+
+  // Lo que venga de Inicio (?from= / ?to=) entra como texto a buscar.
+  const precarga = useRef(false);
+  useEffect(() => {
+    if (precarga.current) return;
+    precarga.current = true;
+    const qs = new URLSearchParams(window.location.search);
+    const from = qs.get('from');
+    const to = qs.get('to');
+    const tipo = SERVICIOS.find((s) => s.id === qs.get('tipo'))?.id;
+    if (tipo) update({ svc: tipo as typeof draft.svc });
+    if (from) update({ pickupText: from, pickup: null });
+    if (to) update({ dropoffText: to, dropoff: null });
+    // Solo al entrar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [update]);
+
+  // La ruta real es la fuente de los km, el tiempo y la tarifa.
+  const cruzaCiudad = Boolean(pickup && dropoff && ciudadDe(pickup) !== ciudadDe(dropoff));
+  const clave =
+    pickup && dropoff && !cruzaCiudad
+      ? `${pickup.lat},${pickup.lon}|${dropoff.lat},${dropoff.lon}`
+      : null;
+  const calculando = clave !== null && linea?.clave !== clave;
+  useEffect(() => {
+    if (!pickup || !dropoff || !clave) {
+      if (draft.ruta) update({ ruta: null });
+      return;
+    }
+    let vigente = true;
+    void calcularRuta(pickup, dropoff).then((r) => {
+      if (!vigente) return;
+      setLinea({ clave, puntos: r?.linea ?? null });
+      update({ ruta: r ? { km: r.km, minutos: r.minutos, aproximada: r.aproximada } : null });
+      if (!r) toast('No pudimos calcular la ruta. Revisa los puntos o intenta de nuevo.', 'warn');
+    });
+    return () => {
+      vigente = false;
+    };
+    // Recalcula solo cuando cambian los puntos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave]);
+
+  const resultados = buscando && hallazgos?.clave === claveBusqueda ? hallazgos.items : null;
+  const actual = SERVICIOS.find((s) => s.id === draft.svc) ?? SERVICIOS[0]!;
+  const precio = (svc: ServiceType) => cotizarDraft({ ...draft, svc: svc as typeof draft.svc });
+  const listo = Boolean(draft.ruta) && !calculando && !cruzaCiudad;
+
+  const fila = (p: PuntoMapa, icono: ReactNode) => {
+    const [titulo, ...resto] = p.label.split(',');
+    return (
+      <button
+        key={`${p.label}${p.lat}`}
+        type="button"
+        className={styles.fila}
+        onClick={() => void poner(campo, p, p.label)}
+      >
+        {icono}
+        <span>
+          <b>{titulo}</b>
+          <small>{resto.join(',').trim() || nombreCiudad(ciudadDe(p))}</small>
+        </span>
+      </button>
+    );
+  };
+
+  const entrada = (extremo: Extremo, etiqueta: string, ejemplo: string) => (
+    <label className={styles.campo}>
+      <span>{etiqueta}</span>
+      <input
+        ref={extremo === 'pickup' ? cajaRecogida : cajaEntrega}
+        value={extremo === 'pickup' ? pickupText : dropoffText}
+        placeholder={ejemplo}
+        autoComplete="off"
+        onFocus={(e) => {
+          setCampo(extremo);
+          setEditando(true);
+          e.target.select();
+        }}
+        onChange={(e) =>
+          update(
+            extremo === 'pickup'
+              ? { pickupText: e.target.value, pickup: null }
+              : { dropoffText: e.target.value, dropoff: null },
+          )
+        }
+      />
+    </label>
+  );
+
   return (
-    <>
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <img src={img_f47fae34} alt="Vista 3D real de Buenaventura" className={styles.s3} />
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 390 400"
-            width="390"
-            height="400"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={styles.s4}
-          >
-            <path
-              d="M124.6 350.2L126.9 347.9L129.5 345.5L135.1 338.9L135.8 337.6L136 336.9L135.9 336.2L135.2 335.5L131.9 332.9L124 326.2L123.1 325.4L122.6 324.4L122.5 323.5L122 319.2L120.3 310L119.1 301.8L118.6 296.5L118.8 295.5L119.2 293.8L120.4 290.4L122.4 285.7L126.9 277.4L130.3 272.2L132.6 268L138.9 259.9L140.1 257.9L141.6 255.1L142.8 251.7L146.4 246.8L147.4 245.2L149.9 240.4L158.6 225L160 222L161.4 219.6L166 210.5L167.1 208.3L168.5 203.9L169.5 201L172.1 195.6L174.7 188.9L176.1 185.4L177.1 181.4L177.4 178L178.1 175.5L177.9 174.6L177.1 171.3L176.8 167.9L174.9 160.6L173.9 154L173.8 152.6L174.5 150.6L174.4 149.5L173 144.6L171.6 141.1L169.7 137L169.2 135.4L167.8 130.4L166.8 125.6L165.8 121.5L164.5 116.2L164.1 113.4L163.4 110.3L163.2 107.5L161.4 97.1L160.4 88L159.6 84.8L158.8 80.5L158.5 76.8L157.9 74.1L157.2 70.9L156.8 68.5L155.7 64.2L153.6 56.3L153.1 54L153 52.6L152.8 52.4L152.1 51.4L150.7 49.2L149.5 47.4L148.4 46.2L147.8 45.6L145.9 44.1L143.6 41.6L142.9 40.9L141.6 39.8L140.7 38.7L139.5 37.7L139.2 37L138.2 33.5L138.1 32.8L138.3 31.9L138.5 31.1L138.6 30.8L138.9 30.5L140.1 30.1L144.7 28.9L146.5 28.4"
-              stroke="#FFFFFF"
-              strokeWidth="9"
-              opacity=".95"
-            ></path>
-            <path
-              d="M124.6 350.2L126.9 347.9L129.5 345.5L135.1 338.9L135.8 337.6L136 336.9L135.9 336.2L135.2 335.5L131.9 332.9L124 326.2L123.1 325.4L122.6 324.4L122.5 323.5L122 319.2L120.3 310L119.1 301.8L118.6 296.5L118.8 295.5L119.2 293.8L120.4 290.4L122.4 285.7L126.9 277.4L130.3 272.2L132.6 268L138.9 259.9L140.1 257.9L141.6 255.1L142.8 251.7L146.4 246.8L147.4 245.2L149.9 240.4L158.6 225L160 222L161.4 219.6L166 210.5L167.1 208.3L168.5 203.9L169.5 201L172.1 195.6L174.7 188.9L176.1 185.4L177.1 181.4L177.4 178L178.1 175.5L177.9 174.6L177.1 171.3L176.8 167.9L174.9 160.6L173.9 154L173.8 152.6L174.5 150.6L174.4 149.5L173 144.6L171.6 141.1L169.7 137L169.2 135.4L167.8 130.4L166.8 125.6L165.8 121.5L164.5 116.2L164.1 113.4L163.4 110.3L163.2 107.5L161.4 97.1L160.4 88L159.6 84.8L158.8 80.5L158.5 76.8L157.9 74.1L157.2 70.9L156.8 68.5L155.7 64.2L153.6 56.3L153.1 54L153 52.6L152.8 52.4L152.1 51.4L150.7 49.2L149.5 47.4L148.4 46.2L147.8 45.6L145.9 44.1L143.6 41.6L142.9 40.9L141.6 39.8L140.7 38.7L139.5 37.7L139.2 37L138.2 33.5L138.1 32.8L138.3 31.9L138.5 31.1L138.6 30.8L138.9 30.5L140.1 30.1L144.7 28.9L146.5 28.4"
-              stroke="#0E2238"
-              strokeWidth="5"
-              pathLength="1"
-              strokeDasharray="1"
-              strokeDashoffset="0"
-              className={styles.s5}
-            ></path>
-          </svg>
-          <span className={styles.s6}>Puente El Piñal</span>
-          <span className={styles.s7}>Pueblo Nuevo</span>
-          <span className={styles.s8}>Centro</span>
-          <div className={styles.s9}></div>
-          <div className={styles.s10}>
-            <span className={styles.s11}></span>
-            <div className={styles.s12}>
-              <span className={styles.s13}>
-                <svg
-                  aria-hidden="true"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s14}
+    <div className={styles.pantalla} data-paso={paso}>
+      <div className={styles.mapa}>
+        <MapaDomix
+          tileUrl={TILE_URL}
+          center={ciudad === 'cali' ? CALI : BUENAVENTURA}
+          zoom={14}
+          bounds={COBERTURA_BOUNDS}
+          origen={pickup}
+          destino={dropoff}
+          ruta={clave !== null && linea?.clave === clave ? linea.puntos : null}
+          onTocar={
+            marcando
+              ? (p) => {
+                  const extremo = marcando;
+                  setMarcando(null);
+                  void poner(extremo, p);
+                }
+              : undefined
+          }
+        />
+      </div>
+      {paso === 1 ? (
+        <RouterLink to="/" aria-label="Volver" className={styles.volver}>
+          <ArrowLeft size={20} />
+        </RouterLink>
+      ) : (
+        <button
+          type="button"
+          aria-label="Volver a las direcciones"
+          className={styles.volver}
+          onClick={() => setPaso(1)}
+        >
+          <ArrowLeft size={20} />
+        </button>
+      )}
+
+      <section className={`${styles.hoja} ${paso === 1 && editando ? styles.expandida : ''}`}>
+        <ol className={styles.pasos} aria-label={`Paso ${paso} de 4`}>
+          {['Ruta', 'Servicio', 'Detalles', 'Pago'].map((n, k) => (
+            <li key={n} data-hecho={k + 1 < paso} data-ahora={k + 1 === paso}>
+              {n}
+            </li>
+          ))}
+        </ol>
+
+        {paso === 1 ? (
+          <>
+            <div className={styles.cabeza}>
+              <h1>¿A dónde lo llevamos?</h1>
+              {editando ? (
+                <button type="button" onClick={cerrar}>
+                  Ver mapa
+                </button>
+              ) : null}
+            </div>
+            <PedidoActivo />
+            <div className={styles.ciudades} role="group" aria-label="Ciudad">
+              {(['buenaventura', 'cali'] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={ciudad === c}
+                  onClick={() => setCiudad(c)}
                 >
-                  <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path>
-                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
-                  <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path>
-                  <path d="M2 7h20"></path>
-                  <path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"></path>
-                </svg>
-              </span>
+                  {nombreCiudad(c)}
+                </button>
+              ))}
             </div>
-          </div>
-          <div className={styles.s15}>
-            <div className={styles.s16}>
-              <img src={img_1b611469} alt="Destino" className={styles.s17} />
-            </div>
-          </div>
-          <span className={styles.s18}>© OpenStreetMap</span>
-        </div>
-        <div className={styles.s19}>
-          <RouterLink to="/" aria-label="Volver" className={styles.s20}>
-            <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-        </div>
-        <span className={styles.s21}>© OpenStreetMap</span>
-        <div className={styles.s22}>
-          <span className={styles.s23}></span>
-          <div className={styles.s24}>
-            <div className={styles.s25}>
-              <span className={styles.s26}></span>
-              <span className={styles.s27}></span>
-              <span className={styles.s28}></span>
-            </div>
-            <div className={styles.s29}>
-              <div className={styles.s30}>
-                <label htmlFor="pedir-pickup" className={styles.s31}>
-                  Recogemos en
-                </label>
-                <input
-                  id="pedir-pickup"
-                  value={pickup}
-                  onChange={(e) => {
-                    setPickup(e.target.value);
-                    sessionStorage.setItem('domix_pickup_address', e.target.value);
-                  }}
-                  placeholder="Barrio, calle y referencia"
-                  className={styles.s32}
-                  style={{
-                    border: 0,
-                    background: 'transparent',
-                    width: '100%',
-                    padding: 0,
-                    font: 'inherit',
-                    color: 'inherit',
-                    outline: 'none',
-                  }}
-                />
+            <div className={styles.direcciones}>
+              <div className={styles.linea}>
+                <i />
+                <s />
+                <b />
               </div>
-              <div className={styles.s33}>
-                <label htmlFor="pedir-dropoff" className={styles.s31}>
-                  Entregamos en
-                </label>
-                <input
-                  id="pedir-dropoff"
-                  value={dropoff}
-                  onChange={(e) => {
-                    setDropoff(e.target.value);
-                    sessionStorage.setItem('domix_dropoff_address', e.target.value);
-                  }}
-                  placeholder="Destino exacto"
-                  className={styles.s32}
-                  style={{
-                    border: 0,
-                    background: 'transparent',
-                    width: '100%',
-                    padding: 0,
-                    font: 'inherit',
-                    color: 'inherit',
-                    outline: 'none',
-                  }}
-                />
+              <div className={styles.campos}>
+                {entrada('pickup', 'Recogemos en', 'Barrio, calle o lugar')}
+                {entrada('dropoff', 'Entregamos en', '¿A dónde?')}
               </div>
-            </div>
-            <button
-              type="button"
-              onClick={swapAddresses}
-              aria-label="Invertir direcciones"
-              className={styles.s34}
-            >
-              <ArrowUpDown
-                size={17}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                style={{ flexShrink: '0' }}
-              />
-            </button>
-          </div>
-          <div role="group" aria-label="Servicio" className={styles.s35}>
-            <button
-              type="button"
-              onClick={p_domicilio}
-              aria-pressed={s_domicilio}
-              style={{
-                font: 'inherit',
-                cursor: 'pointer',
-                textDecoration: 'none',
-                boxSizing: 'border-box',
-                borderRadius: '20px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                paddingTop: '8px',
-                paddingBottom: '10px',
-                paddingLeft: '2px',
-                paddingRight: '2px',
-                color: '#0E2238',
-                background: `${g_domicilio}`,
-                border: `2px solid ${b_domicilio}`,
-              }}
-            >
-              <img src={img_ba504eb2} alt="" className={styles.s36} />
-              <span className={styles.s37}>Domicilio</span>
-            </button>
-            <button
-              type="button"
-              onClick={p_mensajeria}
-              aria-pressed={s_mensajeria}
-              style={{
-                font: 'inherit',
-                cursor: 'pointer',
-                textDecoration: 'none',
-                boxSizing: 'border-box',
-                borderRadius: '20px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                paddingTop: '8px',
-                paddingBottom: '10px',
-                paddingLeft: '2px',
-                paddingRight: '2px',
-                color: '#0E2238',
-                background: `${g_mensajeria}`,
-                border: `2px solid ${b_mensajeria}`,
-              }}
-            >
-              <img src={img_36b4c297} alt="" className={styles.s36} />
-              <span className={styles.s37}>Mensajería</span>
-            </button>
-            <button
-              type="button"
-              onClick={p_mandado}
-              aria-pressed={s_mandado}
-              style={{
-                font: 'inherit',
-                cursor: 'pointer',
-                textDecoration: 'none',
-                boxSizing: 'border-box',
-                borderRadius: '20px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                paddingTop: '8px',
-                paddingBottom: '10px',
-                paddingLeft: '2px',
-                paddingRight: '2px',
-                color: '#0E2238',
-                background: `${g_mandado}`,
-                border: `2px solid ${b_mandado}`,
-              }}
-            >
-              <img src={img_f2f43f45} alt="" className={styles.s36} />
-              <span className={styles.s37}>Mandado</span>
-            </button>
-            <button
-              type="button"
-              onClick={p_encomienda}
-              aria-pressed={s_encomienda}
-              style={{
-                font: 'inherit',
-                cursor: 'pointer',
-                textDecoration: 'none',
-                boxSizing: 'border-box',
-                borderRadius: '20px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                paddingTop: '8px',
-                paddingBottom: '10px',
-                paddingLeft: '2px',
-                paddingRight: '2px',
-                color: '#0E2238',
-                background: `${g_encomienda}`,
-                border: `2px solid ${b_encomienda}`,
-              }}
-            >
-              <img src={img_49809b3d} alt="" className={styles.s36} />
-              <span className={styles.s37}>Paquete</span>
-            </button>
-          </div>
-          <div className={styles.s38}>
-            <span className={styles.s39}>
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s14}
+              <button
+                type="button"
+                aria-label="Invertir direcciones"
+                className={styles.invertir}
+                onClick={() =>
+                  update({
+                    pickup: dropoff,
+                    dropoff: pickup,
+                    pickupText: dropoffText,
+                    dropoffText: pickupText,
+                  })
+                }
               >
-                <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
-              </svg>
-            </span>
-            <div className={styles.s29}>
-              <div className={styles.s40}>Lo necesito ya</div>
-              <div className={styles.s41}>Turbo, llega en 14 min por $3.500 más</div>
+                <ArrowUpDown size={17} />
+              </button>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={turbo}
-              aria-label="Activar Turbo"
-              onClick={tgl}
-              style={{
-                border: '0',
-                font: 'inherit',
-                cursor: 'pointer',
-                textDecoration: 'none',
-                boxSizing: 'border-box',
-                position: 'relative',
-                width: '50px',
-                height: '30px',
-                borderRadius: '15px',
-                flexShrink: '0',
-                padding: '0',
-                background: `${tBg}`,
-                transition: 'background .2s',
-              }}
-            >
-              <span
-                style={{
-                  position: 'absolute',
-                  top: '2px',
-                  width: '26px',
-                  height: '26px',
-                  borderRadius: '13px',
-                  background: '#FFFFFF',
-                  left: `${tX}`,
-                  transition: 'left .2s',
-                  boxShadow: '0 2px 5px rgba(14,34,56,.25)',
-                }}
-              ></span>
-            </button>
-          </div>
-          {s_mandado ? (
-            <div
-              style={{
-                background: '#FAF6EE',
-                border: '1px solid #EADDC7',
-                borderRadius: 18,
-                padding: '12px 14px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-                marginBottom: 12,
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
+
+            {cruzaCiudad ? (
+              <p className={styles.aviso}>
+                Entre Buenaventura y Cali el envío va en nuestro servicio intermunicipal.{' '}
+                <RouterLink to="/cali/encomienda">Enviar encomienda</RouterLink>
+              </p>
+            ) : null}
+
+            <div className={styles.lista}>
+              {buscando ? (
+                resultados === null ? (
+                  <p className={styles.nota}>Buscando…</p>
+                ) : resultados.length === 0 ? (
+                  <p className={styles.nota}>
+                    No la encontramos. Escribe el barrio o márcala en el mapa.
+                  </p>
+                ) : (
+                  resultados.map((p) => fila(p, <MapPin size={20} />))
+                )
+              ) : null}
+              <button type="button" className={styles.fila} onClick={miUbicacion}>
+                <LocateFixed size={20} />
+                <span>
+                  <b>Usar mi ubicación</b>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={styles.fila}
+                onClick={() => {
+                  setMarcando(campo);
+                  cerrar();
+                  toast('Toca el mapa para marcar el punto.', 'info');
                 }}
               >
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: '#0E2238' }}>
-                    Tiempo de espera / compra
-                  </div>
-                  <div style={{ fontSize: 12, color: '#616E80' }}>
-                    Incluye compras, filas y trámites · Base 15 min ($5.000) gratis, luego $250/min
-                    extra
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <MapPin size={20} />
+                <span>
+                  <b>{marcando ? 'Toca el mapa…' : 'Marcar en el mapa'}</b>
+                </span>
+              </button>
+              {buscando ? null : (
+                <>
+                  {recientes
+                    .filter((r) => ciudadDe(r) === ciudad)
+                    .map((r) => fila(r, <Clock size={20} />))}
+                  {DESTACADOS[ciudad].map((nombre) => (
+                    <button
+                      key={nombre}
+                      type="button"
+                      className={styles.fila}
+                      onClick={() =>
+                        update(
+                          campo === 'pickup'
+                            ? { pickupText: nombre, pickup: null }
+                            : { dropoffText: nombre, dropoff: null },
+                        )
+                      }
+                    >
+                      <Star size={20} />
+                      <span>
+                        <b>{nombre}</b>
+                        <small>{nombreCiudad(ciudad)}</small>
+                      </span>
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              className={styles.principal}
+              disabled={!pickup || !dropoff || cruzaCiudad}
+              onClick={() => setPaso(2)}
+            >
+              {pickup && dropoff ? 'Ver precios' : 'Elige las dos direcciones'}
+            </button>
+          </>
+        ) : (
+          <>
+            <h1>Elige el servicio</h1>
+            <p className={styles.nota}>
+              {calculando
+                ? 'Calculando ruta…'
+                : draft.ruta
+                  ? `${draft.ruta.km.toFixed(1).replace('.', ',')} km${draft.ruta.aproximada ? ' (aprox.)' : ''}`
+                  : 'Sin ruta'}
+            </p>
+            <div className={styles.lista}>
+              {SERVICIOS.map((s) => {
+                const q = precio(s.id);
+                return (
                   <button
+                    key={s.id}
                     type="button"
-                    aria-label="Restar 5 minutos de espera"
-                    onClick={() => setWaitMinutes((m) => Math.max(0, m - 5))}
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: 15,
-                      border: '1px solid #D7D0C4',
-                      background: '#FFFFFF',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
+                    aria-pressed={draft.svc === s.id}
+                    className={styles.servicio}
+                    onClick={() => update({ svc: s.id as typeof draft.svc })}
                   >
-                    −
+                    <img src={s.img} alt="" />
+                    <span>
+                      <b>{s.nombre}</b>
+                      <small>{listo ? `${q.etaMin} min · ${s.detalle}` : s.detalle}</small>
+                    </span>
+                    <strong>{listo ? copFormatter(q.total) : '—'}</strong>
                   </button>
-                  <span
-                    style={{
-                      minWidth: 48,
-                      textAlign: 'center',
-                      fontSize: 13,
-                      fontWeight: 700,
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {waitMinutes} min
+                );
+              })}
+              {draft.svc === 'mandado' ? (
+                <div className={styles.espera}>
+                  <span>
+                    <b>Espera / compra</b>
+                    <small>15 min incluidos, luego $250/min</small>
                   </span>
                   <button
                     type="button"
-                    aria-label="Sumar 5 minutos de espera"
-                    onClick={() => setWaitMinutes((m) => Math.min(90, m + 5))}
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: 15,
-                      border: '1px solid #D7D0C4',
-                      background: '#FFFFFF',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
+                    aria-label="Restar 5 minutos"
+                    onClick={() => update({ waitMinutes: Math.max(0, waitMinutes - 5) })}
+                  >
+                    −
+                  </button>
+                  <em>{waitMinutes} min</em>
+                  <button
+                    type="button"
+                    aria-label="Sumar 5 minutos"
+                    onClick={() => update({ waitMinutes: Math.min(90, waitMinutes + 5) })}
                   >
                     +
                   </button>
                 </div>
-              </div>
-              <div style={{ fontSize: 12, color: '#436527', fontWeight: 600 }}>
-                Fórmula: $5.000 base + 3 km ($3.600) + {mandadoQuote.extraWaitMinutes} min extra (
-                {copFormatter(mandadoQuote.waitFee)}){turbo ? ' + $3.500 Turbo' : ''} · Pago previo
-                Saldo Domix o Wompi
-              </div>
-            </div>
-          ) : null}
-          <div className={styles.s42}>
-            <div>
-              <div className={styles.s43}>
-                {km}
-                {', '}
-                {eta}
-              </div>
-              <div className={styles.s44}>{displayTotal}</div>
-            </div>
-            <div className={styles.s29}>
-              <RouterLink
-                to="/pedir/paquete"
-                onClick={() => {
-                  sessionStorage.setItem('domix_pickup_address', pickup);
-                  sessionStorage.setItem('domix_dropoff_address', dropoff);
-                  sessionStorage.setItem('domix_quoted_total', displayTotal);
-                }}
-                className={styles.s45}
+              ) : null}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={turbo}
+                className={styles.turbo}
+                onClick={() => update({ turbo: !turbo })}
               >
-                <span>Seguir</span>
-              </RouterLink>
+                <Zap size={18} />
+                <span>
+                  <b>Turbo, lo necesito ya</b>
+                  <small>$3.500 más</small>
+                </span>
+                <i data-on={turbo} />
+              </button>
             </div>
-          </div>
-        </div>
-      </div>
-    </>
+            <button
+              type="button"
+              className={styles.principal}
+              disabled={!listo}
+              onClick={() => navigate('/pedir/paquete')}
+            >
+              {listo
+                ? `Elegir ${actual.nombre} · ${copFormatter(precio(actual.id).total)}`
+                : 'Calculando…'}
+            </button>
+          </>
+        )}
+      </section>
+      {paso === 1 && !editando ? <BarraFlotante /> : null}
+    </div>
   );
 }

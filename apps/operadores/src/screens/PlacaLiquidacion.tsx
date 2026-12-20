@@ -1,162 +1,115 @@
-import { Link as RouterLink } from 'react-router';
-import { Banknote, BusFront } from 'lucide-react';
-import { img_c26a806b } from '@domix/assets';
-import styles from './PlacaLiquidacion.module.css';
+import { copFormatter } from '@domix/core/format';
+import { liquidacionPuestoCali, PRECIO_PUESTO_REFERENCIA } from '@domix/core/pricing';
+import { Link } from 'react-router';
+import s from '../lib/app.module.css';
+import { Marco } from '../lib/Marco';
+import { type SalidaConductor, useMisSalidas } from '../lib/placa';
+import c from './PlacaLiquidacion.module.css';
+
+const subieron = (x: SalidaConductor) => x.pasajeros.filter((p) => p.estado === 'abordado').length;
+const ganado = (x: SalidaConductor) => subieron(x) * Number(x.ganancia_por_pasajero ?? 0);
 
 export function PlacaLiquidacion() {
+  const { datos } = useMisSalidas();
+  const salidas = datos?.salidas ?? [];
+  const liq = liquidacionPuestoCali(
+    salidas.find((x) => x.precio > 0)?.precio ?? PRECIO_PUESTO_REFERENCIA,
+  );
+  const envio = liq.abono30 - liq.comisionDomix;
+  // El saldo lo cobra el conductor al subir: Domix solo le envía el abono menos la comisión.
+  const porEnviar = salidas
+    .filter((x) => x.estado === 'completada' && !x.liquidacion_conductor_pagada)
+    .reduce((t, x) => t + subieron(x) * envio, 0);
+  const partes = [
+    { n: 'Te pagan al subir', v: liq.saldo70, k: 'a' },
+    { n: 'Te enviamos en 48 h', v: envio, k: 'b' },
+    { n: 'Domix, 10%', v: liq.comisionDomix, k: 'c' },
+  ];
+
   return (
-    <>
-      <div className={styles.s1}>
-        <main className={styles.s2}>
-          <div className={styles.s3}>
-            <div>
-              <div className={styles.s4}>Vienen en camino</div>
-              <h1 className={styles.s5}>$182.000</h1>
-              <div className={styles.s6}>a tu Bancolombia, antes de 48 h</div>
-            </div>
-            <div className={styles.s7}>
-              <img src={img_c26a806b} alt="Billetera" className={styles.s8} />
-            </div>
+    <Marco>
+      <div role="main" className={s.hoja}>
+        <h1 className={s.titulo}>Pagos</h1>
+        <div className={s.dos}>
+          <div className={s.col}>
+            <section className={`${s.foto} ${c.saldo}`}>
+              <img src="/fotos/carretera.webp" alt="" style={{ objectPosition: '50% 42%' }} />
+              <span>Domix te envía</span>
+              <div className={s.cifra}>{datos ? copFormatter(porEnviar) : '—'}</div>
+              <p>a tu cuenta registrada, antes de 48 horas</p>
+            </section>
+            <section className={`${s.caja} ${c.puesto}`}>
+              <div className={s.fila}>
+                <h2 className={s.h2}>De cada puesto de {copFormatter(liq.precio)}</h2>
+              </div>
+              <div className={c.barra} aria-hidden="true">
+                {partes.map((p) => (
+                  <i key={p.k} data-k={p.k} style={{ flexGrow: p.v }} />
+                ))}
+              </div>
+              {partes.map((p) => (
+                <div key={p.k} className={s.fila}>
+                  <span>
+                    <i data-k={p.k} /> {p.n}
+                  </span>
+                  <b>{copFormatter(p.v)}</b>
+                </div>
+              ))}
+              <div className={`${s.fila} ${c.tuyo}`}>
+                <span>Para ti</span>
+                <b>{copFormatter(liq.conductorNeto)}</b>
+              </div>
+            </section>
           </div>
-          <section className={styles.s9}>
-            <h2 className={styles.s10}>De cada puesto de $70.000</h2>
-            <div
-              role="img"
-              aria-label="De 70.000 pesos: 49.000 en efectivo, 14.000 en dispersión y 7.000 para Domix"
-              className={styles.s11}
-            >
-              <span className={styles.s12}></span>
-              <span className={styles.s13}></span>
-              <span className={styles.s14}></span>
-            </div>
-            <div className={styles.s15}>
-              <span className={styles.s16}></span>
-              <span className={styles.s17}>Te pagan al subir</span>
-              <span className={styles.s18}>$49.000</span>
-            </div>
-            <div className={styles.s15}>
-              <span className={styles.s19}></span>
-              <span className={styles.s17}>Te lo enviamos en 48 h</span>
-              <span className={styles.s18}>$14.000</span>
-            </div>
-            <div className={styles.s15}>
-              <span className={styles.s20}></span>
-              <span className={styles.s17}>Domix, 10%</span>
-              <span className={styles.s18}>$7.000</span>
-            </div>
-            <div className={styles.s21}>
-              <span>Para ti</span>
-              <span className={styles.s22}>$63.000</span>
-            </div>
-          </section>
-          <section>
-            <h2 className={styles.s23}>Tus viajes</h2>
-            <div className={styles.s24}>
-              <span className={styles.s25}>
-                <BusFront
-                  size={19}
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                  style={{ flexShrink: '0' }}
-                />
-              </span>
-              <div className={styles.s26}>
-                <div className={styles.s27}>Hoy, a Cali</div>
-                <div className={styles.s28}>4 puestos</div>
+          <div className={s.col}>
+            <h2 className={s.h2}>Tus viajes</h2>
+            {datos && salidas.length === 0 ? (
+              <div className={s.foto}>
+                <img src="/fotos/equipaje.webp" alt="" style={{ objectPosition: '50% 22%' }} />
+                <b>Todavía no tienes viajes</b>
+                <p>Publica una salida y aquí verás lo que ganas en cada una.</p>
+                <Link to="/cali/programar" className={s.boton} style={{ marginTop: 10 }}>
+                  Publicar una salida
+                </Link>
               </div>
-              <div className={styles.s29}>
-                <div className={styles.s30}>$56.000</div>
-                <div className={styles.s31}>Al terminar</div>
+            ) : null}
+            {salidas.length ? (
+              <div className={s.lista}>
+                {salidas.map((x) => (
+                  <div key={x.id} className={s.item}>
+                    <i>
+                      <img src="/fotos/camioneta.webp" alt="" />
+                    </i>
+                    <div>
+                      <b>A {x.destino}</b>
+                      <small>
+                        {new Date(x.hora).toLocaleString('es-CO', {
+                          weekday: 'short',
+                          day: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                        {' · '}
+                        {subieron(x)} de {x.pasajeros.length} a bordo
+                      </small>
+                    </div>
+                    <div className={c.valor}>
+                      <b>{copFormatter(ganado(x))}</b>
+                      <small>
+                        {x.liquidacion_conductor_pagada
+                          ? 'Pagado'
+                          : x.estado === 'completada'
+                            ? 'Por enviar'
+                            : 'Al terminar'}
+                      </small>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
-            <div className={styles.s24}>
-              <span className={styles.s25}>
-                <BusFront
-                  size={19}
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                  style={{ flexShrink: '0' }}
-                />
-              </span>
-              <div className={styles.s26}>
-                <div className={styles.s27}>Ayer, a Buenaventura</div>
-                <div className={styles.s28}>9 puestos</div>
-              </div>
-              <div className={styles.s29}>
-                <div className={styles.s30}>$126.000</div>
-                <div className={styles.s32}>Faltan 22 h</div>
-              </div>
-            </div>
-            <div className={styles.s24}>
-              <span className={styles.s25}>
-                <BusFront
-                  size={19}
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                  style={{ flexShrink: '0' }}
-                />
-              </span>
-              <div className={styles.s26}>
-                <div className={styles.s27}>15 dic, a Cali</div>
-                <div className={styles.s28}>11 puestos</div>
-              </div>
-              <div className={styles.s29}>
-                <div className={styles.s30}>$154.000</div>
-                <div className={styles.s31}>Pagado</div>
-              </div>
-            </div>
-          </section>
-        </main>
-        <nav aria-label="Principal" className={styles.s33}>
-          <RouterLink to="/cali" aria-label="Mi salida" className={styles.s34}>
-            <BusFront size={21} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-          <RouterLink to="/cali/programar" aria-label="Programar" className={styles.s34}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s35}
-            >
-              <path d="M8 2v4"></path>
-              <path d="M16 2v4"></path>
-              <path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"></path>
-              <path d="M3 10h18"></path>
-              <path d="M16 19h6"></path>
-              <path d="M19 16v6"></path>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/cali/encomienda" aria-label="Carga" className={styles.s34}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s35}
-            >
-              <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path>
-              <path d="M12 22V12"></path>
-              <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"></path>
-              <path d="m7.5 4.27 9 5.15"></path>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/cali/liquidacion" aria-current="page" className={styles.s36}>
-            <Banknote size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-            Pagos
-          </RouterLink>
-        </nav>
+            ) : null}
+          </div>
+        </div>
       </div>
-    </>
+    </Marco>
   );
 }

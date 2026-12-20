@@ -8,7 +8,7 @@ import {
   sendResendEmail,
   toE164,
   verifyStaffToken,
-  verifyWebhookSecret,
+  verifyWebhookSecret, tokenMeta,
 } from './supabaseRest';
 import {
   buildMetaTemplateCreatePayload,
@@ -153,7 +153,7 @@ export async function sendWhatsAppTemplate(
       {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${env.WHATSAPP_ACCESS_TOKEN}`,
+          Authorization: `Bearer ${tokenMeta(env.WHATSAPP_ACCESS_TOKEN)}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({

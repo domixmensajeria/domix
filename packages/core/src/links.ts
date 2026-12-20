@@ -17,11 +17,12 @@ export function appUrl(app: AppId, path = '/'): string {
 }
 
 /** Referencias que Wompi usa para redirigir de vuelta (contrato con `wompi-firma`). */
-export const WOMPI_REF = /^DX[CS]?-[A-Z0-9]{16}$/;
-export type WompiFlow = 'conductor' | 'cliente' | 'servicio';
+export const WOMPI_REF = /^DX[CSV]?-[A-Z0-9]{16}$/;
+export type WompiFlow = 'conductor' | 'cliente' | 'servicio' | 'viaje';
 export function wompiFlow(ref: string): WompiFlow | null {
   if (!WOMPI_REF.test(ref)) return null;
   if (ref.startsWith('DXC-')) return 'cliente';
   if (ref.startsWith('DXS-')) return 'servicio';
+  if (ref.startsWith('DXV-')) return 'viaje';
   return 'conductor';
 }

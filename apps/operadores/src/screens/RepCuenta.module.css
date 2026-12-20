@@ -1,253 +1,35 @@
-.s1 {
-  position: relative;
-  overflow: hidden;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  color: #ffffff;
-  background: #0f1b2a;
-  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+.perfil {
+  min-height: 34dvh;
 }
-
-.s2 {
-  padding-left: 20px;
-  padding-right: 20px;
-  padding-top: 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.perfil p svg {
+  vertical-align: -1px;
+  color: var(--dx-boton);
 }
-
-.s3 {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.s4 {
-  width: 64px;
-  height: 64px;
-  border-radius: 32px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.s5 {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  display: block;
-  object-position: 42% 6%;
-  transform: scale(1.5);
-  transform-origin: 46% 26%;
-}
-
-.s6 {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.s7 {
-  margin: 0;
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.s8 {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #a9b5c3;
-  margin-top: 4px;
-}
-
-.s9 {
-  flex-shrink: 0;
-  fill: #ddbf8b;
-  color: #ddbf8b;
-}
-
-.s10 {
-  border-radius: 26px;
-  padding-left: 18px;
-  padding-right: 8px;
-  padding-top: 12px;
-  padding-bottom: 12px;
-  background: #faefe5;
-  color: #0e2238;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.s11 {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.s12 {
-  font-size: 13px;
-  font-weight: 500;
-  color: #46556a;
-  margin-top: 2px;
-  line-height: 1.4;
-}
-
-.s13 {
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-  text-decoration: none;
-  box-sizing: border-box;
-  height: 44px;
-  padding-left: 18px;
-  padding-right: 18px;
-  border-radius: 22px;
-  background: #0e2238;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  margin-top: 10px;
-}
-
-.s14 {
-  width: 100px;
-  height: 104px;
-  flex-shrink: 0;
-  animation: flota 5s ease-in-out infinite;
-  transform-origin: 50% 50%;
-}
-
-.s15 {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-.s16 {
-  border-radius: 26px;
-  padding-left: 18px;
-  padding-right: 18px;
-  padding-top: 4px;
-  padding-bottom: 4px;
-  background: #1a2939;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
-.s17 {
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-  text-decoration: none;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 54px;
-  text-align: left;
-  padding: 0;
-  color: #ffffff;
-  width: 100%;
-  background: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.s18 {
-  display: flex;
-  color: #a9b5c3;
-}
-
-.s19 {
-  flex-shrink: 0;
-}
-
-.s20 {
-  flex: 1 1 0;
-  min-width: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.s21 {
-  font-size: 13px;
-  font-weight: 600;
-  color: #b5ce9e;
-}
-
-.s22 {
-  font-size: 13px;
-  font-weight: 600;
-  color: #e0a077;
-}
-
-.s23 {
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-  text-decoration: none;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 54px;
-  text-align: left;
-  padding: 0;
-  color: #ffffff;
-  width: 100%;
-  background: none;
-}
-
-.s24 {
-  font-size: 13px;
-  font-weight: 600;
-  color: #a9b5c3;
-}
-
-.s25 {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 20px;
-  height: 64px;
-  border-radius: 32px;
+.vehiculo {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-left: 6px;
-  padding-right: 6px;
-  z-index: 5;
-  background: rgba(34, 51, 70, 0.86);
-  backdrop-filter: blur(22px);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 18px 36px -14px rgba(0, 0, 0, 0.6);
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  color: inherit;
+  text-align: left;
 }
-
-.s26 {
-  width: 60px;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #a9b5c3;
-  text-decoration: none;
+.vehiculo b {
+  display: block;
+  margin: 2px 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
-
-.s27 {
-  height: 52px;
-  border-radius: 26px;
-  padding-left: 18px;
-  padding-right: 18px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  background: #f8f2e7;
-  color: #0e2238;
-  text-decoration: none;
+.vehiculo img {
+  width: 128px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 20px;
+}
+@media (min-width: 960px) {
+  .perfil {
+    min-height: 300px;
+  }
 }

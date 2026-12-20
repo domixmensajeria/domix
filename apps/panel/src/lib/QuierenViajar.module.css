@@ -1,0 +1,62 @@
+.caja h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.caja p {
+  margin: 0;
+  padding: 20px;
+  border-radius: 24px;
+  background: #161618;
+  color: #a3a3a6;
+  font-size: 14px;
+}
+.caja ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.caja li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 24px;
+  background: #161618;
+}
+.caja li > div {
+  flex: 1;
+  min-width: 0;
+}
+.caja strong {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: #212124;
+  font-size: 19px;
+}
+.caja b {
+  display: block;
+  font-size: 15px;
+}
+.caja span {
+  font-size: 13px;
+  color: #a3a3a6;
+}
+.caja a {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #7cc243;
+  color: #0b0b0c;
+}

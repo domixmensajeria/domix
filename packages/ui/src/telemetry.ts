@@ -25,6 +25,16 @@ export interface TrackEventOptions {
   metadata?: Record<string, unknown>;
 }
 
+/** Nombres que GA4 reconoce en sus informes. */
+const GA4_NOMBRES: Record<string, string> = {
+  PageView: 'page_view',
+  Purchase: 'purchase',
+  CompleteRegistration: 'sign_up',
+  Search: 'search',
+  InitiateCheckout: 'begin_checkout',
+  ViewContent: 'view_item',
+};
+
 const META_STANDARD_EVENTS = new Set([
   'PageView',
   'ViewContent',
@@ -281,8 +291,10 @@ export function trackDomixEvent(opts: TrackEventOptions): string {
   });
 
   if (typeof w.gtag === 'function') {
-    w.gtag('event', opts.eventName.toLowerCase(), {
+    w.gtag('event', GA4_NOMBRES[opts.eventName] ?? opts.eventName.toLowerCase(), {
       event_id: eventId,
+      // GA4 descarta las compras sin identificador de transacción.
+      ...(opts.eventName === 'Purchase' ? { transaction_id: eventId } : {}),
       page_path: pagePath,
       ...(typeof opts.value === 'number'
         ? { value: opts.value, currency: opts.currency || 'COP' }

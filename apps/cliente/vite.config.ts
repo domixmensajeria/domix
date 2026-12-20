@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Domix · Mensajería y Logística',
         short_name: 'Domix',
@@ -22,10 +22,28 @@ export default defineConfig({
         lang: 'es-CO',
         icons: [
           {
+            src: '/icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
             src: '/favicon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable',
+            purpose: 'any',
           },
         ],
       },
@@ -34,9 +52,20 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
+        importScripts: ['sw-actualiza.js', 'sw-push.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
+          {
+            // Las teselas se guardan en el teléfono: el mapa abre al instante la segunda vez.
+            urlPattern: /\/api\/tiles\//i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'domix-mapa',
+              expiration: { maxEntries: 800, maxAgeSeconds: 604800 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             urlPattern: /^https:\/\/(api|supabase)\.domixmensajeria\.com\/.*/i,
             handler: 'NetworkOnly',

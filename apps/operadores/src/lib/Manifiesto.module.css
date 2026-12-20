@@ -1,0 +1,108 @@
+.lleva {
+  font-weight: 600;
+  color: var(--dx-suave);
+}
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pasajero {
+  padding: 18px;
+  border-radius: 26px;
+  background: var(--dx-sup);
+  transition: box-shadow 0.2s;
+}
+.pasajero[data-resaltado='true'] {
+  box-shadow: inset 0 0 0 2px var(--dx-boton);
+}
+.pasajero header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pasajero header > div {
+  flex: 1;
+  min-width: 0;
+}
+.pasajero header b,
+.pasajero header span {
+  display: block;
+}
+.pasajero header b {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.pasajero header span {
+  font-size: 13px;
+  color: var(--dx-suave);
+}
+.pasajero i {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: var(--dx-sup2);
+  font-size: 19px;
+  font-style: normal;
+  font-weight: 800;
+}
+.pasajero[data-on='true'] i {
+  background: var(--dx-boton);
+  color: var(--dx-boton-texto);
+}
+.pasajero header strong {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.pasajero p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 !important;
+}
+.pasajero em {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--dx-sup2);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+.pasajero blockquote {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--dx-sup2);
+  font-size: 14px;
+}
+.pasajero footer {
+  display: flex;
+  gap: 8px;
+}
+.pasajero footer > * {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: var(--dx-sup2);
+  color: var(--dx-tinta);
+}
+.pasajero footer button {
+  flex: 1;
+  background: var(--dx-boton);
+  color: var(--dx-boton-texto);
+  font-weight: 800 !important;
+}
+.pasajero footer button:disabled {
+  background: none;
+  color: var(--dx-acento);
+  cursor: default;
+}

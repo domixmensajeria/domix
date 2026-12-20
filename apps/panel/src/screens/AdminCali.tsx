@@ -2,8 +2,10 @@ import { copFormatter } from '@domix/core';
 import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, LayoutDashboard, Plus } from 'lucide-react';
-import { img_1c130f49, img_d1b9d809 } from '@domix/assets';
+import { img_1c130f49, domix_logo_blanco } from '@domix/assets';
 import { panelActions, usePanelStore } from '../lib/panelStore';
+import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
+import { QuierenViajar } from '../lib/QuierenViajar';
 import styles from './AdminCali.module.css';
 
 export function AdminCali() {
@@ -19,45 +21,49 @@ export function AdminCali() {
     const n = Number.parseInt(parts[1] || '11', 10);
     return acc + (Number.isFinite(n) ? n : 11);
   }, 0);
-  const totalPasajes = store.caliDepartures.reduce((acc, d) => acc + d.abono30, 0);
+  const totalPasajes = store.caliDepartures.reduce((acc, d) => acc + d.venta, 0);
   const totalConductores90 = store.caliDepartures.reduce((acc, d) => acc + d.netoConductor, 0);
-  const totalEnv48 = store.caliDepartures.reduce((acc, d) => acc + d.comisionDomix, 0);
-  const totalDomix10 = Math.round(totalPasajes * 0.1);
+  const totalEnv48 = store.caliDepartures.reduce((acc, d) => acc + d.enviar48, 0);
+  const totalDomix10 = store.caliDepartures.reduce((acc, d) => acc + d.comisionDomix, 0);
 
   const openEncomiendaModal = () => {
     openModal({
       badge: 'Carga interurbana Cali',
       title: 'Registrar encomienda',
-      subtitle: 'Asigna guía ENC y calcula el 30% de Domix en salidas de placa blanca.',
+      subtitle: 'El flete se calcula con las medidas, el peso y el valor declarado.',
       fields: [
         {
-          name: 'destinatario',
-          label: 'Destinatario y ciudad',
-          placeholder: 'Ej. Ferretería La Quinta, Cali',
-          required: true,
+          name: 'tipo_ruta',
+          label: 'Sentido',
+          type: 'select',
+          defaultValue: 'enviar_a_cali',
+          options: [
+            { value: 'enviar_a_cali', label: 'Buenaventura → Cali' },
+            { value: 'traer_de_cali', label: 'Cali → Buenaventura' },
+          ],
         },
+        { name: 'remitente_nombre', label: 'Quién envía', required: true },
+        { name: 'remitente_telefono', label: 'Celular de quien envía', required: true },
+        { name: 'direccion_recogida', label: 'Dirección de recogida', required: true },
+        { name: 'destinatario_nombre', label: 'Quién recibe', required: true },
+        { name: 'destinatario_telefono', label: 'Celular de quien recibe', required: true },
+        { name: 'direccion_entrega', label: 'Dirección de entrega', required: true },
+        { name: 'descripcion_paquete', label: 'Qué va en el paquete', required: true },
+        { name: 'largo_cm', label: 'Largo (cm)', type: 'number', defaultValue: '40' },
+        { name: 'alto_cm', label: 'Alto (cm)', type: 'number', defaultValue: '30' },
+        { name: 'ancho_cm', label: 'Ancho (cm)', type: 'number', defaultValue: '25' },
+        { name: 'peso_kg', label: 'Peso (kg)', type: 'number', defaultValue: '5' },
         {
-          name: 'medidas',
-          label: 'Medidas y peso',
-          defaultValue: '40 × 30 × 25 cm, 6 kg',
-          required: true,
-        },
-        {
-          name: 'cobro',
-          label: 'Valor del flete (COP)',
+          name: 'declarado_valor',
+          label: 'Valor declarado (COP)',
           type: 'number',
-          defaultValue: '32000',
-          required: true,
+          defaultValue: '0',
         },
       ],
       confirmLabel: 'Emitir guía',
       onConfirm: async (v) => {
-        const created = await panelActions.createCaliParcel({
-          destinatario: (v.destinatario ?? 'Destinatario Cali').trim(),
-          medidas: (v.medidas ?? '40 × 30 × 25 cm').trim(),
-          cobro: Math.max(15000, Number(v.cobro) || 32000),
-        });
-        toast(`Guía ${created.guia} registrada por ${copFormatter(created.cobro)}.`, 'success');
+        const created = await panelActions.createCaliParcel(v);
+        toast(`Guía ${created.guia} registrada.`, 'success');
       },
     });
   };
@@ -68,7 +74,30 @@ export function AdminCali() {
       title: 'Programar salida placa blanca',
       subtitle: 'Se habilita de inmediato para venta por puesto ($70.000) en Domix.',
       fields: [
-        { name: 'hora', label: 'Hora de salida', defaultValue: '7:30 p. m.', required: true },
+        {
+          name: 'dia',
+          label: 'Día',
+          type: 'select',
+          defaultValue: '1',
+          options: [
+            { value: '0', label: 'Hoy' },
+            { value: '1', label: 'Mañana' },
+            { value: '2', label: 'Pasado mañana' },
+          ],
+        },
+        {
+          name: 'hora',
+          label: 'Hora de salida',
+          type: 'select',
+          defaultValue: '05:30',
+          options: [
+            { value: '05:30', label: '5:30 a. m.' },
+            { value: '09:00', label: '9:00 a. m.' },
+            { value: '14:00', label: '2:00 p. m.' },
+            { value: '17:00', label: '5:00 p. m.' },
+            { value: '19:30', label: '7:30 p. m.' },
+          ],
+        },
         {
           name: 'ruta',
           label: 'Sentido',
@@ -79,22 +108,16 @@ export function AdminCali() {
             { value: 'a Buenaventura', label: 'Cali → Buenaventura' },
           ],
         },
-        { name: 'placa', label: 'Placa', defaultValue: 'WXP 309', required: true },
-        {
-          name: 'conductor',
-          label: 'Conductor',
-          defaultValue: 'Jairo Hinestroza',
-          required: true,
-        },
+        { name: 'placa', label: 'Placa', required: true },
         { name: 'cupos', label: 'Puestos totales', type: 'number', defaultValue: '4' },
       ],
       confirmLabel: 'Publicar salida',
       onConfirm: async (v) => {
         const item = await panelActions.createCaliDeparture({
-          hora: (v.hora ?? '7:30 p. m.').trim(),
+          dia: Number(v.dia ?? '1'),
+          hora: v.hora ?? '05:30',
           ruta: v.ruta ?? 'a Cali',
-          placa: (v.placa ?? 'WXP 309').trim(),
-          conductor: (v.conductor ?? 'Conductor Domix').trim(),
+          placa: (v.placa ?? '').trim(),
           cupos: Math.max(1, Number(v.cupos) || 4),
         });
         toast(`Salida ${item.hora} (${item.placa}) publicada para reservas.`, 'success');
@@ -107,7 +130,7 @@ export function AdminCali() {
         <div className={styles.s2}>
           <aside className={styles.s3}>
             <div className={styles.s4}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s5} />
+              <img src={domix_logo_blanco} alt="Domix" className={styles.s5} />
             </div>
             <div className={styles.s6}>
               <div className={styles.s7}>Operación</div>
@@ -139,7 +162,7 @@ export function AdminCali() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span className={styles.s9}>Pedidos en vivo</span>
-                <span className={styles.s11}>5</span>
+                <NavBadge tipo="pedidos" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/cali" aria-current="page" className={styles.s12}>
                 <BusFront
@@ -194,7 +217,7 @@ export function AdminCali() {
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
                 </svg>
                 <span className={styles.s9}>Bandeja WhatsApp</span>
-                <span className={styles.s11}>3</span>
+                <NavBadge tipo="bandeja" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/solicitudes" className={styles.s8}>
                 <svg
@@ -214,7 +237,7 @@ export function AdminCali() {
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
                 <span className={styles.s9}>Solicitudes</span>
-                <span className={styles.s11}>4</span>
+                <NavBadge tipo="solicitudes" className={styles.s11} />
               </RouterLink>
             </div>
             <div className={styles.s6}>
@@ -298,10 +321,16 @@ export function AdminCali() {
               </RouterLink>
             </div>
             <div className={styles.s13}>
-              <span className={styles.s14}>MA</span>
+              <span className={styles.s14}>
+                <SesionIniciales />
+              </span>
               <div className={styles.s15}>
-                <div className={styles.s16}>Manuelle</div>
-                <div className={styles.s17}>Super admin</div>
+                <div className={styles.s16}>
+                  <SesionNombre />
+                </div>
+                <div className={styles.s17}>
+                  <SesionRol />
+                </div>
               </div>
             </div>
           </aside>
@@ -395,16 +424,18 @@ export function AdminCali() {
                         <td className={styles.s39}>
                           <div className={styles.s40}>
                             <div className={styles.s41}>{dep.placa}</div>
-                            <div className={styles.s42}>BUENAVENTURA</div>
+                            <div className={styles.s42}>
+                              {dep.ruta === 'a Cali' ? 'BUENAVENTURA' : 'CALI'}
+                            </div>
                           </div>
                         </td>
                         <td className={styles.s39}>{dep.conductor}</td>
                         <td className={styles.s43}>{dep.ocupacion}</td>
-                        <td className={styles.s43}>{copFormatter(dep.abono30)}</td>
+                        <td className={styles.s43}>{copFormatter(dep.venta)}</td>
                         <td className={styles.s43}>{copFormatter(dep.netoConductor)}</td>
-                        <td className={styles.s43}>{copFormatter(dep.comisionDomix)}</td>
+                        <td className={styles.s43}>{copFormatter(dep.enviar48)}</td>
                         <td className={styles.s43}>
-                          {idx === 0 || dep.comisionDomix > 0 ? (
+                          {idx === 0 || dep.enviar48 > 0 ? (
                             dep.dispersado ? (
                               <span className={styles.s44}>Dispersado</span>
                             ) : (
@@ -413,7 +444,7 @@ export function AdminCali() {
                                 onClick={async () => {
                                   await panelActions.dispersarCaliDriver(dep.id);
                                   toast(
-                                    `Dispersión registrada para ${dep.conductor} (${copFormatter(dep.comisionDomix)}).`,
+                                    `Dispersión registrada para ${dep.conductor} (${copFormatter(dep.enviar48)}).`,
                                     'success',
                                   );
                                 }}
@@ -455,6 +486,8 @@ export function AdminCali() {
               </div>
               <p className={styles.s47}>Enviar en 48 h: abono del 30% menos el 10% de Domix.</p>
             </section>
+            <QuierenViajar />
+
             <section>
               <h2 className={styles.s28}>Encomiendas en ruta</h2>
               <div className={styles.s29}>

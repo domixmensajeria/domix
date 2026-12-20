@@ -104,7 +104,7 @@ export interface ModalFieldOption {
 export interface ModalField {
   name: string;
   label: string;
-  type?: 'text' | 'tel' | 'number' | 'textarea' | 'select';
+  type?: 'text' | 'tel' | 'password' | 'number' | 'textarea' | 'select';
   defaultValue?: string;
   placeholder?: string;
   required?: boolean;
@@ -187,6 +187,18 @@ export function DomixFeedbackProvider({ children }: { children: ReactNode }) {
     }
   }, [modal]);
 
+  // Acciones lanzadas desde botones sueltos: si fallan, el motivo se muestra al usuario.
+  useEffect(() => {
+    const alFallar = (ev: PromiseRejectionEvent) => {
+      const motivo = ev.reason as { name?: string; message?: string } | null;
+      if (motivo?.name !== 'ErrorVisible') return;
+      ev.preventDefault();
+      toast(motivo.message ?? 'No se pudo completar la acción.', 'warn');
+    };
+    window.addEventListener('unhandledrejection', alFallar);
+    return () => window.removeEventListener('unhandledrejection', alFallar);
+  }, [toast]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!modal || busy) return;
@@ -194,6 +206,9 @@ export function DomixFeedbackProvider({ children }: { children: ReactNode }) {
       setBusy(true);
       await modal.onConfirm?.(values);
       closeModal();
+    } catch (err) {
+      // El modal sigue abierto para corregir; el motivo se muestra en un aviso.
+      toast(err instanceof Error ? err.message : 'No se pudo completar la acción.', 'warn');
     } finally {
       setBusy(false);
     }

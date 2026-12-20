@@ -1,0 +1,80 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import app from './index';
+import { haversineKm } from './geo';
+import { resetRateLimits } from './ratelimit';
+
+const ENV = { ALLOWED_ORIGINS: 'https://domixmensajeria.com' } as unknown as Env;
+const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined } as never;
+const get = (path: string, ip = '1.1.1.1') =>
+  app.fetch(
+    new Request(`https://api.domixmensajeria.com${path}`, { headers: { 'cf-connecting-ip': ip } }),
+    ENV,
+    CTX,
+  );
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  resetRateLimits();
+});
+
+describe('geocodificador', () => {
+  it('usa Nominatim cuando Photon falla y normaliza la respuesta', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('photon')) return new Response('x', { status: 403 });
+        return new Response(
+          JSON.stringify([
+            {
+              lat: '3.8800',
+              lon: '-77.0300',
+              name: 'Terminal de transporte',
+              address: { suburb: 'Centro', city: 'Buenaventura' },
+            },
+          ]),
+          { status: 200 },
+        );
+      }),
+    );
+    const res = await get('/api/geocode?q=terminal');
+    const body = (await res.json()) as {
+      features: Array<{ geometry: { coordinates: number[] }; properties: { label: string } }>;
+    };
+    expect(res.status).toBe(200);
+    expect(body.features[0]?.geometry.coordinates).toEqual([-77.03, 3.88]);
+    expect(body.features[0]?.properties.label).toContain('Terminal de transporte');
+  });
+
+  it('responde 200 con lista vacía (no 502) si ningún proveedor responde', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 500 })));
+    const res = await get('/api/geocode?q=zzzz');
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { features: unknown[] }).features).toEqual([]);
+  });
+});
+
+describe('ruta', () => {
+  it('estima en línea recta × 1.3 si el ruteador falla', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 429 })));
+    const res = await get('/api/ruta?a=3.8801,-77.0267&b=3.8900,-77.0100');
+    const body = (await res.json()) as {
+      aproximada?: boolean;
+      routes: Array<{ distance: number }>;
+    };
+    expect(res.status).toBe(200);
+    expect(body.aproximada).toBe(true);
+    const km = haversineKm([3.8801, -77.0267], [3.89, -77.01]) * 1.3;
+    expect(body.routes[0]?.distance).toBeCloseTo(km * 1000, -1);
+  });
+});
+
+describe('límite de uso', () => {
+  it('devuelve 429 al superar el máximo por IP, sin afectar a otra IP', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })));
+    let last = 200;
+    for (let i = 0; i < 45; i++) last = (await get(`/api/geocode?q=ab${i}`)).status;
+    expect(last).toBe(429);
+    expect((await get('/api/geocode?q=otro', '9.9.9.9')).status).toBe(200);
+  });
+});

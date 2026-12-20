@@ -154,6 +154,7 @@ describe('format', () => {
   it('wompiFlow', () => {
     expect(wompiFlow('DXC-0123456789ABCDEF')).toBe('cliente');
     expect(wompiFlow('DXS-0123456789ABCDEF')).toBe('servicio');
+    expect(wompiFlow('DXV-0123456789ABCDEF')).toBe('viaje');
     expect(wompiFlow('DX-0123456789ABCDEF')).toBe('conductor');
     expect(wompiFlow('XX-1')).toBeNull();
   });

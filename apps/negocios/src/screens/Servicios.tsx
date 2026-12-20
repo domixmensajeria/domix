@@ -1,0 +1,108 @@
+import {
+  DEFAULT_PER_SERVICE,
+  DEFAULT_TARIFA_ENCOMIENDA_CALI,
+  PRECIO_PUESTO_REFERENCIA,
+  copFormatter,
+  liquidacionPuestoCali,
+} from '@domix/core';
+import { appUrl } from '@domix/core/links';
+import {
+  pide_caja,
+  pide_carrito,
+  pide_carro,
+  pide_mano,
+  pide_moto,
+  pide_repartidor,
+} from '@domix/assets';
+import { ArrowUpRight } from 'lucide-react';
+import styles from './Servicios.module.css';
+
+const cali = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
+
+/** Los mismos seis servicios de la app, con sus iconos y precios. */
+const SERVICIOS = [
+  {
+    nombre: 'Domicilios',
+    texto: 'Comida, farmacia y compras de tu barrio.',
+    precio: `Desde ${copFormatter(DEFAULT_PER_SERVICE.domicilio.baseFare)}`,
+    foto: 'domi-moto',
+    icono: pide_moto,
+    ruta: '/pedir?tipo=domicilio',
+  },
+  {
+    nombre: 'Mandados',
+    texto: 'Compras, filas, EPS y diligencias.',
+    precio: `Base ${copFormatter(DEFAULT_PER_SERVICE.mandado.baseFare)}`,
+    foto: 'mercado',
+    icono: pide_carrito,
+    ruta: '/pedir?tipo=mandado',
+  },
+  {
+    nombre: 'Viajes a Cali',
+    texto: `Elige tu puesto y apártalo con ${copFormatter(cali.abono30)}.`,
+    precio: copFormatter(cali.precio),
+    foto: 'pasajera',
+    icono: pide_carro,
+    ruta: '/cali',
+  },
+  {
+    nombre: 'Distribución',
+    texto: 'De 1 a 60 entregas en una sola ruta.',
+    precio: 'Desde $4.000 por punto',
+    foto: 'reparto',
+    icono: pide_repartidor,
+    ruta: '/masiva',
+  },
+  {
+    nombre: 'Encomiendas a Cali',
+    texto: 'Cotizas por medidas y peso.',
+    precio: `Desde ${copFormatter(DEFAULT_TARIFA_ENCOMIENDA_CALI.baseMinima)}`,
+    foto: 'encomienda',
+    icono: pide_caja,
+    ruta: '/cali/encomienda',
+  },
+  {
+    nombre: 'Bodega y logística',
+    texto: 'Guardas tu inventario y despachas desde 1 venta.',
+    precio: 'Desde $1.000 por unidad',
+    foto: 'bodega',
+    icono: pide_mano,
+    ruta: '/logistica',
+  },
+];
+
+export function Servicios() {
+  return (
+    <section id="servicios" className={styles.seccion}>
+      <h2>Lo de todos los días, resuelto</h2>
+      <div className={styles.rejilla}>
+        {SERVICIOS.map((s) => (
+          <a
+            key={s.nombre}
+            href={appUrl('cliente', s.ruta)}
+            className={styles.tarjeta}
+            data-track-event="ViewContent"
+            data-track-label={s.nombre}
+          >
+            <img
+              src={`/fotos/${s.foto}.webp`}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className={styles.foto}
+            />
+            <img src={s.icono} alt="" loading="lazy" decoding="async" className={styles.icono} />
+            <div>
+              <h3>{s.nombre}</h3>
+              <p>{s.texto}</p>
+              <span>{s.precio}</span>
+            </div>
+            <i>
+              <ArrowUpRight size={20} aria-hidden="true" />
+            </i>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -142,3 +142,16 @@
     grid-column: 1 / -1;
   }
 }
+
+@media (min-width: 900px) {
+  .s2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    column-gap: 14px;
+  }
+  .s2 > .s3,
+  .s2 > .s15 {
+    grid-column: 1 / -1;
+  }
+}

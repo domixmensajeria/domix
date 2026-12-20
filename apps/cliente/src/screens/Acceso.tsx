@@ -1,141 +1,108 @@
-import { signInWithGoogleOAuth, verificarTelefonoEnviar } from '@domix/api';
+import { domix_logo_blanco } from '@domix/assets';
 import { normTel, telefonoValido } from '@domix/core';
-import { trackDomixEvent, useDomixFeedback } from '@domix/ui';
+import { CampoCelular, trackDomixEvent } from '@domix/ui';
+import { estilosAcceso as s, LogoGoogle, MarcoAcceso } from '@domix/ui/acceso';
+import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router';
-import { ArrowLeft, Check } from 'lucide-react';
-import { img_25ed5b68 } from '@domix/assets';
-import styles from './Acceso.module.css';
+import { Link, useNavigate } from 'react-router';
+import { useClientSession } from '../lib/ClientSessionProvider';
+import { useGoogleDisponible } from '../lib/useGoogleDisponible';
+import { useSmsDisponible } from '../lib/useSmsDisponible';
 
+/** Ingreso del cliente: Google o código al celular. */
 export function Acceso() {
   const navigate = useNavigate();
-  const { toast } = useDomixFeedback();
-  const [phone, setPhone] = useState('315 555 0149');
-  const valid = telefonoValido(phone);
+  const session = useClientSession();
+  const hayGoogle = useGoogleDisponible();
+  const haySms = useSmsDisponible();
+  const [celular, setCelular] = useState(() => localStorage.getItem('domix_cliente_phone') ?? '');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const [sending, setSending] = useState(false);
-
-  const sendPin = async (channel: 'WhatsApp' | 'SMS') => {
-    if (!valid) {
-      toast('Ingresa un celular colombiano válido de 10 dígitos (inicia en 3).', 'warn');
+  const pedirCodigo = async (canal?: 'sms') => {
+    if (!telefonoValido(celular)) {
+      setError('Escribe un celular colombiano de 10 dígitos.');
       return;
     }
-    setSending(true);
-    try {
-      const clean = normTel(phone);
-      sessionStorage.setItem('domix_cliente_phone', clean);
-      trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { channel } });
-      await verificarTelefonoEnviar(clean).catch(() => undefined);
-      toast(`Código OTP enviado por ${channel} al +57 ${phone}.`, 'success');
-      navigate('/verificar');
-    } finally {
-      setSending(false);
+    setError(null);
+    setEnviando(true);
+    const limpio = normTel(celular);
+    sessionStorage.setItem('domix_cliente_phone', limpio);
+    trackDomixEvent({
+      eventName: 'CompleteRegistration',
+      metadata: { channel: canal === 'sms' ? 'SMS' : 'WhatsApp' },
+    });
+    const estado = await session.sendOtp(limpio, canal).catch(() => 'error' as const);
+    setEnviando(false);
+    if (estado === 'error') {
+      setError('No pudimos enviar el código. Revisa el número e intenta de nuevo.');
+      return;
     }
+    if (estado === 'omitido') {
+      session.acceptPhoneWithoutOtp(limpio);
+      navigate('/permiso');
+      return;
+    }
+    navigate('/verificar', { state: { canal } });
   };
 
-  const handleGoogle = async () => {
+  const conGoogle = () => {
     trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { channel: 'Google' } });
-    toast('Abriendo Google Auth para clientes Domix…', 'info');
-    await signInWithGoogleOAuth(`${window.location.origin}/permiso`).catch(() => undefined);
-    navigate('/');
+    session
+      .signInWithGoogle(`${window.location.origin}/permiso`)
+      .catch(() => setError('No pudimos abrir Google. Usa tu celular.'));
   };
 
   return (
-    <>
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <RouterLink to="/bienvenida" aria-label="Volver" className={styles.s3}>
-            <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-        </div>
-        <div className={styles.s4}>
-          <div className={styles.s5}>
-            <img src={img_25ed5b68} alt="Mensaje con tu PIN" className={styles.s6} />
-          </div>
-        </div>
-        <div className={styles.s7}>
-          <h1 className={styles.s8}>Hola de nuevo</h1>
-          <p className={styles.s9}>
-            Entra con Google o recibe tu código por WhatsApp / SMS en Buenaventura y Cali.
+    <MarcoAcceso
+      titular="Tu pedido, siempre a la vista"
+      imagen="/intro/entrega-puerta.webp"
+      logo={domix_logo_blanco}
+      aviso="Tu pedido va en camino"
+    >
+      {(claro) => (
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void pedirCodigo();
+          }}
+        >
+          <Link to="/" className={s.volver}>
+            <ArrowLeft size={18} aria-hidden="true" /> Volver al inicio
+          </Link>
+          <h1>Entra a Domix</h1>
+          <p className={s.sub}>
+            {hayGoogle ? 'Con Google o con tu celular.' : 'Solo necesitas tu celular.'}
           </p>
-          <label className={styles.s10}>
-            <span className={styles.s11}>+57</span>
-            <span className={styles.s12}></span>
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              inputMode="tel"
-              aria-label="Tu celular"
-              className={styles.s13}
-            />
-            {valid ? (
-              <Check
-                size={19}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                style={{ flexShrink: '0', color: '#6E8F52' }}
-              />
-            ) : null}
-          </label>
-        </div>
-        <div className={styles.s14}>
-          <button
-            type="button"
-            disabled={sending}
-            onClick={() => void sendPin('WhatsApp')}
-            className={styles.s15}
-            style={{ width: '100%', border: 0, font: 'inherit', cursor: 'pointer' }}
-          >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s16}
-            >
-              <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
-            </svg>
-            <span>Recibir PIN por WhatsApp</span>
+          {hayGoogle ? (
+            <>
+              <button type="button" className={s.google} onClick={conGoogle}>
+                <LogoGoogle />
+                Continuar con Google
+              </button>
+              <div className={s.separador}>o con tu celular</div>
+            </>
+          ) : null}
+          <CampoCelular oscuro={!claro} etiqueta="Celular" value={celular} onChange={setCelular} />
+          {error ? (
+            <p role="alert" className={s.error}>
+              {error}
+            </p>
+          ) : null}
+          <button type="submit" className={s.entrar} disabled={enviando}>
+            <MessageCircle size={20} aria-hidden="true" />
+            {enviando ? 'Enviando…' : 'Recibir código por WhatsApp'}
           </button>
-          <button
-            type="button"
-            onClick={handleGoogle}
-            className={styles.s17}
-            style={{ width: '100%', border: 0, font: 'inherit', cursor: 'pointer' }}
-          >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s16}
-            >
-              <rect width="20" height="16" x="2" y="4" rx="2"></rect>
-              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-            </svg>
-            Continuar con Google
-          </button>
-          <button
-            type="button"
-            disabled={sending}
-            onClick={() => void sendPin('SMS')}
-            className={styles.s18}
-            style={{ border: 0, font: 'inherit', cursor: 'pointer', background: 'transparent' }}
-          >
-            Recibir código por SMS
-          </button>
-        </div>
-      </div>
-    </>
+          {haySms ? (
+            <div className={s.alternos}>
+              <button type="button" disabled={enviando} onClick={() => void pedirCodigo('sms')}>
+                Recibirlo por SMS
+              </button>
+            </div>
+          ) : null}
+        </form>
+      )}
+    </MarcoAcceso>
   );
 }

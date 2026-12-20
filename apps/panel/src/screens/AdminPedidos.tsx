@@ -1,23 +1,19 @@
+import { BUENAVENTURA, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { copFormatter } from '@domix/core';
-import { useDomixFeedback } from '@domix/ui';
+import { useMemo } from 'react';
+import { MapaDomix, useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, LayoutDashboard, Plus, ShieldCheck, UserPlus } from 'lucide-react';
 import {
   img_36b4c297,
   img_49809b3d,
   img_ba504eb2,
-  img_c2a83ac9,
-  img_d1b9d809,
+  domix_logo_blanco,
   img_f2f43f45,
 } from '@domix/assets';
 import { openNewOrderModal } from '../lib/panelModals';
-import {
-  getPanelBadges,
-  getPanelDrivers,
-  panelActions,
-  usePanelStore,
-  type PanelOrder,
-} from '../lib/panelStore';
+import { getPanelBadges, panelActions, usePanelStore, type PanelOrder } from '../lib/panelStore';
+import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
 import styles from './AdminPedidos.module.css';
 
 const SERVICE_LABEL: Record<PanelOrder['service'], string> = {
@@ -59,7 +55,37 @@ export function AdminPedidos() {
   const inTransit = store.orders.filter((o) => o.status === 'En camino' && matchesFilter(o));
   const delivered = store.orders.filter((o) => o.status === 'Entregado' && matchesFilter(o));
 
+  const puntos = useMemo(
+    () => [
+      ...store.orders
+        .filter((o) => o.status !== 'Entregado' && o.lat != null && o.lon != null)
+        .map((o) => ({
+          lat: o.lat as number,
+          lon: o.lon as number,
+          titulo: `${o.code} · ${o.status}`,
+          color: o.status === 'Sin repartidor' ? '#E0A077' : '#F5F5F4',
+        })),
+      ...store.drivers
+        .filter((d) => d.lat != null && d.lon != null)
+        .map((d) => ({
+          lat: d.lat as number,
+          lon: d.lon as number,
+          titulo: d.name,
+          color: '#7CC243',
+        })),
+    ],
+    [store.orders, store.drivers],
+  );
+
   const openAssignDriverModal = (order: PanelOrder) => {
+    const opciones = store.drivers.map((d) => ({
+      value: d.id,
+      label: d.lat != null ? `${d.name} (en línea)` : d.name,
+    }));
+    if (!opciones.length) {
+      toast('No hay repartidores activos. Aprueba una solicitud primero.', 'warn');
+      return;
+    }
     openModal({
       badge: `Asignación ${order.code}`,
       title: 'Asignar repartidor',
@@ -67,22 +93,23 @@ export function AdminPedidos() {
       summaryRows: [
         { label: 'Servicio', value: SERVICE_LABEL[order.service] },
         { label: 'Pago', value: order.payment },
-        { label: 'PIN de entrega', value: order.pin },
+        { label: 'PIN de entrega', value: order.pin || 'Lo ve el cliente en su app' },
       ],
       fields: [
         {
           name: 'driver',
-          label: 'Selecciona repartidor disponible',
+          label: 'Selecciona repartidor',
           type: 'select',
-          defaultValue: getPanelDrivers()[0],
-          options: getPanelDrivers().map((name) => ({ value: name, label: name })),
+          defaultValue: opciones[0]?.value ?? '',
+          options: opciones,
         },
       ],
       confirmLabel: 'Confirmar asignación',
-      onConfirm: (v) => {
-        const chosen = v.driver ?? getPanelDrivers()[0] ?? 'Kevin Riascos';
-        panelActions.assignOrder(order.code, chosen);
-        toast(`${order.code} asignado a ${chosen}. PIN ${order.pin}.`, 'success');
+      onConfirm: async (v) => {
+        const id = v.driver ?? opciones[0]?.value ?? '';
+        await panelActions.assignOrder(order.code, id);
+        const nombre = store.drivers.find((d) => d.id === id)?.name ?? 'el repartidor';
+        toast(`${order.code} asignado a ${nombre}.`, 'success');
       },
     });
   };
@@ -97,15 +124,26 @@ export function AdminPedidos() {
         { label: 'Zona', value: order.zone },
         { label: 'Pago', value: `${copFormatter(order.totalCop)} · ${order.payment}` },
         { label: 'Conductor', value: order.driver ?? 'Sin asignar' },
-        { label: 'PIN entrega', value: order.pin },
+        { label: 'PIN entrega', value: order.pin || 'Lo ve el cliente en su app' },
       ],
-      confirmLabel: order.status === 'Entregado' ? 'Cerrar' : 'Avanzar estado',
+      confirmLabel:
+        order.status === 'Entregado'
+          ? 'Cerrar'
+          : order.status === 'En camino'
+            ? 'Marcar entregado sin PIN'
+            : order.courierId
+              ? 'Marcar recogido'
+              : 'Asignar repartidor',
       cancelLabel: order.status === 'Entregado' ? 'Listo' : 'Cerrar',
       onConfirm:
         order.status === 'Entregado'
           ? undefined
-          : () => {
-              panelActions.advanceOrder(order.code);
+          : async () => {
+              if (!order.courierId) {
+                window.setTimeout(() => openAssignDriverModal(order), 0);
+                return;
+              }
+              await panelActions.advanceOrder(order.code);
               toast(`${order.code} avanzó al siguiente estado.`, 'success');
             },
     });
@@ -116,7 +154,7 @@ export function AdminPedidos() {
         <div className={styles.s2}>
           <aside className={styles.s3}>
             <div className={styles.s4}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s5} />
+              <img src={domix_logo_blanco} alt="Domix" className={styles.s5} />
             </div>
             <div className={styles.s6}>
               <div className={styles.s7}>Operación</div>
@@ -148,7 +186,7 @@ export function AdminPedidos() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span className={styles.s9}>Pedidos en vivo</span>
-                <span className={styles.s12}>5</span>
+                <NavBadge tipo="pedidos" className={styles.s12} />
               </RouterLink>
               <RouterLink to="/cali" className={styles.s8}>
                 <BusFront
@@ -203,7 +241,7 @@ export function AdminPedidos() {
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
                 </svg>
                 <span className={styles.s9}>Bandeja WhatsApp</span>
-                <span className={styles.s12}>3</span>
+                <NavBadge tipo="bandeja" className={styles.s12} />
               </RouterLink>
               <RouterLink to="/solicitudes" className={styles.s8}>
                 <svg
@@ -223,7 +261,7 @@ export function AdminPedidos() {
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
                 <span className={styles.s9}>Solicitudes</span>
-                <span className={styles.s12}>4</span>
+                <NavBadge tipo="solicitudes" className={styles.s12} />
               </RouterLink>
             </div>
             <div className={styles.s6}>
@@ -307,10 +345,16 @@ export function AdminPedidos() {
               </RouterLink>
             </div>
             <div className={styles.s13}>
-              <span className={styles.s14}>MA</span>
+              <span className={styles.s14}>
+                <SesionIniciales />
+              </span>
               <div className={styles.s15}>
-                <div className={styles.s16}>Manuelle</div>
-                <div className={styles.s17}>Super admin</div>
+                <div className={styles.s16}>
+                  <SesionNombre />
+                </div>
+                <div className={styles.s17}>
+                  <SesionRol />
+                </div>
               </div>
             </div>
           </aside>
@@ -353,116 +397,14 @@ export function AdminPedidos() {
               </button>
             </header>
             <div className={styles.s25}>
-              <div className={styles.s26}>
-                <img
-                  src={img_c2a83ac9}
-                  alt="Vista 3D real de Buenaventura"
-                  className={styles.s27}
-                />
-                <div className={styles.s28}>
-                  <span className={styles.s29}>
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={styles.s11}
-                    >
-                      <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path>
-                      <path d="M12 22V12"></path>
-                      <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"></path>
-                      <path d="m7.5 4.27 9 5.15"></path>
-                    </svg>
-                  </span>
-                </div>
-                <div className={styles.s30}>
-                  <span className={styles.s31}>
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={styles.s11}
-                    >
-                      <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="15" cy="5" r="1"></circle>
-                      <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                    </svg>
-                  </span>
-                </div>
-                <div className={styles.s32}>
-                  <span className={styles.s29}>
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={styles.s11}
-                    >
-                      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
-                      <path d="M3 6h18"></path>
-                      <path d="M16 10a4 4 0 0 1-8 0"></path>
-                    </svg>
-                  </span>
-                </div>
-                <div className={styles.s33}>
-                  <span className={styles.s34}>
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={styles.s11}
-                    >
-                      <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
-                    </svg>
-                  </span>
-                </div>
-                <div className={styles.s35}>
-                  <span className={styles.s31}>
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={styles.s11}
-                    >
-                      <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                      <circle cx="15" cy="5" r="1"></circle>
-                      <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                    </svg>
-                  </span>
-                </div>
-                <span className={styles.s36}>© OpenStreetMap</span>
-              </div>
-              <span className={styles.s37}>© OpenStreetMap</span>
+              <MapaDomix
+                tileUrl={TILE_URL}
+                center={BUENAVENTURA}
+                zoom={14}
+                bounds={COBERTURA_BOUNDS}
+                puntos={puntos}
+                ariaLabel="Pedidos abiertos y repartidores en línea"
+              />
             </div>
             <div role="group" aria-label="Zona" className={styles.s38}>
               {(['Todas', 'Isla', 'Continente'] as const).map((zone) => {
@@ -631,7 +573,7 @@ export function AdminPedidos() {
               </section>
               <section className={styles.s41}>
                 <h2 className={styles.s42}>
-                  Entregados<span className={styles.s43}>{49 + delivered.length}</span>
+                  Entregados<span className={styles.s43}>{delivered.length}</span>
                 </h2>
                 {delivered.map((order) => (
                   <article
@@ -665,7 +607,7 @@ export function AdminPedidos() {
                         aria-hidden="true"
                         style={{ flexShrink: '0' }}
                       />
-                      PIN confirmado ({order.pin})
+                      PIN confirmado
                     </div>
                   </article>
                 ))}

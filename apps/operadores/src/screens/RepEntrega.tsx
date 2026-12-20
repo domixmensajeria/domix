@@ -1,243 +1,230 @@
-import { chatEnviar } from '@domix/api';
-import { useDomixFeedback } from '@domix/ui';
-import { Link as RouterLink } from 'react-router';
-import { Volume2 } from 'lucide-react';
-import { img_6e599576, img_77f2e2c3 } from '@domix/assets';
-import styles from './RepEntrega.module.css';
+import { BUENAVENTURA, calcularRuta, chatEnviar, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
+import { copFormatter } from '@domix/core/format';
+import { MapaDomix, useDomixFeedback } from '@domix/ui';
+import { MessageCircle, Navigation, Phone, Volume2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import s from '../lib/app.module.css';
+import { useCourierSession } from '../lib/CourierSessionProvider';
+import { haversineKm, km1, marcarRecogido, usePosicion, useTrabajos } from '../lib/jobs';
+import { Marco, Portada, Volver } from '../lib/Marco';
+import c from './RepEntrega.module.css';
 
 export function RepEntrega() {
   const { openModal, toast } = useDomixFeedback();
+  const navigate = useNavigate();
+  const { session } = useCourierSession();
+  const pos = usePosicion(true);
+  const { activo, ofertas, refrescar } = useTrabajos(false);
+  const [linea, setLinea] = useState<{ clave: string; puntos: Array<[number, number]> } | null>(
+    null,
+  );
+  const [trabajando, setTrabajando] = useState(false);
 
-  const handleVoiceGuide = () => {
-    const text = 'En 180 metros gira a la derecha hacia Zona Pesquera. Entrega a Yuli Riascos.';
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'es-CO';
-      window.speechSynthesis.speak(utter);
-    }
-    toast('Guía por voz: en 180 m, derecha hacia Zona Pesquera.', 'info');
+  const recogiendo = activo?.status === 'assigned';
+  const lat = recogiendo ? activo?.pickup_lat : activo?.dropoff_lat;
+  const lon = recogiendo ? activo?.pickup_lon : activo?.dropoff_lon;
+  const destino = useMemo(() => (lat != null && lon != null ? { lat, lon } : null), [lat, lon]);
+
+  // Ruta real desde donde estás hasta el siguiente punto (se recalcula al cambiar de tramo).
+  const clave = pos && destino ? `${activo?.status}:${destino.lat},${destino.lon}` : '';
+  useEffect(() => {
+    if (!pos || !destino || !clave) return;
+    let vivo = true;
+    void calcularRuta(pos, destino).then((r) => {
+      if (vivo && r) setLinea({ clave, puntos: r.linea });
+    });
+    return () => {
+      vivo = false;
+    };
+    // La ruta solo depende del tramo: no se recalcula en cada ping de GPS.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave]);
+
+  if (!activo) {
+    return (
+      <Marco>
+        <div role="main" className={s.hoja}>
+          <Portada
+            foto="equipo"
+            foco="50% 48%"
+            alto
+            titulo={ofertas === null ? 'Cargando…' : 'Sin servicio en curso'}
+            texto="Cuando aceptes un pedido, aquí verás la ruta, el contacto del cliente y la entrega con PIN."
+          >
+            <Link to="/home" className={`${s.boton} ${c.corto}`}>
+              Ver pedidos abiertos
+            </Link>
+          </Portada>
+        </div>
+      </Marco>
+    );
+  }
+
+  const direccion = recogiendo ? activo.pickup_address : activo.dropoff_address;
+  const kmRestantes = pos && destino ? haversineKm(pos, destino) : null;
+  const telefono = (activo.contact_phone ?? '').replace(/\D/g, '');
+  const cliente = activo.contact_name ?? 'Cliente';
+
+  const leer = () => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const voz = new SpeechSynthesisUtterance(
+      `${recogiendo ? 'Recoge en' : 'Entrega en'} ${direccion}.`,
+    );
+    voz.lang = 'es-CO';
+    window.speechSynthesis.speak(voz);
   };
 
-  const handleWriteClient = () => {
+  const escribir = () => {
     openModal({
-      badge: 'Chat rápido con cliente',
-      title: 'Mensaje para Yuli Riascos',
-      subtitle: 'Servicio en curso hacia Zona Pesquera.',
+      badge: `Pedido ${activo.tracking_code}`,
+      title: `Mensaje para ${cliente}`,
+      subtitle: direccion,
       fields: [
         {
           name: 'message',
           label: 'Mensaje',
           type: 'textarea',
-          defaultValue: 'Hola Yuli, estoy a 3 minutos de llegar a la casa azul.',
+          defaultValue: 'Hola, soy tu repartidor de Domix. Estoy por llegar.',
           required: true,
         },
       ],
       confirmLabel: 'Enviar',
       onConfirm: async (v) => {
-        await chatEnviar({ codigo: 'DMX-4821', mensaje: v.message ?? '' }).catch(() => undefined);
-        toast('Mensaje enviado a Yuli Riascos.', 'success');
+        const { data, error } = await chatEnviar({
+          p_codigo: activo.tracking_code,
+          p_texto: v.message ?? '',
+        });
+        const r = data as { ok?: boolean; error?: string } | null;
+        if (error || r?.ok === false) {
+          throw new Error(
+            r?.error === 'chat_cerrado'
+              ? 'El chat de este pedido ya está cerrado.'
+              : 'No se pudo enviar el mensaje. Intenta de nuevo.',
+          );
+        }
+        toast('Mensaje enviado al cliente.', 'success');
       },
     });
   };
 
-  const handleCallClient = () => {
-    openModal({
-      badge: 'Llamada directa',
-      title: 'Llamar a Yuli Riascos',
-      subtitle: 'Usa tu celular para avisar en portería o timbre.',
-      summaryRows: [
-        { label: 'Cliente', value: 'Yuli Riascos' },
-        { label: 'Teléfono', value: '315 792 4906' },
-      ],
-      confirmLabel: 'Marcar ahora',
-      onConfirm: () => {
-        window.location.href = 'tel:+573157924906';
-      },
-    });
+  const recogido = async () => {
+    if (!session?.profileId || trabajando) return;
+    setTrabajando(true);
+    const ok = await marcarRecogido(activo.id, session.profileId);
+    setTrabajando(false);
+    if (!ok) {
+      toast('No pudimos marcar la recogida. Revisa tu conexión.', 'warn');
+      return;
+    }
+    toast('Pedido recogido. Ahora ve al punto de entrega.', 'success');
+    refrescar();
   };
+
+  const abrirExterno = destino
+    ? `https://www.google.com/maps/dir/?api=1&destination=${destino.lat},${destino.lon}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${direccion}, Buenaventura`)}`;
+
   return (
-    <>
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <img src={img_6e599576} alt="Vista 3D real de Buenaventura" className={styles.s3} />
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 390 480"
-            width="468"
-            height="576"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={styles.s4}
-          >
-            <path
-              d="M-42.7 1238.9L41.2 951.7L86.2 804.1L135.9 616.7L189 409.4L201 367.5L211.4 346.4L210.6 342L207.6 325.4L205.7 294.3L203.1 269.9L198.7 254.7L195.2 247.6L184.7 229.2L177.7 203.2L175.3 197L169 186.2L167.2 177.2L163.2 168.8L164.5 163.9L174.4 142.4L177.5 138.4L184 133.7L188.8 130.1L191.6 128.7L195 127.8L206.4 127L248.6 126.8L264.6 126.8"
-              stroke="#0D1D2F"
-              strokeWidth="10"
-              opacity=".95"
-            ></path>
-            <path
-              d="M195.2 247.6L184.7 229.2L177.7 203.2L175.3 197L169 186.2L167.2 177.2L163.2 168.8L164.5 163.9L174.4 142.4L177.5 138.4L184 133.7L188.8 130.1L191.6 128.7L195 127.8L206.4 127L248.6 126.8L264.6 126.8"
-              stroke="#5C7188"
-              strokeWidth="6.666666666666667"
-              strokeDasharray="0.8333333333333334 12.666666666666666"
-            ></path>
-            <path
-              d="M-42.7 1238.9L41.2 951.7L86.2 804.1L135.9 616.7L189 409.4L201 367.5L211.4 346.4L210.6 342L207.6 325.4L205.7 294.3L203.1 269.9L198.7 254.7L195.2 247.6"
-              stroke="#B5CE9E"
-              strokeWidth="6.666666666666667"
-            ></path>
-          </svg>
-          <div className={styles.s5}>
-            <span className={styles.s6}></span>
-            <span className={styles.s7}>
-              <img src={img_77f2e2c3} alt="Tu moto" className={styles.s8} />
-            </span>
+    <Marco menu={false}>
+      <div role="main" className={s.conmapa}>
+        <div className={s.mapa}>
+          <MapaDomix
+            tileUrl={TILE_URL}
+            center={destino ?? pos ?? BUENAVENTURA}
+            zoom={15}
+            bounds={COBERTURA_BOUNDS}
+            {...(recogiendo ? { origen: destino } : { destino })}
+            vivo={pos}
+            ruta={linea?.clave === clave ? linea.puntos : null}
+            paddingInferior={30}
+            ariaLabel="Ruta del servicio"
+          />
+          <div className={s.sobre}>
+            <Volver a="/home" />
+            <div className={c.voz}>
+              <b>{kmRestantes != null ? `A ${km1(kmRestantes)} km` : 'Esperando tu ubicación'}</b>
+              <button type="button" onClick={leer} aria-label="Leer la dirección en voz alta">
+                <Volume2 size={20} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <div className={styles.s9}>
-            <span className={styles.s10}>
-              <svg
-                aria-hidden="true"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s11}
-              >
-                <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
-                <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-              </svg>
-            </span>
-          </div>
-          <span className={styles.s12}>© OpenStreetMap</span>
         </div>
-        <div className={styles.s13}>
-          <span className={styles.s14}>
-            <svg
-              aria-hidden="true"
-              width="25"
-              height="25"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s11}
-            >
-              <polyline points="15 14 20 9 15 4"></polyline>
-              <path d="M4 20v-7a4 4 0 0 1 4-4h12"></path>
-            </svg>
-          </span>
-          <div className={styles.s15}>
-            <div className={styles.s16}>En 180 m, derecha</div>
-            <div className={styles.s17}>hacia Zona Pesquera</div>
-          </div>
-          <button
-            type="button"
-            onClick={handleVoiceGuide}
-            aria-label="Voz de la guía"
-            className={styles.s18}
-          >
-            <Volume2 size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </button>
-        </div>
-        <span className={styles.s19}>© OpenStreetMap</span>
-        <div className={styles.s20}>
-          <div className={styles.s21}>
-            <div>
-              <div className={styles.s22}>En camino</div>
-              <h1 className={styles.s23}>Zona Pesquera</h1>
-              <div className={styles.s24}>Casa azul, al lado de la bodega</div>
-            </div>
-            <div className={styles.s25}>
-              <div className={styles.s26}>0,9 km</div>
-              <div className={styles.s17}>4 min</div>
-            </div>
-          </div>
-          <div className={styles.s27}>
-            <span className={styles.s28}>YR</span>
-            <div className={styles.s15}>
-              <div className={styles.s29}>Yuli Riascos</div>
-              <div className={styles.s30}>El timbre no sirve, llámala</div>
-            </div>
-            <button
-              type="button"
-              onClick={handleWriteClient}
-              aria-label="Escribir"
-              className={styles.s31}
-            >
-              <svg
-                aria-hidden="true"
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s11}
+        <div className={s.panel} data-accion>
+          <ol className={c.pasos} aria-label="Avance del servicio">
+            {['Recoger', 'Entregar', 'PIN'].map((n, i) => (
+              <li
+                key={n}
+                data-on={i <= (recogiendo ? 0 : 1)}
+                aria-current={i === (recogiendo ? 0 : 1) ? 'step' : undefined}
               >
-                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={handleCallClient}
-              aria-label="Llamar"
-              className={styles.s31}
-            >
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s11}
-              >
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-              </svg>
-            </button>
+                {n}
+              </li>
+            ))}
+          </ol>
+          <div>
+            <p className={s.suave}>
+              {recogiendo ? 'Recoges en' : 'Entregas en'} · {activo.tracking_code}
+            </p>
+            <h1 className={c.direccion}>{direccion}</h1>
+            {activo.description ? <p className={s.suave}>{activo.description}</p> : null}
           </div>
-          <div className={styles.s32}>
-            <RouterLink to="/home/pin" className={styles.s33}>
-              <span>Llegué, pedir el PIN</span>
-            </RouterLink>
-            <a
-              href="https://www.google.com/maps/dir/?api=1&destination=Buenaventura+Zona+Pesquera"
-              target="_blank"
-              rel="noreferrer"
-              className={styles.s34}
-            >
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s11}
+          <a href={abrirExterno} target="_blank" rel="noreferrer" className={s.boton2}>
+            <Navigation size={19} aria-hidden="true" /> Abrir en Google Maps
+          </a>
+          <div className={s.lista}>
+            <div className={s.item}>
+              <div>
+                <b>{cliente}</b>
+                <small>{telefono || 'Sin teléfono'}</small>
+              </div>
+              <button
+                type="button"
+                onClick={escribir}
+                aria-label={`Escribir a ${cliente}`}
+                className={s.redondo}
               >
-                <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
-              </svg>
-              Abrir en otro navegador
-            </a>
+                <MessageCircle size={21} aria-hidden="true" />
+              </button>
+              {telefono ? (
+                <a
+                  href={`tel:+57${telefono.slice(-10)}`}
+                  aria-label={`Llamar a ${cliente}`}
+                  className={s.redondo}
+                >
+                  <Phone size={21} aria-hidden="true" />
+                </a>
+              ) : null}
+            </div>
+            <div className={s.item}>
+              <div>
+                <b>{activo.payment_method === 'cash' ? 'Cobra en efectivo' : 'Ya está pagado'}</b>
+                <small>{activo.payment_method === 'cash' ? 'Al entregar' : 'No cobres nada'}</small>
+              </div>
+              {activo.payment_method === 'cash' ? (
+                <strong>{copFormatter(activo.price)}</strong>
+              ) : null}
+            </div>
+          </div>
+          <div className={s.pieaccion}>
+            {recogiendo ? (
+              <button
+                type="button"
+                onClick={() => void recogido()}
+                disabled={trabajando}
+                className={s.boton}
+              >
+                {trabajando ? 'Guardando…' : 'Ya recogí el pedido'}
+              </button>
+            ) : (
+              <button type="button" onClick={() => navigate('/home/pin')} className={s.boton}>
+                Llegué, pedir el PIN
+              </button>
+            )}
           </div>
         </div>
       </div>
-    </>
+    </Marco>
   );
 }

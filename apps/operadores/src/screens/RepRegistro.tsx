@@ -1,148 +1,220 @@
-import { registrarDocumento } from '@domix/api';
-import { useDomixFeedback } from '@domix/ui';
-import { Ticket } from 'lucide-react';
-import { useNavigate } from 'react-router';
-import { img_bc39efbf, img_c43c287c } from '@domix/assets';
-import styles from './RepRegistro.module.css';
+import { registroConductor } from '@domix/api';
+import { domix_logo_blanco } from '@domix/assets';
+import { CampoCelular, useDomixFeedback } from '@domix/ui';
+import { ArrowLeft, Copy } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import s from '../lib/app.module.css';
+import c from './RepRegistro.module.css';
+
+const ERRORES: Record<string, string> = {
+  nombre_invalido: 'Escribe tu nombre completo.',
+  celular_invalido: 'Escribe un celular colombiano de 10 dígitos (empieza por 3).',
+  clave_corta: 'La clave debe tener al menos 6 caracteres.',
+  telefono_registrado: 'Ese celular ya tiene cuenta. Entra con tu clave.',
+  inscripcion_existente: 'Ese celular ya tiene una inscripción en revisión.',
+  demasiadas_solicitudes: 'Hay muchas solicitudes ahora mismo. Intenta en unos minutos.',
+  verificacion_invalida: 'Falta verificar tu celular.',
+  no_encontrada: 'No encontramos ese ticket con ese celular.',
+};
+
+type Respuesta = { ok?: boolean; error?: string; ticket?: string; estado?: string; notas?: string };
+type Tipo = 'moto' | 'placa_blanca';
+
+const OFICIOS: Record<
+  Tipo,
+  { foto: string; foco: string; dato: string; nombre: string; texto: string }
+> = {
+  moto: {
+    foto: 'domi-moto',
+    foco: '55% 26%',
+    dato: '70% de cada servicio',
+    nombre: 'Reparto en moto',
+    texto: 'Domicilios, mandados y trámites en Buenaventura.',
+  },
+  placa_blanca: {
+    foto: 'equipaje',
+    foco: '50% 22%',
+    dato: '$63.000 por pasajero',
+    nombre: 'Conduzco placa blanca',
+    texto: 'Viajes y encomiendas entre Buenaventura y Cali.',
+  },
+};
 
 export function RepRegistro() {
   const { openModal, toast } = useDomixFeedback();
-  const navigate = useNavigate();
+  const [tipo, setTipo] = useState<Tipo | null>(null);
+  const [nombre, setNombre] = useState('');
+  const [celular, setCelular] = useState('');
+  const [clave, setClave] = useState('');
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [ticket, setTicket] = useState('');
 
-  const startSignup = (role: 'moto' | 'placa_blanca') => {
-    const isCali = role === 'placa_blanca';
-    openModal({
-      badge: isCali ? 'Inscripción Placa Blanca' : 'Inscripción Domiciliario Moto',
-      title: isCali ? 'Registra tu vehículo Cali ↔ B/tura' : 'Registra tu moto en Domix',
-      subtitle: 'Creamos tu ticket INS para revisar documentos en menos de 24 h.',
-      fields: [
-        {
-          name: 'nombre',
-          label: 'Nombre completo',
-          placeholder: 'Ej. Brayan Cuero',
-          required: true,
-        },
-        {
-          name: 'celular',
-          label: 'WhatsApp / Celular',
-          type: 'tel',
-          defaultValue: '3157924906',
-          required: true,
-        },
-        {
-          name: 'placa',
-          label: 'Placa del vehículo',
-          defaultValue: isCali ? 'WXP 309' : 'RTK 42F',
-          required: true,
-        },
-        {
-          name: 'nequi',
-          label: 'Cuenta Nequi o Daviplata',
-          defaultValue: '3157924906',
-          required: true,
-        },
-      ],
-      confirmLabel: 'Enviar solicitud',
-      onConfirm: async (v) => {
-        const ticket = `INS-${Math.floor(100000 + Math.random() * 899999)}`;
-        await registrarDocumento({
-          nombre: v.nombre ?? 'Conductor',
-          celular: v.celular ?? '',
-          placa: v.placa ?? '',
-          tipo: role,
-          ticket,
-        }).catch(() => undefined);
-        toast(`Solicitud ${ticket} creada. Ya puedes explorar la cabina.`, 'success');
-        navigate(isCali ? '/cali' : '/home');
-      },
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!tipo || enviando) return;
+    const tel = celular.replace(/\D/g, '');
+    if (nombre.trim().length < 3) return setError(ERRORES.nombre_invalido!);
+    if (celular.startsWith('+') || !/^3\d{9}$/.test(tel))
+      return setError(ERRORES.celular_invalido!);
+    if (clave.length < 6) return setError(ERRORES.clave_corta!);
+    setError('');
+    setEnviando(true);
+    const { data, error: fallo } = await registroConductor('iniciar_rapido', {
+      tipo,
+      nombre: nombre.trim(),
+      telefono: tel,
+      clave,
     });
+    setEnviando(false);
+    const r = data as Respuesta | null;
+    if (fallo || !r?.ok || !r.ticket)
+      return setError(ERRORES[r?.error ?? ''] ?? 'No pudimos crear tu cuenta. Intenta de nuevo.');
+    setTicket(r.ticket);
   };
 
-  const openTicketLookup = () => {
+  const consultar = () =>
     openModal({
-      badge: 'Seguimiento de inscripción',
-      title: 'Consultar ticket INS',
-      subtitle: 'Ingresa el código recibido por WhatsApp al postularte.',
-      fields: [{ name: 'ticket', label: 'Código INS', defaultValue: 'INS-7F2A91', required: true }],
-      confirmLabel: 'Consultar estado',
-      onConfirm: (v) => {
+      title: 'Consultar mi inscripción',
+      subtitle: 'Escribe tu ticket y el celular con el que te inscribiste.',
+      fields: [
+        { name: 'ticket', label: 'Código del ticket', placeholder: 'INS-', required: true },
+        { name: 'celular', label: 'Celular', type: 'tel', required: true },
+      ],
+      confirmLabel: 'Consultar',
+      onConfirm: async (v) => {
+        const { data, error: fallo } = await registroConductor('estado', {
+          ticket: (v.ticket ?? '').trim().toUpperCase(),
+          telefono: (v.celular ?? '').replace(/\D/g, '').slice(-10),
+        });
+        const r = data as Respuesta | null;
+        if (fallo || !r?.ok)
+          throw new Error(ERRORES[r?.error ?? ''] ?? 'No pudimos consultar el ticket.');
         toast(
-          `Ticket ${(v.ticket ?? 'INS-7F2A91').toUpperCase()}: 5 de 6 documentos revisados.`,
+          `Ticket ${r.ticket ?? v.ticket}: ${r.estado ?? 'en revisión'}${r.notas ? ` · ${r.notas}` : ''}.`,
           'info',
         );
       },
     });
-  };
 
-  return (
-    <>
-      <div className={styles.s1}>
-        <main className={styles.s2}>
-          <h1 className={styles.s3}>
-            ¿Con qué vas
-            <br />a trabajar?
-          </h1>
-          <p className={styles.s4}>Creas tu cuenta hoy y subes los papeles a tu ritmo.</p>
-          <button
-            type="button"
-            onClick={() => startSignup('moto')}
-            className={styles.s5}
-            style={{
-              width: '100%',
-              textAlign: 'left',
-              border: 0,
-              font: 'inherit',
-              cursor: 'pointer',
-            }}
-          >
-            <span className={styles.s6}>Moto</span>
-            <span className={styles.s7}>Domicilios, mandados y trámites</span>
-            <span className={styles.s8}>
-              <span className={styles.s9}>70%</span>
-              <span className={styles.s10}>de cada servicio</span>
-            </span>
-            <span className={styles.s11}>
-              <div role="img" aria-label="Moto Domix" className={styles.s12}>
-                <img src={img_c43c287c} alt="" className={styles.s13} />
-              </div>
-            </span>
+  if (!tipo) {
+    return (
+      <div className={s.app}>
+        <div role="main" className={c.elegir}>
+          <header>
+            <Link to="/" aria-label="Volver" className={s.redondo}>
+              <ArrowLeft size={21} aria-hidden="true" />
+            </Link>
+            <img
+              src={domix_logo_blanco}
+              alt="Domix Mensajería y Logística"
+              width="900"
+              height="616"
+            />
+          </header>
+          <h1 className={s.titulo}>¿Con qué vas a trabajar?</h1>
+          <div className={c.oficios}>
+            {(Object.keys(OFICIOS) as Tipo[]).map((k) => {
+              const o = OFICIOS[k];
+              return (
+                <button key={k} type="button" onClick={() => setTipo(k)} className={s.foto}>
+                  <img src={`/fotos/${o.foto}.webp`} alt="" style={{ objectPosition: o.foco }} />
+                  <span className={s.dato}>{o.dato}</span>
+                  <b>{o.nombre}</b>
+                  <p>{o.texto}</p>
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" onClick={consultar} className={s.enlace}>
+            Ya me inscribí, consultar mi ticket
           </button>
-          <button
-            type="button"
-            onClick={() => startSignup('placa_blanca')}
-            className={styles.s14}
-            style={{
-              width: '100%',
-              textAlign: 'left',
-              border: 0,
-              font: 'inherit',
-              cursor: 'pointer',
-            }}
-          >
-            <span className={styles.s6}>Placa blanca</span>
-            <span className={styles.s7}>Viajes y carga entre Buenaventura y Cali</span>
-            <span className={styles.s8}>
-              <span className={styles.s9}>$63.000</span>
-              <span className={styles.s10}>por pasajero</span>
-            </span>
-            <span className={styles.s11}>
-              <div role="img" aria-label="Van placa blanca" className={styles.s15}>
-                <img src={img_bc39efbf} alt="" className={styles.s16} />
-              </div>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={openTicketLookup}
-            className={styles.s17}
-            style={{ width: '100%', border: 0, font: 'inherit', cursor: 'pointer' }}
-          >
-            <Ticket size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-            Ya tengo un ticket INS
-          </button>
-          <p className={styles.s18}>Al inscribirte aceptas los Términos y la Privacidad.</p>
-        </main>
+        </div>
       </div>
-    </>
+    );
+  }
+
+  const o = OFICIOS[tipo];
+  return (
+    <div className={s.app}>
+      <div role="main" className={c.datos}>
+        <section className={`${s.foto} ${c.lado}`}>
+          <img src={`/fotos/${o.foto}.webp`} alt="" style={{ objectPosition: o.foco }} />
+          {ticket ? null : (
+            <button
+              type="button"
+              onClick={() => setTipo(null)}
+              aria-label="Volver"
+              className={`${s.redondo} ${c.volver}`}
+            >
+              <ArrowLeft size={21} aria-hidden="true" />
+            </button>
+          )}
+          <span className={s.dato}>{o.dato}</span>
+          <b>{o.nombre}</b>
+        </section>
+        {ticket ? (
+          <div className={c.forma}>
+            <h1 className={s.titulo}>¡Listo, {nombre.trim().split(' ')[0]}!</h1>
+            <p className={s.suave}>Guarda este código. Con él consultas cómo va tu inscripción.</p>
+            <button
+              type="button"
+              className={c.ticket}
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(ticket)
+                  .then(() => toast('Código copiado.', 'success'))
+              }
+            >
+              <b>{ticket}</b> <Copy size={20} aria-label="Copiar" />
+            </button>
+            <p className={s.suave}>Un asesor te escribe para revisar tus documentos.</p>
+            <Link to="/" className={s.boton}>
+              Ir a entrar
+            </Link>
+          </div>
+        ) : (
+          <form className={c.forma} onSubmit={(e) => void enviar(e)} noValidate>
+            <h1 className={s.titulo}>Crea tu cuenta</h1>
+            <p className={s.suave}>Toma un minuto. Los papeles los envías después.</p>
+            <label className={s.campo}>
+              Nombre completo
+              <span>
+                <input
+                  autoComplete="name"
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                />
+              </span>
+            </label>
+            <CampoCelular oscuro etiqueta="Celular" value={celular} onChange={setCelular} />
+            <label className={s.campo}>
+              Crea una clave (mínimo 6 caracteres)
+              <span>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={clave}
+                  onChange={(e) => setClave(e.target.value)}
+                />
+              </span>
+            </label>
+            {error ? (
+              <p role="alert" className={s.error}>
+                {error}
+              </p>
+            ) : null}
+            <button type="submit" disabled={enviando} className={s.boton}>
+              {enviando ? 'Creando…' : 'Crear mi cuenta'}
+            </button>
+            <p className={`${s.suave} ${c.legal}`}>
+              Al inscribirte aceptas los <a href="https://domixmensajeria.com/terminos">Términos</a>{' '}
+              y la <a href="https://domixmensajeria.com/privacidad">Privacidad</a>.
+            </p>
+          </form>
+        )}
+      </div>
+    </div>
   );
 }

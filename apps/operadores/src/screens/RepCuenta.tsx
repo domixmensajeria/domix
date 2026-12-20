@@ -1,103 +1,163 @@
-import {
-  guardarCuentaRetiro,
-  guardarPreferencias,
-  guardarVehiculo,
-  registrarDocumento,
-} from '@domix/api';
+import { getSupabaseClient } from '@domix/api/client';
+import { suscribirPush } from '@domix/api/push';
+import { guardarCuentaRetiro, guardarPreferencias, guardarVehiculo } from '@domix/api/rpcs';
 import { useDomixFeedback } from '@domix/ui';
-import { useState } from 'react';
-import { Link as RouterLink } from 'react-router';
-import { Banknote, ChevronRight, Map, User } from 'lucide-react';
-import { img_36b4c297, img_5899e530 } from '@domix/assets';
-import styles from './RepCuenta.module.css';
+import {
+  Bell,
+  ChevronRight,
+  CirclePlay,
+  FileText,
+  Landmark,
+  LogOut,
+  MapPin,
+  Star,
+} from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
+import s from '../lib/app.module.css';
+import { useCourierSession } from '../lib/CourierSessionProvider';
+import { repetirGuia } from '../lib/Guia';
+import { Marco } from '../lib/Marco';
+import c from './RepCuenta.module.css';
+
+interface Perfil {
+  nombre: string;
+  rating: number | null;
+  entregas: number;
+  zona: string;
+  cuenta: string;
+  placa: string;
+  color: string;
+  tipoVehiculo: string;
+}
+
+const WHATSAPP =
+  'https://wa.me/573157924906?text=Hola%20Domix%2C%20quiero%20actualizar%20mis%20documentos%20de%20conductor';
 
 export function RepCuenta() {
   const { openModal, toast } = useDomixFeedback();
-  const [soatStatus, setSoatStatus] = useState<'Vence pronto' | 'En revisión'>('Vence pronto');
-  const [tecnoStatus, setTecnoStatus] = useState<'En revisión' | 'Aprobada'>('En revisión');
-  const [zone, setZone] = useState('Isla');
-  const [motoLabel, setMotoLabel] = useState('RTK 42F, blanca');
-  const [payoutAccount, setPayoutAccount] = useState('Nequi · 312 555 0186');
+  const { session, logout, vehicleRole } = useCourierSession();
+  const navigate = useNavigate();
+  const profileId = session?.profileId;
+  const placa = vehicleRole === 'placa_blanca';
+  const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [avisos, setAvisos] = useState(() =>
+    'Notification' in window ? Notification.permission : 'denied',
+  );
 
-  const openDocModal = (docName: string, statusText: string, onUpload?: () => void) => {
-    openModal({
-      badge: 'Documentación del conductor',
-      title: docName,
-      subtitle: 'Sube una nueva foto nítida si deseas actualizar tu documento vigente.',
-      summaryRows: [
-        { label: 'Documento', value: docName },
-        { label: 'Estado actual', value: statusText },
-      ],
-      fields: [
-        {
-          name: 'vigencia',
-          label: 'Nota o fecha de vencimiento',
-          defaultValue: 'Vigente 2027',
-        },
-      ],
-      confirmLabel: 'Subir actualización',
-      onConfirm: async (v) => {
-        await registrarDocumento({
-          documento: docName,
-          nota: v.vigencia ?? '',
-        }).catch(() => undefined);
-        onUpload?.();
-        toast(`${docName} enviado a revisión prioritaria.`, 'success');
-      },
+  const cargar = useCallback(async () => {
+    if (!profileId) return;
+    const sb = getSupabaseClient();
+    const [cp, pr, ve] = await Promise.all([
+      sb
+        .from('courier_profiles')
+        .select('rating,total_deliveries,work_zone,payout_account,payout_method')
+        .eq('id', profileId)
+        .maybeSingle(),
+      sb.from('profiles').select('first_name,last_name').eq('id', profileId).maybeSingle(),
+      sb
+        .from('vehicles')
+        .select('plate,color,vehicle_type')
+        .eq('courier_id', profileId)
+        .eq('is_active', true)
+        .maybeSingle(),
+    ]);
+    const cu = cp.data as {
+      rating?: number;
+      total_deliveries?: number;
+      work_zone?: string;
+      payout_account?: string;
+      payout_method?: string;
+    } | null;
+    const p = pr.data as { first_name?: string; last_name?: string } | null;
+    const v = ve.data as { plate?: string; color?: string; vehicle_type?: string } | null;
+    setPerfil({
+      nombre:
+        [p?.first_name, p?.last_name].filter(Boolean).join(' ') ||
+        session?.firstName ||
+        'Conductor',
+      rating: cu?.rating != null ? Number(cu.rating) : null,
+      entregas: Number(cu?.total_deliveries ?? 0),
+      zona: cu?.work_zone ?? 'Todas las áreas',
+      cuenta: cu?.payout_account ? `${cu.payout_method ?? ''} ${cu.payout_account}`.trim() : '',
+      placa: v?.plate ?? '',
+      color: v?.color ?? '',
+      tipoVehiculo: v?.vehicle_type ?? 'moto',
     });
+  }, [profileId, session?.firstName]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => void cargar(), 0);
+    return () => window.clearTimeout(t);
+  }, [cargar]);
+
+  const guardado = (r: { data: unknown; error: Error | null }, ok: string) => {
+    const fila = (Array.isArray(r.data) ? r.data[0] : r.data) as {
+      ok?: boolean;
+      motivo?: string;
+      error?: string;
+    } | null;
+    if (r.error || fila?.ok === false)
+      throw new Error(fila?.motivo ?? fila?.error ?? 'No se pudo guardar. Intenta de nuevo.');
+    toast(ok, 'success');
+    return cargar();
+  };
+  const miId = () => {
+    if (!profileId) throw new Error('Inicia sesión de nuevo.');
+    return profileId;
   };
 
-  const openZoneModal = () => {
+  const editarZona = () =>
     openModal({
-      badge: 'Preferencia de despacho',
-      title: 'Zona operativa en Buenaventura',
-      subtitle: 'Elige dónde quieres recibir más pedidos cercanos.',
+      title: 'Tu zona',
+      subtitle: 'Dónde prefieres recibir pedidos.',
       fields: [
         {
           name: 'zone',
-          label: 'Zona activa',
+          label: 'Zona',
           type: 'select',
-          defaultValue: zone,
+          defaultValue: perfil?.zona ?? 'Todas las áreas',
           options: [
-            { value: 'Isla', label: 'Isla (Centro, Bellavista, El Piñal)' },
-            { value: 'Continente', label: 'Continente (Independencia, El Faro)' },
-            { value: 'Toda Buenaventura', label: 'Toda Buenaventura (mixto)' },
+            { value: 'Isla', label: 'Isla (Centro, El Piñal)' },
+            { value: 'Continente', label: 'Continente (Bellavista, Independencia, El Faro)' },
+            { value: 'Todas las áreas', label: 'Toda Buenaventura' },
           ],
         },
       ],
       confirmLabel: 'Guardar zona',
-      onConfirm: async (v) => {
-        const nextZone = v.zone ?? 'Isla';
-        setZone(nextZone);
-        await guardarPreferencias({ zona: nextZone }).catch(() => undefined);
-        toast(`Zona preferida actualizada a ${nextZone}.`, 'success');
-      },
+      onConfirm: async (v) =>
+        guardado(
+          await guardarPreferencias({
+            p_courier_id: miId(),
+            p_zona: v.zone ?? 'Todas las áreas',
+            p_horario: 'Todo el día',
+          }),
+          'Zona actualizada.',
+        ),
     });
-  };
 
-  const openMotoModal = () => {
+  const editarVehiculo = () =>
     openModal({
-      badge: 'Vehículo registrado',
-      title: 'Editar moto',
+      title: 'Tu vehículo',
       fields: [
-        { name: 'placa', label: 'Placa', defaultValue: 'RTK 42F', required: true },
-        { name: 'color', label: 'Color', defaultValue: 'blanca', required: true },
+        { name: 'placa', label: 'Placa', defaultValue: perfil?.placa ?? '', required: true },
+        { name: 'color', label: 'Color', defaultValue: perfil?.color ?? '' },
       ],
-      confirmLabel: 'Guardar moto',
-      onConfirm: async (v) => {
-        const label = `${(v.placa ?? 'RTK 42F').toUpperCase()}, ${v.color ?? 'blanca'}`;
-        setMotoLabel(label);
-        await guardarVehiculo({ placa: v.placa ?? 'RTK 42F', color: v.color ?? 'blanca' }).catch(
-          () => undefined,
-        );
-        toast(`Vehículo actualizado: ${label}.`, 'success');
-      },
+      confirmLabel: 'Guardar',
+      onConfirm: async (v) =>
+        guardado(
+          await guardarVehiculo({
+            p_courier_id: miId(),
+            p_tipo: perfil?.tipoVehiculo ?? 'moto',
+            p_placa: (v.placa ?? '').toUpperCase().trim(),
+            p_color: v.color ?? null,
+          }),
+          'Vehículo actualizado.',
+        ),
     });
-  };
 
-  const openPayoutModal = () => {
+  const editarCuenta = () =>
     openModal({
-      badge: 'Pagos cada 48 h',
       title: 'Dónde te pagamos',
       fields: [
         {
@@ -105,337 +165,133 @@ export function RepCuenta() {
           label: 'Billetera o banco',
           type: 'select',
           defaultValue: 'Nequi',
-          options: [
-            { value: 'Nequi', label: 'Nequi' },
-            { value: 'Daviplata', label: 'Daviplata' },
-            { value: 'Bancolombia', label: 'Bancolombia Ahorros' },
-          ],
+          options: ['Nequi', 'Daviplata', 'Bancolombia'].map((x) => ({ value: x, label: x })),
         },
-        {
-          name: 'numero',
-          label: 'Número de cuenta o celular',
-          defaultValue: '312 555 0186',
-          required: true,
-        },
+        { name: 'numero', label: 'Número de cuenta o celular', required: true },
       ],
       confirmLabel: 'Guardar cuenta',
-      onConfirm: async (v) => {
-        const next = `${v.banco ?? 'Nequi'} · ${v.numero ?? ''}`;
-        setPayoutAccount(next);
-        await guardarCuentaRetiro({ banco: v.banco ?? 'Nequi', numero: v.numero ?? '' }).catch(
-          () => undefined,
-        );
-        toast(`Cuenta de dispersión actualizada: ${next}.`, 'success');
-      },
+      onConfirm: async (v) =>
+        guardado(
+          await guardarCuentaRetiro({
+            p_courier_id: miId(),
+            p_metodo: v.banco ?? 'Nequi',
+            p_cuenta: (v.numero ?? '').trim(),
+          }),
+          'Cuenta de pago actualizada.',
+        ),
     });
+
+  const activarAvisos = async () => {
+    if (!('Notification' in window)) return toast('Este navegador no permite avisos.', 'warn');
+    const p = await Notification.requestPermission();
+    setAvisos(p);
+    if (p !== 'granted') return toast('Activa los avisos en los ajustes del navegador.', 'warn');
+    await suscribirPush([], session?.token);
+    toast('Avisos activados.', 'success');
   };
-  return (
-    <>
-      <div className={styles.s1}>
-        <main className={styles.s2}>
-          <div className={styles.s3}>
-            <span className={styles.s4}>
-              <img src={img_5899e530} alt="Jhon Mosquera" className={styles.s5} />
-            </span>
-            <div className={styles.s6}>
-              <h1 className={styles.s7}>Jhon Mosquera</h1>
-              <div className={styles.s8}>
-                <svg
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s9}
-                >
-                  <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path>
-                </svg>
-                4,9 en 412 entregas
-              </div>
-            </div>
-          </div>
-          <div className={styles.s10}>
-            <div className={styles.s6}>
-              <div className={styles.s11}>
-                {soatStatus === 'En revisión'
-                  ? 'SOAT en revisión rápida'
-                  : 'Tu SOAT vence en 12 días'}
-              </div>
-              <div className={styles.s12}>Súbelo y sigue recibiendo pedidos</div>
-              <button
-                type="button"
-                onClick={() => openDocModal('SOAT', soatStatus, () => setSoatStatus('En revisión'))}
-                className={styles.s13}
-              >
-                Subir foto
-              </button>
-            </div>
-            <div className={styles.s14}>
-              <img src={img_36b4c297} alt="Documento" className={styles.s15} />
-            </div>
-          </div>
-          <section className={styles.s16}>
-            <button
-              type="button"
-              onClick={() => openDocModal('Cédula', 'Aprobada')}
-              className={styles.s17}
-            >
-              <span className={styles.s18}>
-                <svg
-                  aria-hidden="true"
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s19}
-                >
-                  <path d="M16 10h2"></path>
-                  <path d="M16 14h2"></path>
-                  <path d="M6.17 15a3 3 0 0 1 5.66 0"></path>
-                  <circle cx="9" cy="11" r="2"></circle>
-                  <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-                </svg>
-              </span>
-              <span className={styles.s20}>Cédula</span>
-              <span className={styles.s21}>Aprobada</span>
-              <ChevronRight
-                size={16}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                style={{ flexShrink: '0', color: '#7F8EA0' }}
-              />
-            </button>
-            <button
-              type="button"
-              onClick={() => openDocModal('Licencia', 'Aprobada')}
-              className={styles.s17}
-            >
-              <span className={styles.s18}>
-                <svg
-                  aria-hidden="true"
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s19}
-                >
-                  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
-                  <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
-                  <path d="m9 15 2 2 4-4"></path>
-                </svg>
-              </span>
-              <span className={styles.s20}>Licencia</span>
-              <span className={styles.s21}>Aprobada</span>
-              <ChevronRight
-                size={16}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                style={{ flexShrink: '0', color: '#7F8EA0' }}
-              />
-            </button>
-            <button
-              type="button"
-              onClick={() => openDocModal('SOAT', soatStatus, () => setSoatStatus('En revisión'))}
-              className={styles.s17}
-            >
-              <span className={styles.s18}>
-                <svg
-                  aria-hidden="true"
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s19}
-                >
-                  <path d="M16 22h2a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3"></path>
-                  <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
-                  <circle cx="8" cy="16" r="6"></circle>
-                  <path d="M9.5 17.5 8 16.25V14"></path>
-                </svg>
-              </span>
-              <span className={styles.s20}>SOAT</span>
-              <span className={styles.s22}>{soatStatus}</span>
-              <ChevronRight
-                size={16}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                style={{ flexShrink: '0', color: '#7F8EA0' }}
-              />
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                openDocModal('Tecnomecánica', tecnoStatus, () => setTecnoStatus('En revisión'))
-              }
-              className={styles.s23}
-            >
-              <span className={styles.s18}>
-                <svg
-                  aria-hidden="true"
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s19}
-                >
-                  <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
-                  <path d="M4.268 21a2 2 0 0 0 1.727 1H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3"></path>
-                  <path d="m9 18-1.5-1.5"></path>
-                  <circle cx="5" cy="14" r="3"></circle>
-                </svg>
-              </span>
-              <span className={styles.s20}>Tecnomecánica</span>
-              <span className={styles.s24}>{tecnoStatus}</span>
-              <ChevronRight
-                size={16}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                style={{ flexShrink: '0', color: '#7F8EA0' }}
-              />
-            </button>
-          </section>
-          <section className={styles.s16}>
-            <button type="button" onClick={openZoneModal} className={styles.s17}>
-              <span className={styles.s18}>
-                <Map size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-              </span>
-              <span className={styles.s20}>Zona</span>
-              <span className={styles.s24}>{zone}</span>
-              <ChevronRight
-                size={16}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                style={{ flexShrink: '0', color: '#7F8EA0' }}
-              />
-            </button>
-            <button type="button" onClick={openMotoModal} className={styles.s17}>
-              <span className={styles.s18}>
-                <svg
-                  aria-hidden="true"
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s19}
-                >
-                  <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                  <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                  <circle cx="15" cy="5" r="1"></circle>
-                  <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                </svg>
-              </span>
-              <span className={styles.s20}>Moto</span>
-              <span className={styles.s24}>{motoLabel}</span>
-              <ChevronRight
-                size={16}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                style={{ flexShrink: '0', color: '#7F8EA0' }}
-              />
-            </button>
-            <button type="button" onClick={openPayoutModal} className={styles.s23}>
-              <span className={styles.s18}>
-                <svg
-                  aria-hidden="true"
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s19}
-                >
-                  <line x1="3" x2="21" y1="22" y2="22"></line>
-                  <line x1="6" x2="6" y1="18" y2="11"></line>
-                  <line x1="10" x2="10" y1="18" y2="11"></line>
-                  <line x1="14" x2="14" y1="18" y2="11"></line>
-                  <line x1="18" x2="18" y1="18" y2="11"></line>
-                  <polygon points="12 2 20 7 4 7"></polygon>
-                </svg>
-              </span>
-              <span className={styles.s20}>Dónde te pagamos</span>
-              <span className={styles.s24}>{payoutAccount}</span>
-              <ChevronRight
-                size={16}
-                strokeWidth={1.7}
-                aria-hidden="true"
-                style={{ flexShrink: '0', color: '#7F8EA0' }}
-              />
-            </button>
-          </section>
-        </main>
-        <nav aria-label="Principal" className={styles.s25}>
-          <RouterLink to="/home" aria-label="Cabina" className={styles.s26}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s19}
-            >
-              <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/home/entrega" aria-label="Entregas" className={styles.s26}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s19}
-            >
-              <path d="m16 16 2 2 4-4"></path>
-              <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"></path>
-              <path d="m7.5 4.27 9 5.15"></path>
-              <polyline points="3.29 7 12 12 20.71 7"></polyline>
-              <line x1="12" x2="12" y1="22" y2="12"></line>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/ganancias" aria-label="Ganancias" className={styles.s26}>
-            <Banknote size={21} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-          <RouterLink to="/cuenta" aria-current="page" className={styles.s27}>
-            <User size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-            Cuenta
-          </RouterLink>
-        </nav>
+
+  const fila = (icono: ReactNode, titulo: string, valor: string, onClick: () => void) => (
+    <button type="button" onClick={onClick} className={s.item}>
+      <i>{icono}</i>
+      <div>
+        <b>{titulo}</b>
+        <small>{valor}</small>
       </div>
-    </>
+      <ChevronRight size={19} aria-hidden="true" />
+    </button>
+  );
+
+  return (
+    <Marco>
+      <div role="main" className={s.hoja}>
+        <section className={`${s.foto} ${s.portada} ${c.perfil}`}>
+          <img
+            src={placa ? '/fotos/camioneta-via.webp' : '/fotos/equipo.webp'}
+            alt=""
+            style={{ objectPosition: placa ? '50% 66%' : '50% 30%' }}
+          />
+          <h1 className={s.titulo}>{perfil?.nombre ?? session?.firstName ?? 'Tu cuenta'}</h1>
+          <p>
+            {placa ? 'Conductor placa blanca' : 'Repartidor Domix'}
+            {perfil?.rating != null ? (
+              <>
+                {' · '}
+                <Star size={14} fill="currentColor" aria-hidden="true" />{' '}
+                {perfil.rating.toLocaleString('es-CO')}
+              </>
+            ) : null}
+            {perfil && !placa ? ` · ${perfil.entregas} entregas` : ''}
+          </p>
+        </section>
+        <div className={s.dos}>
+          <div className={s.col}>
+            <button type="button" onClick={editarVehiculo} className={`${s.caja} ${c.vehiculo}`}>
+              <div>
+                <span className={s.suave}>Tu vehículo</span>
+                <b>{perfil ? perfil.placa || 'Registra tu placa' : '—'}</b>
+                <span>{perfil?.color || 'Tocar para editar'}</span>
+              </div>
+              <img
+                src={placa ? '/fotos/camioneta.webp' : '/fotos/domi-moto.webp'}
+                alt=""
+                style={{ objectPosition: placa ? '50% 60%' : '62% 62%' }}
+              />
+            </button>
+            <div className={s.lista}>
+              {fila(
+                <Landmark size={20} aria-hidden="true" />,
+                'Dónde te pagamos',
+                perfil ? perfil.cuenta || 'Sin registrar' : '—',
+                editarCuenta,
+              )}
+              {placa
+                ? null
+                : fila(
+                    <MapPin size={20} aria-hidden="true" />,
+                    'Tu zona',
+                    perfil?.zona ?? '—',
+                    editarZona,
+                  )}
+            </div>
+          </div>
+          <div className={s.col}>
+            <div className={s.lista}>
+              {fila(
+                <Bell size={20} aria-hidden="true" />,
+                'Avisos en este celular',
+                avisos === 'granted' ? 'Activados' : 'Tocar para activar',
+                () => void activarAvisos(),
+              )}
+              <a href={WHATSAPP} target="_blank" rel="noreferrer" className={s.item}>
+                <i>
+                  <FileText size={20} aria-hidden="true" />
+                </i>
+                <div>
+                  <b>Tus documentos</b>
+                  <small>SOAT, licencia y tecnomecánica por WhatsApp</small>
+                </div>
+                <ChevronRight size={19} aria-hidden="true" />
+              </a>
+              {fila(
+                <CirclePlay size={20} aria-hidden="true" />,
+                'Cómo funciona la app',
+                'Ver la guía otra vez',
+                () => repetirGuia(placa ? 'placa' : 'repartidor'),
+              )}
+            </div>
+            <button
+              type="button"
+              className={s.boton2}
+              onClick={() => {
+                logout();
+                navigate('/');
+              }}
+            >
+              <LogOut size={19} aria-hidden="true" /> Cerrar sesión
+            </button>
+          </div>
+        </div>
+      </div>
+    </Marco>
   );
 }

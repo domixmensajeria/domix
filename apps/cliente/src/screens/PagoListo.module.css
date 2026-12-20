@@ -246,3 +246,43 @@
   color: #46556a;
   text-decoration: none;
 }
+
+.cuerpo {
+  position: relative;
+}
+
+/* Escritorio y tableta: boleta y verificación lado a lado, con los botones debajo sin taparlas. */
+@media (min-width: 768px) and (min-height: 500px) {
+  .s1 {
+    height: auto;
+    padding-bottom: 32px;
+    border-radius: 28px;
+  }
+  .s2 {
+    height: 270px;
+  }
+  .s3 {
+    width: 400px;
+    margin: 0 auto;
+    padding-top: 24px;
+  }
+  .s10 {
+    width: 130px;
+    height: 130px;
+  }
+  .cuerpo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    align-items: start;
+    gap: 18px;
+    padding: 24px 24px 0;
+  }
+  .cuerpo > * {
+    margin: 0;
+  }
+  .s26 {
+    position: static;
+    width: min(380px, calc(100% - 48px));
+    margin: 24px auto 0;
+  }
+}

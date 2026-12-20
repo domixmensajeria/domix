@@ -1,4 +1,4 @@
-import { wompiFlow } from '@domix/core';
+import { wompiFlow, type WompiFlow } from '@domix/core';
 import { sendNotificationCascade } from './notifications';
 import { dbRpc, dbSelect, formatCop, sha256Hex } from './supabaseRest';
 import { dispatchServerConversion } from './telemetry';
@@ -44,7 +44,7 @@ export async function getWompiMerchantSummary(env: Env): Promise<HandlerResult> 
 
 async function applyWompiTransaction(
   env: Env,
-  flow: 'cliente' | 'servicio' | 'conductor',
+  flow: WompiFlow,
   ref: string,
   tx: { id: string; status: string; amount_in_cents: number },
 ): Promise<HandlerResult> {
@@ -60,7 +60,9 @@ async function applyWompiTransaction(
       ? 'wompi_acreditar_cliente'
       : flow === 'servicio'
         ? 'wompi_acreditar_servicio'
-        : 'wompi_acreditar';
+        : flow === 'viaje'
+          ? 'wompi_acreditar_cali'
+          : 'wompi_acreditar';
   const rpcRes = await dbRpc<{
     ok?: boolean;
     estado?: string;
@@ -144,7 +146,9 @@ export async function processWompiCheckout(
       ? 'recargas_wompi_cliente'
       : flow === 'servicio'
         ? 'pagos_servicio_wompi'
-        : 'recargas_wompi';
+        : flow === 'viaje'
+          ? 'pagos_cali_wompi'
+          : 'recargas_wompi';
   const rows = await dbSelect<{ monto: number; estado: string; created_at: string }>(
     env,
     tabla,
@@ -167,7 +171,9 @@ export async function processWompiCheckout(
       ? `${site}/cuenta?recarga=${ref}`
       : flow === 'servicio'
         ? `${site}/seguimiento/${encodeURIComponent(input.tracking_code || '')}?pago=${ref}`
-        : `${app}/ganancias?recarga=${ref}`;
+        : flow === 'viaje'
+          ? `${site}/cali/ticket?viaje=${ref}`
+          : `${app}/ganancias?recarga=${ref}`;
 
   const url =
     'https://checkout.wompi.co/p/?' +
@@ -246,7 +252,7 @@ export async function processWompiWebhook(
 
 async function notifyWompiOutcome(
   env: Env,
-  flow: 'cliente' | 'servicio' | 'conductor',
+  flow: WompiFlow,
   ref: string,
   txId: string,
   aprobada: boolean,
@@ -365,6 +371,29 @@ async function notifyWompiOutcome(
           metadata: { wompi_flow: 'conductor_wallet', wompi_tx: txId },
         });
       }
+      return;
+    }
+
+    if (flow === 'viaje') {
+      // El ticket confirmado lo avisa la base de datos; aquí solo se mide la compra.
+      if (!aprobada) return;
+      const [v] = await dbSelect<{ phone10: string; monto: number }>(
+        env,
+        'pagos_cali_wompi',
+        `reference=eq.${encodeURIComponent(ref)}&select=phone10,monto&limit=1`,
+      );
+      if (!v) return;
+      await dispatchServerConversion(env, {
+        eventName: 'Purchase',
+        eventId: ref,
+        source: 'wompi_webhook',
+        appHost: 'domixmensajeria.com',
+        pagePath: '/cali/ticket',
+        value: Number(v.monto) || Math.round(amountCents / 100),
+        currency: 'COP',
+        phone: v.phone10,
+        metadata: { wompi_flow: 'viaje_cali', wompi_tx: txId },
+      });
       return;
     }
 

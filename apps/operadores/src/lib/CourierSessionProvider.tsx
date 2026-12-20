@@ -1,3 +1,4 @@
+import { cancelarPush } from '@domix/api/push';
 import { getSupabaseClient, isSupabaseConfigured } from '@domix/api/client';
 import { iniciarRecargaConductorWompi } from '@domix/api/functions';
 import {
@@ -5,6 +6,7 @@ import {
   courierBonosNoLeidos,
   courierMarcarBonosLeidos,
   taxiPilotoConfig,
+  iniciarSesion,
   validarSesion,
   wompiEstado,
 } from '@domix/api/rpcs';
@@ -24,6 +26,8 @@ export interface CourierSessionContextValue {
   markBonusesRead: () => Promise<void>;
   startTopupWompi: (monto: number) => Promise<string | null>;
   verifyDeliveryPin: (requestId: string, pin: string) => Promise<boolean>;
+  /** Devuelve null si entró, o el motivo del rechazo. */
+  login: (usuario: string, clave: string) => Promise<string | null>;
   logout: () => void;
 }
 
@@ -52,6 +56,11 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
       const d = (Array.isArray(data) ? data[0] : data) as
         { ok?: boolean; vehicle_type?: string; profile_id?: string } | undefined;
       if (!d) return;
+      if (d.ok === false) {
+        setSession(null);
+        setSessionState(null);
+        return;
+      }
 
       const courierId = d.profile_id ?? session.profileId;
       let vType = d.vehicle_type;
@@ -136,8 +145,34 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    void cancelarPush();
     setSession(null);
     setSessionState(null);
+  }, []);
+
+  const login = useCallback(async (usuario: string, clave: string) => {
+    const { data, error } = await iniciarSesion(usuario.trim(), clave);
+    const fila = (Array.isArray(data) ? data[0] : data) as
+      | {
+          ok?: boolean;
+          motivo?: string;
+          token?: string;
+          profile_id?: string;
+          nombre?: string;
+          rol?: string;
+        }
+      | undefined;
+    if (error || !fila?.ok || !fila.token) return fila?.motivo ?? 'error_red';
+    if (fila.rol !== 'courier' && fila.rol !== 'admin') return 'sin_permiso';
+    const nueva: DomixSession = {
+      token: fila.token,
+      role: fila.rol,
+      ...(fila.profile_id ? { profileId: fila.profile_id } : {}),
+      ...(fila.nombre ? { firstName: fila.nombre } : {}),
+    };
+    setSession(nueva);
+    setSessionState(nueva);
+    return null;
   }, []);
 
   return (
@@ -151,6 +186,7 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
         markBonusesRead,
         startTopupWompi,
         verifyDeliveryPin,
+        login,
         logout,
       }}
     >
@@ -163,6 +199,11 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
 export function PlacaBlancaGate({ children }: { children: ReactNode }) {
   const { session, vehicleRole } = useCourierSession();
   const { pathname } = useLocation();
+  if (session?.token && pathname === '/') return <Navigate to="/home" replace />;
+  // Sin sesión solo se ven el acceso y el registro.
+  if (!session?.token && pathname !== '/' && pathname !== '/registro') {
+    return <Navigate to="/" replace />;
+  }
   if (session?.token && vehicleRole === 'placa_blanca' && pathname.startsWith('/home')) {
     return <Navigate to="/cali" replace />;
   }

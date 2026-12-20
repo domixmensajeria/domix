@@ -1,8 +1,10 @@
 import { isSupabaseConfigured } from '@domix/api/client';
-import { validarSesion } from '@domix/api/rpcs';
+import { iniciarSesion, validarSesion } from '@domix/api/rpcs';
 import { getSession, setSession, type DomixSession, type PanelRole } from '@domix/api/storage';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { PanelLogin } from './PanelLogin';
+import { hidratarPanel } from './panelStore';
 
 /** Rutas financieras/tarifarias prohibidas al rol `coordinador` (y `despachador`), espejo de RLS migración 52. */
 export const COORDINATOR_BLOCKED_ROUTES = new Set([
@@ -24,6 +26,8 @@ export interface PanelAuthContextValue {
   role: PanelRole;
   isAdmin: boolean;
   logout: () => void;
+  /** Devuelve null si entró, o el motivo del rechazo. */
+  login: (usuario: string, clave: string) => Promise<string | null>;
 }
 
 const PanelAuthContext = createContext<PanelAuthContextValue | null>(null);
@@ -31,7 +35,9 @@ const PanelAuthContext = createContext<PanelAuthContextValue | null>(null);
 export function PanelAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSessionState] = useState<DomixSession | null>(() => getSession());
   const role: PanelRole =
-    session?.role === 'coordinador' || session?.role === 'despachador' ? session.role : 'admin';
+    session?.role === 'admin' || session?.role === 'coordinador' || session?.role === 'despachador'
+      ? session.role
+      : 'despachador'; // sin sesión válida, el mínimo privilegio
 
   useEffect(() => {
     if (!session?.token || !isSupabaseConfigured()) return;
@@ -49,13 +55,48 @@ export function PanelAuthProvider({ children }: { children: ReactNode }) {
     };
   }, [session?.token]);
 
+  // Con sesión, el panel se alimenta de datos reales y se refresca cada 20 s.
+  useEffect(() => {
+    if (!session?.token || !isSupabaseConfigured()) return;
+    void hidratarPanel().catch(() => undefined);
+    const t = window.setInterval(() => void hidratarPanel().catch(() => undefined), 20000);
+    return () => window.clearInterval(t);
+  }, [session?.token]);
+
   const logout = useCallback(() => {
     setSession(null);
     setSessionState(null);
   }, []);
 
+  const login = useCallback(async (usuario: string, clave: string) => {
+    const { data, error } = await iniciarSesion(usuario.trim(), clave);
+    const fila = (Array.isArray(data) ? data[0] : data) as
+      | {
+          ok?: boolean;
+          motivo?: string;
+          token?: string;
+          profile_id?: string;
+          nombre?: string;
+          rol?: string;
+        }
+      | undefined;
+    if (error || !fila?.ok || !fila.token) return fila?.motivo ?? 'error_red';
+    if (fila.rol !== 'admin' && fila.rol !== 'coordinador' && fila.rol !== 'despachador') {
+      return 'sin_permiso_panel';
+    }
+    const nueva: DomixSession = {
+      token: fila.token,
+      role: fila.rol,
+      ...(fila.profile_id ? { profileId: fila.profile_id } : {}),
+      ...(fila.nombre ? { firstName: fila.nombre } : {}),
+    };
+    setSession(nueva);
+    setSessionState(nueva);
+    return null;
+  }, []);
+
   return (
-    <PanelAuthContext.Provider value={{ session, role, isAdmin: role === 'admin', logout }}>
+    <PanelAuthContext.Provider value={{ session, role, isAdmin: role === 'admin', logout, login }}>
       {children}
     </PanelAuthContext.Provider>
   );
@@ -64,7 +105,9 @@ export function PanelAuthProvider({ children }: { children: ReactNode }) {
 export function AdminGuard({ children }: { children: ReactNode }) {
   const ctx = useContext(PanelAuthContext);
   const { pathname } = useLocation();
-  if (ctx?.session?.token && !canAccessPanelRoute(ctx.role, pathname)) {
+  // Sin sesión de personal no se muestra nada del panel.
+  if (!ctx?.session?.token) return <PanelLogin />;
+  if (!canAccessPanelRoute(ctx.role, pathname)) {
     return <Navigate to="/" replace />;
   }
   return <>{children}</>;

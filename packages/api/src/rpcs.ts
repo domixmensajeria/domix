@@ -95,6 +95,9 @@ export const trackServiceRequest = (p_tracking_code: string) =>
 export const misViajes = (p_phone: string, p_token?: string | null) =>
   callRpc('mis_viajes', { p_phone, p_token: p_token ?? null });
 
+export const calificarServicio = (p_codigo: string, p_estrellas: number, p_comentario: string) =>
+  callRpc('calificar_servicio', { p_codigo, p_estrellas, p_comentario });
+
 export const misPedidos = (p_phone: string) => callRpc('mis_pedidos', { p_phone });
 
 export const confirmDelivery = (p_request_id: string, p_pin: string) =>
@@ -134,14 +137,26 @@ export const caliMisTickets = (p_phone: string, p_token?: string | null) =>
 export const caliCancelar = (p_codigo: string, p_telefono: string) =>
   callRpc('cali_cancelar', { p_codigo, p_telefono });
 
+/** Lista de espera: se avisa al publicarse una salida de ese día. */
+export const caliAvisarme = (p: Record<string, unknown>) =>
+  callRpc<{ ok?: boolean; codigo?: string; error?: string }>('cali_avisarme', { p });
+
+/** Cuántas personas esperan viaje por día y origen (conductores y equipo). */
+export const caliDemanda = () => callRpc('cali_demanda');
+
+export const caliInteresesLista = () => callRpc('cali_intereses_lista');
+
 export const caliMisSalidas = () => callRpc('cali_mis_salidas');
 
-export const caliProgramarMiSalida = (p: Record<string, unknown>) =>
-  callRpc('cali_programar_mi_salida', { p });
+/** Parámetros: p_origen, p_destino, p_hora_inicio, p_hora_fin?, p_puestos?, p_placa? */
+export const caliProgramarMiSalida = (params: Record<string, unknown>) =>
+  callRpc('cali_programar_mi_salida', params);
 
+/** Parámetros: p_id (salida) y p_estado ('en_ruta' | 'completada'). */
 export const caliCambiarEstadoSalida = (params: Record<string, unknown>) =>
   callRpc('cali_cambiar_estado_salida', params);
 
+/** Parámetros: p_codigo del ticket. */
 export const caliMarcarAbordado = (params: Record<string, unknown>) =>
   callRpc('cali_marcar_abordado', params);
 
@@ -166,8 +181,8 @@ export const caliConductorCrearEncomienda = (p: Record<string, unknown>) =>
 export const caliEncomiendaAvanzar = (params: Record<string, unknown>) =>
   callRpc('cali_encomienda_avanzar', params);
 
-export const liquidarConductorCali = (p_salida_id: string, p_liquidado: boolean, p_nota?: string) =>
-  callRpc('liquidar_conductor_cali', { p_salida_id, p_liquidado, p_nota: p_nota ?? '' });
+export const liquidarConductorCali = (p_salida_id: string | number, p_pagada: boolean, p_nota?: string) =>
+  callRpc('liquidar_conductor_cali', { p_salida_id, p_pagada, p_nota: p_nota ?? null });
 
 // ───────────── Entrega Masiva B2B ─────────────
 
@@ -186,7 +201,7 @@ export const aprobarSolicitudConductor = (p_id: string) =>
   callRpc('aprobar_solicitud_conductor', { p_id });
 
 export const rechazarSolicitudConductor = (p_id: string, p_notas: string) =>
-  callRpc('rechazar_solicitud_conductor', { p_id, p_notas });
+  callRpc('rechazar_solicitud_conductor', { p_id, p_nota: p_notas });
 
 export const registrarDocumento = (params: Record<string, unknown>) =>
   callRpc('registrar_documento', params);
@@ -304,3 +319,13 @@ export const courierBonosNoLeidos = (p_courier_id: string) =>
   callRpc('courier_bonos_no_leidos', { p_courier_id });
 export const courierMarcarBonosLeidos = (p_courier_id: string) =>
   callRpc('courier_marcar_bonos_leidos', { p_courier_id });
+
+export const caliGuardarEquipaje = (params: Record<string, unknown>) =>
+  callRpc('cali_guardar_equipaje', params);
+
+/** Cobro del abono (`DXV-...`): el monto lo fija la base de datos. */
+export const caliWompiCrearPago = (p_codigo: string, p_telefono: string) =>
+  callRpc<string>('cali_wompi_crear_pago', { p_codigo, p_telefono });
+
+export const caliEquipajesSalida = (p_salida: number) =>
+  callRpc('cali_equipajes_salida', { p_salida });

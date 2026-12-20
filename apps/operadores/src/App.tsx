@@ -5,7 +5,7 @@ import { RepEntrega, screenRoutes } from './screen-routes';
 
 const routes: readonly AppScreenRoute[] = [
   ...screenRoutes,
-  { path: '/entregas', Component: RepEntrega, layout: 'phone' },
+  { path: '/entregas', Component: RepEntrega, layout: 'desktop' },
 ];
 
 export function App() {

@@ -1,125 +1,87 @@
-import { Fragment } from 'react';
-import { Link as RouterLink } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
-import { img_ba504eb2, img_d1bd57e2 } from '@domix/assets';
+import { calificarServicio } from '@domix/api';
+import { img_ba504eb2 } from '@domix/assets';
+import { useDomixFeedback } from '@domix/ui';
+import { useState, type FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { Star } from 'lucide-react';
+import { Volver } from '../lib/Volver';
 import styles from './Entregado.module.css';
-import { useEntregadoLogic } from './Entregado.logic';
+
+const TEXTO = [
+  'Toca las estrellas',
+  'Cuéntanos qué pasó',
+  'Podemos mejorar',
+  'Estuvo bien',
+  'Muy bien',
+  '¡Excelente!',
+];
 
 export function Entregado() {
-  const { cta, st, tp, txt } = useEntregadoLogic();
+  const { code = '' } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useDomixFeedback();
+  const [n, setN] = useState(0);
+  const [comentario, setComentario] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!n || enviando) return;
+    setEnviando(true);
+    const { data, error } = await calificarServicio(code, n, comentario.trim());
+    setEnviando(false);
+    if (error) {
+      toast(error.message || 'No pudimos guardar tu calificación.', 'warn');
+      return;
+    }
+    toast(
+      (data as { repetida?: boolean } | null)?.repetida
+        ? 'Ya habías calificado esta entrega.'
+        : '¡Gracias por contarnos!',
+      'success',
+    );
+    navigate('/');
+  };
+
   return (
-    <>
-      <div className={styles.s1}>
-        <RouterLink
-          to="/"
-          aria-label="Volver al inicio"
-          style={{
-            position: 'absolute',
-            top: 18,
-            left: 18,
-            zIndex: 10,
-            height: 42,
-            padding: '0 14px',
-            borderRadius: 999,
-            background: 'rgba(255, 255, 255, 0.92)',
-            backdropFilter: 'blur(12px)',
-            color: '#0E2238',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 13,
-            fontWeight: 700,
-            textDecoration: 'none',
-            boxShadow: '0 8px 20px rgba(14, 34, 56, 0.16)',
-          }}
-        >
-          <ArrowLeft size={16} strokeWidth={2} />
-          <span>Inicio</span>
-        </RouterLink>
-        <img src={img_d1bd57e2} alt="Puerta abierta con un jardín al fondo" className={styles.s2} />
-        <div className={styles.s3}>
-          <div className={styles.s4}>
-            <img src={img_ba504eb2} alt="Tu bolsa Domix" className={styles.s5} />
-          </div>
+    <div className={styles.marco}>
+      <div className={styles.pantalla}>
+        <img src="/intro/entrega-puerta.webp" alt="" className={styles.fondo} />
+        <div className={styles.tope}>
+          <Volver a={`/seguimiento/${encodeURIComponent(code)}`} />
         </div>
-        <div className={styles.s6}>
-          <div className={styles.s7}>
-            <h1 className={styles.s8}>¡Llegó!</h1>
-            <p className={styles.s9}>Entregado a las 12:56 con tu PIN.</p>
-          </div>
-          <div role="group" aria-label="Califica a Jhon" className={styles.s10}>
-            {(st as any[]).map((s: any, _i: number) => (
-              <Fragment key={_i}>
-                <button
-                  type="button"
-                  onClick={s.p}
-                  aria-label={s.a}
-                  style={{
-                    border: '0',
-                    font: 'inherit',
-                    cursor: 'pointer',
-                    textDecoration: 'none',
-                    boxSizing: 'border-box',
-                    width: '48px',
-                    height: '48px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '0',
-                    background: 'none',
-                    color: `${s.c}`,
-                  }}
-                >
-                  <svg
-                    aria-hidden="true"
-                    width="34"
-                    height="34"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path d="M12 2.5c.5 0 .9.3 1.1.7l2.4 4.9 5.4.8c1 .1 1.4 1.4.7 2.1l-3.9 3.8.9 5.4c.2 1-.9 1.8-1.8 1.3L12 19l-4.8 2.5c-.9.5-2-.3-1.8-1.3l.9-5.4L2.4 11c-.7-.7-.3-2 .7-2.1l5.4-.8 2.4-4.9c.2-.4.6-.7 1.1-.7Z"></path>
-                  </svg>
-                </button>
-              </Fragment>
+        <form onSubmit={(e) => void enviar(e)} className={styles.hoja}>
+          <img src={img_ba504eb2} alt="" />
+          <h1>¡Llegó!</h1>
+          <p>¿Cómo te fue con esta entrega?</p>
+          <div role="group" aria-label="Califica la entrega" className={styles.estrellas}>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`${i} estrellas`}
+                aria-pressed={i === n}
+                data-on={i <= n}
+                onClick={() => setN(i)}
+              >
+                <Star size={36} aria-hidden="true" />
+              </button>
             ))}
           </div>
-          <div className={styles.s11}>{txt}</div>
-          <div role="group" aria-label="Propina" className={styles.s12}>
-            {(tp as any[]).map((t: any, _i: number) => (
-              <Fragment key={_i}>
-                <button
-                  type="button"
-                  onClick={t.p}
-                  aria-pressed={t.on}
-                  style={{
-                    border: '0',
-                    font: 'inherit',
-                    cursor: 'pointer',
-                    textDecoration: 'none',
-                    boxSizing: 'border-box',
-                    flex: '1 1 0',
-                    minWidth: '0',
-                    height: '48px',
-                    borderRadius: '16px',
-                    fontSize: '14px',
-                    fontWeight: '600',
-                    fontVariantNumeric: 'tabular-nums',
-                    background: `${t.bg}`,
-                    color: `${t.fg}`,
-                  }}
-                >
-                  {t.n}
-                </button>
-              </Fragment>
-            ))}
-          </div>
-          <div className={styles.s13}>
-            <RouterLink to="/" className={styles.s14}>
-              <span>{cta}</span>
-            </RouterLink>
-          </div>
-        </div>
+          <span aria-live="polite">{TEXTO[n]}</span>
+          <textarea
+            value={comentario}
+            onChange={(e) => setComentario(e.target.value)}
+            maxLength={280}
+            rows={2}
+            placeholder="Escribe un comentario (opcional)"
+            aria-label="Comentario"
+          />
+          <button type="submit" className={styles.enviar} disabled={!n || enviando}>
+            {enviando ? 'Enviando…' : 'Enviar calificación'}
+          </button>
+        </form>
       </div>
-    </>
+    </div>
   );
 }

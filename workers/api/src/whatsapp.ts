@@ -1,7 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { extraerBorradorConIA } from './ai';
-import { verifyStaffToken } from './supabaseRest';
+import { verifyStaffToken, tokenMeta,
+} from './supabaseRest';
 import { META_GRAPH_VERSION as GRAPH_VERSION } from './whatsappTemplates';
 
 async function sha256TimingSafeEqual(a: string, b: string): Promise<boolean> {
@@ -85,6 +86,11 @@ whatsappRoutes.post('/whatsapp', async (c) => {
       changes?: Array<{
         value?: {
           contacts?: Array<{ wa_id: string; profile?: { name?: string } }>;
+          statuses?: Array<{
+            id: string;
+            status: string;
+            errors?: Array<{ code?: number; title?: string }>;
+          }>;
           messages?: Array<{
             id: string;
             from: string;
@@ -105,16 +111,31 @@ whatsappRoutes.post('/whatsapp', async (c) => {
         for (const change of entry.changes ?? []) {
           const val = change.value;
           const contacts = new Map((val?.contacts ?? []).map((ct) => [ct.wa_id, ct.profile?.name]));
+          // Meta avisa por aquí si un mensaje aceptado no se pudo entregar, y por qué.
+          for (const st of val?.statuses ?? []) {
+            const motivo = st.errors?.map((e) => `${e.code} ${e.title ?? ''}`).join('; ');
+            if (motivo) console.warn('whatsapp_no_entregado', motivo);
+            await supabaseAdminFetch(
+              c.env,
+              `whatsapp_messages?wa_message_id=eq.${encodeURIComponent(st.id)}`,
+              {
+                method: 'PATCH',
+                body: JSON.stringify(
+                  motivo ? { status: st.status, body: `No entregado: ${motivo}` } : { status: st.status },
+                ),
+              },
+            );
+          }
           for (const msg of val?.messages ?? []) {
             let textBody = msg.text?.body ?? msg.image?.caption ?? '';
             let mediaType: string | null = null;
             let mediaUrl: string | null = null;
             if (msg.type === 'audio' && msg.audio?.id) {
               mediaType = 'Nota de voz';
-              mediaUrl = await obtenerUrlMediaMeta(msg.audio.id, c.env.WHATSAPP_ACCESS_TOKEN);
+              mediaUrl = await obtenerUrlMediaMeta(msg.audio.id, tokenMeta(c.env.WHATSAPP_ACCESS_TOKEN));
             } else if (msg.type === 'image' && msg.image?.id) {
               mediaType = 'Foto';
-              mediaUrl = await obtenerUrlMediaMeta(msg.image.id, c.env.WHATSAPP_ACCESS_TOKEN);
+              mediaUrl = await obtenerUrlMediaMeta(msg.image.id, tokenMeta(c.env.WHATSAPP_ACCESS_TOKEN));
             } else if (msg.type === 'location' && msg.location) {
               mediaType = 'Ubicación';
               textBody = `${msg.location.name ? msg.location.name + ' · ' : ''}${msg.location.latitude},${msg.location.longitude}`;
@@ -228,7 +249,7 @@ whatsappRoutes.post('/responder', async (c) => {
     {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${c.env.WHATSAPP_ACCESS_TOKEN}`,
+        Authorization: `Bearer ${tokenMeta(c.env.WHATSAPP_ACCESS_TOKEN)}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

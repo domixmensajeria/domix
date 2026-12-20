@@ -1,328 +1,245 @@
-import { iniciarRecargaConductorWompi, solicitarRetiro } from '@domix/api';
-import { copFormatter, RETOS_CONDUCTORES_DEFAULT } from '@domix/core';
+import { conductorResumen, saldoRepartidor, solicitarRetiro } from '@domix/api/rpcs';
+import { img_ba504eb2 } from '@domix/assets';
+import { copFormatter } from '@domix/core';
 import { trackDomixEvent, useDomixFeedback } from '@domix/ui';
-import { useState } from 'react';
-import { Link as RouterLink } from 'react-router';
-import { Banknote, User } from 'lucide-react';
-import { img_2016ced8, img_49809b3d, img_ba504eb2, img_c26a806b } from '@domix/assets';
-import styles from './RepGanancias.module.css';
+import { ArrowDownToLine, Plus } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import s from '../lib/app.module.css';
+import { useCourierSession } from '../lib/CourierSessionProvider';
+import { Marco } from '../lib/Marco';
+import c from './RepGanancias.module.css';
+
+interface Saldo {
+  retirado: number;
+  pendiente: number;
+  disponible: number;
+  entregas: number;
+}
+interface Resumen {
+  dias: Array<{ fecha: string; ganado: number; viajes: number }>;
+  total: { ganado: number; viajes: number };
+  recientes: Array<{
+    tipo: string;
+    detalle: string;
+    destino: string;
+    monto: number;
+    cuando: string;
+  }>;
+}
+
+const LETRA = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+const RECARGA: Record<string, string> = {
+  aprobada: 'Recarga aprobada. Ya está en tu saldo.',
+  rechazada: 'Wompi rechazó la recarga. No se te cobró nada.',
+};
 
 export function RepGanancias() {
   const { openModal, toast } = useDomixFeedback();
-  const [balance, setBalance] = useState(98200);
+  const { session, startTopupWompi, wompiStatus } = useCourierSession();
+  const profileId = session?.profileId;
+  const [saldo, setSaldo] = useState<Saldo | null>(null);
+  const [resumen, setResumen] = useState<Resumen | null>(null);
+  const [dia, setDia] = useState<number | null>(null);
 
-  const openRetiroModal = () => {
-    openModal({
-      badge: 'Dispersión de ganancias · Nequi',
-      title: 'Gestionar tu saldo disponible',
-      subtitle: 'Solicita adelanto de ganancias o recarga tu cupo operativo con Wompi.',
-      summaryRows: [
-        { label: 'Disponible para retirar', value: copFormatter(balance) },
-        { label: 'Próximo corte automático', value: 'Mañana a las 2:00 p. m.' },
-      ],
-      fields: [
-        {
-          name: 'accion',
-          label: 'Operación',
-          type: 'select',
-          defaultValue: 'retiro',
-          options: [
-            { value: 'retiro', label: 'Solicitar retiro a Nequi' },
-            { value: 'recarga', label: 'Recargar saldo de plataforma con Wompi' },
-          ],
-        },
-        {
-          name: 'monto',
-          label: 'Valor (COP)',
-          type: 'number',
-          defaultValue: '50000',
-          required: true,
-        },
-      ],
-      confirmLabel: 'Confirmar operación',
-      onConfirm: async (v) => {
-        const monto = Math.max(10000, Number(v.monto) || 20000);
-        if (v.accion === 'recarga') {
-          trackDomixEvent({
-            eventName: 'InitiateCheckout',
-            value: monto,
-            currency: 'COP',
-            metadata: { wompi_flow: 'conductor_wallet' },
-          });
-          const checkout = await iniciarRecargaConductorWompi('cour-jhon', monto).catch(() => null);
-          if (checkout?.data?.url) {
-            toast(`Abriendo pasarela Wompi por ${copFormatter(monto)}…`, 'success');
-            window.open(checkout.data.url, '_blank', 'noopener');
-            return;
-          }
-          setBalance((b) => b + monto);
-          toast(`Recarga Wompi por ${copFormatter(monto)} iniciada.`, 'success');
-        } else {
-          await solicitarRetiro({ monto, cuenta: 'Nequi 312 555 0186' }).catch(() => undefined);
-          setBalance((b) => Math.max(0, b - monto));
-          toast(`Retiro de ${copFormatter(monto)} programado a tu Nequi.`, 'success');
-        }
-      },
-    });
+  const cargar = useCallback(async () => {
+    if (!profileId) return;
+    const [sal, r] = await Promise.all([saldoRepartidor(profileId), conductorResumen(7)]);
+    const fila = (Array.isArray(sal.data) ? sal.data[0] : sal.data) as Partial<Saldo> | null;
+    if (fila) {
+      setSaldo({
+        retirado: Number(fila.retirado ?? 0),
+        pendiente: Number(fila.pendiente ?? 0),
+        disponible: Number(fila.disponible ?? 0),
+        entregas: Number(fila.entregas ?? 0),
+      });
+    }
+    const rr = r.data as (Resumen & { ok?: boolean }) | null;
+    if (rr?.ok) setResumen(rr);
+  }, [profileId]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => void cargar(), 0);
+    return () => window.clearTimeout(t);
+  }, [cargar, wompiStatus]);
+
+  const monto = (v: Record<string, string>) => {
+    const m = Math.round(Number(v.monto) || 0);
+    if (m < 10000) throw new Error('El valor mínimo es de $10.000.');
+    return m;
+  };
+  const campo = {
+    name: 'monto',
+    label: 'Valor en pesos (mínimo 10.000)',
+    type: 'number' as const,
+    required: true,
   };
 
+  const retirar = () =>
+    openModal({
+      title: 'Retirar a mi cuenta',
+      subtitle: 'Te lo enviamos a la cuenta registrada en Cuenta.',
+      summaryRows: [
+        { label: 'Disponible', value: copFormatter(saldo?.disponible ?? 0) },
+        { label: 'En proceso', value: copFormatter(saldo?.pendiente ?? 0) },
+      ],
+      fields: [campo],
+      confirmLabel: 'Pedir retiro',
+      onConfirm: async (v) => {
+        const m = monto(v as Record<string, string>);
+        if (!profileId) throw new Error('Inicia sesión de nuevo.');
+        const { data, error } = await solicitarRetiro({ p_courier_id: profileId, p_monto: m });
+        const fila = (Array.isArray(data) ? data[0] : data) as {
+          ok?: boolean;
+          motivo?: string;
+        } | null;
+        if (error || !fila?.ok) throw new Error(fila?.motivo ?? 'No pudimos registrar el retiro.');
+        toast(`Retiro de ${copFormatter(m)} solicitado.`, 'success');
+        await cargar();
+      },
+    });
+
+  const recargar = () =>
+    openModal({
+      title: 'Recargar saldo',
+      subtitle: 'Pagas con Wompi: tarjeta, PSE o Nequi.',
+      fields: [campo],
+      confirmLabel: 'Ir a pagar',
+      onConfirm: async (v) => {
+        const m = monto(v as Record<string, string>);
+        trackDomixEvent({
+          eventName: 'InitiateCheckout',
+          value: m,
+          currency: 'COP',
+          metadata: { wompi_flow: 'conductor_wallet' },
+        });
+        const url = await startTopupWompi(m);
+        if (!url) throw new Error('No pudimos abrir Wompi. Intenta de nuevo.');
+        window.location.href = url;
+      },
+    });
+
+  const dias = resumen?.dias ?? [];
+  const maxDia = Math.max(1, ...dias.map((d) => Number(d.ganado)));
+  const sel = dia ?? dias.length - 1;
+  const elegido = dias[sel];
+
   return (
-    <>
-      <div className={styles.s1}>
-        <main className={styles.s2}>
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={openRetiroModal}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openRetiroModal();
-            }}
-            style={{ cursor: 'pointer' }}
-            className={styles.s3}
-          >
-            <div className={styles.s4}>Para retirar (toca para gestionar)</div>
-            <h1 className={styles.s5}>{copFormatter(balance)}</h1>
-            <div className={styles.s6}>
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s7}
-              >
-                <path d="M8 2v4"></path>
-                <path d="M16 2v4"></path>
-                <rect width="18" height="18" x="3" y="4" rx="2"></rect>
-                <path d="M3 10h18"></path>
-                <path d="m9 16 2 2 4-4"></path>
-              </svg>
-              Mañana a las 2:00 p. m.
-            </div>
-            <div className={styles.s8}>a tu cuenta Nequi</div>
-            <span className={styles.s9}>
-              <div className={styles.s10}>
-                <img src={img_c26a806b} alt="Billetera" className={styles.s11} />
+    <Marco>
+      <div role="main" className={s.hoja}>
+        <h1 className={s.titulo}>Ganancias</h1>
+        {wompiStatus ? (
+          <p className={s.caja} role="status">
+            {RECARGA[wompiStatus] ?? 'Estamos confirmando tu recarga con Wompi…'}
+          </p>
+        ) : null}
+        <div className={s.dos}>
+          <div className={s.col}>
+            <section className={`${s.foto} ${c.saldo}`}>
+              <img src="/fotos/domi-moto.webp" alt="" style={{ objectPosition: '55% 24%' }} />
+              <span>Disponible para retirar</span>
+              <div className={s.cifra}>{saldo ? copFormatter(saldo.disponible) : '—'}</div>
+              <div className={c.acciones}>
+                <button type="button" onClick={retirar} className={s.boton}>
+                  <ArrowDownToLine size={20} aria-hidden="true" /> Retirar
+                </button>
+                <button type="button" onClick={recargar} className={s.boton2}>
+                  <Plus size={20} aria-hidden="true" /> Recargar
+                </button>
               </div>
-            </span>
+            </section>
+            <div className={`${s.caja} ${s.datos}`}>
+              <div>
+                <b>{saldo?.entregas ?? '—'}</b>
+                <span>entregas</span>
+              </div>
+              <div>
+                <b>{saldo ? copFormatter(saldo.pendiente) : '—'}</b>
+                <span>en proceso</span>
+              </div>
+              <div>
+                <b>{saldo ? copFormatter(saldo.retirado) : '—'}</b>
+                <span>ya retirado</span>
+              </div>
+            </div>
           </div>
-          <section className={styles.s12}>
-            <div className={styles.s13}>
-              <h2 className={styles.s14}>Tu semana</h2>
-              <span className={styles.s15}>$352.500</span>
-            </div>
-            <div
-              role="img"
-              aria-label="Ganancias diarias: viernes 52.400, sábado 61.800, domingo 38.200, lunes 44.600, martes 57.300, miércoles 49.900 y hoy 48.300 pesos"
-              className={styles.s16}
-            >
-              <div title="$52.400" className={styles.s17}>
-                <span className={styles.s18}>52,4</span>
-                <span className={styles.s19}></span>
-                <span className={styles.s20}>V</span>
+          <div className={s.col}>
+            <section className={s.caja}>
+              <div className={s.fila}>
+                <h2 className={s.h2}>Últimos 7 días</h2>
+                <b className={c.total}>
+                  {resumen ? copFormatter(Number(resumen.total.ganado)) : '—'}
+                </b>
               </div>
-              <div title="$61.800" className={styles.s17}>
-                <span className={styles.s18}>61,8</span>
-                <span className={styles.s21}></span>
-                <span className={styles.s20}>S</span>
-              </div>
-              <div title="$38.200" className={styles.s17}>
-                <span className={styles.s18}>38,2</span>
-                <span className={styles.s22}></span>
-                <span className={styles.s20}>D</span>
-              </div>
-              <div title="$44.600" className={styles.s17}>
-                <span className={styles.s18}>44,6</span>
-                <span className={styles.s23}></span>
-                <span className={styles.s20}>L</span>
-              </div>
-              <div title="$57.300" className={styles.s17}>
-                <span className={styles.s18}>57,3</span>
-                <span className={styles.s24}></span>
-                <span className={styles.s20}>M</span>
-              </div>
-              <div title="$49.900" className={styles.s17}>
-                <span className={styles.s18}>49,9</span>
-                <span className={styles.s25}></span>
-                <span className={styles.s20}>M</span>
-              </div>
-              <div title="$48.300" className={styles.s17}>
-                <span className={styles.s26}>48,3</span>
-                <span className={styles.s27}></span>
-                <span className={styles.s28}>Hoy</span>
-              </div>
-            </div>
-            <div className={styles.s29}>En miles de pesos</div>
-          </section>
-          <section
-            aria-label="Retos Express de viajes"
-            style={{
-              background: '#16263A',
-              borderRadius: 22,
-              padding: '14px 16px',
-              marginBottom: 12,
-              border: '1px solid rgba(181,206,158,.24)',
-              color: '#FFFFFF',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span
-                style={{ fontSize: 12, fontWeight: 800, color: '#B5CE9E', letterSpacing: '.04em' }}
-              >
-                RETOS EXPRESS · ESTILO YANGO
-              </span>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#E9DAC3' }}>
-                Quedan {RETOS_CONDUCTORES_DEFAULT[0]?.ventanaDias ?? 4} días
-              </span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
-              {RETOS_CONDUCTORES_DEFAULT.map((reto) => {
-                const pct = Math.min(
-                  100,
-                  Math.round((reto.viajesActuales / reto.metaViajes) * 100),
-                );
-                return (
-                  <button
-                    key={reto.id}
-                    type="button"
-                    onClick={() =>
-                      toast(
-                        `${reto.titulo}: llevas ${reto.viajesActuales} de ${reto.metaViajes} viajes (${copFormatter(reto.bonoCop)} de bono).`,
-                        'info',
-                      )
-                    }
-                    style={{
-                      width: '100%',
-                      border: 0,
-                      background: 'rgba(255,255,255,.06)',
-                      borderRadius: 14,
-                      padding: '10px 12px',
-                      color: '#FFFFFF',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: 13,
-                        fontWeight: 700,
-                      }}
-                    >
-                      <span>{reto.titulo}</span>
-                      <span style={{ color: '#B5CE9E' }}>+{copFormatter(reto.bonoCop)}</span>
+              {dias.length ? (
+                <>
+                  <div className={c.barras}>
+                    {dias.map((d, i) => (
+                      <button
+                        key={d.fecha}
+                        type="button"
+                        aria-pressed={i === sel}
+                        aria-label={`${new Date(`${d.fecha}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long' })}: ${copFormatter(Number(d.ganado))}`}
+                        onClick={() => setDia(i)}
+                      >
+                        <i
+                          style={{ height: `${Math.max(5, (Number(d.ganado) / maxDia) * 100)}%` }}
+                        />
+                        <span>{LETRA[new Date(`${d.fecha}T12:00:00`).getDay()]}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className={s.suave}>
+                    {sel === dias.length - 1
+                      ? 'Hoy'
+                      : new Date(`${elegido!.fecha}T12:00:00`).toLocaleDateString('es-CO', {
+                          weekday: 'long',
+                          day: 'numeric',
+                        })}
+                    : {copFormatter(Number(elegido!.ganado))} en {elegido!.viajes}{' '}
+                    {Number(elegido!.viajes) === 1 ? 'servicio' : 'servicios'}
+                  </p>
+                </>
+              ) : null}
+            </section>
+            <section className={s.col}>
+              <h2 className={s.h2}>Tus servicios</h2>
+              {resumen && resumen.recientes.length === 0 ? (
+                <p className={s.suave}>
+                  Aún no tienes servicios esta semana. Conéctate en Inicio para recibir pedidos.
+                </p>
+              ) : null}
+              {resumen?.recientes.length ? (
+                <div className={s.lista}>
+                  {resumen.recientes.map((r, i) => (
+                    <div key={`${r.cuando}-${i}`} className={s.item}>
+                      <i>
+                        <img
+                          src={r.tipo === 'cali' ? '/fotos/camioneta.webp' : img_ba504eb2}
+                          alt=""
+                        />
+                      </i>
+                      <div>
+                        <b>
+                          {r.tipo === 'cali' ? `Viaje ${r.detalle}` : `${r.detalle} a ${r.destino}`}
+                        </b>
+                        <small>
+                          {new Date(r.cuando).toLocaleString('es-CO', {
+                            weekday: 'short',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })}
+                        </small>
+                      </div>
+                      <strong>+{copFormatter(Number(r.monto))}</strong>
                     </div>
-                    <div
-                      style={{
-                        marginTop: 6,
-                        height: 6,
-                        borderRadius: 999,
-                        background: 'rgba(255,255,255,.14)',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: `${pct}%`,
-                          height: '100%',
-                          background: '#B5CE9E',
-                          borderRadius: 999,
-                        }}
-                      />
-                    </div>
-                    <div style={{ marginTop: 4, fontSize: 11, color: '#CBD5E1' }}>
-                      {reto.viajesActuales} / {reto.metaViajes} viajes completados ({pct}%) · Domix
-                      Express
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-          <section>
-            <div className={styles.s30}>
-              <span className={styles.s31}>
-                <img src={img_ba504eb2} alt="" className={styles.s32} />
-              </span>
-              <div className={styles.s33}>
-                <div className={styles.s34}>Turbo a Zona Pesquera</div>
-                <div className={styles.s35}>Hoy, 11:48 a. m.</div>
-              </div>
-              <span className={styles.s36}>+$8.050</span>
-            </div>
-            <div className={styles.s30}>
-              <span className={styles.s31}>
-                <img src={img_49809b3d} alt="" className={styles.s32} />
-              </span>
-              <div className={styles.s33}>
-                <div className={styles.s34}>Encomienda a Bellavista</div>
-                <div className={styles.s35}>Hoy, 10:20 a. m.</div>
-              </div>
-              <span className={styles.s36}>+$7.140</span>
-            </div>
-            <div className={styles.s30}>
-              <span className={styles.s31}>
-                <img src={img_2016ced8} alt="" className={styles.s32} />
-              </span>
-              <div className={styles.s33}>
-                <div className={styles.s34}>Regalo de Domix</div>
-                <div className={styles.s35}>Ayer, por 50 entregas</div>
-              </div>
-              <span className={styles.s36}>+$10.000</span>
-            </div>
-          </section>
-        </main>
-        <nav aria-label="Principal" className={styles.s37}>
-          <RouterLink to="/home" aria-label="Cabina" className={styles.s38}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s7}
-            >
-              <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/home/entrega" aria-label="Entregas" className={styles.s38}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s7}
-            >
-              <path d="m16 16 2 2 4-4"></path>
-              <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"></path>
-              <path d="m7.5 4.27 9 5.15"></path>
-              <polyline points="3.29 7 12 12 20.71 7"></polyline>
-              <line x1="12" x2="12" y1="22" y2="12"></line>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/ganancias" aria-current="page" className={styles.s39}>
-            <Banknote size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-            Ganancias
-          </RouterLink>
-          <RouterLink to="/cuenta" aria-label="Cuenta" className={styles.s38}>
-            <User size={21} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-        </nav>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          </div>
+        </div>
       </div>
-    </>
+    </Marco>
   );
 }

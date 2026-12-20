@@ -2,8 +2,9 @@ import { copFormatter } from '@domix/core';
 import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, LayoutDashboard, Plus } from 'lucide-react';
-import { img_d1b9d809, img_f56f6ab7 } from '@domix/assets';
+import { domix_logo_blanco, img_f56f6ab7 } from '@domix/assets';
 import { panelActions, usePanelStore } from '../lib/panelStore';
+import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
 import styles from './AdminMasiva.module.css';
 
 export function AdminMasiva() {
@@ -35,43 +36,34 @@ export function AdminMasiva() {
       title: 'Nuevo lote de entregas',
       subtitle: 'La tarifa por unidad se ajusta automáticamente según volumen.',
       fields: [
+        { name: 'nombre_comercio', label: 'Comercio o empresa', required: true },
+        { name: 'contacto_nombre', label: 'Persona de contacto' },
+        { name: 'telefono', label: 'Celular del comercio', required: true },
+        { name: 'direccion_recogida', label: 'Dirección de recogida', required: true },
+        { name: 'descripcion_carga', label: 'Qué se entrega', required: true },
         {
-          name: 'empresa',
-          label: 'Comercio o empresa',
-          placeholder: 'Ej. Droguería La Rebaja',
-          required: true,
-        },
-        {
-          name: 'titulo',
-          label: 'Ventana de recogida',
-          defaultValue: 'Hoy, 2 a 6',
-          required: true,
-        },
-        {
-          name: 'entregas',
+          name: 'cantidad_unidades',
           label: 'Cantidad de paquetes',
           type: 'number',
           defaultValue: '12',
           required: true,
         },
         {
-          name: 'zona',
-          label: 'Zona de entrega',
-          defaultValue: 'Centro · Bellavista · Piñal',
+          name: 'franja_horaria',
+          label: 'Franja',
+          type: 'select',
+          defaultValue: 'manana',
+          options: [
+            { value: 'manana', label: 'Mañana' },
+            { value: 'tarde', label: 'Tarde' },
+            { value: 'todo_el_dia', label: 'Todo el día' },
+          ],
         },
       ],
       confirmLabel: 'Programar lote',
       onConfirm: async (v) => {
-        const item = await panelActions.createMasivaBatch({
-          empresa: (v.empresa ?? 'Comercio aliado').trim(),
-          titulo: (v.titulo ?? 'Hoy, 2 a 6').trim(),
-          entregas: Math.max(1, Number(v.entregas) || 10),
-          zona: (v.zona ?? 'Urbano').trim() || 'Urbano',
-        });
-        toast(
-          `${item.id} programado (${item.entregas} envíos a ${copFormatter(item.tarifaUnidad)} c/u).`,
-          'success',
-        );
+        const item = await panelActions.createMasivaBatch(v);
+        toast(`Lote ${item.codigo} programado por ${copFormatter(item.total)}.`, 'success');
       },
     });
   };
@@ -81,7 +73,7 @@ export function AdminMasiva() {
         <div className={styles.s2}>
           <aside className={styles.s3}>
             <div className={styles.s4}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s5} />
+              <img src={domix_logo_blanco} alt="Domix" className={styles.s5} />
             </div>
             <div className={styles.s6}>
               <div className={styles.s7}>Operación</div>
@@ -113,7 +105,7 @@ export function AdminMasiva() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span className={styles.s9}>Pedidos en vivo</span>
-                <span className={styles.s11}>5</span>
+                <NavBadge tipo="pedidos" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/cali" className={styles.s8}>
                 <BusFront
@@ -168,7 +160,7 @@ export function AdminMasiva() {
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
                 </svg>
                 <span className={styles.s9}>Bandeja WhatsApp</span>
-                <span className={styles.s11}>3</span>
+                <NavBadge tipo="bandeja" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/solicitudes" className={styles.s8}>
                 <svg
@@ -188,7 +180,7 @@ export function AdminMasiva() {
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
                 <span className={styles.s9}>Solicitudes</span>
-                <span className={styles.s11}>4</span>
+                <NavBadge tipo="solicitudes" className={styles.s11} />
               </RouterLink>
             </div>
             <div className={styles.s6}>
@@ -272,10 +264,16 @@ export function AdminMasiva() {
               </RouterLink>
             </div>
             <div className={styles.s13}>
-              <span className={styles.s14}>MA</span>
+              <span className={styles.s14}>
+                <SesionIniciales />
+              </span>
               <div className={styles.s15}>
-                <div className={styles.s16}>Manuelle</div>
-                <div className={styles.s17}>Super admin</div>
+                <div className={styles.s16}>
+                  <SesionNombre />
+                </div>
+                <div className={styles.s17}>
+                  <SesionRol />
+                </div>
               </div>
             </div>
           </aside>

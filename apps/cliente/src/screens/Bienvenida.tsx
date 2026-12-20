@@ -17,7 +17,7 @@ export function Bienvenida() {
             <img src={img_c43c287c} alt="" className={styles.s8} />
           </div>
           <div className={styles.s9}>
-            <div className={styles.s10}>Jhon va en camino</div>
+            <div className={styles.s10}>Tu domiciliario va en camino</div>
             <div className={styles.s11}>Llega en 12 min a tu puerta</div>
           </div>
           <span className={styles.s12}>En vivo</span>

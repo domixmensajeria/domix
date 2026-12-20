@@ -1,204 +1,379 @@
-import { useDomixFeedback } from '@domix/ui';
-import { Link as RouterLink } from 'react-router';
-import { ArrowLeft, Share2 } from 'lucide-react';
-import { img_1b611469, img_5899e530, img_77f2e2c3, img_8bb835da } from '@domix/assets';
+import {
+  BUENAVENTURA,
+  COBERTURA_BOUNDS,
+  calcularRuta,
+  TILE_URL,
+  trackServiceRequest,
+} from '@domix/api';
+import { copFormatter } from '@domix/core';
+import { MapaDomix, useDomixFeedback } from '@domix/ui';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Link as RouterLink, useParams } from 'react-router';
+import {
+  ArrowLeft,
+  Bike,
+  Car,
+  ClipboardCheck,
+  House,
+  MessageCircle,
+  Package,
+  Phone,
+  Share2,
+  Star,
+  UserCheck,
+} from 'lucide-react';
+import { Barras } from '../lib/Barras';
+import { ESTADO_PEDIDO, pasoPedido, servicio } from '../lib/servicio';
+import { VerificarCuenta } from '../lib/VerificarCuenta';
 import styles from './Seguimiento.module.css';
+
+interface Pedido {
+  id: string;
+  tracking_code: string;
+  status: string;
+  eta_minutes: number | null;
+  pickup_address: string;
+  dropoff_address: string;
+  pickup_lat: number | null;
+  pickup_lon: number | null;
+  dropoff_lat: number | null;
+  dropoff_lon: number | null;
+  courier_name: string | null;
+  courier_phone: string | null;
+  vehicle_plate: string | null;
+  vehicle_type: string | null;
+  courier_lat: number | null;
+  courier_lon: number | null;
+  delivery_pin: string | null;
+  service_type: string;
+  price: number | null;
+  turbo: boolean | null;
+  description: string | null;
+  created_at: string;
+}
+
+const PASOS = ['Recibido', 'Asignado', 'Recogido', 'En camino', 'Entregado'];
+const ICONOS = [ClipboardCheck, UserCheck, Package, Bike, House];
+
+function titulo(p: Pedido): { h: string; sub: string } {
+  switch (p.status) {
+    case 'pending_verification':
+      return { h: 'Verifica tu celular', sub: 'Confirma el código para que despachemos tu pedido' };
+    case 'requested':
+      return { h: 'Buscando domiciliario', sub: 'Te avisamos apenas alguien tome tu orden' };
+    case 'assigned':
+      return {
+        h: p.eta_minutes ? `Recoge en ${p.eta_minutes} min` : 'Va a recoger',
+        sub: p.pickup_address,
+      };
+    case 'picked_up':
+    case 'in_progress':
+      return {
+        h: p.eta_minutes ? `Llega en ${p.eta_minutes} min` : 'En camino',
+        sub: `Hacia ${p.dropoff_address}`,
+      };
+    case 'delivered':
+      return { h: '¡Entregado!', sub: p.dropoff_address };
+    case 'cancelled':
+      return { h: 'Pedido cancelado', sub: 'Si pagaste en línea, te devolvemos el saldo' };
+    default:
+      return { h: 'Seguimiento', sub: p.dropoff_address };
+  }
+}
+
+const punto = (lat?: number | null, lon?: number | null) =>
+  lat != null && lon != null ? { lat, lon } : null;
 
 export function Seguimiento() {
   const { openModal, toast } = useDomixFeedback();
+  const { code = '' } = useParams();
+  const [pedido, setPedido] = useState<Pedido | null>(null);
+  const [estado, setEstado] = useState<'cargando' | 'ok' | 'no_existe'>('cargando');
+  const [linea, setLinea] = useState<Array<[number, number]> | null>(null);
+  const [leidoEn, setLeidoEn] = useState(0);
+
+  // Consulta real y refresco cada 4 s mientras el pedido siga abierto.
+  useEffect(() => {
+    let vivo = true;
+    let timer: number | undefined;
+    const cargar = async () => {
+      const { data, error } = await trackServiceRequest(code);
+      if (!vivo) return;
+      const fila = (Array.isArray(data) ? data[0] : data) as Pedido | null | undefined;
+      if (fila) {
+        setPedido(fila);
+        setLeidoEn(Date.now());
+        setEstado('ok');
+        if (!['delivered', 'cancelled'].includes(fila.status)) {
+          timer = window.setTimeout(() => void cargar(), 4000);
+        }
+      } else if (!error) {
+        setEstado('no_existe');
+      } else {
+        timer = window.setTimeout(() => void cargar(), 12000);
+      }
+    };
+    void cargar();
+    return () => {
+      vivo = false;
+      window.clearTimeout(timer);
+    };
+  }, [code]);
+
+  const origen = punto(pedido?.pickup_lat, pedido?.pickup_lon);
+  const destino = punto(pedido?.dropoff_lat, pedido?.dropoff_lon);
+  const vivo = punto(pedido?.courier_lat, pedido?.courier_lon);
+
+  // Tramo que se está recorriendo: hacia la recogida y luego hacia la entrega.
+  const meta = pedido?.status === 'assigned' ? origen : destino;
+  const enRuta = Boolean(
+    vivo && pedido && ['assigned', 'picked_up', 'in_progress'].includes(pedido.status),
+  );
+  const desde = enRuta ? vivo : origen;
+  const hasta = enRuta ? meta : destino;
+  // Se recalcula cuando el vehículo avanza unos 100 metros.
+  const tramo =
+    desde && hasta
+      ? `${desde.lat.toFixed(3)},${desde.lon.toFixed(3)}>${hasta.lat},${hasta.lon}`
+      : '';
+  const [minutos, setMinutos] = useState<number | null>(null);
+  useEffect(() => {
+    if (!desde || !hasta) return;
+    let activo = true;
+    void calcularRuta(desde, hasta).then((r) => {
+      if (!activo) return;
+      setLinea(r?.linea ?? null);
+      setMinutos(r ? Math.max(1, Math.round(r.minutos)) : null);
+    });
+    return () => {
+      activo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tramo]);
 
   const handleShare = async () => {
-    const shareText = 'Sigue mi entrega Domix en vivo: Jhon Mosquera llega en 8 min.';
     if (navigator.share) {
       await navigator
-        .share({ title: 'Seguimiento Domix', text: shareText, url: window.location.href })
+        .share({
+          title: 'Seguimiento Domix',
+          text: `Sigue mi entrega Domix: ${code}`,
+          url: window.location.href,
+        })
         .catch(() => undefined);
     } else if (navigator.clipboard) {
       await navigator.clipboard.writeText(window.location.href).catch(() => undefined);
+      toast('Enlace de seguimiento copiado.', 'success');
     }
-    toast('Enlace del recorrido en vivo copiado.', 'success');
   };
 
   const handleCallDriver = () => {
+    if (!pedido?.courier_phone) return;
+    const tel = pedido.courier_phone.replace(/\D/g, '');
     openModal({
-      badge: 'Repartidor asignado',
-      title: 'Llamar a Jhon Mosquera',
-      subtitle: 'Moto RTK 42F · Calificación 4,9',
+      badge: 'Domiciliario asignado',
+      title: `Llamar a ${pedido.courier_name ?? 'tu domiciliario'}`,
+      subtitle: [pedido.vehicle_type, pedido.vehicle_plate].filter(Boolean).join(' · '),
       summaryRows: [
-        { label: 'Conductor', value: 'Jhon Mosquera' },
-        { label: 'Teléfono directo', value: '312 555 0186' },
+        { label: 'Domiciliario', value: pedido.courier_name ?? '—' },
+        { label: 'Teléfono', value: pedido.courier_phone },
       ],
       confirmLabel: 'Marcar por teléfono',
       onConfirm: () => {
-        window.location.href = 'tel:+573125550186';
+        window.location.href = `tel:+57${tel.slice(-10)}`;
       },
     });
   };
+
+  const t = pedido
+    ? titulo(enRuta && minutos ? { ...pedido, eta_minutes: minutos } : pedido)
+    : { h: estado === 'no_existe' ? 'No encontramos ese código' : 'Buscando tu envío…', sub: code };
+  const idx = pedido ? pasoPedido(pedido.status) : 0;
+  const hayRepartidor = Boolean(pedido?.courier_name && idx > 0);
+  const enCurso = Boolean(pedido && !['delivered', 'cancelled'].includes(pedido.status));
+  const tipo = servicio(pedido?.service_type ?? '');
+  const carro =
+    ['taxi', 'placa_blanca'].includes(pedido?.service_type ?? '') ||
+    /carro|taxi|camioneta|van/i.test(pedido?.vehicle_type ?? '');
+  const placa =
+    pedido?.vehicle_plate && pedido.vehicle_plate !== 'Por asignar' ? pedido.vehicle_plate : null;
+  const hora = (m: number) =>
+    new Date(leidoEn + m * 60000).toLocaleTimeString('es-CO', {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+
   return (
-    <>
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <img src={img_8bb835da} alt="Vista 3D real de Buenaventura" className={styles.s3} />
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 390 560"
-            width="398"
-            height="571"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={styles.s4}
-          >
-            <path
-              d="M-10.4 1754.5L127.2 1023.2L145.5 875.5L168 725.6L190.5 625.4L197.3 564.7L205.8 500.5L212.3 458.9L218.1 394.7L225.3 302.1L227.9 279.5L232.3 267.4L231.2 265L226.9 255.5L221.1 237L215.6 221.7L209.9 212L206.1 207.4L194.9 195.2L184.6 177L181.5 172.6L174.2 164.8L170.9 158L165.8 151.6L165.8 147.8L169.4 130.1L171.1 126.7L175.7 122.6L179 119.4L181 118.1L183.8 117.3L193.3 116.2L229.1 114.6L242.6 114.1"
-              stroke="#FFFFFF"
-              strokeWidth="10.784313725490195"
-              opacity=".95"
-            ></path>
-            <path
-              d="M233.4 358.3L225.3 302.1L227.9 279.5L232.3 267.4L231.2 265L226.9 255.5L221.1 237L215.6 221.7L209.9 212L206.1 207.4L194.9 195.2L184.6 177L181.5 172.6L174.2 164.8L170.9 158L165.8 151.6L165.8 147.8L169.4 130.1L171.1 126.7L175.7 122.6L179 119.4L181 118.1L183.8 117.3L193.3 116.2L229.1 114.6L242.6 114.1"
-              stroke="#9AA7B5"
-              strokeWidth="6.862745098039215"
-              strokeDasharray="0.9803921568627451 13.039215686274508"
-            ></path>
-            <path
-              d="M-10.4 1754.5L127.2 1023.2L145.5 875.5L168 725.6L190.5 625.4L197.3 564.7L205.8 500.5L212.3 458.9L233.4 358.3"
-              stroke="#6E8F52"
-              strokeWidth="6.862745098039215"
-            ></path>
-          </svg>
-          <span className={styles.s5}>Zona Pesquera</span>
-          <div className={styles.s6}>
-            <span className={styles.s7}></span>
-            <span className={styles.s8}>
-              <img src={img_77f2e2c3} alt="Repartidor" className={styles.s9} />
-            </span>
-          </div>
-          <div className={styles.s10}>
-            <div className={styles.s11}>
-              <img src={img_1b611469} alt="Tu casa" className={styles.s12} />
-            </div>
-          </div>
-          <span className={styles.s13}>© OpenStreetMap</span>
-        </div>
-        <div className={styles.s14}>
-          <RouterLink to="/" aria-label="Volver" className={styles.s15}>
-            <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-          <span className={styles.s16}>
-            <span className={styles.s17}></span>En vivo
-          </span>
-          <button
-            type="button"
-            onClick={handleShare}
-            aria-label="Compartir recorrido"
-            className={styles.s18}
-          >
-            <Share2 size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </button>
-        </div>
-        <span className={styles.s19}>© OpenStreetMap</span>
-        <div className={styles.s20}>
-          <span className={styles.s21}></span>
-          <div className={styles.s22}>
-            <div>
-              <h1 className={styles.s23}>Llega en 8 min</h1>
-              <div className={styles.s24}>Va cruzando el puente El Piñal</div>
-            </div>
-            <span className={styles.s25}>12:56</span>
-          </div>
-          <div role="img" aria-label="Paso 4 de 5" className={styles.s26}>
-            <span className={styles.s27}></span>
-            <span className={styles.s28}></span>
-            <span className={styles.s27}></span>
-            <span className={styles.s28}></span>
-            <span className={styles.s27}></span>
-            <span className={styles.s28}></span>
-            <span className={styles.s29}></span>
-            <span className={styles.s30}></span>
-            <span className={styles.s31}></span>
-          </div>
-          <div className={styles.s32}>
-            <span className={styles.s33}>
-              <img src={img_5899e530} alt="" className={styles.s34} />
-            </span>
-            <div className={styles.s35}>
-              <div className={styles.s36}>Jhon Mosquera</div>
-              <div className={styles.s37}>
-                <svg
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s38}
-                >
-                  <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path>
-                </svg>
-                4,9, moto RTK 42F
-              </div>
-            </div>
-            <RouterLink
-              to="/seguimiento/:code/chat"
-              aria-label="Escribir a Jhon"
-              className={styles.s39}
-            >
-              <svg
-                aria-hidden="true"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s40}
-              >
-                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
-              </svg>
-              <span className={styles.s41}></span>
+    <div className={styles.marco}>
+      <div className={styles.pantalla}>
+        <div className={styles.mapa}>
+          <MapaDomix
+            tileUrl={TILE_URL}
+            center={BUENAVENTURA}
+            zoom={14}
+            bounds={COBERTURA_BOUNDS}
+            origen={origen}
+            destino={destino}
+            vivo={enRuta ? vivo : null}
+            vivoTipo={carro ? 'carro' : 'moto'}
+            ruta={linea}
+            paddingInferior={40}
+          />
+          <div className={styles.tope}>
+            <RouterLink to="/pedidos" aria-label="Volver">
+              <ArrowLeft size={20} aria-hidden="true" />
             </RouterLink>
+            {enCurso ? <span className={styles.vivo}>En vivo</span> : null}
             <button
               type="button"
-              onClick={handleCallDriver}
-              aria-label="Llamar a Jhon"
-              className={styles.s42}
+              onClick={() => void handleShare()}
+              aria-label="Compartir recorrido"
             >
-              <svg
-                aria-hidden="true"
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s40}
-              >
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-              </svg>
+              <Share2 size={18} aria-hidden="true" />
             </button>
           </div>
-          <RouterLink to="/seguimiento/:code/entregado" className={styles.s43}>
-            <div className={styles.s35}>
-              <div className={styles.s44}>Tu PIN</div>
-              <div className={styles.s45}>También en tu WhatsApp</div>
-            </div>
-            <div className={styles.s46}>
-              <span className={styles.s47}>7</span>
-              <span className={styles.s47}>2</span>
-              <span className={styles.s47}>9</span>
-              <span className={styles.s47}>1</span>
-            </div>
-          </RouterLink>
+        </div>
+
+        <div className={styles.hoja}>
+          <section className={styles.estado} aria-live="polite">
+            {pedido ? (
+              <div className={styles.chapa}>
+                <span data-estado={pedido.status}>
+                  {ESTADO_PEDIDO[pedido.status] ?? pedido.status}
+                </span>
+                <small>{code}</small>
+              </div>
+            ) : null}
+            <h1>{t.h}</h1>
+            <p>
+              {enRuta && minutos ? `Entre ${hora(minutos)} y ${hora(minutos + 8)} · ` : ''}
+              {t.sub}
+            </p>
+            {pedido && pedido.status !== 'cancelled' ? (
+              <ol
+                className={styles.pasos}
+                aria-label={`Paso ${idx + 1} de ${PASOS.length}: ${PASOS[idx]}`}
+                style={{ '--avance': idx / 4 } as CSSProperties}
+              >
+                {PASOS.map((p, i) => {
+                  const Icono = i === 3 && carro ? Car : ICONOS[i]!;
+                  return (
+                    <li key={p} data-hecho={i <= idx} data-actual={i === idx && i < 4}>
+                      <span>
+                        <Icono size={17} aria-hidden="true" />
+                      </span>
+                      <small>{p}</small>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : null}
+            {hayRepartidor && pedido ? (
+              <div className={styles.persona}>
+                <i aria-hidden="true">{(pedido.courier_name ?? 'D').charAt(0)}</i>
+                <div>
+                  <b>{pedido.courier_name}</b>
+                  <span>{placa ? `${carro ? 'Carro' : 'Moto'} · ${placa}` : 'Equipo Domix'}</span>
+                </div>
+                {enCurso ? (
+                  <RouterLink
+                    to={`/seguimiento/${encodeURIComponent(code)}/chat`}
+                    aria-label={`Escribir a ${pedido.courier_name}`}
+                  >
+                    <MessageCircle size={20} aria-hidden="true" />
+                  </RouterLink>
+                ) : null}
+                {enCurso && pedido.courier_phone ? (
+                  <button
+                    type="button"
+                    onClick={handleCallDriver}
+                    aria-label={`Llamar a ${pedido.courier_name}`}
+                  >
+                    <Phone size={19} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
+
+          {enCurso ? <VerificarCuenta volver={`/seguimiento/${code}`} /> : null}
+
+          {pedido?.delivery_pin && enCurso ? (
+            <section className={styles.pin}>
+              <div>
+                <b>Tu PIN de entrega</b>
+                <span>Díctalo solo con el pedido en la mano</span>
+              </div>
+              <strong>{pedido.delivery_pin}</strong>
+            </section>
+          ) : null}
+
+          {pedido?.status === 'delivered' ? (
+            <RouterLink
+              to={`/seguimiento/${encodeURIComponent(code)}/entregado`}
+              className={styles.calificar}
+            >
+              <Star size={19} aria-hidden="true" /> Calificar esta entrega
+            </RouterLink>
+          ) : null}
+
+          {pedido ? (
+            <article className={styles.orden} aria-label={`Orden ${code}`}>
+              <header>
+                <img src={tipo.icono} alt="" />
+                <div>
+                  <span>Orden</span>
+                  <b>{tipo.nombre}</b>
+                </div>
+                {pedido.price ? <strong>{copFormatter(Number(pedido.price))}</strong> : null}
+              </header>
+              <ul className={styles.ruta}>
+                <li>
+                  <span>Recogemos en</span>
+                  <b>{pedido.pickup_address}</b>
+                </li>
+                <li>
+                  <span>Entregamos en</span>
+                  <b>{pedido.dropoff_address}</b>
+                </li>
+              </ul>
+              <dl>
+                <div>
+                  <dt>Creada</dt>
+                  <dd>
+                    {new Date(pedido.created_at).toLocaleString('es-CO', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Placa</dt>
+                  <dd>{hayRepartidor && placa ? placa : 'Por asignar'}</dd>
+                </div>
+                <div>
+                  <dt>Entrega</dt>
+                  <dd>{pedido.turbo ? 'Turbo' : 'Normal'}</dd>
+                </div>
+              </dl>
+              {pedido.description ? <p>{pedido.description}</p> : null}
+              <div className={styles.corte} aria-hidden="true" />
+              <footer>
+                <Barras codigo={code} />
+                <span>{code}</span>
+              </footer>
+            </article>
+          ) : null}
+
+          {estado === 'no_existe' ? (
+            <section className={styles.nada}>
+              <p>Revisa que esté bien escrito, tal como te lo mandamos por mensaje.</p>
+              <RouterLink to="/pedidos">Buscar otro código</RouterLink>
+            </section>
+          ) : null}
         </div>
       </div>
-    </>
+    </div>
   );
 }

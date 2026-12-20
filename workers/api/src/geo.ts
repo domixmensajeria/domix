@@ -1,11 +1,37 @@
 import { Hono } from 'hono';
 
-const PHOTON_BBOX = '-77.20,3.78,-76.88,3.98';
+/** Cobertura: Buenaventura y Cali (oeste, sur, este, norte). */
+const CIUDADES = {
+  buenaventura: { nombre: 'Buenaventura', lat: 3.8801, lon: -77.0267, bbox: [-77.2, 3.78, -76.88, 3.98] },
+  cali: { nombre: 'Cali', lat: 3.4372, lon: -76.5225, bbox: [-76.62, 3.3, -76.45, 3.56] },
+} as const;
+type Ciudad = keyof typeof CIUDADES;
+
+const VIAS: Array<[RegExp, string]> = [
+  [/\b(cl|cll|clle)\b\.?/gi, 'Calle'],
+  [/\b(cra|cr|kra|kr|crr)\b\.?/gi, 'Carrera'],
+  [/\b(av|avda)\b\.?/gi, 'Avenida'],
+  [/\b(dg|diag)\b\.?/gi, 'Diagonal'],
+  [/\b(tv|transv)\b\.?/gi, 'Transversal'],
+];
+/** "cra 5 # 10-20" → { completa: "Carrera 5 # 10-20", via: "Carrera 5" }. */
+export function normalizarDireccion(q: string): { completa: string; via: string | null } {
+  let completa = q;
+  for (const [re, v] of VIAS) completa = completa.replace(re, v);
+  completa = completa.replace(/\s+/g, ' ').trim();
+  const m = completa.match(/^((?:Calle|Carrera|Avenida|Diagonal|Transversal)\s+\d+\s?[a-z]?)\s*(?:#|No\.?\s|n[°º])/i);
+  return { completa, via: m?.[1]?.trim() ?? null };
+}
+
+const UA = 'DomixMaps/1.0 (+https://domixmensajeria.com; contacto operaciones)';
 const TILE_HOSTS = [
   'tile.openstreetmap.org',
   'a.tile.openstreetmap.org',
   'b.tile.openstreetmap.org',
 ];
+
+/** Pone en 0 los nombres de variables opcionales: se pueden apuntar a servidores propios. */
+type GeoEnv = { GEOCODER_URL?: string; OSRM_URL?: string };
 
 function tileToBounds(z: number, x: number, y: number) {
   const n = 2 ** z;
@@ -33,16 +59,44 @@ function parseCoords(raw: string | undefined): [number, number] | null {
   if (lat === undefined || lon === undefined || !Number.isFinite(lat) || !Number.isFinite(lon))
     return null;
   if (lat < 2.0 || lat > 5.5 || lon < -78.2 || lon > -75.0) return null;
-  return [Number(lat.toFixed(4)), Number(lon.toFixed(4))];
+  return [Number(lat.toFixed(5)), Number(lon.toFixed(5))];
+}
+
+export function haversineKm(a: [number, number], b: [number, number]): number {
+  const R = 6371;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b[0] - a[0]);
+  const dLon = toRad(b[1] - a[1]);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** fetch con tiempo límite y User-Agent identificable (los servidores públicos lo exigen). */
+async function fetchJson(url: string, timeoutMs = 6000): Promise<unknown | null> {
+  try {
+    const res = await fetch(url, {
+      headers: { Accept: 'application/json', 'User-Agent': UA },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
 }
 
 async function withEdgeCache(
-  c: { req: { url: string }; executionCtx: { waitUntil(p: Promise<unknown>): void } },
+  c: { executionCtx: { waitUntil(p: Promise<unknown>): void } },
   cacheKeyUrl: string,
   maxAgeSeconds: number,
   producer: () => Promise<Response>,
 ): Promise<Response> {
-  const cache = (caches as unknown as { default: Cache }).default;
+  // En el shim local de Node no existe `caches`: se omite el caché y se sirve directo.
+  const cache =
+    typeof caches !== 'undefined' ? (caches as unknown as { default: Cache }).default : null;
+  if (!cache) return producer();
   const cacheKey = new Request(cacheKeyUrl, { method: 'GET' });
   const hit = await cache.match(cacheKey);
   if (hit) return hit;
@@ -51,29 +105,187 @@ async function withEdgeCache(
   if (fresh.ok) {
     const res = new Response(fresh.body, fresh);
     res.headers.set('Cache-Control', `public, max-age=${maxAgeSeconds}`);
-    c.executionCtx.waitUntil(cache.put(cacheKey, res.clone()));
+    try {
+      c.executionCtx.waitUntil(cache.put(cacheKey, res.clone()));
+    } catch {
+      /* sin executionCtx (pruebas) */
+    }
     return res;
   }
   return fresh;
 }
 
-export const geoRoutes = new Hono();
+export type GeoFeature = {
+  type: 'Feature';
+  geometry: { type: 'Point'; coordinates: [number, number] };
+  properties: {
+    name: string;
+    label: string;
+    street?: string;
+    housenumber?: string;
+    district?: string;
+    city?: string;
+    source: string;
+  };
+};
+
+/** OSM a veces junta nombres con `;`: se queda con el primero. */
+const limpio = (t?: string) => t?.split(';')[0]?.trim();
+
+function label(p: { name?: string; street?: string; housenumber?: string; district?: string; city?: string }) {
+  const via = [p.street, p.housenumber].filter(Boolean).join(' ');
+  const nombre = limpio(p.name);
+  return [nombre && nombre !== via ? nombre : '', via, p.district, p.city]
+    .filter((s, i, a) => s && a.indexOf(s) === i)
+    .join(', ');
+}
+
+type PhotonRes = {
+  features?: Array<{
+    geometry?: { coordinates?: [number, number] };
+    properties?: Record<string, string | undefined>;
+  }>;
+};
+
+function fromPhoton(json: unknown): GeoFeature[] {
+  const out: GeoFeature[] = [];
+  for (const f of (json as PhotonRes | null)?.features ?? []) {
+    const co = f.geometry?.coordinates;
+    const p = f.properties ?? {};
+    if (!co) continue;
+    const base = {
+      name: p.name ?? p.street ?? '',
+      street: p.street,
+      housenumber: p.housenumber,
+      district: p.district ?? p.locality ?? p.suburb,
+      city: p.city ?? p.county,
+    };
+    out.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [co[0], co[1]] },
+      properties: { ...base, label: label(base), source: 'photon' },
+    });
+  }
+  return out;
+}
+
+type NominatimItem = {
+  lat: string;
+  lon: string;
+  name?: string;
+  display_name?: string;
+  address?: Record<string, string | undefined>;
+};
+
+function fromNominatim(json: unknown): GeoFeature[] {
+  const out: GeoFeature[] = [];
+  for (const it of Array.isArray(json) ? (json as NominatimItem[]) : []) {
+    const lat = Number(it.lat);
+    const lon = Number(it.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const a = it.address ?? {};
+    const base = {
+      name: it.name || a.road || '',
+      street: a.road,
+      housenumber: a.house_number,
+      district: a.neighbourhood ?? a.suburb ?? a.quarter,
+      city: a.city ?? a.town ?? a.municipality ?? a.county,
+    };
+    out.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lon, lat] },
+      properties: {
+        ...base,
+        label: label(base) || (it.display_name ?? '').split(',').slice(0, 3).join(','),
+        source: 'nominatim',
+      },
+    });
+  }
+  return out;
+}
+
+/** Busca primero en Photon (propio si hay GEOCODER_URL, si no el público) y luego en Nominatim. */
+async function consultar(texto: string, ciudad: Ciudad, env: GeoEnv): Promise<GeoFeature[]> {
+  const c = CIUDADES[ciudad];
+  const [oeste, sur, este, norte] = c.bbox;
+  const photonBase = env.GEOCODER_URL?.replace(/\/$/, '') ?? 'https://photon.komoot.io';
+  const p = fromPhoton(
+    await fetchJson(
+      `${photonBase}/api/?q=${encodeURIComponent(texto)}&limit=10&lat=${c.lat}&lon=${c.lon}&bbox=${c.bbox.join(',')}`,
+    ),
+  );
+  if (p.length) return p;
+  return fromNominatim(
+    await fetchJson(
+      `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=co&bounded=1&viewbox=${oeste},${norte},${este},${sur}&q=${encodeURIComponent(`${texto}, ${c.nombre}`)}`,
+    ),
+  );
+}
+
+async function buscarDirecciones(q: string, ciudad: Ciudad, env: GeoEnv): Promise<GeoFeature[]> {
+  const { completa, via } = normalizarDireccion(q);
+  const exactas = await consultar(completa, ciudad, env);
+  if (exactas.length || !via) return exactas;
+  // OSM casi no tiene la numeración colombiana: se ofrece la vía y la persona ajusta el pin.
+  return (await consultar(via, ciudad, env)).map((f) => ({
+    ...f,
+    properties: {
+      ...f.properties,
+      label: [completa, f.properties.district, CIUDADES[ciudad].nombre, 'aproximada'].filter(Boolean).join(', '),
+    },
+  }));
+}
+
+async function direccionDesde(lat: number, lon: number, env: GeoEnv): Promise<GeoFeature | null> {
+  const photonBase = env.GEOCODER_URL?.replace(/\/$/, '') ?? 'https://photon.komoot.io';
+  const p = fromPhoton(await fetchJson(`${photonBase}/reverse?lat=${lat}&lon=${lon}&limit=1`));
+  if (p[0]) return p[0];
+  const n = fromNominatim([
+    await fetchJson(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=${lat}&lon=${lon}`,
+    ),
+  ]);
+  return n[0] ?? null;
+}
+
+export const geoRoutes = new Hono<{ Bindings: GeoEnv }>();
 
 geoRoutes.get('/geocode', async (c) => {
-  const q = (c.req.query('q') ?? '').trim();
+  const q = (c.req.query('q') ?? '').trim().slice(0, 120);
   if (q.length < 2) return c.json({ features: [] });
 
-  const key = `https://cache.domixmensajeria.com/geocode?q=${encodeURIComponent(q.toLowerCase())}`;
+  const ciudad: Ciudad =
+    c.req.query('ciudad') === 'cali' || /\bcali\b/i.test(q) ? 'cali' : 'buenaventura';
+  const key = `https://cache.domixmensajeria.com/geocode?c=${ciudad}&q=${encodeURIComponent(q.toLowerCase())}`;
   return withEdgeCache(c, key, 86_400, async () => {
-    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=3.8801&lon=-77.0267&bbox=${PHOTON_BBOX}`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) return c.json({ error: 'Geocode upstream error' }, 502);
-    return new Response(res.body, {
-      status: 200,
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    });
+    const features = await buscarDirecciones(q, ciudad, c.env ?? {});
+    // Sin resultados NO se cachea (status 404 lógico) para reintentar pronto.
+    if (!features.length) {
+      return c.json({ features: [], aviso: 'sin_resultados' }, 200, { 'Cache-Control': 'no-store' });
+    }
+    return c.json({ type: 'FeatureCollection', features });
   });
 });
+
+geoRoutes.get('/geocode/reverse', async (c) => {
+  const p = parseCoords(`${c.req.query('lat')},${c.req.query('lon')}`);
+  if (!p) return c.json({ error: 'Coordenadas fuera de cobertura o inválidas' }, 400);
+  const key = `https://cache.domixmensajeria.com/reverse?p=${p[0]},${p[1]}`;
+  return withEdgeCache(c, key, 86_400, async () => {
+    const f = await direccionDesde(p[0], p[1], c.env ?? {});
+    if (!f) return c.json({ features: [] }, 200, { 'Cache-Control': 'no-store' });
+    return c.json({ type: 'FeatureCollection', features: [f] });
+  });
+});
+
+type OsrmRes = {
+  code?: string;
+  routes?: Array<{
+    distance: number;
+    duration: number;
+    geometry: { type: 'LineString'; coordinates: [number, number][] };
+  }>;
+};
 
 geoRoutes.get('/ruta', async (c) => {
   const a = parseCoords(c.req.query('a'));
@@ -82,13 +294,34 @@ geoRoutes.get('/ruta', async (c) => {
 
   const key = `https://cache.domixmensajeria.com/ruta?a=${a[0]},${a[1]}&b=${b[0]},${b[1]}`;
   return withEdgeCache(c, key, 86_400, async () => {
-    const url = `https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) return c.json({ error: 'Routing upstream error' }, 502);
-    return new Response(res.body, {
-      status: 200,
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    });
+    const base = c.env?.OSRM_URL?.replace(/\/$/, '') ?? 'https://router.project-osrm.org';
+    const json = (await fetchJson(
+      `${base}/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`,
+    )) as OsrmRes | null;
+    const r = json?.code === 'Ok' ? json.routes?.[0] : undefined;
+    if (r) return c.json(json);
+
+    // Plan B: sin ruteador disponible se estima en línea recta × 1.3 (calle real ≈ 30 % más),
+    // marcado `aproximada` para que la app lo muestre y NO bloquee el pedido.
+    const km = haversineKm(a, b) * 1.3;
+    const fallback: OsrmRes & { aproximada: true } = {
+      code: 'Ok',
+      aproximada: true,
+      routes: [
+        {
+          distance: Math.round(km * 1000),
+          duration: Math.round((km / 22) * 3600), // ~22 km/h promedio urbano en moto
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [a[1], a[0]],
+              [b[1], b[0]],
+            ],
+          },
+        },
+      ],
+    };
+    return c.json(fallback, 200, { 'Cache-Control': 'no-store' });
   });
 });
 
@@ -111,12 +344,15 @@ geoRoutes.get('/tiles/:z/:x/:y', async (c) => {
   const key = `https://cache.domixmensajeria.com/tiles/${z}/${x}/${y}.png`;
   return withEdgeCache(c, key, 604_800, async () => {
     const res = await fetch(`https://${host}/${z}/${x}/${y}.png`, {
-      headers: { 'User-Agent': 'DomixMaps/1.0 (+https://domixmensajeria.com)' },
+      headers: { 'User-Agent': UA },
     });
     if (!res.ok) return new Response('Tile unavailable', { status: 502 });
     return new Response(res.body, {
       status: 200,
-      headers: { 'Content-Type': res.headers.get('Content-Type') ?? 'image/png' },
+      headers: {
+        'Content-Type': res.headers.get('Content-Type') ?? 'image/png',
+        'Cache-Control': 'public, max-age=604800',
+      },
     });
   });
 });

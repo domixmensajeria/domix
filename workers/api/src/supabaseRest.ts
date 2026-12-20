@@ -310,3 +310,9 @@ export async function verifyWebhookSecret(
   if (!env.WEBHOOK_SECRET || !secretHeader) return false;
   return timingSafeStrEqual(env.WEBHOOK_SECRET, secretHeader);
 }
+
+/** El token de Meta suele pegarse con comillas, "Bearer " o el nombre de la variable: se extrae solo el token. */
+export function tokenMeta(valor: string | undefined): string {
+  const texto = String(valor ?? '');
+  return texto.match(/EAA[A-Za-z0-9]{20,}/)?.[0] ?? texto.trim();
+}

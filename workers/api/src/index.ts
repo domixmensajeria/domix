@@ -4,6 +4,8 @@ import { edgeFunctionRoutes } from './edgeFunctions';
 import { geoRoutes } from './geo';
 import { integrationRoutes } from './integrations';
 import { notificationRoutes } from './notifications';
+import { pushAvisoRoutes, pushRoutes } from './push';
+import { rateLimit } from './ratelimit';
 import { telemetryRoutes } from './telemetry';
 import { whatsappRoutes } from './whatsapp';
 
@@ -126,12 +128,30 @@ app.get('/api/openapi.json', (c) =>
   }),
 );
 
+// Límites por IP (mejor esfuerzo) en rutas públicas que consumen terceros o disparan envíos.
+app.use('/api/push/*', rateLimit('push', 30));
+app.use('/api/geocode', rateLimit('geocode', 40));
+app.use('/api/geocode/*', rateLimit('geocode', 40));
+app.use('/api/ruta', rateLimit('ruta', 40));
+app.use('/api/tiles/*', rateLimit('tiles', 900));
+app.use('/api/capi/evento', rateLimit('capi', 60));
+// El webhook de Wompi llega desde sus servidores: no se limita para no perder eventos.
+app.use('/api/wompi/checkout', rateLimit('wompi', 30));
+app.use('/api/wompi/merchant', rateLimit('wompi', 30));
+app.use('/api/wompi/transaccion/*', rateLimit('wompi', 60));
+app.use('/api/sms/*', rateLimit('sms', 8));
+app.use('/api/email/*', rateLimit('email', 10));
+app.use('/api/mandado/*', rateLimit('mandado', 60));
+app.use('/functions/v1/*', rateLimit('functions', 60));
+
 app.route('/api', geoRoutes);
 app.route('/api', integrationRoutes);
 app.route('/api', notificationRoutes);
 app.route('/api', telemetryRoutes);
 app.route('/api', whatsappRoutes);
 app.route('/functions/v1', edgeFunctionRoutes);
+app.route('/api', pushRoutes);
+app.route('/functions/v1', pushAvisoRoutes);
 
 async function proxyToSupabase(rawReq: Request, env: Env): Promise<Response> {
   if (!env.SUPABASE_URL) {

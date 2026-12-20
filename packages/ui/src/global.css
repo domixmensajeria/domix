@@ -79,6 +79,9 @@ a:hover {
   overflow-x: clip !important;
   overflow-y: visible !important;
   padding-bottom: env(safe-area-inset-bottom);
+  /* Contiene los márgenes de los hijos: sin esto un margin-top grande (p. ej. Pedir) se
+     escapa por fuera del marco y deja la pantalla en blanco con el mapa fuera de vista. */
+  display: flow-root;
 }
 
 [data-domix-phone='1'] > :first-child:has(> nav) {
@@ -123,6 +126,7 @@ a:hover {
     position: sticky;
     top: 0;
     align-self: flex-start;
+    min-height: 100dvh;
     max-height: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -153,23 +157,29 @@ a:hover {
     box-shadow: 0 14px 32px -14px rgba(14, 34, 56, 0.24) !important;
   }
 
-  [data-domix-desktop='1'] aside > div:first-child {
-    height: 36px !important;
-    padding: 0 4px !important;
-  }
-
-  [data-domix-desktop='1'] aside > div:has(> a) {
+  /* Una sola fila que se desliza: logo, secciones y cuenta. */
+  [data-domix-desktop='1'] aside {
     flex-direction: row !important;
     align-items: center !important;
     overflow-x: auto !important;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    gap: 6px !important;
-    padding-bottom: 2px;
   }
-
-  [data-domix-desktop='1'] aside > div:has(> a)::-webkit-scrollbar {
-    display: none;
+  [data-domix-desktop='1'] aside > div {
+    flex: none !important;
+    margin: 0 !important;
+  }
+  [data-domix-desktop='1'] aside > div:first-child {
+    height: 40px !important;
+    padding: 0 6px 0 2px !important;
+  }
+  [data-domix-desktop='1'] aside > div:first-child img {
+    height: 34px !important;
+  }
+  [data-domix-desktop='1'] aside > div:has(> a) {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
   }
 
   [data-domix-desktop='1'] aside > div:has(> a) > div:first-child:not(:has(*)) {
@@ -182,11 +192,6 @@ a:hover {
     padding: 0 12px !important;
     border-radius: 999px !important;
     font-size: 13px !important;
-  }
-
-  /* Pie de perfil compactado en móvil */
-  [data-domix-desktop='1'] aside > div:last-child:not(:has(> a)) {
-    display: none !important;
   }
 
   [data-domix-desktop='1'] main {
@@ -321,5 +326,51 @@ a:hover {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Mapa claro y limpio, para que la ruta y los pines resalten. */
+.domix-tiles {
+  filter: saturate(0.4) brightness(1.05);
+}
+
+/* Tema negro mate: panel y app de conductores (<html data-tema="negro">). */
+[data-tema='negro'] {
+  color-scheme: dark;
+  --dx-fondo: #0b0b0c;
+  --dx-sup: #161618;
+  --dx-sup2: #212124;
+  --dx-borde: #2c2c30;
+  --dx-tinta: #f5f5f4;
+  --dx-suave: #a3a3a6;
+  --dx-acento: #9ddb63;
+  --dx-boton: #7cc243;
+  --dx-boton-texto: #0b0b0c;
+  --dx-aviso: rgba(33, 33, 36, 0.97);
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+[data-tema='negro'] body {
+  background: var(--dx-fondo);
+  color: var(--dx-tinta);
+}
+[data-tema='negro'] .domix-tiles {
+  filter: invert(1) grayscale(1) brightness(0.86) contrast(0.92);
+}
+[data-tema='negro'] .leaflet-bar a,
+[data-tema='negro'] .leaflet-container .leaflet-control-attribution {
+  background: var(--dx-sup);
+  color: var(--dx-suave);
+  border-color: var(--dx-borde);
+}
+[data-tema='negro'] .leaflet-control-attribution a {
+  color: inherit;
+}
+[data-tema='negro'] [data-domix-desktop='1'] aside {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+@media (max-width: 960px) {
+  [data-tema='negro'] [data-domix-desktop='1'] aside {
+    background: rgba(22, 22, 24, 0.94) !important;
+    box-shadow: 0 14px 32px -14px rgba(0, 0, 0, 0.8) !important;
   }
 }

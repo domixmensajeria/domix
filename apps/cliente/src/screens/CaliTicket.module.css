@@ -314,3 +314,152 @@
   background: none;
   width: 100%;
 }
+
+.pago,
+.abono {
+  margin: 0 16px 14px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #1e3850;
+  animation: entraPago 0.4s ease both;
+}
+.pago > div,
+.abono > div {
+  flex: 1;
+  min-width: 0;
+}
+.pago b,
+.abono b {
+  font-size: 16px;
+}
+.pago p,
+.abono p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.82;
+}
+.pago svg {
+  flex: none;
+}
+.pago[data-tono='listo'] {
+  background: #b9ee5c;
+  color: #12240a;
+}
+.pago[data-tono='rechazado'] {
+  background: #ffd9cc;
+  color: #5c1c07;
+}
+.pago button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.abono {
+  background: #fff;
+  color: #0e2238;
+}
+.abono button {
+  height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 24px;
+  background: #b9ee5c;
+  color: #12240a;
+  font: inherit;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@keyframes entraPago {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.viaje {
+  display: flex;
+  margin: 0 16px 16px;
+  padding: 0;
+  list-style: none;
+  color: #8496a9;
+}
+.viaje li {
+  position: relative;
+  flex: 1;
+  padding-top: 20px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+.viaje li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2b4058;
+}
+.viaje li + li::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 50%;
+  width: 100%;
+  height: 4px;
+  background: #2b4058;
+}
+.viaje li[data-hecho='true'] {
+  color: #fff;
+}
+.viaje li[data-hecho='true']::before,
+.viaje li[data-hecho='true']::after {
+  background: #b9ee5c;
+}
+.viaje li[data-actual='true']::before {
+  box-shadow: 0 0 0 5px rgba(185, 238, 92, 0.25);
+}
+.avisar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 40px);
+  height: 54px;
+  margin: 16px 20px 0;
+  border: 0;
+  border-radius: 27px;
+  background: #b9ee5c;
+  color: #12240a;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* En tablet y computador el fondo es claro. */
+@media (min-width: 768px) and (min-height: 500px) {
+  .viaje li,
+  .viaje li[data-hecho='true'] {
+    color: #0e2238;
+  }
+  .viaje li:not([data-hecho='true'])::before,
+  .viaje li:not([data-hecho='true'])::after {
+    background: #d5cfc4;
+  }
+  .viaje li[data-hecho='true']::before,
+  .viaje li[data-hecho='true']::after {
+    background: #7fb23a;
+  }
+}

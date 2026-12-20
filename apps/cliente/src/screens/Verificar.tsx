@@ -1,291 +1,143 @@
-import { useDomixFeedback } from '@domix/ui';
-import { useEffect, useRef, useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router';
-import { ArrowLeft, Check, CheckCheck } from 'lucide-react';
-import { img_25ed5b68 } from '@domix/assets';
-import styles from './Verificar.module.css';
-import { useVerificarLogic } from './Verificar.logic';
+import { domix_logo_blanco } from '@domix/assets';
+import { estilosAcceso as s, MarcoAcceso } from '@domix/ui/acceso';
+import { ArrowLeft, MessageCircle, MessageSquareText } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { useClientSession } from '../lib/ClientSessionProvider';
+import { useSmsDisponible } from '../lib/useSmsDisponible';
 
-const OTP_CLASSES = (s: Record<string, string>) => [s.s18, s.s19, s.s20, s.s22, s.s23, s.s24];
-
+/** Código de seis dígitos: se confirma solo al completarlo. */
 export function Verificar() {
-  const { aG, aW, bG, bW, g, sub, tit, w } = useVerificarLogic();
   const navigate = useNavigate();
-  const { toast } = useDomixFeedback();
-  const [digits, setDigits] = useState(['4', '8', '2', '9', '1', '3']);
-  const [secondsLeft, setSecondsLeft] = useState(24);
-  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
-  const boxClasses = OTP_CLASSES(styles);
+  const session = useClientSession();
+  const haySms = useSmsDisponible();
+  const estado = useLocation().state as { canal?: 'sms' } | null;
+  const [canal, setCanal] = useState(estado?.canal);
+  const [codigo, setCodigo] = useState('');
+  const [faltan, setFaltan] = useState(45);
+  const [verificando, setVerificando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [telefono] = useState(() => sessionStorage.getItem('domix_cliente_phone') ?? '');
 
   useEffect(() => {
-    if (secondsLeft <= 0) return;
-    const timer = window.setInterval(() => {
-      setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [secondsLeft]);
+    const t = window.setInterval(() => setFaltan((n) => Math.max(0, n - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, []);
 
-  const handleDigitChange = (idx: number, raw: string) => {
-    const clean = raw.replace(/\D/g, '');
-    if (clean.length > 1) {
-      const next = [...digits];
-      clean
-        .slice(0, 6)
-        .split('')
-        .forEach((ch, offset) => {
-          if (idx + offset < 6) next[idx + offset] = ch;
-        });
-      setDigits(next);
-      const focusIdx = Math.min(5, idx + clean.length);
-      inputRefs.current[focusIdx]?.focus();
+  if (!telefono) return <Navigate to="/acceso" replace />;
+
+  const confirmar = async (c: string) => {
+    if (verificando) return;
+    if (c.length < 6) {
+      setError('Escribe los 6 dígitos.');
       return;
     }
-    const next = [...digits];
-    next[idx] = clean.slice(-1);
-    setDigits(next);
-    if (clean && idx < 5) {
-      inputRefs.current[idx + 1]?.focus();
-    }
-  };
-
-  const handleEnter = () => {
-    if (w && digits.some((d) => !d)) {
-      toast('Completa los 6 dígitos del PIN enviado a tu WhatsApp.', 'warn');
+    setVerificando(true);
+    setError(null);
+    const ok = await session.confirmOtp(telefono, c).catch(() => false);
+    setVerificando(false);
+    if (!ok) {
+      setCodigo('');
+      setError('El código no es correcto o ya venció. Intenta de nuevo o pide otro.');
       return;
     }
-    toast('Acceso verificado correctamente. Bienvenida, Yuli.', 'success');
-    navigate('/permiso');
+    const volver = sessionStorage.getItem('domix_volver');
+    sessionStorage.removeItem('domix_volver');
+    navigate(volver ?? '/permiso', { replace: true });
   };
+
+  const reenviar = async (por?: 'sms') => {
+    setCodigo('');
+    setError(null);
+    setFaltan(45);
+    const r = await session.sendOtp(telefono, por).catch(() => 'error' as const);
+    if (r === 'error') {
+      setFaltan(0);
+      setError('No pudimos enviar el código. Intenta de nuevo.');
+    } else setCanal(por);
+  };
+
+  const local = telefono.startsWith('+')
+    ? telefono
+    : `+57 ${telefono.slice(0, 3)} ${telefono.slice(3, 6)} ${telefono.slice(6)}`;
+
   return (
-    <>
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <RouterLink to="/acceso" aria-label="Volver" className={styles.s3}>
-            <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-        </div>
-        <div className={styles.s4}>
-          <div>
-            <h1 className={styles.s5}>{tit}</h1>
-            <p className={styles.s6}>{sub}</p>
+    <MarcoAcceso
+      titular="Tu pedido, siempre a la vista"
+      imagen="/intro/entrega-puerta.webp"
+      logo={domix_logo_blanco}
+      aviso="Tu código de acceso ya salió"
+    >
+      {() => (
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void confirmar(codigo);
+          }}
+        >
+          <Link to="/acceso" className={s.volver}>
+            <ArrowLeft size={18} aria-hidden="true" /> Cambiar número
+          </Link>
+          <span className={s.sello}>
+            {canal === 'sms' ? (
+              <MessageSquareText size={26} aria-hidden="true" />
+            ) : (
+              <MessageCircle size={26} aria-hidden="true" />
+            )}
+          </span>
+          <h1>{canal === 'sms' ? 'Revisa tus mensajes' : 'Revisa tu WhatsApp'}</h1>
+          <p className={s.sub}>
+            Enviamos un código de 6 dígitos a <b>{local}</b>
+          </p>
+          <div className={s.codigo}>
+            <input
+              aria-label="Código de 6 dígitos"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              value={codigo}
+              onChange={(e) => {
+                const c = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setCodigo(c);
+                setError(null);
+                if (c.length === 6) void confirmar(c);
+              }}
+            />
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <span
+                key={i}
+                aria-hidden="true"
+                data-lleno={i < codigo.length}
+                data-aqui={i === Math.min(codigo.length, 5)}
+              >
+                {codigo[i] ?? ''}
+              </span>
+            ))}
           </div>
-          <div role="group" aria-label="Cómo verificar" className={styles.s7}>
-            <button
-              type="button"
-              onClick={aW}
-              aria-pressed={w}
-              style={{
-                border: '0',
-                font: 'inherit',
-                cursor: 'pointer',
-                textDecoration: 'none',
-                boxSizing: 'border-box',
-                flex: '1 1 0',
-                minWidth: '0',
-                height: '44px',
-                borderRadius: '20px',
-                fontSize: '14px',
-                fontWeight: '600',
-                color: '#0E2238',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                background: `${bW}`,
-              }}
-            >
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s8}
-              >
-                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
-              </svg>
-              WhatsApp
-            </button>
-            <button
-              type="button"
-              onClick={aG}
-              aria-pressed={g}
-              style={{
-                border: '0',
-                font: 'inherit',
-                cursor: 'pointer',
-                textDecoration: 'none',
-                boxSizing: 'border-box',
-                flex: '1 1 0',
-                minWidth: '0',
-                height: '44px',
-                borderRadius: '20px',
-                fontSize: '14px',
-                fontWeight: '600',
-                color: '#0E2238',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                background: `${bG}`,
-              }}
-            >
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s8}
-              >
-                <rect width="20" height="16" x="2" y="4" rx="2"></rect>
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-              </svg>
-              Google
+          {error ? (
+            <p role="alert" className={s.error}>
+              {error}
+            </p>
+          ) : null}
+          <div className={s.reenvio}>
+            {faltan > 0 ? `Reenviar en 0:${String(faltan).padStart(2, '0')}` : '¿No llegó?'}
+            <button type="button" disabled={faltan > 0} onClick={() => void reenviar(canal)}>
+              Reenviar
             </button>
           </div>
-          {w ? (
-            <>
-              <div className={styles.s9}>
-                <div className={styles.s10}>
-                  <div className={styles.s11}>
-                    <img src={img_25ed5b68} alt="" className={styles.s12} />
-                  </div>
-                  <div className={styles.s13}>
-                    <div className={styles.s14}>
-                      {'Hola, Yuli. Tu PIN de Domix es '}
-                      <b className={styles.s15}>482&nbsp;913</b>. Te sirve por 10 minutos.
-                    </div>
-                    <div className={styles.s16}>
-                      {'12:48 '}
-                      <CheckCheck
-                        size={15}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                        style={{ flexShrink: '0', color: '#6E8F52' }}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className={styles.s17}>
-                  {[0, 1, 2].map((idx) => (
-                    <input
-                      key={idx}
-                      ref={(el) => {
-                        inputRefs.current[idx] = el;
-                      }}
-                      aria-label={`Dígito ${idx + 1}`}
-                      inputMode="numeric"
-                      maxLength={1}
-                      value={digits[idx]}
-                      onChange={(e) => handleDigitChange(idx, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
-                          inputRefs.current[idx - 1]?.focus();
-                        }
-                      }}
-                      className={boxClasses[idx]}
-                    />
-                  ))}
-                  <span className={styles.s21}></span>
-                  {[3, 4, 5].map((idx) => (
-                    <input
-                      key={idx}
-                      ref={(el) => {
-                        inputRefs.current[idx] = el;
-                      }}
-                      aria-label={`Dígito ${idx + 1}`}
-                      inputMode="numeric"
-                      maxLength={1}
-                      value={digits[idx]}
-                      onChange={(e) => handleDigitChange(idx, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
-                          inputRefs.current[idx - 1]?.focus();
-                        }
-                      }}
-                      className={boxClasses[idx]}
-                    />
-                  ))}
-                </div>
-                <div className={styles.s25}>
-                  <span className={styles.s26}>
-                    <Check
-                      size={17}
-                      strokeWidth={1.7}
-                      aria-hidden="true"
-                      style={{ flexShrink: '0' }}
-                    />
-                    {digits.every(Boolean) ? 'PIN listo' : 'Ingresa los 6 dígitos'}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={secondsLeft > 0}
-                    onClick={() => {
-                      setSecondsLeft(30);
-                      toast('Nuevo PIN enviado por WhatsApp.', 'success');
-                    }}
-                    className={styles.s27}
-                  >
-                    {secondsLeft > 0
-                      ? `Reenviar en 0:${String(secondsLeft).padStart(2, '0')}`
-                      : 'Reenviar PIN'}
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : null}
-          {g ? (
-            <>
-              <div className={styles.s28}>
-                <div className={styles.s29}>
-                  <span className={styles.s30}>YR</span>
-                  <div className={styles.s31}>
-                    <div className={styles.s32}>Yuli Riascos</div>
-                    <div className={styles.s33}>yuli.riascos@gmail.com</div>
-                  </div>
-                  <svg
-                    aria-hidden="true"
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className={styles.s34}
-                  >
-                    <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"></path>
-                    <path d="m9 12 2 2 4-4"></path>
-                  </svg>
-                </div>
-                <div className={styles.s35}>
-                  Usamos tu nombre y correo para los recibos. Nunca publicamos nada.
-                </div>
-              </div>
-            </>
-          ) : null}
-        </div>
-        <div className={styles.s36}>
-          <button
-            type="button"
-            onClick={handleEnter}
-            className={styles.s37}
-            style={{ width: '100%', border: 0, font: 'inherit', cursor: 'pointer' }}
-          >
-            <span>Entrar</span>
+          <button type="submit" className={s.entrar} disabled={verificando}>
+            {verificando ? 'Verificando…' : 'Entrar'}
           </button>
-        </div>
-      </div>
-    </>
+          {haySms && canal !== 'sms' ? (
+            <div className={s.alternos}>
+              <button type="button" onClick={() => void reenviar('sms')}>
+                Recibirlo por SMS
+              </button>
+            </div>
+          ) : null}
+        </form>
+      )}
+    </MarcoAcceso>
   );
 }

@@ -1,0 +1,78 @@
+.seccion {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 64px 20px 24px;
+  color: #0e2238;
+}
+.seccion h2 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 40px);
+  letter-spacing: -0.02em;
+}
+.seccion > p {
+  margin: 10px 0 28px;
+  color: #5c6b7d;
+}
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 18px;
+}
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 20px 44px -28px rgba(14, 34, 56, 0.45);
+}
+.foto {
+  position: relative;
+  height: 250px;
+}
+.foto img:first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 26%;
+}
+.foto span {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.icono {
+  position: absolute;
+  right: 10px;
+  bottom: -14px;
+  width: 108px;
+  filter: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.35));
+}
+.tarjeta h3 {
+  margin: 22px 22px 0;
+  font-size: 21px;
+  line-height: 1.2;
+}
+.tarjeta ul {
+  flex: 1;
+  margin: 14px 22px;
+  padding-left: 18px;
+  color: #46556a;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.tarjeta a {
+  margin: 0 22px 22px;
+  padding: 14px;
+  border-radius: 999px;
+  background: #0e2238;
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
+}

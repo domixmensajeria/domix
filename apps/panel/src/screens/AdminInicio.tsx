@@ -1,36 +1,99 @@
+import { BUENAVENTURA, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { copFormatter } from '@domix/core';
-import { useDomixFeedback } from '@domix/ui';
+import { MapaDomix, useDomixFeedback } from '@domix/ui';
+import { useMemo } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Banknote, BusFront, ChevronRight, Eye, LayoutDashboard, Plus } from 'lucide-react';
+import { Banknote, BusFront, ChevronRight, LayoutDashboard, Plus } from 'lucide-react';
 import {
   img_25ed5b68,
   img_48eacd18,
   img_49809b3d,
   img_c26a806b,
-  img_c2a83ac9,
   img_c43c287c,
-  img_d1b9d809,
+  domix_logo_blanco,
 } from '@domix/assets';
 import { openNewOrderModal } from '../lib/panelModals';
-import { getPanelBadges, panelActions, usePanelStore } from '../lib/panelStore';
+import { getPanelBadges, usePanelStore, type PanelOrder } from '../lib/panelStore';
+import { usePanelAuth } from '../lib/PanelAuthProvider';
+import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
 import styles from './AdminInicio.module.css';
-import { useAdminInicioLogic } from './AdminInicio.logic';
+
+const LINEAS: Array<[PanelOrder['service'], string]> = [
+  ['domicilio', 'Domicilios'],
+  ['mensajeria', 'Mensajería'],
+  ['mandado', 'Mandados'],
+  ['encomienda', 'Encomiendas'],
+];
+const HORAS = Array.from({ length: 14 }, (_, i) => i + 7);
 
 export function AdminInicio() {
-  const { admin, cambia, ini, otro, quien, rol } = useAdminInicioLogic();
+  const { isAdmin: admin, session } = usePanelAuth();
   const store = usePanelStore();
   const badges = getPanelBadges(store);
   const { openModal, toast } = useDomixFeedback();
-  const totalOrdersCount = 52 + store.orders.length - 3;
+
+  // Todas las cifras salen de los pedidos y salidas reales que ya cargó el panel.
+  const hoy = new Date().toDateString();
+  const deHoy = store.orders.filter((o) => new Date(o.createdAt).toDateString() === hoy);
+  const lineas = LINEAS.map(([servicio, etiqueta]) => {
+    const filas = deHoy.filter((o) => o.service === servicio);
+    const ingreso = filas.reduce((acc, o) => acc + o.totalCop, 0);
+    const pct = store.rates.find((r) => r.key === servicio)?.courierPct ?? 70;
+    const conductores = Math.round((ingreso * pct) / 100);
+    return { etiqueta, n: filas.length, ingreso, conductores, domix: ingreso - conductores };
+  });
+  const cali = store.caliDepartures.reduce(
+    (acc, d) => ({
+      n: acc.n + Number.parseInt(d.ocupacion, 10),
+      ingreso: acc.ingreso + d.venta,
+      conductores: acc.conductores + d.netoConductor,
+      domix: acc.domix + d.comisionDomix,
+    }),
+    { n: 0, ingreso: 0, conductores: 0, domix: 0 },
+  );
+  const tabla = [...lineas, { etiqueta: 'Pasajes a Cali', ...cali }];
+  const total = tabla.reduce(
+    (acc, f) => ({
+      ingreso: acc.ingreso + f.ingreso,
+      conductores: acc.conductores + f.conductores,
+      domix: acc.domix + f.domix,
+    }),
+    { ingreso: 0, conductores: 0, domix: 0 },
+  );
+  const porHora = HORAS.map(
+    (h) => deHoy.filter((o) => new Date(o.createdAt).getHours() === h).length,
+  );
+  const maxHora = Math.max(1, ...porHora);
+  const enLinea = store.drivers.filter((d) => d.lat != null).length;
   const urgentPayout = store.payouts.find((p) => !p.dispersado);
-  const activeOrdersPreview = store.orders.filter((o) => o.status !== 'Entregado').slice(0, 3);
+  const puntos = useMemo(
+    () => [
+      ...store.orders
+        .filter((o) => o.status !== 'Entregado' && o.lat != null && o.lon != null)
+        .map((o) => ({
+          lat: o.lat as number,
+          lon: o.lon as number,
+          titulo: `${o.code} · ${o.status}`,
+          color: o.status === 'Sin repartidor' ? '#E0A077' : '#F5F5F4',
+        })),
+      ...store.drivers
+        .filter((d) => d.lat != null && d.lon != null)
+        .map((d) => ({
+          lat: d.lat as number,
+          lon: d.lon as number,
+          titulo: d.name,
+          color: '#7CC243',
+        })),
+    ],
+    [store.orders, store.drivers],
+  );
   return (
     <>
       <div className={styles.s1}>
         <div className={styles.s2}>
           <aside className={styles.s3}>
             <div className={styles.s4}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s5} />
+              <img src={domix_logo_blanco} alt="Domix" className={styles.s5} />
             </div>
             <div className={styles.s6}>
               <div className={styles.s7}>Operación</div>
@@ -62,7 +125,7 @@ export function AdminInicio() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span className={styles.s9}>Pedidos en vivo</span>
-                <span className={styles.s12}>5</span>
+                <NavBadge tipo="pedidos" className={styles.s12} />
               </RouterLink>
               <RouterLink to="/cali" className={styles.s10}>
                 <BusFront
@@ -117,7 +180,7 @@ export function AdminInicio() {
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
                 </svg>
                 <span className={styles.s9}>Bandeja WhatsApp</span>
-                <span className={styles.s12}>3</span>
+                <NavBadge tipo="bandeja" className={styles.s12} />
               </RouterLink>
               <RouterLink to="/solicitudes" className={styles.s10}>
                 <svg
@@ -137,7 +200,7 @@ export function AdminInicio() {
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
                 <span className={styles.s9}>Solicitudes</span>
-                <span className={styles.s12}>4</span>
+                <NavBadge tipo="solicitudes" className={styles.s12} />
               </RouterLink>
             </div>
             {admin ? (
@@ -229,26 +292,22 @@ export function AdminInicio() {
               </>
             ) : null}
             <div className={styles.s13}>
-              <span className={styles.s14}>{ini}</span>
+              <span className={styles.s14}>
+                <SesionIniciales />
+              </span>
               <div className={styles.s15}>
-                <div className={styles.s16}>{quien}</div>
-                <div className={styles.s17}>{rol}</div>
+                <div className={styles.s16}>
+                  <SesionNombre />
+                </div>
+                <div className={styles.s17}>
+                  <SesionRol />
+                </div>
               </div>
             </div>
           </aside>
           <main className={styles.s18}>
             <header className={styles.s19}>
-              <h1 className={styles.s20}>
-                {'Hola, '}
-                {quien}
-              </h1>
-              <button type="button" onClick={cambia} className={styles.s21}>
-                <Eye size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-                <span>
-                  {'Ver como '}
-                  {otro}
-                </span>
-              </button>
+              <h1 className={styles.s20}>Hola, {session?.firstName ?? 'equipo'}</h1>
               <button
                 type="button"
                 onClick={() => openNewOrderModal(openModal, toast)}
@@ -265,488 +324,196 @@ export function AdminInicio() {
                 </div>
               </div>
               <div className={styles.s27}>
-                <h2 className={styles.s28}>Va buen día: {totalOrdersCount} pedidos</h2>
+                <h2 className={styles.s28}>
+                  {deHoy.length === 1 ? '1 pedido hoy' : `${deHoy.length} pedidos hoy`}
+                </h2>
                 <p className={styles.s29}>
                   {badges.unassignedOrders > 0
-                    ? `${badges.unassignedOrders} en espera de repartidor. Kevin está a 4 minutos.`
-                    : 'Todos los pedidos actuales ya cuentan con repartidor asignado.'}
+                    ? `${badges.unassignedOrders} en espera de repartidor.`
+                    : 'No hay pedidos esperando repartidor.'}
                 </p>
               </div>
-              {badges.unassignedOrders > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    panelActions.assignAllUnassigned('Kevin Riascos');
-                    toast(
-                      `${badges.unassignedOrders} pedido(s) asignados a Kevin Riascos.`,
-                      'success',
-                    );
-                  }}
-                  className={styles.s30}
-                >
-                  Asignarlos a Kevin
-                </button>
-              ) : (
-                <RouterLink to="/pedidos" className={styles.s30}>
-                  Ver despacho en vivo
-                </RouterLink>
-              )}
+              <RouterLink to="/pedidos" className={styles.s30}>
+                Ver despacho en vivo
+              </RouterLink>
             </section>
             <section className={styles.s31}>
               {admin ? (
-                <>
-                  <div className={styles.s32}>
-                    <div className={styles.s33}>
-                      <div className={styles.s34}>Ingresos</div>
-                      <div className={styles.s35}>$2.237.000</div>
-                      <div className={styles.s36}>$1.845.900 para conductores</div>
-                    </div>
-                    <div className={styles.s33}>
-                      <div className={styles.s34}>Margen Domix</div>
-                      <div className={styles.s35}>$391.100</div>
-                      <div className={styles.s36}>17,5% del ingreso</div>
+                <div className={styles.s32}>
+                  <div className={styles.s33}>
+                    <div className={styles.s34}>Ventas</div>
+                    <div className={styles.s35}>{copFormatter(total.ingreso)}</div>
+                    <div className={styles.s36}>
+                      {copFormatter(total.conductores)} para conductores
                     </div>
                   </div>
-                </>
+                  <div className={styles.s33}>
+                    <div className={styles.s34}>Margen Domix estimado</div>
+                    <div className={styles.s35}>{copFormatter(total.domix)}</div>
+                    <div className={styles.s36}>
+                      {total.ingreso
+                        ? `${Math.round((total.domix / total.ingreso) * 100)}% de las ventas`
+                        : 'Sin ventas aún'}
+                    </div>
+                  </div>
+                </div>
               ) : null}
               <div className={styles.s32}>
                 <div className={styles.s33}>
-                  <div className={styles.s34}>Pedidos urbanos</div>
-                  <div className={styles.s35}>57</div>
-                  <div className={styles.s36}>Esperan 6 min en promedio</div>
+                  <div className={styles.s34}>Pedidos abiertos</div>
+                  <div className={styles.s35}>{badges.liveOrders}</div>
+                  <div className={styles.s36}>{badges.unassignedOrders} sin repartidor</div>
                 </div>
                 <div className={styles.s33}>
                   <div className={styles.s34}>En línea</div>
-                  <div className={styles.s35}>14</div>
-                  <div className={styles.s36}>11 motos, 3 placas blancas</div>
+                  <div className={styles.s35}>{enLinea}</div>
+                  <div className={styles.s36}>de {store.drivers.length} repartidores activos</div>
                 </div>
               </div>
             </section>
             <div className={styles.s37}>
               <section className={styles.s38}>
-                <div className={styles.s39}>
-                  <img
-                    src={img_c2a83ac9}
-                    alt="Vista 3D real de Buenaventura"
-                    className={styles.s40}
+                <div style={{ position: 'absolute', inset: 0 }}>
+                  <MapaDomix
+                    tileUrl={TILE_URL}
+                    center={BUENAVENTURA}
+                    zoom={14}
+                    bounds={COBERTURA_BOUNDS}
+                    puntos={puntos}
+                    ariaLabel="Pedidos abiertos y repartidores en línea"
                   />
-                  <div className={styles.s41}>
-                    <span className={styles.s42}>
-                      <svg
-                        aria-hidden="true"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s11}
-                      >
-                        <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                        <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                        <circle cx="15" cy="5" r="1"></circle>
-                        <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                      </svg>
-                    </span>
-                  </div>
-                  <div className={styles.s43}>
-                    <span className={styles.s42}>
-                      <svg
-                        aria-hidden="true"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s11}
-                      >
-                        <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                        <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                        <circle cx="15" cy="5" r="1"></circle>
-                        <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                      </svg>
-                    </span>
-                  </div>
-                  <div className={styles.s44}>
-                    <span className={styles.s45}>
-                      <svg
-                        aria-hidden="true"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s11}
-                      >
-                        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
-                      </svg>
-                    </span>
-                  </div>
-                  <div className={styles.s46}>
-                    <span className={styles.s42}>
-                      <svg
-                        aria-hidden="true"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s11}
-                      >
-                        <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                        <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                        <circle cx="15" cy="5" r="1"></circle>
-                        <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                      </svg>
-                    </span>
-                  </div>
-                  <div className={styles.s47}>
-                    <span className={styles.s45}>
-                      <svg
-                        aria-hidden="true"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s11}
-                      >
-                        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
-                      </svg>
-                    </span>
-                  </div>
-                  <div className={styles.s48}>
-                    <span className={styles.s49}>
-                      <svg
-                        aria-hidden="true"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s11}
-                      >
-                        <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path>
-                        <path d="M12 22V12"></path>
-                        <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"></path>
-                        <path d="m7.5 4.27 9 5.15"></path>
-                      </svg>
-                    </span>
-                  </div>
-                  <div className={styles.s50}>
-                    <span className={styles.s42}>
-                      <svg
-                        aria-hidden="true"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s11}
-                      >
-                        <circle cx="18.5" cy="17.5" r="3.5"></circle>
-                        <circle cx="5.5" cy="17.5" r="3.5"></circle>
-                        <circle cx="15" cy="5" r="1"></circle>
-                        <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
-                      </svg>
-                    </span>
-                  </div>
-                  <div className={styles.s51}>
-                    <span className={styles.s49}>
-                      <svg
-                        aria-hidden="true"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s11}
-                      >
-                        <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path>
-                        <path d="M12 22V12"></path>
-                        <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"></path>
-                        <path d="m7.5 4.27 9 5.15"></path>
-                      </svg>
-                    </span>
-                  </div>
-                  <span className={styles.s52}>© OpenStreetMap</span>
-                </div>
-                <span className={styles.s53}>© OpenStreetMap</span>
-                <div className={styles.s54}>
-                  <span className={styles.s55}>
-                    <span className={styles.s56}></span>En ruta
-                  </span>
-                  <span className={styles.s55}>
-                    <span className={styles.s57}></span>Turbo
-                  </span>
-                  <span className={styles.s55}>
-                    <span className={styles.s58}></span>Por recoger
-                  </span>
                 </div>
               </section>
               <section className={styles.s59}>
                 <h2 className={styles.s60}>Para hoy</h2>
-                <RouterLink to="/pedidos" className={styles.s61}>
-                  <span className={styles.s62}>
-                    <img src={img_49809b3d} alt="" className={styles.s63} />
-                  </span>
-                  <span className={styles.s15}>
-                    <span className={styles.s64}>
-                      {badges.unassignedOrders > 0
-                        ? `${badges.unassignedOrders} pedidos sin repartidor`
-                        : `${activeOrdersPreview.length} pedidos en ruta activa`}
+                {[
+                  {
+                    to: '/pedidos',
+                    img: img_49809b3d,
+                    titulo: `${badges.unassignedOrders} pedidos sin repartidor`,
+                    detalle: `${badges.liveOrders} abiertos en total`,
+                  },
+                  {
+                    to: '/bandeja',
+                    img: img_25ed5b68,
+                    titulo: `${badges.unreadInbox} chats por responder`,
+                    detalle: 'Mensajes de clientes',
+                  },
+                  {
+                    to: '/solicitudes',
+                    img: img_48eacd18,
+                    titulo: `${badges.pendingApplicants} solicitudes de conductor`,
+                    detalle: 'Por revisar',
+                  },
+                  ...(admin
+                    ? [
+                        {
+                          to: '/pagos',
+                          img: img_c26a806b,
+                          titulo: urgentPayout
+                            ? `Pagarle a ${urgentPayout.conductor}`
+                            : 'Pagos 48 h al día',
+                          detalle: urgentPayout
+                            ? `${copFormatter(urgentPayout.monto)} · ${urgentPayout.vence.toLowerCase()}`
+                            : 'Sin giros pendientes',
+                        },
+                      ]
+                    : []),
+                ].map((f) => (
+                  <RouterLink key={f.to} to={f.to} className={styles.s61}>
+                    <span className={styles.s62}>
+                      <img src={f.img} alt="" className={styles.s63} />
                     </span>
-                    <span className={styles.s65}>
-                      {badges.unassignedOrders > 0
-                        ? 'El más antiguo lleva 9 min'
-                        : 'Cola sin demoras en despacho'}
+                    <span className={styles.s15}>
+                      <span className={styles.s64}>{f.titulo}</span>
+                      <span className={styles.s65}>{f.detalle}</span>
                     </span>
-                  </span>
-                  <ChevronRight
-                    size={17}
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                    style={{ flexShrink: '0', color: '#616E80' }}
-                  />
-                </RouterLink>
-                <RouterLink to="/bandeja" className={styles.s61}>
-                  <span className={styles.s62}>
-                    <img src={img_25ed5b68} alt="" className={styles.s63} />
-                  </span>
-                  <span className={styles.s15}>
-                    <span className={styles.s64}>{badges.unreadInbox} chats por responder</span>
-                    <span className={styles.s65}>Ya tienen borrador</span>
-                  </span>
-                  <ChevronRight
-                    size={17}
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                    style={{ flexShrink: '0', color: '#616E80' }}
-                  />
-                </RouterLink>
-                <RouterLink to="/solicitudes" className={styles.s61}>
-                  <span className={styles.s62}>
-                    <img src={img_48eacd18} alt="" className={styles.s63} />
-                  </span>
-                  <span className={styles.s15}>
-                    <span className={styles.s64}>
-                      {badges.pendingApplicants} solicitudes de conductor
-                    </span>
-                    <span className={styles.s65}>2 motos, 2 placas blancas</span>
-                  </span>
-                  <ChevronRight
-                    size={17}
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                    style={{ flexShrink: '0', color: '#616E80' }}
-                  />
-                </RouterLink>
-                <RouterLink to="/pagos" className={styles.s61}>
-                  <span className={styles.s62}>
-                    <img src={img_c26a806b} alt="" className={styles.s63} />
-                  </span>
-                  <span className={styles.s15}>
-                    <span className={styles.s64}>
-                      {urgentPayout ? `Pagarle a ${urgentPayout.conductor}` : 'Pagos 48h al día'}
-                    </span>
-                    <span className={styles.s65}>
-                      {urgentPayout
-                        ? `${copFormatter(urgentPayout.monto)}, ${urgentPayout.vence.toLowerCase()}`
-                        : 'Sin giros pendientes'}
-                    </span>
-                  </span>
-                  <ChevronRight
-                    size={17}
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                    style={{ flexShrink: '0', color: '#616E80' }}
-                  />
-                </RouterLink>
+                    <ChevronRight
+                      size={17}
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                      style={{ flexShrink: '0', color: '#A3A3A6' }}
+                    />
+                  </RouterLink>
+                ))}
               </section>
             </div>
             <div className={styles.s66}>
               <section className={styles.s67}>
-                <h2 className={styles.s68}>Pedidos por hora</h2>
+                <h2 className={styles.s68}>Pedidos por hora, hoy</h2>
                 <div
                   role="img"
-                  aria-label="Pedidos urbanos por hora hasta el mediodía: 4, 9, 12, 11, 14 y 7"
+                  aria-label={`Pedidos por hora: ${HORAS.map((h, i) => `${h}:00, ${porHora[i]}`).join('; ')}`}
                   className={styles.s69}
                 >
-                  <div title="7:00, 4 pedidos" className={styles.s70}>
-                    <span className={styles.s71}>4</span>
-                    <span className={styles.s72}></span>
-                    <span className={styles.s73}>7</span>
-                  </div>
-                  <div title="8:00, 9 pedidos" className={styles.s70}>
-                    <span className={styles.s71}>9</span>
-                    <span className={styles.s74}></span>
-                    <span className={styles.s73}>8</span>
-                  </div>
-                  <div title="9:00, 12 pedidos" className={styles.s70}>
-                    <span className={styles.s71}>12</span>
-                    <span className={styles.s75}></span>
-                    <span className={styles.s73}>9</span>
-                  </div>
-                  <div title="10:00, 11 pedidos" className={styles.s70}>
-                    <span className={styles.s71}>11</span>
-                    <span className={styles.s76}></span>
-                    <span className={styles.s73}>10</span>
-                  </div>
-                  <div title="11:00, 14 pedidos" className={styles.s70}>
-                    <span className={styles.s71}>14</span>
-                    <span className={styles.s77}></span>
-                    <span className={styles.s73}>11</span>
-                  </div>
-                  <div title="12:00, 7 pedidos" className={styles.s70}>
-                    <span className={styles.s71}>7</span>
-                    <span className={styles.s78}></span>
-                    <span className={styles.s73}>12</span>
-                  </div>
-                  <div title="13:00, 0 pedidos" className={styles.s70}>
-                    <span className={styles.s71}></span>
-                    <span className={styles.s79}></span>
-                    <span className={styles.s73}>13</span>
-                  </div>
-                  <div title="14:00, 0 pedidos" className={styles.s70}>
-                    <span className={styles.s71}></span>
-                    <span className={styles.s79}></span>
-                    <span className={styles.s73}>14</span>
-                  </div>
-                  <div title="15:00, 0 pedidos" className={styles.s70}>
-                    <span className={styles.s71}></span>
-                    <span className={styles.s79}></span>
-                    <span className={styles.s73}>15</span>
-                  </div>
-                  <div title="16:00, 0 pedidos" className={styles.s70}>
-                    <span className={styles.s71}></span>
-                    <span className={styles.s79}></span>
-                    <span className={styles.s73}>16</span>
-                  </div>
-                  <div title="17:00, 0 pedidos" className={styles.s70}>
-                    <span className={styles.s71}></span>
-                    <span className={styles.s79}></span>
-                    <span className={styles.s73}>17</span>
-                  </div>
-                  <div title="18:00, 0 pedidos" className={styles.s70}>
-                    <span className={styles.s71}></span>
-                    <span className={styles.s79}></span>
-                    <span className={styles.s73}>18</span>
-                  </div>
-                  <div title="19:00, 0 pedidos" className={styles.s70}>
-                    <span className={styles.s71}></span>
-                    <span className={styles.s79}></span>
-                    <span className={styles.s73}>19</span>
-                  </div>
-                  <div title="20:00, 0 pedidos" className={styles.s70}>
-                    <span className={styles.s71}></span>
-                    <span className={styles.s79}></span>
-                    <span className={styles.s73}>20</span>
-                  </div>
+                  {HORAS.map((h, i) => {
+                    const n = porHora[i] ?? 0;
+                    return (
+                      <div key={h} title={`${h}:00, ${n} pedidos`} className={styles.s70}>
+                        <span className={styles.s71}>{n || ''}</span>
+                        <span
+                          className={n ? styles.s72 : styles.s79}
+                          style={n ? { height: Math.round((n / maxHora) * 110) + 4 } : undefined}
+                        ></span>
+                        <span className={styles.s73}>{h}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
               {admin ? (
-                <>
-                  <section className={styles.s80}>
-                    <h2 className={styles.s81}>Ingresos por línea</h2>
-                    <div className={styles.s82}>
-                      <table className={['t', styles.s83].join(' ')}>
-                        <thead>
-                          <tr>
-                            <th scope="col" className={styles.s84}>
-                              Línea
-                            </th>
-                            <th scope="col" className={styles.s85}>
-                              Servicios
-                            </th>
-                            <th scope="col" className={styles.s86}>
-                              Ingreso
-                            </th>
-                            <th scope="col" className={styles.s86}>
-                              Conductores
-                            </th>
-                            <th scope="col" className={styles.s87}>
-                              Domix
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
+                <section className={styles.s80}>
+                  <h2 className={styles.s81}>Ventas de hoy por línea</h2>
+                  <div className={styles.s82}>
+                    <table className={['t', styles.s83].join(' ')}>
+                      <thead>
+                        <tr>
+                          <th scope="col" className={styles.s84}>
+                            Línea
+                          </th>
+                          <th scope="col" className={styles.s85}>
+                            Servicios
+                          </th>
+                          <th scope="col" className={styles.s86}>
+                            Ventas
+                          </th>
+                          <th scope="col" className={styles.s86}>
+                            Conductores
+                          </th>
+                          <th scope="col" className={styles.s87}>
+                            Domix
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tabla.map((f) => (
+                          <tr key={f.etiqueta}>
                             <th scope="row" className={styles.s88}>
-                              Urbano
+                              {f.etiqueta}
                             </th>
-                            <td className={styles.s89}>57</td>
-                            <td className={styles.s89}>$489.000</td>
-                            <td className={styles.s89}>$342.300</td>
-                            <td className={styles.s89}>$146.700</td>
+                            <td className={styles.s89}>{f.n}</td>
+                            <td className={styles.s89}>{copFormatter(f.ingreso)}</td>
+                            <td className={styles.s89}>{copFormatter(f.conductores)}</td>
+                            <td className={styles.s89}>{copFormatter(f.domix)}</td>
                           </tr>
-                          <tr>
-                            <th scope="row" className={styles.s88}>
-                              Pasajes a Cali
-                            </th>
-                            <td className={styles.s89}>20</td>
-                            <td className={styles.s89}>$1.400.000</td>
-                            <td className={styles.s89}>$1.260.000</td>
-                            <td className={styles.s89}>$140.000</td>
-                          </tr>
-                          <tr>
-                            <th scope="row" className={styles.s88}>
-                              Encomiendas a Cali
-                            </th>
-                            <td className={styles.s89}>6</td>
-                            <td className={styles.s89}>$198.000</td>
-                            <td className={styles.s89}>$138.600</td>
-                            <td className={styles.s89}>$59.400</td>
-                          </tr>
-                          <tr>
-                            <th scope="row" className={styles.s88}>
-                              Entrega masiva
-                            </th>
-                            <td className={styles.s89}>2 lotes</td>
-                            <td className={styles.s89}>$150.000</td>
-                            <td className={styles.s89}>$105.000</td>
-                            <td className={styles.s89}>$45.000</td>
-                          </tr>
-                        </tbody>
-                        <tfoot>
-                          <tr>
-                            <th scope="row" className={styles.s90}>
-                              Total
-                            </th>
-                            <td className={styles.s91}>
-                              <br />
-                            </td>
-                            <td className={styles.s91}>$2.237.000</td>
-                            <td className={styles.s91}>$1.845.900</td>
-                            <td className={styles.s91}>$391.100</td>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
-                  </section>
-                </>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <th scope="row" className={styles.s90}>
+                            Total
+                          </th>
+                          <td className={styles.s91}>
+                            <br />
+                          </td>
+                          <td className={styles.s91}>{copFormatter(total.ingreso)}</td>
+                          <td className={styles.s91}>{copFormatter(total.conductores)}</td>
+                          <td className={styles.s91}>{copFormatter(total.domix)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </section>
               ) : null}
             </div>
           </main>

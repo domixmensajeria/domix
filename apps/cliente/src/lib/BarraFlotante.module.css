@@ -1,0 +1,53 @@
+.barra {
+  position: fixed;
+  z-index: 600;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(430px, calc(100% - 28px));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  height: 64px;
+  padding: 6px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(22px);
+  box-shadow:
+    0 0 0 1px rgba(14, 34, 56, 0.06),
+    0 18px 36px -14px rgba(14, 34, 56, 0.38);
+}
+.barra a {
+  height: 52px;
+  min-width: 52px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 26px;
+  color: #0e2238;
+  font:
+    700 12px Manrope,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.barra a[aria-current='page'] {
+  background: #0e2238;
+  color: #fff;
+}
+
+.barra svg {
+  flex: none;
+}
+@media (max-width: 379px) {
+  .barra a {
+    min-width: 44px;
+    padding: 0 11px;
+  }
+}

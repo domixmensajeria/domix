@@ -1,13 +1,19 @@
+import { copFormatter } from '@domix/core';
 import { Link as RouterLink } from 'react-router';
+import { useClientSession } from '../lib/ClientSessionProvider';
+import { usePedidoDraft } from '../lib/pedidoDraft';
 import { img_cec6e5b5 } from '@domix/assets';
 import styles from './PagoListo.module.css';
+import { VerificarCuenta } from '../lib/VerificarCuenta';
 
 export function PagoListo() {
-  const quotedTotal =
-    (typeof window !== 'undefined' && sessionStorage.getItem('domix_quoted_total')) || '$8.000';
+  const [{ ultimo }] = usePedidoDraft();
+  const { wallet } = useClientSession();
+  const nombre = typeof window === 'undefined' ? '' : (localStorage.getItem('domix_cliente_nombre') ?? '').split(' ')[0];
+  const quotedTotal = ultimo ? copFormatter(ultimo.total) : '—';
   return (
     <>
-      <div className={styles.s1}>
+      <div className={styles.s1} data-ancho="1">
         <div className={styles.s2}></div>
         <div className={styles.s3}>
           <span aria-hidden="true" className={styles.s4}></span>
@@ -21,30 +27,33 @@ export function PagoListo() {
           </div>
         </div>
         <div className={styles.s12}>
-          <h1 className={styles.s13}>¡Listo, Yuli!</h1>
-          <p className={styles.s14}>Jhon ya va por tu pedido.</p>
+          <h1 className={styles.s13}>{`¡Listo${nombre ? `, ${nombre}` : ''}!`}</h1>
+          <p className={styles.s14}>Estamos buscando al domiciliario más cercano.</p>
         </div>
+        <div className={styles.cuerpo}>
         <article className={styles.s15}>
           <div className={styles.s16}>
-            <div className={styles.s17}>Pagaste</div>
+            <div className={styles.s17}>{ultimo?.metodo === 'Efectivo' ? 'Total a pagar' : 'Pedido'}</div>
             <div className={styles.s18}>{quotedTotal}</div>
           </div>
           <div className={styles.s19}></div>
           <div className={styles.s20}>
             <span className={styles.s21}>Con</span>
-            <span className={styles.s22}>Mi saldo Domix</span>
+            <span className={styles.s22}>{ultimo?.metodo ?? '—'}</span>
           </div>
+          {ultimo?.metodo === 'Mi saldo Domix' && wallet ? (
+            <div className={styles.s20}>
+              <span className={styles.s21}>Te queda</span>
+              <span className={styles.s22}>{copFormatter(wallet.saldo)}</span>
+            </div>
+          ) : null}
           <div className={styles.s20}>
-            <span className={styles.s21}>Te queda</span>
-            <span className={styles.s22}>$37.000</span>
-          </div>
-          <div className={styles.s20}>
-            <span className={styles.s21}>Recibo</span>
-            <span className={styles.s22}>DXS-7F2A91C4</span>
+            <span className={styles.s21}>Código</span>
+            <span className={styles.s22}>{ultimo?.codigo ?? '—'}</span>
           </div>
           <div className={styles.s20}>
             <span className={styles.s21}>Llega en</span>
-            <span className={styles.s22}>19 min</span>
+            <span className={styles.s22}>{ultimo ? `${ultimo.etaMin} min` : '—'}</span>
           </div>
           <div className={styles.s23}>
             <svg
@@ -61,11 +70,13 @@ export function PagoListo() {
             >
               <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
             </svg>
-            <span className={styles.s25}>El recibo y tu PIN van a tu WhatsApp</span>
+            <span className={styles.s25}>Con tu código puedes seguir el pedido en cualquier momento</span>
           </div>
         </article>
+        <VerificarCuenta volver={ultimo ? `/seguimiento/${ultimo.codigo}` : '/pedidos'} />
+        </div>
         <div className={styles.s26}>
-          <RouterLink to="/seguimiento/:code" className={styles.s27}>
+          <RouterLink to={ultimo ? `/seguimiento/${ultimo.codigo}` : '/pedidos'} className={styles.s27}>
             <span>Seguir mi pedido</span>
           </RouterLink>
           <RouterLink to="/" className={styles.s28}>

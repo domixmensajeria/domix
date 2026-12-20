@@ -18,7 +18,7 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(14, 34, 56, 0.96);
+  background: var(--dx-aviso, rgba(14, 34, 56, 0.96));
   color: #ffffff;
   font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
   font-size: 13.5px;
@@ -80,8 +80,8 @@
   border-radius: 26px;
   width: min(calc(100% - 24px), 460px);
   max-height: min(88dvh, 720px);
-  background: #ffffff;
-  color: #0e2238;
+  background: var(--dx-sup, #ffffff);
+  color: var(--dx-tinta, #0e2238);
   font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
   box-shadow:
     0 0 0 1px rgba(14, 34, 56, 0.08),
@@ -122,7 +122,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 20px 20px 14px;
-  border-bottom: 1px solid #efece4;
+  border-bottom: 1px solid var(--dx-borde, #efece4);
 }
 
 .badge {
@@ -130,8 +130,8 @@
   align-items: center;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #f3e9da;
-  color: #824d10;
+  background: var(--dx-sup2, #f3e9da);
+  color: var(--dx-acento, #824d10);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -143,21 +143,21 @@
   font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #0e2238;
+  color: var(--dx-tinta, #0e2238);
 }
 
 .dialogSubtitle {
   margin: 4px 0 0;
   font-size: 13.5px;
   font-weight: 500;
-  color: #616e80;
+  color: var(--dx-suave, #616e80);
   line-height: 1.4;
 }
 
 .closeBtn {
   border: 0;
-  background: #f7f5f1;
-  color: #0e2238;
+  background: var(--dx-sup2, #f7f5f1);
+  color: var(--dx-tinta, #0e2238);
   width: 36px;
   height: 36px;
   border-radius: 18px;
@@ -169,7 +169,7 @@
 }
 
 .closeBtn:hover {
-  background: #ece7dc;
+  background: var(--dx-borde, #ece7dc);
 }
 
 .dialogBody {
@@ -182,7 +182,7 @@
 }
 
 .summaryBox {
-  background: #f7f5f1;
+  background: var(--dx-sup2, #f7f5f1);
   border-radius: 16px;
   padding: 12px 14px;
   display: flex;
@@ -199,12 +199,12 @@
 }
 
 .summaryLabel {
-  color: #616e80;
+  color: var(--dx-suave, #616e80);
   font-weight: 500;
 }
 
 .summaryValue {
-  color: #0e2238;
+  color: var(--dx-tinta, #0e2238);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -219,7 +219,7 @@
 .fieldLabel {
   font-size: 12.5px;
   font-weight: 600;
-  color: #46556a;
+  color: var(--dx-suave, #46556a);
 }
 
 .input,
@@ -227,10 +227,10 @@
 .textarea {
   width: 100%;
   box-sizing: border-box;
-  border: 1.5px solid #e1dcd1;
+  border: 1.5px solid var(--dx-borde, #e1dcd1);
   border-radius: 14px;
-  background: #ffffff;
-  color: #0e2238;
+  background: var(--dx-sup, #ffffff);
+  color: var(--dx-tinta, #0e2238);
   font: inherit;
   font-size: 14.5px;
   font-weight: 500;
@@ -249,7 +249,7 @@
 .select:focus,
 .textarea:focus {
   outline: none;
-  border-color: #0e2238;
+  border-color: var(--dx-tinta, #0e2238);
   box-shadow: 0 0 0 3px rgba(14, 34, 56, 0.08);
 }
 
@@ -259,14 +259,14 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 12px 20px calc(18px + env(safe-area-inset-bottom));
-  border-top: 1px solid #efece4;
-  background: #faf9f6;
+  border-top: 1px solid var(--dx-borde, #efece4);
+  background: var(--dx-sup, #faf9f6);
 }
 
 .btnSecondary {
-  border: 1.5px solid #dcd6ca;
-  background: #ffffff;
-  color: #0e2238;
+  border: 1.5px solid var(--dx-borde, #dcd6ca);
+  background: var(--dx-sup, #ffffff);
+  color: var(--dx-tinta, #0e2238);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -278,8 +278,8 @@
 
 .btnPrimary {
   border: 0;
-  background: #0e2238;
-  color: #ffffff;
+  background: var(--dx-boton, #0e2238);
+  color: var(--dx-boton-texto, #ffffff);
   font: inherit;
   font-size: 14px;
   font-weight: 600;

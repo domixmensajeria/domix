@@ -10,6 +10,8 @@
     "APP_URL": "https://app.domixmensajeria.com",
     "ANTHROPIC_MODEL": "claude-sonnet-4-5",
     "META_APP_ID": "2070877146950875",
+    "OTP_CANAL": "sms",
+    "VAPID_PUBLIC_KEY": "BC88TRvAZL3QPs9x7hrKBVMUVnpxSW1JVAjsTmYiuR1Vg6S3nDQeB37okL0FoylA0iqFj83SoxqbPl0p4PpYvek",
     "WHATSAPP_WABA_ID": "2748057355667871",
     "WHATSAPP_PHONE_NUMBER_ID": "1423563494182012",
     "WOMPI_PUBLIC_KEY": "pub_prod_jzLjKsReqO81ScnWNQPgetqgIGbo1Chd",

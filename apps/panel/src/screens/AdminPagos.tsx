@@ -3,8 +3,9 @@ import { useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, Check, LayoutDashboard } from 'lucide-react';
-import { img_d1b9d809 } from '@domix/assets';
+import { domix_logo_blanco } from '@domix/assets';
 import { panelActions, usePanelStore, type PanelPayout48h } from '../lib/panelStore';
+import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
 import styles from './AdminPagos.module.css';
 
 export function AdminPagos() {
@@ -15,8 +16,8 @@ export function AdminPagos() {
   const [motivoText, setMotivoText] = useState('Bono de puntualidad Domix');
 
   const desc = !bono;
-  const b1 = bono ? '#FFFFFF' : 'transparent';
-  const b2 = desc ? '#FFFFFF' : 'transparent';
+  const b1 = bono ? '#3A3A3E' : 'transparent';
+  const b2 = desc ? '#3A3A3E' : 'transparent';
   const mot = bono ? motivoText : 'Descuento por ajuste de caja';
   const go = bono ? 'Abonar saldo' : 'Aplicar descuento';
 
@@ -25,7 +26,7 @@ export function AdminPagos() {
     .reduce((sum, p) => sum + p.monto, 0);
 
   const selectedWallet =
-    store.walletTargets.find((w) => w.id === store.selectedWalletId) ?? store.walletTargets[0]!;
+    store.walletTargets.find((w) => w.id === store.selectedWalletId) ?? store.walletTargets[0];
 
   const filteredWallets = store.walletQuery.trim()
     ? store.walletTargets.filter(
@@ -94,7 +95,7 @@ export function AdminPagos() {
         <div className={styles.s2}>
           <aside className={styles.s3}>
             <div className={styles.s4}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s5} />
+              <img src={domix_logo_blanco} alt="Domix" className={styles.s5} />
             </div>
             <div className={styles.s6}>
               <div className={styles.s7}>Operación</div>
@@ -126,7 +127,7 @@ export function AdminPagos() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span className={styles.s9}>Pedidos en vivo</span>
-                <span className={styles.s11}>5</span>
+                <NavBadge tipo="pedidos" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/cali" className={styles.s8}>
                 <BusFront
@@ -181,7 +182,7 @@ export function AdminPagos() {
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
                 </svg>
                 <span className={styles.s9}>Bandeja WhatsApp</span>
-                <span className={styles.s11}>3</span>
+                <NavBadge tipo="bandeja" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/solicitudes" className={styles.s8}>
                 <svg
@@ -201,7 +202,7 @@ export function AdminPagos() {
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
                 <span className={styles.s9}>Solicitudes</span>
-                <span className={styles.s11}>4</span>
+                <NavBadge tipo="solicitudes" className={styles.s11} />
               </RouterLink>
             </div>
             <div className={styles.s6}>
@@ -285,10 +286,16 @@ export function AdminPagos() {
               </RouterLink>
             </div>
             <div className={styles.s13}>
-              <span className={styles.s14}>MA</span>
+              <span className={styles.s14}>
+                <SesionIniciales />
+              </span>
               <div className={styles.s15}>
-                <div className={styles.s16}>Manuelle</div>
-                <div className={styles.s17}>Super admin</div>
+                <div className={styles.s16}>
+                  <SesionNombre />
+                </div>
+                <div className={styles.s17}>
+                  <SesionRol />
+                </div>
               </div>
             </div>
           </aside>
@@ -398,7 +405,7 @@ export function AdminPagos() {
                           <td className={styles.s38}>{copFormatter(payout.monto)}</td>
                           <td className={styles.s38}>
                             {payout.dispersado ? (
-                              <span style={{ fontSize: 12, fontWeight: 700, color: '#0A7B56' }}>
+                              <span style={{ fontSize: 12, fontWeight: 700, color: '#6FD39F' }}>
                                 ✓ {payout.referencia}
                               </span>
                             ) : (
@@ -503,7 +510,7 @@ export function AdminPagos() {
                   />
                 </label>
                 {filteredWallets.slice(0, 2).map((target) => {
-                  const selected = target.id === selectedWallet.id;
+                  const selected = target.id === selectedWallet?.id;
                   const initials = target.name
                     .split(/\s+/)
                     .slice(0, 2)
@@ -516,7 +523,7 @@ export function AdminPagos() {
                       onClick={() => panelActions.selectWalletTarget(target.id)}
                       className={styles.s52}
                       style={{
-                        border: selected ? '1.5px solid #2B5B82' : '1px solid transparent',
+                        border: selected ? '1.5px solid #7CC243' : '1px solid transparent',
                         cursor: 'pointer',
                         width: '100%',
                         textAlign: 'left',
@@ -558,7 +565,7 @@ export function AdminPagos() {
                       borderRadius: '22px',
                       fontSize: '14px',
                       fontWeight: '600',
-                      color: '#0E2238',
+                      color: '#F5F5F4',
                       background: `${b1}`,
                     }}
                   >
@@ -580,7 +587,7 @@ export function AdminPagos() {
                       borderRadius: '22px',
                       fontSize: '14px',
                       fontWeight: '600',
-                      color: '#0E2238',
+                      color: '#F5F5F4',
                       background: `${b2}`,
                     }}
                   >
@@ -609,6 +616,10 @@ export function AdminPagos() {
                     const digits = Number.parseInt(montoText.replace(/[^\d]/g, ''), 10) || 0;
                     if (digits <= 0) {
                       toast('Ingresa un monto mayor a $0.', 'warn');
+                      return;
+                    }
+                    if (!selectedWallet) {
+                      toast('Busca y elige a quién abonar o descontar.', 'warn');
                       return;
                     }
                     const signed = bono ? digits : -digits;

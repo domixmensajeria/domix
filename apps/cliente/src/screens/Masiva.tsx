@@ -11,7 +11,7 @@ export function Masiva() {
   const { toast } = useDomixFeedback();
   const navigate = useNavigate();
   const [negocio, setNegocio] = useState('Variedades del Pacífico');
-  const [contacto, setContacto] = useState('Yuli Riascos');
+  const [contacto, setContacto] = useState(() => localStorage.getItem('domix_cliente_nombre') ?? '');
   const [nit, setNit] = useState('');
   const [whatsapp, setWhatsapp] = useState('315 555 0149');
   const [recogida, setRecogida] = useState('Centro, Calle 2 #5-14');

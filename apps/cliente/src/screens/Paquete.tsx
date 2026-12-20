@@ -1,21 +1,37 @@
+import { normTel } from '@domix/core';
 import { useDomixFeedback } from '@domix/ui';
-import { Fragment, useRef, useState } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { Fragment } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowLeft, Minus, NotebookPen, Plus, User } from 'lucide-react';
 import { img_49809b3d } from '@domix/assets';
 import styles from './Paquete.module.css';
 import { usePaqueteLogic } from './Paquete.logic';
 
 export function Paquete() {
-  const { mas, menos, ofertaTxt, ques, tams, total } = usePaqueteLogic();
+  const { mas, menos, ofertaTxt, ques, tams, total, draft, update, cot } = usePaqueteLogic();
   const { toast } = useDomixFeedback();
-  const photoRef = useRef<HTMLInputElement | null>(null);
-  const [receiver, setReceiver] = useState('Paola Riascos');
-  const [receiverPhone, setReceiverPhone] = useState('318 555 0164');
-  const [notes, setNotes] = useState(
-    'Casa azul, al lado de la bodega. Timbre dañado, por favor llamar.',
-  );
-  const [photoName, setPhotoName] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const { receiverName: receiver, receiverPhone, notes } = draft;
+  const setReceiver = (v: string) => update({ receiverName: v });
+  const setReceiverPhone = (v: string) => update({ receiverPhone: v });
+  const setNotes = (v: string) => update({ notes: v });
+
+  const continuar = () => {
+    if (!cot.listo) {
+      toast('Primero elige dónde recogemos y dónde entregamos.', 'warn');
+      navigate('/pedir');
+      return;
+    }
+    if (receiver.trim().length < 2) {
+      toast('Escribe el nombre de quien recibe.', 'warn');
+      return;
+    }
+    if (normTel(receiverPhone).length !== 10) {
+      toast('El celular de quien recibe debe tener 10 dígitos.', 'warn');
+      return;
+    }
+    navigate('/pedir/pago');
+  };
   return (
     <>
       <div className={styles.s1}>
@@ -30,7 +46,7 @@ export function Paquete() {
               />
             </RouterLink>
             <h1 className={styles.s5}>Cuéntanos qué es</h1>
-            <span className={styles.s6}>2 de 3</span>
+            <span className={styles.s6}>3 de 4</span>
           </div>
           <div role="group" aria-label="Qué envías" className={styles.s7}>
             {(ques as any[]).map((q: any, _i: number) => (
@@ -118,6 +134,7 @@ export function Paquete() {
                 value={receiver}
                 onChange={(e) => setReceiver(e.target.value)}
                 aria-label="Quién recibe"
+                placeholder="Nombre de quien recibe"
                 className={styles.s13}
               />
               <span className={styles.s6}>Recibe</span>
@@ -141,6 +158,8 @@ export function Paquete() {
                 value={receiverPhone}
                 onChange={(e) => setReceiverPhone(e.target.value)}
                 aria-label="Celular de quien recibe"
+                placeholder="Celular de 10 dígitos"
+                inputMode="tel"
                 className={styles.s15}
               />
             </label>
@@ -154,52 +173,13 @@ export function Paquete() {
               <textarea
                 rows={2}
                 aria-label="Indicaciones"
+                placeholder="Referencias para encontrar la dirección"
                 className={styles.s17}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
             </label>
           </div>
-          <input
-            ref={photoRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            style={{ display: 'none' }}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                setPhotoName(file.name);
-                toast(`Foto "${file.name}" adjuntada al pedido.`, 'success');
-              }
-            }}
-          />
-          <button type="button" onClick={() => photoRef.current?.click()} className={styles.s18}>
-            <span className={styles.s19}>
-              <svg
-                aria-hidden="true"
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s20}
-              >
-                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
-                <circle cx="12" cy="13" r="3"></circle>
-              </svg>
-            </span>
-            <span className={styles.s21}>
-              <span className={styles.s22}>
-                {photoName ? `Foto lista: ${photoName}` : 'Agrega una foto'}
-              </span>
-              <span className={styles.s23}>Así Jhon sabe qué buscar</span>
-            </span>
-            <Plus size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </button>
           <div className={styles.s24}>
             <div className={styles.s21}>
               <div className={styles.s25}>Pon tu precio</div>
@@ -215,9 +195,14 @@ export function Paquete() {
           </div>
         </div>
         <div className={styles.s29}>
-          <RouterLink to="/pedir/pago" className={styles.s30}>
+          <button
+            type="button"
+            onClick={continuar}
+            className={styles.s30}
+            style={{ border: 0, font: 'inherit', cursor: 'pointer', width: '100%' }}
+          >
             <span>Ir a pagar</span>
-          </RouterLink>
+          </button>
         </div>
       </div>
     </>

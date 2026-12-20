@@ -1,21 +1,33 @@
+import { PedidoActivo } from '../lib/pedidoActivo';
+import { BarraFlotante } from '../lib/BarraFlotante';
 import { BannerCarousel, type BannerSlide, useDomixFeedback } from '@domix/ui';
 import { useMemo, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
-import { ChevronDown, ScanLine, User } from 'lucide-react';
+import { ChevronDown, ScanLine } from 'lucide-react';
 import {
-  img_ba504eb2,
   img_c43c287c,
-  img_f2f43f45,
-  img_f56f6ab7,
-  img_fbe41948,
 } from '@domix/assets';
+import { usePedidoDraft } from '../lib/pedidoDraft';
 import styles from './Main.module.css';
+import { PideAhora } from '../lib/PideAhora';
 
 export function Main() {
   const { openModal, toast } = useDomixFeedback();
   const navigate = useNavigate();
   const [city, setCity] = useState<'Buenaventura' | 'Cali'>('Buenaventura');
-  const [address, setAddress] = useState('Centro, Cra. 3');
+  const [address, setAddress] = useState(
+    () => sessionStorage.getItem('domix_pickup_address') || 'Buenaventura',
+  );
+  const nombreCompleto = localStorage.getItem('domix_cliente_nombre') ?? '';
+  const nombre = nombreCompleto.split(' ')[0] ?? '';
+  const iniciales =
+    nombreCompleto
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join('') || '··';
+  const [{ ultimo }] = usePedidoDraft();
 
   const bannerSlides: readonly BannerSlide[] = useMemo(
     () => [
@@ -56,7 +68,7 @@ export function Main() {
         id: 'comunidad-top',
         badge: 'Top 3 & Puntos',
         title: 'Gana en tu Wallet Domix',
-        subtitle: 'Jhon R., María M. y Luis S. lideran la semana.',
+        subtitle: 'Suma puntos con cada pedido y úsalos como saldo.',
         ctaText: 'Ver mis puntos',
         gradient: 'linear-gradient(135deg, #111111 0%, #242424 100%)',
         imageUrl: '/banners/banner-domicilios.jpg',
@@ -123,9 +135,9 @@ export function Main() {
       <div className={styles.s1}>
         <div className={styles.s2}>
           <header className={styles.s3}>
-            <span className={styles.s4}>YR</span>
+            <span className={styles.s4}>{iniciales}</span>
             <button type="button" onClick={openLocationPicker} className={styles.s5}>
-              <span className={styles.s6}>Hola, Yuli · {city}</span>
+              <span className={styles.s6}>{nombre ? `Hola, ${nombre}` : 'Hola'} · {city}</span>
               <span className={styles.s7}>
                 {`${address} `}
                 <ChevronDown
@@ -155,7 +167,7 @@ export function Main() {
               <span className={styles.s10}></span>
             </RouterLink>
           </header>
-          <RouterLink to="/pedir" className={styles.s11}>
+          <RouterLink to="/pedir?buscar=1" className={styles.s11}>
             <svg
               aria-hidden="true"
               width="19"
@@ -181,27 +193,18 @@ export function Main() {
               />
             </span>
           </RouterLink>
-          <RouterLink to="/seguimiento/:code" className={styles.s15}>
-            <span className={styles.s16}>En camino</span>
-            <span className={styles.s17}>Llega en 8 min</span>
-            <span className={styles.s18}>Domicilio a Zona Pesquera</span>
-            <span className={styles.s19}>
-              <div role="img" aria-label="Paso 3 de 4" className={styles.s20}>
-                <span className={styles.s21}></span>
-                <span className={styles.s22}></span>
-                <span className={styles.s21}></span>
-                <span className={styles.s22}></span>
-                <span className={styles.s23}></span>
-                <span className={styles.s24}></span>
-                <span className={styles.s25}></span>
-              </div>
-            </span>
-            <span className={styles.s26}>
-              <div role="img" aria-label="Moto en camino" className={styles.s27}>
-                <img src={img_c43c287c} alt="" className={styles.s28} />
-              </div>
-            </span>
-          </RouterLink>
+          {ultimo ? (
+            <RouterLink to={`/seguimiento/${ultimo.codigo}`} className={styles.s15}>
+              <span className={styles.s16}>Tu último pedido</span>
+              <span className={styles.s17}>{ultimo.codigo}</span>
+              <span className={styles.s18}>Toca para ver dónde va</span>
+              <span className={styles.s26}>
+                <div role="img" aria-label="Moto en camino" className={styles.s27}>
+                  <img src={img_c43c287c} alt="" className={styles.s28} />
+                </div>
+              </span>
+            </RouterLink>
+          ) : null}
           <section>
             <h2 className={styles.s29}>
               Pide ahora
@@ -209,93 +212,12 @@ export function Main() {
                 Ver todo
               </RouterLink>
             </h2>
-            <div className={styles.s31}>
-              <RouterLink to="/pedir?tipo=domicilio" className={styles.s32}>
-                <img src={img_ba504eb2} alt="" className={styles.s33} />
-                <span className={styles.s34}>Domicilios</span>
-                <span className={styles.s35}>$6.000</span>
-              </RouterLink>
-              <RouterLink to="/pedir?tipo=mandado" className={styles.s32}>
-                <img src={img_f2f43f45} alt="" className={styles.s33} />
-                <span className={styles.s34}>Mandados</span>
-                <span className={styles.s35}>$5.000 base</span>
-              </RouterLink>
-              <RouterLink to="/cali" className={styles.s32}>
-                <img src={img_fbe41948} alt="" className={styles.s33} />
-                <span className={styles.s34}>Viajes a Cali</span>
-                <span className={styles.s35}>$70.000</span>
-              </RouterLink>
-              <RouterLink to="/masiva" className={styles.s32}>
-                <img src={img_f56f6ab7} alt="" className={styles.s33} />
-                <span className={styles.s34}>Distribución Masiva</span>
-                <span className={styles.s35}>B2B $4.000</span>
-              </RouterLink>
-            </div>
+            <PedidoActivo />
+            <PideAhora />
           </section>
           <BannerCarousel ariaLabel="Destacados de la comunidad Domix" slides={bannerSlides} />
         </div>
-        <nav aria-label="Principal" className={styles.s41}>
-          <RouterLink to="/" aria-current="page" className={styles.s42}>
-            <svg
-              aria-hidden="true"
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s9}
-            >
-              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
-              <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            </svg>
-            Inicio
-          </RouterLink>
-          <RouterLink to="/logistica" aria-label="Logística" className={styles.s43}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s9}
-            >
-              <path d="M12 10.189V14"></path>
-              <path d="M12 2v3"></path>
-              <path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"></path>
-              <path d="M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76"></path>
-              <path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/pedidos" aria-label="Actividad" className={styles.s43}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s9}
-            >
-              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path>
-              <path d="M14 8H8"></path>
-              <path d="M16 12H8"></path>
-              <path d="M13 16H8"></path>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/cuenta" aria-label="Cuenta" className={styles.s43}>
-            <User size={21} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-        </nav>
+        <BarraFlotante />
       </div>
     </>
   );

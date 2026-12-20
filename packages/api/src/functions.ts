@@ -1,6 +1,11 @@
 import { normTel } from '@domix/core/format';
 import { getSupabaseClient } from './client';
-import { clienteWompiCrearPagoServicio, clienteWompiCrearRecarga, wompiCrearRecarga } from './rpcs';
+import {
+  caliWompiCrearPago,
+  clienteWompiCrearPagoServicio,
+  clienteWompiCrearRecarga,
+  wompiCrearRecarga,
+} from './rpcs';
 import { getSession, setDeviceToken, setSession, type DomixSession } from './storage';
 
 type EnvMeta = { env?: Record<string, string | undefined> };
@@ -45,10 +50,11 @@ async function invokeFn<T = unknown>(
 }
 
 /** Edge Function `verificar-telefono`: usa `{ accion: 'enviar' | 'comprobar', telefono, ... }`. */
-export const verificarTelefonoEnviar = (phone: string) =>
+export const verificarTelefonoEnviar = (phone: string, canal?: 'whatsapp' | 'sms') =>
   invokeFn<{ ok: boolean; provisional?: boolean; omitido?: boolean }>('verificar-telefono', {
     accion: 'enviar',
     telefono: normTel(phone),
+    ...(canal ? { canal } : {}),
   });
 
 export async function verificarTelefonoConfirmar(
@@ -87,7 +93,7 @@ export const registroConductor = (
     | 'enviar'
     | 'estado',
   payload: Record<string, unknown> = {},
-) => invokeFn('registro-conductor', { action, ...payload });
+) => invokeFn('registro-conductor', { accion: action, ...payload });
 
 /** Edge Function `wompi-firma`: recibe `{ reference, tracking_code? }` y devuelve `{ ok, url }`. */
 export const wompiFirmar = (reference: string, trackingCode?: string) =>
@@ -103,6 +109,15 @@ function extractWompiRef(raw: unknown): string | null {
     return typeof ref === 'string' && ref.trim() ? ref.trim() : null;
   }
   return null;
+}
+
+/** Abono de un puesto a Cali (`DXV-...`) -> checkout firmado de Wompi. */
+export async function iniciarPagoCaliWompi(codigo: string, telefono: string) {
+  const created = await caliWompiCrearPago(codigo, normTel(telefono));
+  const ref = extractWompiRef(created.data);
+  if (created.error || !ref)
+    return { data: null as { ok: boolean; url: string } | null, error: created.error };
+  return wompiFirmar(ref);
 }
 
 /** Recarga de billetera de cliente (`DXC-...`) -> checkout firmado de Wompi. */

@@ -1,0 +1,416 @@
+.pagina {
+  --fondo: #0b0b0c;
+  --control: #161618;
+  --borde: #2a2a2d;
+  --texto: #f5f5f4;
+  --suave: #a3a3a6;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+}
+.claro {
+  --fondo: #fff;
+  --control: #f5f5f3;
+  --borde: #dededa;
+  --texto: #111112;
+  --suave: #5f5f63;
+}
+
+/* Foto a sangre con logo, aviso de WhatsApp y una sola frase. */
+.vitrina {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  min-height: 600px;
+  box-sizing: border-box;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 3.4vw, 52px);
+  color: #fff;
+  background: #0b0b0c;
+}
+.fondo {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.vitrina::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(70% 46% at 0% 0%, rgba(11, 11, 12, 0.82), transparent),
+    linear-gradient(180deg, rgba(11, 11, 12, 0.12) 40%, rgba(11, 11, 12, 0.94) 88%);
+}
+.logo {
+  width: clamp(130px, 12vw, 176px);
+  height: auto;
+}
+.notificacion {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(310px, 100%);
+  box-sizing: border-box;
+  margin-bottom: 26px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(22, 22, 24, 0.62);
+  backdrop-filter: blur(16px);
+  animation: subir 5s ease-in-out infinite;
+}
+.notificacion i {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #25d366;
+}
+.notificacion p {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.notificacion b {
+  display: flex;
+  justify-content: space-between;
+}
+.notificacion small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #c9c9cc;
+}
+.vitrina h2 {
+  margin: 0;
+  max-width: 14ch;
+  text-wrap: balance;
+  font-size: clamp(38px, 4.4vw, 66px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 88px 28px 76px;
+}
+.tema {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--control);
+  color: var(--texto);
+  cursor: pointer;
+}
+.panel form {
+  width: min(380px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.panel h1 {
+  margin: 0;
+  font-size: 42px;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.sub {
+  margin: -8px 0 14px;
+  color: var(--suave);
+}
+.google,
+.entrar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 58px;
+  border-radius: 29px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.google {
+  border: 1.5px solid var(--borde);
+  background: none;
+  color: inherit;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--suave);
+}
+.campo input {
+  height: 54px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 1.5px solid var(--borde);
+  border-radius: 16px;
+  outline: 0;
+  background: var(--control);
+  color: var(--texto);
+  font: inherit;
+  font-size: 16px;
+}
+.campo input:focus {
+  border-color: #7cc243;
+}
+.entrar {
+  margin-top: 6px;
+  border: 0;
+  background: #7cc243;
+  color: #0b0b0c;
+}
+.entrar:hover {
+  background: #8bd350;
+}
+.entrar:disabled {
+  opacity: 0.6;
+}
+.error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ff7a64;
+}
+.claro .error {
+  color: #b3321c;
+}
+.alternos {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.alternos button,
+.alternos a {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.alternos a {
+  color: var(--suave);
+}
+.alternos button:hover,
+.alternos a:hover {
+  text-decoration: underline;
+}
+.pie {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--borde);
+  text-align: center;
+  font-size: 15px;
+  color: var(--suave);
+}
+.pie a {
+  color: var(--texto);
+  font-weight: 800;
+}
+.panel footer {
+  position: absolute;
+  bottom: 26px;
+  font-size: 12.5px;
+  color: var(--suave);
+}
+.panel footer a {
+  color: inherit;
+}
+
+/* Ingreso del cliente: Google o celular, y código de seis dígitos. */
+.separador {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 2px 0;
+  font-size: 13.5px;
+  color: var(--suave);
+}
+.separador::before,
+.separador::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--borde);
+}
+.volver {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--suave);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.volver:hover {
+  color: var(--texto);
+}
+.sello {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 19px;
+  background: var(--texto);
+  color: var(--fondo);
+}
+.sub b {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.codigo {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 9px;
+}
+/* Un solo campo invisible encima: así el celular autocompleta y se puede pegar el código. */
+.codigo input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+.codigo span {
+  display: grid;
+  place-items: center;
+  height: 68px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--borde);
+  border-radius: 18px;
+  background: var(--control);
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s;
+}
+.codigo input:focus ~ span[data-aqui='true'] {
+  border-color: var(--texto);
+  box-shadow: 0 0 0 1.5px var(--texto);
+}
+.codigo span[data-lleno='true'] {
+  border-color: #7cc243;
+}
+.reenvio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 6px 0 18px;
+  border-radius: 18px;
+  background: var(--control);
+  font-size: 14.5px;
+  color: var(--suave);
+}
+.reenvio button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.reenvio button:disabled {
+  color: var(--suave);
+  opacity: 0.7;
+  cursor: default;
+}
+
+/* Celular y tablet vertical: la foto queda arriba y el formulario sube sobre ella. */
+@media (max-width: 900px) {
+  .pagina.pagina {
+    display: block;
+    padding: 0 !important;
+  }
+  .vitrina {
+    position: relative;
+    height: max(330px, 42vh);
+    min-height: 0;
+    padding: 24px 22px 54px;
+  }
+  .vitrina h2 {
+    display: none;
+  }
+  .fondo {
+    object-position: 50% 16%;
+  }
+  .vitrina::after {
+    background:
+      radial-gradient(80% 70% at 0% 0%, rgba(11, 11, 12, 0.8), transparent),
+      linear-gradient(180deg, transparent 50%, rgba(11, 11, 12, 0.7));
+  }
+  .logo {
+    width: 116px;
+  }
+  .notificacion {
+    margin: 0;
+  }
+  .panel {
+    z-index: 1;
+    margin-top: -30px;
+    padding: 34px 22px 84px;
+    border-radius: 30px 30px 0 0;
+    background: var(--fondo);
+  }
+  .panel h1 {
+    font-size: 36px;
+  }
+}
+@keyframes subir {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notificacion {
+    animation: none;
+  }
+}

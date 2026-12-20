@@ -1,232 +1,212 @@
 import { caliCambiarEstadoSalida, caliMarcarAbordado } from '@domix/api';
-import { useDomixFeedback } from '@domix/ui';
-import { Fragment, useState } from 'react';
-import { Link as RouterLink } from 'react-router';
-import { Banknote, BusFront, QrCode } from 'lucide-react';
-import { img_bc39efbf } from '@domix/assets';
-import styles from './PlacaSalida.module.css';
-import { usePlacaSalidaLogic } from './PlacaSalida.logic';
+import { copFormatter } from '@domix/core/format';
+import { Carro, useDomixFeedback } from '@domix/ui';
+import { CalendarPlus, QrCode } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import s from '../lib/app.module.css';
+import { useCourierSession } from '../lib/CourierSessionProvider';
+import { Escaner, puedeEscanear } from '../lib/Escaner';
+import { Manifiesto } from '../lib/Manifiesto';
+import { Marco, Portada } from '../lib/Marco';
+import { cuandoSale, horaLarga, useMisSalidas } from '../lib/placa';
+import c from './PlacaSalida.module.css';
 
 export function PlacaSalida() {
-  const { abord, pax, pct } = usePlacaSalidaLogic();
   const { openModal, toast } = useDomixFeedback();
-  const [tripStarted, setTripStarted] = useState(false);
+  const { session } = useCourierSession();
+  const { datos, actual, recargar } = useMisSalidas();
+  const [escaneando, setEscaneando] = useState(false);
+  const [puesto, setPuesto] = useState<number | null>(null);
+  const pax = actual?.pasajeros ?? [];
+  const abordados = pax.filter((p) => p.estado === 'abordado').length;
+  const enRuta = actual?.estado === 'en_ruta';
 
-  const handleStartTrip = () => {
+  const cambiarEstado = () => {
+    if (!actual) return;
     openModal({
-      badge: 'Corredor Buenaventura → Cali',
-      title: tripStarted ? 'Viaje en ruta' : 'Iniciar viaje hacia Cali',
-      subtitle: 'Se notificará a todos los pasajeros abordados y al panel de despacho.',
+      title: enRuta ? '¿Ya llegaste?' : `Salir hacia ${actual.destino}`,
+      subtitle: enRuta
+        ? 'El viaje queda cerrado y pasa a Pagos.'
+        : 'Tus pasajeros ven que el viaje empezó.',
       summaryRows: [
-        { label: 'Ocupación actual', value: String(abord) },
-        { label: 'Vehículo', value: 'Placa blanca WXK 482' },
+        { label: 'A bordo', value: `${abordados} de ${pax.length}` },
+        { label: 'Vehículo', value: actual.placa ?? 'Por asignar' },
       ],
-      confirmLabel: tripStarted ? 'Confirmar arribo a Cali' : 'Salir ahora',
+      confirmLabel: enRuta ? 'Sí, llegamos' : 'Salir ahora',
       onConfirm: async () => {
-        await caliCambiarEstadoSalida({ estado: tripStarted ? 'completado' : 'en_ruta' }).catch(
-          () => undefined,
-        );
-        setTripStarted((prev) => !prev);
+        const { data, error } = await caliCambiarEstadoSalida({
+          p_id: actual.id,
+          p_estado: enRuta ? 'completada' : 'en_ruta',
+        });
+        const r = data as { ok?: boolean } | null;
+        if (error || r?.ok === false)
+          throw new Error(error?.message ?? 'No se pudo cambiar el estado del viaje.');
+        await recargar();
         toast(
-          tripStarted
-            ? 'Viaje marcado como finalizado. Liquidación lista en Pagos.'
-            : 'Salida iniciada hacia Cali. Buen viaje.',
+          enRuta ? 'Viaje terminado. Revisa tu dinero en Pagos.' : 'Salida iniciada. Buen viaje.',
           'success',
         );
       },
     });
   };
 
-  const handleScanTicket = () => {
+  const abordar = async (codigo: string): Promise<boolean> => {
+    const { error } = await caliMarcarAbordado({ p_codigo: codigo });
+    if (error) {
+      toast('No se pudo marcar al pasajero a bordo.', 'warn');
+      return false;
+    }
+    await recargar();
+    return true;
+  };
+
+  const validar = () => {
+    if (puedeEscanear()) return setEscaneando(true);
     openModal({
-      badge: 'Validación de abordaje',
-      title: 'Escanear o ingresar ticket QR',
-      subtitle: 'Valida el código del pasajero para marcarlo a bordo.',
-      fields: [
-        {
-          name: 'codigo',
-          label: 'Código ticket Domix Cali',
-          defaultValue: 'CAL-9412',
-          required: true,
-        },
-      ],
+      title: 'Código del pase',
+      subtitle: 'Escribe el código que muestra el pasajero.',
+      fields: [{ name: 'codigo', label: 'Código', placeholder: 'DX-', required: true }],
       confirmLabel: 'Validar pasajero',
       onConfirm: async (v) => {
-        const code = (v.codigo ?? 'CAL-9412').toUpperCase();
-        await caliMarcarAbordado({ codigo: code }).catch(() => undefined);
-        toast(`Ticket ${code} validado. Pasajero autorizado a bordo.`, 'success');
+        const codigo = (v.codigo ?? '').trim().toUpperCase();
+        if (!pax.some((p) => p.codigo === codigo))
+          throw new Error('Ese pase no es de esta salida.');
+        if (await abordar(codigo)) toast(`Pase ${codigo} validado. Pasajero a bordo.`, 'success');
       },
     });
   };
+
+  if (!actual) {
+    return (
+      <Marco>
+        <div role="main" className={s.hoja}>
+          <Portada
+            foto="carretera"
+            foco="50% 45%"
+            alto
+            titulo={
+              datos
+                ? `Hola, ${session?.firstName ?? 'conductor'}. ¿Cuándo sales?`
+                : 'Cargando tu viaje…'
+            }
+            texto={
+              datos ? 'Publica tu salida y los pasajeros reservan su puesto desde la app.' : ''
+            }
+          >
+            {datos ? (
+              <Link to="/cali/programar" className={`${s.boton} ${c.publicar}`}>
+                <CalendarPlus size={20} aria-hidden="true" /> Publicar una salida
+              </Link>
+            ) : null}
+          </Portada>
+        </div>
+      </Marco>
+    );
+  }
+
+  const elegido = pax.find((p) => p.puesto === puesto) ?? null;
+  const porCobrar = pax
+    .filter((p) => p.estado !== 'abordado')
+    .reduce((t, p) => t + Number(p.saldo ?? 0), 0);
   return (
-    <>
-      <div className={styles.s1}>
-        <main className={styles.s2}>
-          <div>
-            <div className={styles.s3}>Hola, Óscar</div>
-            <h1 className={styles.s4}>Sales a las 2:00 p. m.</h1>
+    <Marco>
+      {escaneando ? (
+        <Escaner
+          cerrar={() => setEscaneando(false)}
+          onCodigo={(codigo) => {
+            setEscaneando(false);
+            if (!pax.some((p) => p.codigo === codigo))
+              return void toast(`El pase ${codigo} no es de esta salida.`, 'warn');
+            void abordar(codigo).then((ok) => ok && toast(`Pase ${codigo} validado.`, 'success'));
+          }}
+        />
+      ) : null}
+      <div role="main" className={`${s.hoja} ${c.viaje}`}>
+        <section className={c.escena}>
+          <header>
+            <span className={s.dato} data-gris={enRuta ? undefined : true}>
+              {enRuta ? 'En ruta' : cuandoSale(actual.hora)}
+            </span>
+            <h1 className={s.titulo}>
+              {actual.origen}
+              <br />a {actual.destino}
+            </h1>
+            <p className={s.suave}>
+              {horaLarga(actual.hora)}
+              {actual.hora_fin ? `, esperas hasta las ${horaLarga(actual.hora_fin)}` : ''} ·{' '}
+              {actual.placa ?? 'Sin placa'}
+            </p>
+          </header>
+          <div className={c.carro}>
+            <Carro
+              total={actual.puestos_totales}
+              encendidos={pax.map((p) => p.puesto)}
+              elegido={puesto}
+              onElegir={setPuesto}
+            />
           </div>
-          <div className={styles.s5}>
-            <div className={styles.s6}>
-              <div className={styles.s7}>
-                <div className={styles.s8}>WXK 482</div>
-                <div className={styles.s9}>BUENAVENTURA</div>
-              </div>
-              <div role="img" aria-label="Tu van" className={styles.s10}>
-                <img src={img_bc39efbf} alt="" className={styles.s11} />
-              </div>
+          <p className={c.leyenda} aria-live="polite">
+            {elegido
+              ? `Puesto ${elegido.puesto}: ${elegido.nombre}, ${elegido.estado === 'abordado' ? 'ya está a bordo' : `debe ${copFormatter(Number(elegido.saldo ?? 0))}`}`
+              : puesto
+                ? `El puesto ${puesto} está libre`
+                : `${pax.length} de ${actual.puestos_totales} puestos reservados`}
+          </p>
+        </section>
+        <div className={s.col}>
+          <div className={`${s.caja} ${s.datos}`}>
+            <div>
+              <b>
+                {abordados} de {pax.length}
+              </b>
+              <span>a bordo</span>
             </div>
-            <div className={styles.s12}>
-              <span>Buenaventura</span>
-              <span className={styles.s13}>117 km</span>
-              <span>Cali</span>
+            <div>
+              <b>{copFormatter(porCobrar)}</b>
+              <span>por cobrar</span>
             </div>
-            <div className={styles.s14}>
-              <svg
-                role="img"
-                aria-label="Recorrido real por carretera entre Buenaventura y Cali, 117 kilómetros"
-                width="100%"
-                height="40"
-                viewBox="0 0 320 72"
-                preserveAspectRatio="none"
-                fill="none"
-              >
-                <path
-                  d="M0 66C40 65 70 62 104 52C132 44 140 48 160 42C186 34 204 8 226 8C244 8 256 34 320 38L320 72L0 72Z"
-                  fill="#D9C6A4"
-                  opacity=".32"
-                ></path>
-                <path
-                  d="M0 66C40 65 70 62 104 52C132 44 140 48 160 42C186 34 204 8 226 8C244 8 256 34 320 38"
-                  stroke="#0E2238"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                ></path>
-              </svg>
-            </div>
-            <div className={styles.s15}>
-              <span>Esperas hasta las 2:30</span>
-              <b className={styles.s16}>4 de 11 puestos</b>
+            <div>
+              <b>{copFormatter(pax.length * Number(actual.ganancia_por_pasajero ?? 0))}</b>
+              <span>para ti</span>
             </div>
           </div>
-          <section>
-            <div className={styles.s17}>
-              <h2 className={styles.s18}>Pasajeros</h2>
-              <span className={styles.s19}>{abord}</span>
-            </div>
-            <div className={styles.s20}>
-              <span
-                style={{
-                  display: 'block',
-                  height: '6px',
-                  borderRadius: '3px',
-                  background: '#B5CE9E',
-                  width: `${pct}`,
-                  transition: 'width .3s',
-                }}
-              ></span>
-            </div>
-            {(pax as any[]).map((p: any, _i: number) => (
-              <Fragment key={_i}>
-                <div className={styles.s21}>
-                  <span className={styles.s22}>{p.s}</span>
-                  <div className={styles.s23}>
-                    <div className={styles.s24}>{p.n}</div>
-                    <div className={styles.s25}>{p.t}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={p.tg}
-                    aria-pressed={p.on}
-                    style={{
-                      border: '0',
-                      font: 'inherit',
-                      cursor: 'pointer',
-                      textDecoration: 'none',
-                      boxSizing: 'border-box',
-                      height: '44px',
-                      paddingLeft: '14px',
-                      paddingRight: '14px',
-                      borderRadius: '22px',
-                      fontSize: '13px',
-                      fontWeight: '600',
-                      whiteSpace: 'nowrap',
-                      background: `${p.bg}`,
-                      color: `${p.fg}`,
-                      transition: 'background .2s',
-                    }}
-                  >
-                    {p.l}
-                  </button>
-                </div>
-              </Fragment>
-            ))}
-          </section>
-          <div className={styles.s26}>
-            <button type="button" onClick={handleStartTrip} className={styles.s27}>
-              {tripStarted ? 'En ruta · Marcar llegada' : 'Iniciar viaje'}
-            </button>
+          <div className={s.grupo}>
             <button
               type="button"
-              onClick={handleScanTicket}
-              aria-label="Escanear QR del ticket"
-              className={styles.s28}
+              onClick={cambiarEstado}
+              disabled={!enRuta && pax.length === 0}
+              className={s.boton}
             >
-              <QrCode size={22} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
+              {enRuta ? 'Marcar llegada' : pax.length ? 'Iniciar viaje' : 'Esperando pasajeros'}
             </button>
+            {pax.length && !enRuta ? (
+              <button
+                type="button"
+                onClick={validar}
+                aria-label="Escanear el pase de un pasajero"
+                className={`${s.redondo} ${c.qr}`}
+              >
+                <QrCode size={26} aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
-        </main>
-        <nav aria-label="Principal" className={styles.s29}>
-          <RouterLink to="/cali" aria-current="page" className={styles.s30}>
-            <BusFront size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-            Mi salida
-          </RouterLink>
-          <RouterLink to="/cali/programar" aria-label="Programar" className={styles.s31}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s32}
-            >
-              <path d="M8 2v4"></path>
-              <path d="M16 2v4"></path>
-              <path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"></path>
-              <path d="M3 10h18"></path>
-              <path d="M16 19h6"></path>
-              <path d="M19 16v6"></path>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/cali/encomienda" aria-label="Carga" className={styles.s31}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s32}
-            >
-              <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path>
-              <path d="M12 22V12"></path>
-              <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"></path>
-              <path d="m7.5 4.27 9 5.15"></path>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/cali/liquidacion" aria-label="Pagos" className={styles.s31}>
-            <Banknote size={21} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-        </nav>
+          <h2 className={s.h2}>Pasajeros</h2>
+          {pax.length ? (
+            <Manifiesto
+              salida={actual}
+              resaltado={puesto}
+              onAbordar={(codigo) => void abordar(codigo)}
+            />
+          ) : (
+            <div className={s.foto}>
+              <img src="/fotos/pasajera.webp" alt="" style={{ objectPosition: '50% 25%' }} />
+              <b>Tu salida ya está publicada</b>
+              <p>Aquí aparece cada persona que aparte su puesto.</p>
+            </div>
+          )}
+        </div>
       </div>
-    </>
+    </Marco>
   );
 }

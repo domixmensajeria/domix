@@ -1,23 +1,44 @@
 import { useSyncExternalStore } from 'react';
-import { copFormatter, cotizarMandado, DEFAULT_PER_SERVICE } from '@domix/core';
+import { cotizarMandado, DEFAULT_PER_SERVICE, quote } from '@domix/core';
 import {
+  liquidarConductorCali,
+  retiros48hPanel,
+  saldoRepartidor,
+  buscarDirecciones,
+  calcularRuta,
   adminAsignarClave,
   ajustarSaldo,
   ajustarSaldoCliente,
   aprobarSolicitudConductor,
   buscarDestinatariosSaldo,
   caliCrearEncomienda,
-  caliProgramarMiSalida,
   crearCuentaPanel,
   crearEntregaMasiva,
   crearSolicitud,
+  getSupabaseClient,
   guardarTarifasSede,
+  listarEquipoPanel,
   rechazarSolicitudConductor,
   registrarDispersion48h,
   toggleUsuarioPanel,
 } from '@domix/api';
 
+export interface PanelDriver {
+  id: string;
+  name: string;
+  phone: string;
+  /** Última posición GPS (solo si reportó en los últimos 5 minutos). */
+  lat: number | null;
+  lon: number | null;
+}
+
 export interface PanelOrder {
+  id: string;
+  createdAt: string;
+  courierId: string | null;
+  /** Punto de recogida, para el mapa. */
+  lat: number | null;
+  lon: number | null;
   code: string;
   meta: string;
   route: string;
@@ -39,9 +60,14 @@ export interface PanelCaliDeparture {
   conductor: string;
   ruta: string;
   ocupacion: string;
+  /** Valor total de los puestos vendidos. */
+  venta: number;
+  /** Abonos ya cobrados por Domix. */
   abono30: number;
   netoConductor: number;
   comisionDomix: number;
+  /** Abonos menos la comisión: lo que Domix le debe enviar al conductor. */
+  enviar48: number;
   estado: 'En ruta' | 'Abordando' | 'Abierta';
   dispersado: boolean;
 }
@@ -168,6 +194,7 @@ export interface PanelState {
   zoneFilter: 'Todas' | 'Isla' | 'Continente';
   orderSearch: string;
   orders: PanelOrder[];
+  drivers: PanelDriver[];
   caliDepartures: PanelCaliDeparture[];
   caliParcels: PanelCaliParcel[];
   masivaBatches: PanelMasivaBatch[];
@@ -189,510 +216,25 @@ export interface PanelState {
   selectedNoticeId: string;
 }
 
-const DRIVERS = ['Kevin Riascos', 'Jhon Mosquera', 'Maryuri Rentería', 'Brayan Cuero'];
-
 const INITIAL_STATE: PanelState = {
   branch: 'Buenaventura',
   zoneFilter: 'Todas',
   orderSearch: '',
-  orders: [
-    {
-      code: 'DMX-4826',
-      meta: 'Turbo · Moto · 4,8 km',
-      route: 'Pueblo Nuevo → Bellavista',
-      payment: 'Cobrar $12.200 en destino',
-      age: '9 min',
-      zone: 'Isla',
-      service: 'encomienda',
-      turbo: true,
-      status: 'Sin repartidor',
-      pin: '6104',
-      totalCop: 12200,
-    },
-    {
-      code: 'DMX-4827',
-      meta: 'Mandado · Base 15 min · 2,1 km',
-      route: 'Centro → Pueblo Nuevo',
-      payment: 'Pagado por tarjeta · $7.500',
-      age: '2 min',
-      zone: 'Isla',
-      service: 'mandado',
-      status: 'Sin repartidor',
-      pin: '3391',
-      totalCop: 7500,
-    },
-    {
-      code: 'DMX-4824',
-      meta: 'Mensajería · 3,4 km',
-      route: 'Terminal Marítimo → Centro',
-      payment: 'Wompi aprobado · $8.900',
-      age: '4 min',
-      zone: 'Isla',
-      service: 'mensajeria',
-      driver: 'Kevin Hurtado',
-      status: 'Buscando',
-      pin: '4812',
-      totalCop: 8900,
-    },
-    {
-      code: 'DMX-4821',
-      meta: 'Domicilio · Turbo',
-      route: 'Centro, Cra. 3 #2-10 → Zona Pesquera',
-      payment: 'Efectivo contra entrega · $9.400',
-      age: '12 min',
-      zone: 'Isla',
-      service: 'domicilio',
-      turbo: true,
-      driver: 'Jhon Mosquera',
-      status: 'En camino',
-      pin: '7390',
-      totalCop: 9400,
-    },
-    {
-      code: 'DMX-4819',
-      meta: 'Domicilio · 5,2 km',
-      route: 'Centro → Independencia',
-      payment: 'Efectivo · $11.600',
-      age: '17 min',
-      zone: 'Continente',
-      service: 'domicilio',
-      driver: 'Maryuri Angulo',
-      status: 'En camino',
-      pin: '2904',
-      totalCop: 11600,
-    },
-    {
-      code: 'DMX-4818',
-      meta: 'Encomienda · 2,4 km',
-      route: 'Bellavista → Zona Pesquera',
-      payment: 'PIN confirmado · $8.400',
-      age: '11:52',
-      zone: 'Isla',
-      service: 'encomienda',
-      driver: 'Carlos Perea',
-      status: 'Entregado',
-      pin: '9042',
-      totalCop: 8400,
-    },
-    {
-      code: 'DMX-4816',
-      meta: 'Domicilio · 1,8 km',
-      route: 'Centro → Centro',
-      payment: 'PIN confirmado · $6.000',
-      age: '11:47',
-      zone: 'Isla',
-      service: 'domicilio',
-      driver: 'Sandra Ocoró',
-      status: 'Entregado',
-      pin: '5180',
-      totalCop: 6000,
-    },
-    {
-      code: 'DMX-4815',
-      meta: 'Mensajería · 6,0 km',
-      route: 'El Piñal → Centro',
-      payment: 'PIN confirmado · $14.600',
-      age: '11:40',
-      zone: 'Isla',
-      service: 'mensajeria',
-      driver: 'Kevin Riascos',
-      status: 'Entregado',
-      pin: '7741',
-      totalCop: 14600,
-    },
-  ],
-  caliDepartures: [
-    {
-      id: 'sal-1',
-      hora: '5:30 a. m.',
-      placa: 'VMQ 735',
-      conductor: 'Luis Caicedo',
-      ruta: 'a Buenaventura',
-      ocupacion: '7 de 11',
-      abono30: 490000,
-      netoConductor: 441000,
-      comisionDomix: 98000,
-      estado: 'En ruta',
-      dispersado: false,
-    },
-    {
-      id: 'sal-2',
-      hora: '2:00 p. m.',
-      placa: 'WXK 482',
-      conductor: 'Óscar Valencia',
-      ruta: 'a Cali',
-      ocupacion: '4 de 11',
-      abono30: 280000,
-      netoConductor: 252000,
-      comisionDomix: 56000,
-      estado: 'Abordando',
-      dispersado: false,
-    },
-    {
-      id: 'sal-3',
-      hora: '4:30 p. m.',
-      placa: 'SRT 190',
-      conductor: 'Nubia Riascos',
-      ruta: 'a Cali',
-      ocupacion: '9 de 11',
-      abono30: 630000,
-      netoConductor: 567000,
-      comisionDomix: 126000,
-      estado: 'Abierta',
-      dispersado: false,
-    },
-    {
-      id: 'sal-4',
-      hora: '6:00 p. m.',
-      placa: 'VMQ 735',
-      conductor: 'Luis Caicedo',
-      ruta: 'a Cali',
-      ocupacion: '0 de 11',
-      abono30: 0,
-      netoConductor: 0,
-      comisionDomix: 0,
-      estado: 'Abierta',
-      dispersado: false,
-    },
-  ],
-  caliParcels: [
-    {
-      guia: 'ENC-4F81',
-      destinatario: 'Ferretería La Quinta, Cali',
-      medidas: '40 × 30 × 30 cm, 8 kg',
-      cobro: 32000,
-      domix30: 9600,
-      estado: 'A bordo',
-    },
-    {
-      guia: 'ENC-4F7C',
-      destinatario: 'Diana Cuero, Cali',
-      medidas: '60 × 40 × 35 cm, 14 kg',
-      cobro: 33500,
-      domix30: 10100,
-      estado: 'A bordo',
-    },
-  ],
-  masivaBatches: [
-    {
-      id: 'MAS-9C40B7',
-      empresa: 'Variedades del Pacífico',
-      titulo: 'Hoy, 8 a 12 · 24 entregas',
-      entregas: 24,
-      completadas: 18,
-      tarifaUnidad: 4000,
-      estado: 'En reparto',
-      zona: 'Centro · Bellavista',
-    },
-    {
-      id: 'MAS-9C3F12',
-      empresa: 'Ferretería El Puerto',
-      titulo: 'Hoy, 10 a 14 · 4 entregas',
-      entregas: 4,
-      completadas: 4,
-      tarifaUnidad: 4500,
-      estado: 'Completado',
-      zona: 'El Piñal · Cascajal',
-    },
-    {
-      id: 'MAS-9C5A08',
-      empresa: 'Tienda Mar y Sol',
-      titulo: 'Mañana, 8 a 12 · 8 entregas',
-      entregas: 8,
-      completadas: 2,
-      tarifaUnidad: 5000,
-      estado: 'Programado',
-      zona: 'Continente · Independencia',
-    },
-  ],
-  threads: [
-    {
-      id: 'thr-lm',
-      initials: 'LM',
-      name: 'Leidy Montaño',
-      phone: '316 402 8819',
-      time: '11:24',
-      preview: 'Necesito un mandado en Supermercados Olímpica hasta Bellavista…',
-      unread: true,
-      aiDraft:
-        '¡Hola Leidy! Claro, tu mandado desde Olímpica a Bellavista tiene base de $5.000 (incluye 15 min de compra gratis) + $1.200/km. ¿Confirmamos recogida ahora?',
-      parsedPickup: 'Olímpica Centro, Buenaventura',
-      parsedDropoff: 'Bellavista Mz 4 Casa 12',
-      parsedService: 'mandado',
-      messages: [
-        {
-          from: 'cliente',
-          text: 'Hola, necesito un mandado en Olímpica del Centro hasta Bellavista, son 4 cosas pequeñas.',
-          time: '11:24',
-        },
-      ],
-    },
-    {
-      id: 'thr-wp',
-      initials: 'WP',
-      name: 'Wilson Perea',
-      phone: '315 889 1022',
-      time: '11:18',
-      preview: 'Buenas, cuánto sale el pasaje a Cali hoy a las 4:30 pm?',
-      unread: true,
-      aiDraft:
-        'Hola Wilson, tenemos salida a Cali hoy a las 4:30 p. m. por $70.000 el puesto en placa blanca. Separas con el 30% ($21.000) por Wompi o Nequi.',
-      parsedPickup: 'Muelle El Piñal, Buenaventura',
-      parsedDropoff: 'Terminal de Cali',
-      parsedService: 'mensajeria',
-      messages: [
-        {
-          from: 'cliente',
-          text: 'Buenas, cuánto sale el pasaje a Cali hoy a las 4:30 pm? Quiero 2 puestos.',
-          time: '11:18',
-        },
-      ],
-    },
-    {
-      id: 'thr-fc',
-      initials: 'FC',
-      name: 'Farmacia Centro',
-      phone: '318 704 3301',
-      time: '11:05',
-      preview: 'Recoger bolsa sellada en Calle 2 para entregar en Clínica Santa Sofía…',
-      unread: true,
-      aiDraft:
-        'Listo Farmacia Centro, ya creamos el despacho prioritario desde Calle 2 a Clínica Santa Sofía por $8.400. En 3 min asignamos repartidor.',
-      parsedPickup: 'Farmacia Centro, Calle 2 #3-14',
-      parsedDropoff: 'Clínica Santa Sofía',
-      parsedService: 'domicilio',
-      messages: [
-        {
-          from: 'cliente',
-          text: 'Recoger bolsa sellada en Calle 2 para entregar urgente en Clínica Santa Sofía.',
-          time: '11:05',
-        },
-      ],
-    },
-    {
-      id: 'thr-ra',
-      initials: 'RA',
-      name: 'Rosa Angulo',
-      phone: '312 511 9480',
-      time: '10:51',
-      preview: 'Gracias, ya llegó Kevin con el pedido completo.',
-      unread: false,
-      aiDraft: '¡Con gusto Rosa! Cualquier otro envío estamos a un mensaje en Domix.',
-      parsedPickup: 'Centro Comercial Viva',
-      parsedDropoff: 'Las Palmas Cra 10',
-      parsedService: 'domicilio',
-      messages: [
-        { from: 'cliente', text: 'Gracias, ya llegó Kevin con el pedido completo.', time: '10:51' },
-      ],
-    },
-    {
-      id: 'thr-cv',
-      initials: 'CV',
-      name: 'Carlos Viáfara',
-      phone: '320 671 2245',
-      time: '10:33',
-      preview: 'Me envías el código de mi encomienda a Cali?',
-      unread: false,
-      aiDraft: 'Hola Carlos, tu guía es ENC-4F81, ya va a bordo hacia Cali.',
-      parsedPickup: 'Buenaventura',
-      parsedDropoff: 'Ferretería La Quinta, Cali',
-      parsedService: 'mensajeria',
-      messages: [
-        { from: 'cliente', text: 'Me envías el código de mi encomienda a Cali?', time: '10:33' },
-      ],
-    },
-  ],
-  selectedThreadId: 'thr-lm',
+  orders: [],
+  drivers: [],
+  caliDepartures: [],
+  caliParcels: [],
+  masivaBatches: [],
+  threads: [],
+  selectedThreadId: '',
   onlyUnreadThreads: false,
-  applicants: [
-    {
-      id: 'sol-1',
-      initials: 'NA',
-      name: 'Nelson Asprilla',
-      vehicle: 'Moto · Bajaj Boxer 150',
-      phone: '317 440 8821',
-      zone: 'Isla y Continente',
-      plate: 'QRT 84F',
-      submittedAt: 'Hoy 9:40 a. m.',
-      note: '2 años haciendo mensajería en Buenaventura. Nequi activo.',
-      status: 'pendiente',
-      docs: [
-        { key: 'cedula', label: 'Cédula', detail: '1.111.792.410 · Vigente', verified: true },
-        { key: 'licencia', label: 'Licencia A2', detail: 'Vence mar 2028', verified: true },
-        { key: 'soat', label: 'SOAT', detail: 'Vigente dic 2027', verified: true },
-        { key: 'tecno', label: 'Tecnomecánica', detail: 'Aprobada oct 2027', verified: false },
-        { key: 'foto', label: 'Foto vehículo', detail: 'Placa visible QRT 84F', verified: true },
-        { key: 'nequi', label: 'Cuenta Nequi', detail: '317 440 8821 verificada', verified: true },
-      ],
-    },
-    {
-      id: 'sol-2',
-      initials: 'DR',
-      name: 'Deisy Rentería',
-      vehicle: 'Moto · Yamaha NMAX',
-      phone: '315 219 0477',
-      zone: 'Centro · Bellavista',
-      plate: 'KLM 12G',
-      submittedAt: 'Hoy 8:55 a. m.',
-      note: 'Disponible tiempo completo desde las 7 a. m.',
-      status: 'pendiente',
-      docs: [
-        { key: 'cedula', label: 'Cédula', detail: '1.111.812.309 · Vigente', verified: true },
-        { key: 'licencia', label: 'Licencia A2', detail: 'Vence ago 2029', verified: true },
-        { key: 'soat', label: 'SOAT', detail: 'Por validar PDF', verified: false },
-        { key: 'tecno', label: 'Tecnomecánica', detail: 'Vigente', verified: true },
-        { key: 'foto', label: 'Foto vehículo', detail: 'Frontal + trasera', verified: true },
-        { key: 'nequi', label: 'Cuenta Nequi', detail: '315 219 0477', verified: true },
-      ],
-    },
-    {
-      id: 'sol-3',
-      initials: 'JH',
-      name: 'Jairo Hinestroza',
-      vehicle: 'Placa blanca · Renault Duster',
-      phone: '310 558 1903',
-      zone: 'Ruta Buenaventura ↔ Cali',
-      plate: 'WXP 309',
-      submittedAt: 'Ayer 6:12 p. m.',
-      note: 'Aire acondicionado, 4 puestos, experiencia en carga liviana.',
-      status: 'pendiente',
-      docs: [
-        { key: 'cedula', label: 'Cédula', detail: '16.942.104 · Vigente', verified: true },
-        {
-          key: 'licencia',
-          label: 'Licencia C1',
-          detail: 'Servicio público al día',
-          verified: true,
-        },
-        { key: 'soat', label: 'SOAT', detail: 'Vigente feb 2028', verified: true },
-        { key: 'tecno', label: 'Tecnomecánica', detail: 'Vigente ene 2028', verified: true },
-        { key: 'foto', label: 'Foto vehículo', detail: 'Placa blanca WXP 309', verified: true },
-        { key: 'nequi', label: 'Cuenta Nequi', detail: '310 558 1903', verified: false },
-      ],
-    },
-    {
-      id: 'sol-4',
-      initials: 'AC',
-      name: 'Ana Lucía Campaz',
-      vehicle: 'Placa blanca · Kia Sportage',
-      phone: '314 990 1266',
-      zone: 'Ruta Buenaventura ↔ Cali',
-      plate: 'VMT 614',
-      submittedAt: 'Ayer 4:05 p. m.',
-      note: 'Salidas diarias 6 a. m. desde El Piñal.',
-      status: 'pendiente',
-      docs: [
-        { key: 'cedula', label: 'Cédula', detail: '66.740.812 · Vigente', verified: true },
-        {
-          key: 'licencia',
-          label: 'Licencia C1',
-          detail: 'Servicio público al día',
-          verified: true,
-        },
-        { key: 'soat', label: 'SOAT', detail: 'Vigente nov 2027', verified: true },
-        { key: 'tecno', label: 'Tecnomecánica', detail: 'Pendiente revisión', verified: false },
-        { key: 'foto', label: 'Foto vehículo', detail: 'Interior y baúl ok', verified: true },
-        { key: 'nequi', label: 'Cuenta Nequi', detail: '314 990 1266', verified: true },
-      ],
-    },
-  ],
-  selectedApplicantId: 'sol-1',
-  payouts: [
-    {
-      id: 'pay-1',
-      courierId: 'cour-luis',
-      conductor: 'Luis Caicedo',
-      role: 'Placa blanca · VMQ 735',
-      cuenta: 'Bancolombia',
-      servicio: 'Salida 5:30 a. m. · abono 30% menos 10% Domix',
-      vence: '9 h',
-      urgente: true,
-      monto: 98000,
-      dispersado: false,
-    },
-    {
-      id: 'pay-2',
-      courierId: 'cour-maryuri',
-      conductor: 'Maryuri Angulo',
-      role: 'Moto · Domicilios y Mandados',
-      cuenta: 'Daviplata',
-      servicio: 'Entregas pagadas con tarjeta',
-      vence: '14 h',
-      urgente: true,
-      monto: 76300,
-      dispersado: false,
-    },
-    {
-      id: 'pay-3',
-      courierId: 'cour-jhon',
-      conductor: 'Jhon Mosquera',
-      role: 'Moto · Domicilios',
-      cuenta: 'Nequi',
-      servicio: 'Corte semanal entregas',
-      vence: '26 h',
-      urgente: false,
-      monto: 98200,
-      dispersado: false,
-    },
-    {
-      id: 'pay-4',
-      courierId: 'cour-kevin',
-      conductor: 'Kevin Hurtado',
-      role: 'Moto · Mensajería',
-      cuenta: 'Nequi',
-      servicio: 'Corte semanal + bonos',
-      vence: '31 h',
-      urgente: false,
-      monto: 54900,
-      dispersado: false,
-    },
-  ],
-  walletTargets: [
-    { id: 'w-yuli', name: 'Yuli Riascos', kind: 'cliente', phone: '3157924906', balance: 45000 },
-    {
-      id: 'w-kevin',
-      name: 'Kevin Hurtado',
-      kind: 'repartidor',
-      phone: '3159201184',
-      balance: 142000,
-    },
-    { id: 'w-leidy', name: 'Leidy Montaño', kind: 'cliente', phone: '3164028819', balance: 8000 },
-    { id: 'w-luis', name: 'Luis Caicedo', kind: 'repartidor', phone: '3168042210', balance: 98000 },
-  ],
-  selectedWalletId: 'w-yuli',
-  walletQuery: 'Yuli',
-  team: [
-    {
-      id: 'usr-manuelle',
-      initials: 'MA',
-      name: 'Manuelle Arboleda',
-      usuario: 'manuelle',
-      rol: 'Super admin',
-      sede: 'Buenaventura · Cali',
-      active: true,
-      lastAccess: 'En línea ahora',
-    },
-    {
-      id: 'usr-valeria',
-      initials: 'VG',
-      name: 'Valeria Gómez',
-      usuario: 'practicante1',
-      rol: 'Practicante',
-      sede: 'Buenaventura',
-      active: true,
-      lastAccess: 'Hoy 10:12 a. m.',
-    },
-    {
-      id: 'usr-camila',
-      initials: 'CR',
-      name: 'Camila Riascos',
-      usuario: 'practicante2',
-      rol: 'Practicante',
-      sede: 'Cali',
-      active: false,
-      lastAccess: 'Pendiente de activar',
-    },
-  ],
+  applicants: [],
+  selectedApplicantId: '',
+  payouts: [],
+  walletTargets: [],
+  selectedWalletId: '',
+  walletQuery: '',
+  team: [],
   rates: [
     {
       key: 'domicilio',
@@ -831,8 +373,469 @@ export function usePanelStore(): PanelState {
   );
 }
 
-export function getPanelDrivers(): readonly string[] {
-  return DRIVERS;
+/**
+ * Lanza el motivo real si el servidor rechaza, para que la pantalla nunca dé por hecho algo que no
+ * pasó. `ErrorVisible` hace que el aviso se muestre aunque la acción venga de un botón suelto.
+ */
+async function exigir(
+  peticion: PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<unknown> {
+  const { data, error } = await peticion;
+  const fila = (Array.isArray(data) ? data[0] : data) as
+    { ok?: boolean; error?: string; motivo?: string } | boolean | null | undefined;
+  const rechazo =
+    fila === false || (typeof fila === 'object' && fila !== null && fila.ok === false);
+  if (error || rechazo) {
+    const detalle =
+      error?.message ??
+      (typeof fila === 'object' && fila ? (fila.error ?? fila.motivo) : undefined);
+    const e = new Error(detalle ?? 'El servidor no aceptó la operación.');
+    e.name = 'ErrorVisible';
+    throw e;
+  }
+  return data;
+}
+
+type FilaSolicitud = {
+  id: string;
+  pickup_lat: number | null;
+  pickup_lon: number | null;
+  tracking_code: string;
+  service_type: string;
+  status: string;
+  turbo: boolean | null;
+  price: number | null;
+  pickup_address: string | null;
+  dropoff_address: string | null;
+  dropoff_lon: number | null;
+  payment_method: string | null;
+  contact_name: string | null;
+  courier_id: string | null;
+  created_at: string;
+};
+
+const SERVICIOS: PanelOrder['service'][] = ['domicilio', 'mensajeria', 'mandado', 'encomienda'];
+const PAGO_TXT: Record<string, string> = {
+  cash: 'Efectivo',
+  transfer: 'Wompi',
+  wallet: 'Saldo Domix',
+};
+
+function haceCuanto(iso: string): string {
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (min < 60) return `${min} min`;
+  if (min < 1440) return `${Math.round(min / 60)} h`;
+  return `${Math.round(min / 1440)} d`;
+}
+
+function estadoPanel(f: FilaSolicitud): PanelOrder['status'] {
+  switch (f.status) {
+    case 'delivered':
+      return 'Entregado';
+    case 'picked_up':
+    case 'in_progress':
+      return 'En camino';
+    case 'assigned':
+      return 'Recogiendo';
+    default:
+      return f.courier_id ? 'Recogiendo' : 'Sin repartidor';
+  }
+}
+
+const horaSalida = (iso: string) =>
+  new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+
+async function cargarSalidasCali(): Promise<PanelCaliDeparture[] | null> {
+  const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { data, error } = await getSupabaseClient()
+    .from('cali_salidas')
+    .select(
+      'id,origen,destino,hora_programada,puestos_totales,placa,estado,precio_por_puesto,conductor_id,liquidacion_conductor_pagada,cali_reservas(estado,abono_pagado)',
+    )
+    .neq('estado', 'cancelada')
+    .gt('hora_programada', desde)
+    .order('hora_programada', { ascending: true })
+    .limit(60);
+  if (error || !data) return null;
+  return (
+    data as unknown as Array<{
+      id: number;
+      origen: string;
+      destino: string;
+      hora_programada: string;
+      puestos_totales: number;
+      placa: string | null;
+      estado: string;
+      precio_por_puesto: number;
+      conductor_id: string | null;
+      liquidacion_conductor_pagada: boolean | null;
+      cali_reservas: Array<{ estado: string; abono_pagado: number | null }> | null;
+    }>
+  ).map((x) => {
+    const activas = (x.cali_reservas ?? []).filter(
+      (r) => r.estado === 'confirmada' || r.estado === 'abordado',
+    );
+    const venta = activas.length * Number(x.precio_por_puesto);
+    const abono = activas.reduce((acc, r) => acc + Number(r.abono_pagado ?? 0), 0);
+    const comision = Math.round(venta * 0.1);
+    return {
+      id: String(x.id),
+      hora: horaSalida(x.hora_programada),
+      placa: x.placa ?? 'Por asignar',
+      conductor: x.conductor_id ? 'Asignado' : 'Sin asignar',
+      ruta: `a ${x.destino}`,
+      ocupacion: `${activas.length} de ${x.puestos_totales}`,
+      venta,
+      abono30: abono,
+      netoConductor: venta - comision,
+      comisionDomix: comision,
+      enviar48: Math.max(0, abono - comision),
+      estado:
+        x.estado === 'en_ruta'
+          ? 'En ruta'
+          : x.estado === 'lista_para_salir'
+            ? 'Abordando'
+            : 'Abierta',
+      dispersado: Boolean(x.liquidacion_conductor_pagada),
+    };
+  });
+}
+
+async function cargarSolicitudes(): Promise<PanelApplicant[] | null> {
+  const { data, error } = await getSupabaseClient()
+    .from('solicitudes_conductor')
+    .select('id,ticket,tipo,nombre,apellido,telefono,vehiculo,estado,notas,enviada_at,created_at')
+    .neq('estado', 'cancelada')
+    .order('created_at', { ascending: false })
+    .limit(80);
+  if (error || !data) return null;
+  return (
+    data as Array<{
+      id: string;
+      ticket: string;
+      tipo: string;
+      nombre: string;
+      apellido: string | null;
+      telefono: string;
+      vehiculo: { placa?: string } | null;
+      estado: string;
+      notas: string | null;
+      enviada_at: string | null;
+      created_at: string;
+    }>
+  ).map((x) => {
+    const name = `${x.nombre} ${x.apellido ?? ''}`.trim();
+    return {
+      id: x.id,
+      initials: name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() ?? '')
+        .join(''),
+      name,
+      vehicle: x.tipo.replace('_', ' '),
+      phone: x.telefono,
+      zone: 'Buenaventura',
+      plate: x.vehiculo?.placa ?? 'Sin placa',
+      submittedAt: new Date(x.enviada_at ?? x.created_at).toLocaleString('es-CO'),
+      note:
+        x.estado === 'borrador'
+          ? `Ticket ${x.ticket}. Inscripción incompleta: faltan documentos, contáctalo.`
+          : (x.notas ?? `Ticket ${x.ticket}`),
+      status:
+        x.estado === 'aprobada' ? 'aprobado' : x.estado === 'rechazada' ? 'rechazado' : 'pendiente',
+      docs: [],
+    };
+  });
+}
+
+async function cargarPagos(): Promise<PanelPayout48h[] | null> {
+  const { data, error } = await retiros48hPanel();
+  if (error || !Array.isArray(data)) return null;
+  return (
+    data as Array<{
+      id: string;
+      nombre: string;
+      work_zone: string | null;
+      payout_method: string | null;
+      payout_account: string | null;
+      disponible: number;
+      horas_restantes: number;
+    }>
+  )
+    .filter((x) => Number(x.disponible) > 0)
+    .map((x) => ({
+      id: x.id,
+      courierId: x.id,
+      conductor: x.nombre || 'Sin nombre',
+      role: x.work_zone ?? 'Repartidor',
+      cuenta: x.payout_account
+        ? `${x.payout_method ?? ''} ${x.payout_account}`.trim()
+        : 'Sin cuenta registrada',
+      servicio: 'Ganancias acumuladas',
+      vence: x.horas_restantes ? `${x.horas_restantes} h` : 'Sin plazo en curso',
+      urgente: Number(x.horas_restantes) > 0 && Number(x.horas_restantes) <= 12,
+      monto: Number(x.disponible),
+      dispersado: false,
+    }));
+}
+
+async function cargarRepartidores(): Promise<PanelDriver[] | null> {
+  const sb = getSupabaseClient();
+  const { data: perfiles, error } = await sb
+    .from('profiles')
+    .select('id,first_name,last_name,phone_number')
+    .eq('role', 'courier')
+    .eq('is_active', true)
+    .limit(300);
+  if (error || !perfiles) return null;
+  const { data: gps } = await sb
+    .from('courier_profiles')
+    .select('id,last_lat,last_lon,last_seen_at');
+  const reciente = Date.now() - 5 * 60000;
+  const porId = new Map(
+    (
+      (gps ?? []) as Array<{
+        id: string;
+        last_lat: number | null;
+        last_lon: number | null;
+        last_seen_at: string | null;
+      }>
+    ).map((g) => [g.id, g]),
+  );
+  return (
+    perfiles as Array<{
+      id: string;
+      first_name: string | null;
+      last_name: string | null;
+      phone_number: string | null;
+    }>
+  ).map((p) => {
+    const g = porId.get(p.id);
+    const vivo = g?.last_seen_at ? new Date(g.last_seen_at).getTime() > reciente : false;
+    return {
+      id: p.id,
+      name:
+        [p.first_name, p.last_name].filter(Boolean).join(' ') || (p.phone_number ?? 'Sin nombre'),
+      phone: p.phone_number ?? '',
+      lat: vivo ? (g?.last_lat ?? null) : null,
+      lon: vivo ? (g?.last_lon ?? null) : null,
+    };
+  });
+}
+
+async function cargarEncomiendas(): Promise<PanelCaliParcel[] | null> {
+  const { data, error } = await getSupabaseClient()
+    .from('cali_encomiendas')
+    .select(
+      'id,destinatario_nombre,direccion_entrega,descripcion_paquete,tarifa_envio,comision_domix,estado',
+    )
+    .neq('estado', 'cancelada')
+    .order('created_at', { ascending: false })
+    .limit(60);
+  if (error || !data) return null;
+  return (
+    data as Array<{
+      id: number;
+      destinatario_nombre: string;
+      direccion_entrega: string;
+      descripcion_paquete: string;
+      tarifa_envio: number;
+      comision_domix: number | null;
+      estado: string;
+    }>
+  ).map((x) => ({
+    guia: `ENC-${x.id}`,
+    destinatario: `${x.destinatario_nombre} · ${x.direccion_entrega}`,
+    medidas: x.descripcion_paquete,
+    cobro: Number(x.tarifa_envio),
+    domix30: Number(x.comision_domix ?? Math.round(Number(x.tarifa_envio) * 0.3)),
+    estado:
+      x.estado === 'entregada' ? 'Entregada' : x.estado === 'en_transito' ? 'A bordo' : 'Recibida',
+  }));
+}
+
+async function cargarLotes(): Promise<PanelMasivaBatch[] | null> {
+  const { data, error } = await getSupabaseClient()
+    .from('entregas_masivas')
+    .select(
+      'codigo,nombre_comercio,descripcion_carga,direccion_recogida,fecha_programada,cantidad_unidades,precio_unitario_estimado,estado',
+    )
+    .neq('estado', 'cancelada')
+    .order('created_at', { ascending: false })
+    .limit(60);
+  if (error || !data) return null;
+  return (
+    data as Array<{
+      codigo: string;
+      nombre_comercio: string;
+      descripcion_carga: string;
+      direccion_recogida: string;
+      fecha_programada: string;
+      cantidad_unidades: number;
+      precio_unitario_estimado: number;
+      estado: string;
+    }>
+  ).map((x) => ({
+    id: x.codigo,
+    empresa: x.nombre_comercio,
+    titulo: `${x.fecha_programada} · ${x.descripcion_carga}`,
+    entregas: x.cantidad_unidades,
+    completadas: x.estado === 'completada' ? x.cantidad_unidades : 0,
+    tarifaUnidad: Number(x.precio_unitario_estimado),
+    estado:
+      x.estado === 'completada'
+        ? 'Completado'
+        : x.estado === 'en_ruta'
+          ? 'En reparto'
+          : 'Programado',
+    zona: x.direccion_recogida,
+  }));
+}
+
+/** Busca repartidores y clientes para abonar o descontar saldo. */
+async function buscarSaldos(q: string): Promise<void> {
+  const { data } = await buscarDestinatariosSaldo(q);
+  const r = data as {
+    conductores?: Array<{ id: string; nombre: string; telefono: string }>;
+    clientes?: Array<{ phone10: string; nombre: string; saldo: number }>;
+  } | null;
+  if (!r || state.walletQuery.trim() !== q) return;
+  const conductores = await Promise.all(
+    (r.conductores ?? []).slice(0, 8).map(async (c): Promise<PanelWalletMatch> => {
+      const saldo = await saldoRepartidor(c.id);
+      const fila = (Array.isArray(saldo.data) ? saldo.data[0] : saldo.data) as {
+        disponible?: number;
+      } | null;
+      return {
+        id: c.id,
+        name: c.nombre,
+        kind: 'repartidor',
+        phone: c.telefono,
+        balance: Number(fila?.disponible ?? 0),
+      };
+    }),
+  );
+  const clientes: PanelWalletMatch[] = (r.clientes ?? []).slice(0, 8).map((c) => ({
+    id: c.phone10,
+    name: c.nombre,
+    kind: 'cliente',
+    phone: c.phone10,
+    balance: Number(c.saldo ?? 0),
+  }));
+  const walletTargets = [...conductores, ...clientes];
+  updateState((prev) => ({
+    ...prev,
+    walletTargets,
+    selectedWalletId: walletTargets[0]?.id ?? '',
+  }));
+}
+
+/**
+ * Carga datos reales del backend (con la sesión de personal): pedidos recientes y equipo.
+ * Lo que el usuario no puede ver por RLS simplemente llega vacío.
+ */
+export async function hidratarPanel(): Promise<void> {
+  const sb = getSupabaseClient();
+  const { data: filas } = await sb
+    .from('service_requests')
+    .select(
+      'id,tracking_code,service_type,status,turbo,price,pickup_address,dropoff_address,pickup_lat,pickup_lon,dropoff_lon,payment_method,contact_name,courier_id,created_at',
+    )
+    .neq('status', 'cancelled')
+    .order('created_at', { ascending: false })
+    .limit(150);
+  const drivers = (await cargarRepartidores().catch(() => null)) ?? state.drivers;
+  const nombres = new Map(drivers.map((d) => [d.id, d.name]));
+  const orders: PanelOrder[] = ((filas ?? []) as FilaSolicitud[]).map((f) => ({
+    id: f.id,
+    createdAt: f.created_at,
+    courierId: f.courier_id,
+    lat: f.pickup_lat,
+    lon: f.pickup_lon,
+    code: f.tracking_code,
+    meta: `${f.service_type}${f.contact_name ? ` · ${f.contact_name}` : ''}`,
+    route: `${f.pickup_address ?? '—'} → ${f.dropoff_address ?? '—'}`,
+    payment: PAGO_TXT[f.payment_method ?? ''] ?? f.payment_method ?? '—',
+    age: haceCuanto(f.created_at),
+    zone: (f.dropoff_lon ?? 0) < -77.05 ? 'Isla' : 'Continente',
+    service: (SERVICIOS as string[]).includes(f.service_type)
+      ? (f.service_type as PanelOrder['service'])
+      : 'domicilio',
+    ...(f.turbo ? { turbo: true } : {}),
+    ...(f.courier_id ? { driver: nombres.get(f.courier_id) ?? 'Asignado' } : {}),
+    status: estadoPanel(f),
+    pin: '',
+    totalCop: Number(f.price ?? 0),
+  }));
+
+  const equipoRes = await listarEquipoPanel();
+  const equipoRows = Array.isArray(equipoRes.data)
+    ? (equipoRes.data as Array<{
+        id: string;
+        first_name: string | null;
+        last_name: string | null;
+        phone_number: string | null;
+        email: string | null;
+        role: string;
+        is_active: boolean;
+        last_login_at: string | null;
+      }>)
+    : null;
+
+  const [caliDepartures, applicants, payouts, caliParcels, masivaBatches] = await Promise.all([
+    cargarSalidasCali(),
+    cargarSolicitudes(),
+    cargarPagos().catch(() => null),
+    cargarEncomiendas(),
+    cargarLotes(),
+  ]);
+
+  updateState((prev) => ({
+    ...prev,
+    orders,
+    drivers,
+    ...(caliParcels ? { caliParcels } : {}),
+    ...(masivaBatches ? { masivaBatches } : {}),
+    ...(caliDepartures ? { caliDepartures } : {}),
+    ...(applicants
+      ? {
+          applicants,
+          selectedApplicantId: applicants.some((a) => a.id === prev.selectedApplicantId)
+            ? prev.selectedApplicantId
+            : (applicants[0]?.id ?? ''),
+        }
+      : {}),
+    ...(payouts ? { payouts } : {}),
+    ...(equipoRows
+      ? {
+          team: equipoRows.map((m): PanelTeamMember => {
+            const name = [m.first_name, m.last_name].filter(Boolean).join(' ') || 'Sin nombre';
+            return {
+              id: m.id,
+              initials: name
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((w) => w[0]?.toUpperCase() ?? '')
+                .join(''),
+              name,
+              usuario: m.phone_number ?? m.email ?? '—',
+              rol:
+                m.role === 'admin'
+                  ? 'Super admin'
+                  : m.role === 'coordinador'
+                    ? 'Coordinación'
+                    : 'Practicante',
+              sede: 'Buenaventura',
+              active: m.is_active,
+              lastAccess: m.last_login_at
+                ? new Date(m.last_login_at).toLocaleString('es-CO')
+                : 'Nunca',
+            };
+          }),
+        }
+      : {}),
+  }));
 }
 
 export function getPanelBadges(s: PanelState) {
@@ -853,154 +856,156 @@ export const panelActions = {
   setOrderSearch(orderSearch: string) {
     updateState((prev) => ({ ...prev, orderSearch }));
   },
-  assignOrder(code: string, driver: string) {
-    updateState((prev) => ({
-      ...prev,
-      orders: prev.orders.map((o) =>
-        o.code === code ? { ...o, driver, status: 'Recogiendo', age: 'Asignado recién' } : o,
-      ),
-    }));
+  async assignOrder(code: string, courierId: string) {
+    const o = state.orders.find((x) => x.code === code);
+    if (!o) return;
+    const filas = await exigir(
+      getSupabaseClient()
+        .from('service_requests')
+        .update({ courier_id: courierId, status: 'assigned' })
+        .eq('id', o.id)
+        .in('status', ['requested', 'assigned'])
+        .select('id'),
+    );
+    await hidratarPanel().catch(() => undefined);
+    if (!Array.isArray(filas) || filas.length === 0) {
+      throw new Error('No se asignó: el pedido ya cambió de estado.');
+    }
   },
-  assignAllUnassigned(driver: string) {
-    updateState((prev) => ({
-      ...prev,
-      orders: prev.orders.map((o) =>
-        o.status === 'Sin repartidor'
-          ? { ...o, driver, status: 'Recogiendo', age: 'Asignado recién' }
-          : o,
-      ),
-    }));
+  /** Avance manual desde el panel (la entrega normal la confirma el repartidor con el PIN). */
+  async advanceOrder(code: string) {
+    const o = state.orders.find((x) => x.code === code);
+    if (!o || o.status === 'Entregado' || !o.courierId) {
+      throw new Error('Primero asigna un repartidor.');
+    }
+    const siguiente = o.status === 'En camino' ? 'delivered' : 'picked_up';
+    const filas = await exigir(
+      getSupabaseClient()
+        .from('service_requests')
+        .update({ status: siguiente })
+        .eq('id', o.id)
+        .select('id'),
+    );
+    await hidratarPanel().catch(() => undefined);
+    if (!Array.isArray(filas) || filas.length === 0) {
+      throw new Error('El servidor no cambió el estado.');
+    }
   },
-  advanceOrder(code: string) {
-    updateState((prev) => ({
-      ...prev,
-      orders: prev.orders.map((o) => {
-        if (o.code !== code) return o;
-        if (o.status === 'Buscando' || o.status === 'Recogiendo') {
-          return { ...o, status: 'En camino' };
-        }
-        if (o.status === 'En camino') {
-          return { ...o, status: 'Entregado', age: 'Entregado ahora' };
-        }
-        return o;
-      }),
-    }));
-  },
+  /**
+   * Crea el pedido en el backend (sin simular nada en local): geocodifica las dos direcciones,
+   * calcula la ruta real y envía el precio. Si algo falla, lanza el error para mostrarlo.
+   */
   async createOrder(input: {
     origin: string;
     destination: string;
     service: PanelOrder['service'];
     zone: 'Isla' | 'Continente';
     phone: string;
+    /** 0 = usar la tarifa calculada por distancia. */
     totalCop: number;
     driver?: string;
   }): Promise<PanelOrder> {
-    const code = `DMX-${4828 + state.orders.length}`;
-    const order: PanelOrder = {
-      code,
-      meta: `Moto · ${input.service} · recién creado`,
-      route: `${input.origin} → ${input.destination}`,
-      payment: `Cobro ${copFormatter(input.totalCop)} · Tel ${input.phone || '3157924906'}`,
-      age: 'hace instantes',
-      zone: input.zone,
-      service: input.service,
-      driver: input.driver || undefined,
-      status: input.driver ? 'Recogiendo' : 'Sin repartidor',
-      pin: String(Math.floor(1000 + Math.random() * 8999)),
-      totalCop: input.totalCop,
-    };
-    updateState((prev) => ({ ...prev, orders: [order, ...prev.orders] }));
-    void crearSolicitud({
+    const celular = input.phone.replace(/\D/g, '').slice(-10);
+    if (celular.length !== 10) throw new Error('Escribe el celular del cliente (10 dígitos).');
+    const [o] = await buscarDirecciones(input.origin);
+    const [d] = await buscarDirecciones(input.destination);
+    if (!o) throw new Error(`No encontramos la dirección de recogida "${input.origin}".`);
+    if (!d) throw new Error(`No encontramos la dirección de entrega "${input.destination}".`);
+    const ruta = await calcularRuta(o, d);
+    if (!ruta) throw new Error('No pudimos calcular la ruta entre las dos direcciones.');
+    const sugerida = quote({ distanceKm: ruta.km, serviceType: input.service }).total;
+    const price = input.totalCop > 0 ? input.totalCop : sugerida;
+    const { data, error } = await crearSolicitud({
       service_type: input.service,
       contact_name: 'Pedido desde Panel',
-      contact_phone: input.phone || '3157924906',
-      pickup_address: input.origin,
-      dropoff_address: input.destination,
-      pickup_lat: state.branch === 'Cali' ? 3.4516 : 3.8801,
-      pickup_lon: state.branch === 'Cali' ? -76.532 : -77.0312,
-      dropoff_lat: state.branch === 'Cali' ? 3.4568 : 3.888,
-      dropoff_lon: state.branch === 'Cali' ? -76.5247 : -77.018,
-      distance_km: 3.5,
-      eta_minutes: 18,
-      price: input.totalCop,
+      contact_phone: celular,
+      pickup_address: o.label,
+      dropoff_address: d.label,
+      pickup_lat: o.lat,
+      pickup_lon: o.lon,
+      dropoff_lat: d.lat,
+      dropoff_lon: d.lon,
+      distance_km: ruta.km,
+      eta_minutes: ruta.minutos,
+      price,
       payment_method: 'cash',
-    }).catch(() => undefined);
-    return order;
+    });
+    const fila = data as { tracking_code?: string; delivery_pin?: string } | null;
+    if (error || !fila?.tracking_code) {
+      throw new Error(error?.message ?? 'El servidor no creó el pedido.');
+    }
+    await hidratarPanel().catch(() => undefined);
+    return {
+      id: '',
+      createdAt: new Date().toISOString(),
+      courierId: null,
+      lat: o.lat,
+      lon: o.lon,
+      code: fila.tracking_code,
+      meta: input.service,
+      route: `${o.label} → ${d.label}`,
+      payment: 'Efectivo',
+      age: '0 min',
+      zone: input.zone,
+      service: input.service,
+      status: 'Sin repartidor',
+      pin: fila.delivery_pin ?? '',
+      totalCop: price,
+    };
   },
   async createCaliDeparture(input: {
+    /** 0 = hoy, 1 = mañana, 2 = pasado mañana */
+    dia: number;
+    /** 'HH:MM' en 24 h */
     hora: string;
     placa: string;
-    conductor: string;
     ruta: string;
     cupos: number;
   }) {
-    const item: PanelCaliDeparture = {
-      id: `sal-${Date.now()}`,
-      hora: input.hora,
-      placa: input.placa.toUpperCase(),
-      conductor: input.conductor,
-      ruta: input.ruta,
-      ocupacion: `0 de ${input.cupos}`,
-      abono30: 0,
-      netoConductor: 0,
-      comisionDomix: 0,
-      estado: 'Abierta',
-      dispersado: false,
-    };
-    updateState((prev) => ({ ...prev, caliDepartures: [item, ...prev.caliDepartures] }));
-    void caliProgramarMiSalida(input).catch(() => undefined);
-    return item;
+    const [h = 0, m = 0] = input.hora.split(':').map(Number);
+    const base = new Date();
+    const cuando = new Date(base.getFullYear(), base.getMonth(), base.getDate() + input.dia, h, m);
+    if (cuando.getTime() < Date.now()) throw new Error('Esa hora ya pasó. Elige otra.');
+    const origen = input.ruta === 'a Buenaventura' ? 'Cali' : 'Buenaventura';
+    const placa = input.placa.toUpperCase().trim();
+    await exigir(
+      getSupabaseClient()
+        .from('cali_salidas')
+        .insert({
+          origen,
+          destino: origen === 'Cali' ? 'Buenaventura' : 'Cali',
+          hora_programada: cuando.toISOString(),
+          puestos_totales: input.cupos,
+          placa,
+          estado: 'programada',
+        }),
+    );
+    await hidratarPanel().catch(() => undefined);
+    return { hora: horaSalida(cuando.toISOString()), placa };
   },
-  async createCaliParcel(input: { destinatario: string; medidas: string; cobro: number }) {
-    const item: PanelCaliParcel = {
-      guia: `ENC-${Math.floor(5000 + Math.random() * 4999)}`,
-      destinatario: input.destinatario,
-      medidas: input.medidas,
-      cobro: input.cobro,
-      domix30: Math.round(input.cobro * 0.3),
-      estado: 'Recibida',
-    };
-    updateState((prev) => ({ ...prev, caliParcels: [item, ...prev.caliParcels] }));
-    void caliCrearEncomienda(input).catch(() => undefined);
-    return item;
+  /** Los nombres de los campos son los que espera `cali_crear_encomienda` en el servidor. */
+  async createCaliParcel(input: Record<string, string>) {
+    const data = (await exigir(caliCrearEncomienda(input))) as { id?: number } | null;
+    await hidratarPanel().catch(() => undefined);
+    return { guia: data?.id ? `ENC-${data.id}` : 'ENC' };
   },
   async dispersarCaliDriver(id: string) {
-    const target = state.caliDepartures.find((d) => d.id === id);
+    await exigir(liquidarConductorCali(Number(id), true, 'Liquidación registrada desde el panel'));
     updateState((prev) => ({
       ...prev,
       caliDepartures: prev.caliDepartures.map((d) =>
         d.id === id ? { ...d, dispersado: true } : d,
       ),
     }));
-    if (target) {
-      void registrarDispersion48h(
-        target.id,
-        target.netoConductor,
-        `CALI-${target.placa.replace(/\s+/g, '')}`,
-        'Liquidación salida placa blanca',
-      ).catch(() => undefined);
-    }
   },
-  async createMasivaBatch(input: {
-    empresa: string;
-    titulo: string;
-    entregas: number;
-    zona: string;
-  }) {
-    const unit = input.entregas >= 20 ? 4000 : input.entregas >= 10 ? 4500 : 5000;
-    const item: PanelMasivaBatch = {
-      id: `LOT-${206 + state.masivaBatches.length}`,
-      empresa: input.empresa,
-      titulo: `${input.titulo} · ${input.entregas} entregas`,
-      entregas: input.entregas,
-      completadas: 0,
-      tarifaUnidad: unit,
-      estado: 'Programado',
-      zona: input.zona,
-    };
-    updateState((prev) => ({ ...prev, masivaBatches: [item, ...prev.masivaBatches] }));
-    void crearEntregaMasiva(input).catch(() => undefined);
-    return item;
+  /** Los nombres de los campos son los que espera `crear_entrega_masiva` en el servidor. */
+  async createMasivaBatch(input: Record<string, string | number>) {
+    const data = (await exigir(crearEntregaMasiva(input))) as {
+      codigo?: string;
+      total_estimado?: number;
+    } | null;
+    await hidratarPanel().catch(() => undefined);
+    return { codigo: data?.codigo ?? '', total: Number(data?.total_estimado ?? 0) };
   },
   selectThread(selectedThreadId: string) {
     updateState((prev) => ({ ...prev, selectedThreadId }));
@@ -1060,6 +1065,11 @@ export const panelActions = {
     }));
   },
   async decideApplicant(applicantId: string, decision: 'aprobado' | 'rechazado', reason?: string) {
+    await exigir(
+      decision === 'aprobado'
+        ? aprobarSolicitudConductor(applicantId)
+        : rechazarSolicitudConductor(applicantId, reason || 'Documentación pendiente'),
+    );
     updateState((prev) => ({
       ...prev,
       applicants: prev.applicants.map((a) =>
@@ -1068,40 +1078,34 @@ export const panelActions = {
           : a,
       ),
     }));
-    if (decision === 'aprobado') {
-      void aprobarSolicitudConductor(applicantId).catch(() => undefined);
-    } else {
-      void rechazarSolicitudConductor(applicantId, reason || 'Documentación pendiente').catch(
-        () => undefined,
-      );
-    }
   },
   async dispersarPayout(id: string, referencia?: string) {
     const p = state.payouts.find((item) => item.id === id);
-    const ref = referencia?.trim() || `NEQ-${Math.floor(100000 + Math.random() * 899999)}`;
+    if (!p) return;
+    const ref = referencia?.trim() ?? '';
+    await exigir(registrarDispersion48h(p.courierId, p.monto, ref, p.servicio));
     updateState((prev) => ({
       ...prev,
       payouts: prev.payouts.map((item) =>
         item.id === id ? { ...item, dispersado: true, referencia: ref } : item,
       ),
     }));
-    if (p) {
-      void registrarDispersion48h(p.courierId, p.monto, ref, p.servicio).catch(() => undefined);
-    }
   },
   async dispersarVencidos() {
     const targets = state.payouts.filter((p) => !p.dispersado && p.urgente);
     const ref = `LOTE-48H-${Date.now().toString().slice(-4)}`;
-    updateState((prev) => ({
-      ...prev,
-      payouts: prev.payouts.map((p) =>
-        !p.dispersado && p.urgente ? { ...p, dispersado: true, referencia: ref } : p,
-      ),
-    }));
+    let hechos = 0;
     for (const p of targets) {
-      void registrarDispersion48h(p.courierId, p.monto, ref, p.servicio).catch(() => undefined);
+      await exigir(registrarDispersion48h(p.courierId, p.monto, ref, p.servicio));
+      hechos += 1;
+      updateState((prev) => ({
+        ...prev,
+        payouts: prev.payouts.map((item) =>
+          item.id === p.id ? { ...item, dispersado: true, referencia: ref } : item,
+        ),
+      }));
     }
-    return targets.length;
+    return hechos;
   },
   setWalletQuery(walletQuery: string) {
     updateState((prev) => {
@@ -1115,9 +1119,7 @@ export const panelActions = {
         selectedWalletId: hit ? hit.id : prev.selectedWalletId,
       };
     });
-    if (walletQuery.trim().length >= 3) {
-      void buscarDestinatariosSaldo(walletQuery).catch(() => undefined);
-    }
+    if (walletQuery.trim().length >= 3) void buscarSaldos(walletQuery.trim());
   },
   selectWalletTarget(selectedWalletId: string) {
     updateState((prev) => ({ ...prev, selectedWalletId }));
@@ -1125,23 +1127,17 @@ export const panelActions = {
   async applyWalletAdjustment(targetId: string, monto: number, motivo: string) {
     const target = state.walletTargets.find((w) => w.id === targetId);
     if (!target || !Number.isFinite(monto) || monto === 0) return null;
+    await exigir(
+      target.kind === 'repartidor'
+        ? ajustarSaldo(target.id, monto, motivo || 'Ajuste desde panel')
+        : ajustarSaldoCliente(target.phone, target.name, monto, motivo || 'Bono desde panel'),
+    );
+    const balance = Math.max(0, target.balance + monto);
     updateState((prev) => ({
       ...prev,
-      walletTargets: prev.walletTargets.map((w) =>
-        w.id === targetId ? { ...w, balance: Math.max(0, w.balance + monto) } : w,
-      ),
+      walletTargets: prev.walletTargets.map((w) => (w.id === targetId ? { ...w, balance } : w)),
     }));
-    if (target.kind === 'repartidor') {
-      void ajustarSaldo(target.id, monto, motivo || 'Ajuste desde panel').catch(() => undefined);
-    } else {
-      void ajustarSaldoCliente(
-        target.phone,
-        target.name,
-        monto,
-        motivo || 'Bono desde panel',
-      ).catch(() => undefined);
-    }
-    return { ...target, balance: Math.max(0, target.balance + monto) };
+    return { ...target, balance };
   },
   updateRateField(
     key: PanelRateRow['key'],
@@ -1170,10 +1166,9 @@ export const panelActions = {
   },
   async saveRates() {
     const rules = Object.fromEntries(state.rates.map((r) => [r.key, r]));
-    void guardarTarifasSede(state.branch.toLowerCase(), {
-      rules,
-      surcharges: state.surcharges,
-    }).catch(() => undefined);
+    await exigir(
+      guardarTarifasSede(state.branch.toLowerCase(), { rules, surcharges: state.surcharges }),
+    );
   },
   selectNotice(selectedNoticeId: string) {
     updateState((prev) => ({ ...prev, selectedNoticeId }));
@@ -1208,56 +1203,45 @@ export const panelActions = {
   },
   async createTeamMember(input: {
     name: string;
+    /** Celular (10 dígitos) o correo con el que la persona entrará. */
     usuario: string;
     clave: string;
-    sede: string;
-    rol: PanelTeamMember['rol'];
+    rol: 'coordinador' | 'admin';
   }) {
-    const initials = input.name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('');
-    const member: PanelTeamMember = {
-      id: `usr-${Date.now()}`,
-      initials: initials || 'DX',
-      name: input.name,
-      usuario: input.usuario,
-      rol: input.rol,
-      sede: input.sede,
-      active: true,
-      lastAccess: 'Creada recién',
-    };
-    updateState((prev) => ({ ...prev, team: [...prev.team, member] }));
-    const [firstName, ...rest] = input.name.trim().split(/\s+/);
-    void crearCuentaPanel({
-      p_nombre: firstName || input.name,
-      p_apellido: rest.join(' ') || 'Domix',
-      p_celular: '3157924906',
-      p_correo: `${input.usuario}@domixmensajeria.com`,
-      p_clave: input.clave,
-      p_rol: input.rol === 'Practicante' ? 'coordinador' : 'admin',
-    }).catch(() => undefined);
-    return member;
+    const usuario = input.usuario.trim().toLowerCase();
+    const esCorreo = usuario.includes('@');
+    const celular = esCorreo ? '' : usuario.replace(/\D/g, '');
+    if (!esCorreo && celular.length !== 10) {
+      throw new Error('Escribe un correo o un celular de 10 dígitos.');
+    }
+    const [nombre = '', ...resto] = input.name.trim().split(/\s+/);
+    await exigir(
+      crearCuentaPanel({
+        p_nombre: nombre,
+        p_apellido: resto.join(' '),
+        p_celular: celular,
+        p_correo: esCorreo ? usuario : '',
+        p_clave: input.clave,
+        p_rol: input.rol,
+      }),
+    );
+    await hidratarPanel().catch(() => undefined);
+    return { usuario: esCorreo ? usuario : celular };
   },
   async toggleTeamActive(id: string) {
     const member = state.team.find((m) => m.id === id);
     if (!member) return null;
     const nextActive = !member.active;
+    await exigir(toggleUsuarioPanel(id, nextActive));
     updateState((prev) => ({
       ...prev,
-      team: prev.team.map((m) =>
-        m.id === id
-          ? { ...m, active: nextActive, lastAccess: nextActive ? 'Activa ahora' : 'Desactivada' }
-          : m,
-      ),
+      team: prev.team.map((m) => (m.id === id ? { ...m, active: nextActive } : m)),
     }));
-    void toggleUsuarioPanel(id, nextActive).catch(() => undefined);
     return nextActive;
   },
   async changeTeamPassword(id: string, clave: string) {
-    void adminAsignarClave(id, clave).catch(() => undefined);
+    if (clave.length < 6) throw new Error('La clave debe tener al menos 6 caracteres.');
+    await exigir(adminAsignarClave(id, clave));
   },
 };
 

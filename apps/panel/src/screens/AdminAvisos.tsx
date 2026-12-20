@@ -9,9 +9,10 @@ import {
   img_ba504eb2,
   img_c26a806b,
   img_c43c287c,
-  img_d1b9d809,
+  domix_logo_blanco,
 } from '@domix/assets';
 import { panelActions, usePanelStore, type PanelTriggerNotice } from '../lib/panelStore';
+import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
 import styles from './AdminAvisos.module.css';
 import { useAdminAvisosLogic } from './AdminAvisos.logic';
 
@@ -83,7 +84,7 @@ export function AdminAvisos() {
         <div className={styles.s2}>
           <aside className={styles.s3}>
             <div className={styles.s4}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s5} />
+              <img src={domix_logo_blanco} alt="Domix" className={styles.s5} />
             </div>
             <div className={styles.s6}>
               <div className={styles.s7}>Operación</div>
@@ -115,7 +116,7 @@ export function AdminAvisos() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span className={styles.s9}>Pedidos en vivo</span>
-                <span className={styles.s11}>5</span>
+                <NavBadge tipo="pedidos" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/cali" className={styles.s8}>
                 <BusFront
@@ -170,7 +171,7 @@ export function AdminAvisos() {
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
                 </svg>
                 <span className={styles.s9}>Bandeja WhatsApp</span>
-                <span className={styles.s11}>3</span>
+                <NavBadge tipo="bandeja" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/solicitudes" className={styles.s8}>
                 <svg
@@ -190,7 +191,7 @@ export function AdminAvisos() {
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
                 <span className={styles.s9}>Solicitudes</span>
-                <span className={styles.s11}>4</span>
+                <NavBadge tipo="solicitudes" className={styles.s11} />
               </RouterLink>
             </div>
             <div className={styles.s6}>
@@ -274,10 +275,16 @@ export function AdminAvisos() {
               </RouterLink>
             </div>
             <div className={styles.s13}>
-              <span className={styles.s14}>MA</span>
+              <span className={styles.s14}>
+                <SesionIniciales />
+              </span>
               <div className={styles.s15}>
-                <div className={styles.s16}>Manuelle</div>
-                <div className={styles.s17}>Super admin</div>
+                <div className={styles.s16}>
+                  <SesionNombre />
+                </div>
+                <div className={styles.s17}>
+                  <SesionRol />
+                </div>
               </div>
             </div>
           </aside>
@@ -352,7 +359,7 @@ export function AdminAvisos() {
                       );
                     }}
                     className={styles.s36}
-                    style={{ background: '#0E2238', color: '#FFFFFF', marginLeft: 'auto' }}
+                    style={{ background: '#7CC243', color: '#0B0B0C', marginLeft: 'auto' }}
                   >
                     {selectedNotice.active ? 'Pausar aviso' : 'Activar aviso'}
                   </button>
@@ -621,70 +628,9 @@ export function AdminAvisos() {
                     <span className={styles.s56}>Escribirle</span>
                   </div>
                 </div>
-                <div className={styles.s57}>Así lo ve Yuli</div>
+                <div className={styles.s57}>Así lo ve el cliente</div>
               </section>
             </div>
-            <section>
-              <h2 className={styles.s58}>Cómo entró la gente esta semana</h2>
-              <div className={styles.s59}>
-                <table className={['t', styles.s60].join(' ')}>
-                  <thead>
-                    <tr>
-                      <th scope="col" className={styles.s61}>
-                        Forma
-                      </th>
-                      <th scope="col" className={styles.s62}>
-                        Intentos
-                      </th>
-                      <th scope="col" className={styles.s62}>
-                        Entraron
-                      </th>
-                      <th scope="col" className={styles.s62}>
-                        Tardan
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <th scope="row" className={styles.s63}>
-                        PIN por WhatsApp
-                      </th>
-                      <td className={styles.s64}>312</td>
-                      <td className={styles.s64}>301</td>
-                      <td className={styles.s64}>14 s</td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s63}>
-                        Google
-                      </th>
-                      <td className={styles.s64}>126</td>
-                      <td className={styles.s64}>125</td>
-                      <td className={styles.s64}>5 s</td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className={styles.s63}>
-                        Mensaje de texto
-                      </th>
-                      <td className={styles.s64}>21</td>
-                      <td className={styles.s64}>17</td>
-                      <td className={styles.s64}>38 s</td>
-                    </tr>
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <th scope="row" className={styles.s65}>
-                        Total
-                      </th>
-                      <td className={styles.s66}>459</td>
-                      <td className={styles.s66}>443</td>
-                      <td className={styles.s66}>
-                        <br />
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </section>
           </main>
         </div>
       </div>

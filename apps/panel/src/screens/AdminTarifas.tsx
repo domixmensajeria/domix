@@ -2,13 +2,14 @@ import { copFormatter } from '@domix/core';
 import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, Check, LayoutDashboard, MapPin } from 'lucide-react';
-import { img_d1b9d809 } from '@domix/assets';
+import { domix_logo_blanco } from '@domix/assets';
 import {
   computeMandadoPreview,
   panelActions,
   usePanelStore,
   type PanelRateRow,
 } from '../lib/panelStore';
+import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
 import styles from './AdminTarifas.module.css';
 
 function parseMoney(input: string, fallback: number): number {
@@ -39,7 +40,7 @@ export function AdminTarifas() {
         <div className={styles.s2}>
           <aside className={styles.s3}>
             <div className={styles.s4}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s5} />
+              <img src={domix_logo_blanco} alt="Domix" className={styles.s5} />
             </div>
             <div className={styles.s6}>
               <div className={styles.s7}>Operación</div>
@@ -71,7 +72,7 @@ export function AdminTarifas() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span className={styles.s9}>Pedidos en vivo</span>
-                <span className={styles.s11}>5</span>
+                <NavBadge tipo="pedidos" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/cali" className={styles.s8}>
                 <BusFront
@@ -126,7 +127,7 @@ export function AdminTarifas() {
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
                 </svg>
                 <span className={styles.s9}>Bandeja WhatsApp</span>
-                <span className={styles.s11}>3</span>
+                <NavBadge tipo="bandeja" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/solicitudes" className={styles.s8}>
                 <svg
@@ -146,7 +147,7 @@ export function AdminTarifas() {
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
                 <span className={styles.s9}>Solicitudes</span>
-                <span className={styles.s11}>4</span>
+                <NavBadge tipo="solicitudes" className={styles.s11} />
               </RouterLink>
             </div>
             <div className={styles.s6}>
@@ -230,10 +231,16 @@ export function AdminTarifas() {
               </RouterLink>
             </div>
             <div className={styles.s13}>
-              <span className={styles.s14}>MA</span>
+              <span className={styles.s14}>
+                <SesionIniciales />
+              </span>
               <div className={styles.s15}>
-                <div className={styles.s16}>Manuelle</div>
-                <div className={styles.s17}>Super admin</div>
+                <div className={styles.s16}>
+                  <SesionNombre />
+                </div>
+                <div className={styles.s17}>
+                  <SesionRol />
+                </div>
               </div>
             </div>
           </aside>
@@ -424,7 +431,7 @@ export function AdminTarifas() {
                       borderRadius: '16px',
                       flexShrink: '0',
                       padding: '0',
-                      background: turbo ? '#2B5B82' : '#E2DED7',
+                      background: turbo ? '#7CC243' : '#3A3A3E',
                     }}
                   >
                     <span
@@ -463,7 +470,7 @@ export function AdminTarifas() {
                       borderRadius: '16px',
                       flexShrink: '0',
                       padding: '0',
-                      background: noche ? '#2B5B82' : '#E2DED7',
+                      background: noche ? '#7CC243' : '#3A3A3E',
                     }}
                   >
                     <span
@@ -502,7 +509,7 @@ export function AdminTarifas() {
                       borderRadius: '16px',
                       flexShrink: '0',
                       padding: '0',
-                      background: lluvia ? '#2B5B82' : '#E2DED7',
+                      background: lluvia ? '#7CC243' : '#3A3A3E',
                     }}
                   >
                     <span
@@ -574,7 +581,7 @@ export function AdminTarifas() {
                   />
                 </label>
                 <div className={styles.s48}>{copFormatter(mandadoQuote.totalWithSurcharges)}</div>
-                <div style={{ fontSize: 12, color: '#616E80', marginBottom: 8 }}>
+                <div style={{ fontSize: 12, color: '#A3A3A6', marginBottom: 8 }}>
                   Base {copFormatter(mandadoQuote.baseFare)} + {simKm} km (
                   {copFormatter(mandadoQuote.distanceFee)}) + {mandadoQuote.extraWaitMinutes} min (
                   {copFormatter(mandadoQuote.waitFee)})

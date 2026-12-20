@@ -1,260 +1,226 @@
-import { useDomixFeedback } from '@domix/ui';
-import { Link as RouterLink } from 'react-router';
-import { Banknote, ChevronRight, Power, User, Wallet } from 'lucide-react';
-import { img_77f2e2c3, img_87a3fe6c, img_a59af661 } from '@domix/assets';
-import styles from './RepCabina.module.css';
-import { useRepCabinaLogic } from './RepCabina.logic';
+import { BUENAVENTURA, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
+import { conductorResumen } from '@domix/api/rpcs';
+import { copFormatter } from '@domix/core/format';
+import { MapaDomix, useDomixFeedback } from '@domix/ui';
+import { ChevronRight, Power, Zap } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import s from '../lib/app.module.css';
+import { useCourierSession } from '../lib/CourierSessionProvider';
+import {
+  aTuFavor,
+  haversineKm,
+  km1,
+  NOMBRE_SERVICIO,
+  rechazadas,
+  useEnLinea,
+  usePorcentajes,
+  usePosicion,
+  useTrabajos,
+} from '../lib/jobs';
+import { Marco, Portada } from '../lib/Marco';
+import c from './RepCabina.module.css';
 
 export function RepCabina() {
-  const { bg, d, fg, h, on, t, tg } = useRepCabinaLogic();
+  const [on, setOn] = useEnLinea();
   const { toast } = useDomixFeedback();
-  const handleToggle = () => {
-    tg();
+  const { session, bonosNoLeidos, markBonusesRead } = useCourierSession();
+  const pos = usePosicion(on);
+  const pct = usePorcentajes();
+  const { ofertas, activo, error } = useTrabajos(on);
+  const [hoy, setHoy] = useState<{ viajes: number; ganado: number } | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    void conductorResumen(1).then(({ data }) => {
+      const r = data as { ok?: boolean; total?: { viajes?: number; ganado?: number } } | null;
+      if (vivo && r?.ok)
+        setHoy({ viajes: Number(r.total?.viajes ?? 0), ganado: Number(r.total?.ganado ?? 0) });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [activo?.id]);
+
+  const visibles = useMemo(
+    () => (ofertas ?? []).filter((o) => !rechazadas().includes(o.id)),
+    [ofertas],
+  );
+  const puntos = useMemo(
+    () =>
+      visibles
+        .filter((o) => o.pickup_lat != null && o.pickup_lon != null)
+        .map((o) => ({
+          lat: o.pickup_lat!,
+          lon: o.pickup_lon!,
+          titulo: o.pickup_address,
+          color: '#7CC243',
+        })),
+    [visibles],
+  );
+
+  const cambiar = () => {
+    setOn(!on);
     toast(
       on
-        ? 'Pasaste a descanso. No recibirás nuevas ofertas hasta conectarte.'
-        : '¡Conectado! Ya estás recibiendo pedidos en zona Isla.',
+        ? 'Te desconectaste. No verás pedidos nuevos.'
+        : 'Estás en línea. Ya ves los pedidos abiertos.',
       on ? 'info' : 'success',
     );
   };
-  return (
-    <>
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <img src={img_a59af661} alt="Vista 3D real de Buenaventura" className={styles.s3} />
-          <div className={styles.s4}>
-            <span className={styles.s5}></span>
-            <span className={styles.s6}>
-              <img src={img_77f2e2c3} alt="Tu moto" className={styles.s7} />
-            </span>
-          </div>
-          <div className={styles.s8}>
-            <span className={styles.s9}>
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s10}
-              >
-                <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
-              </svg>
-            </span>
-          </div>
-          <div className={styles.s11}>
-            <span className={styles.s12}>
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s10}
-              >
-                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
-                <path d="M3 6h18"></path>
-                <path d="M16 10a4 4 0 0 1-8 0"></path>
-              </svg>
-            </span>
-          </div>
-          <div className={styles.s13}>
-            <span className={styles.s12}>
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s10}
-              >
-                <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path>
-                <path d="M12 22V12"></path>
-                <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"></path>
-                <path d="m7.5 4.27 9 5.15"></path>
-              </svg>
-            </span>
-          </div>
-          <div className={styles.s14}>
-            <span className={styles.s12}>
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={styles.s10}
-              >
-                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
-                <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
-                <path d="M10 9H8"></path>
-                <path d="M16 13H8"></path>
-                <path d="M16 17H8"></path>
-              </svg>
-            </span>
-          </div>
-          <span className={styles.s15}>© OpenStreetMap</span>
-        </div>
-        <div className={styles.s16}></div>
-        <div className={styles.s17}>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={on}
-            onClick={handleToggle}
-            style={{
-              border: '0',
-              font: 'inherit',
-              cursor: 'pointer',
-              textDecoration: 'none',
-              boxSizing: 'border-box',
-              height: '52px',
-              borderRadius: '26px',
-              paddingLeft: '20px',
-              paddingRight: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              fontSize: '15px',
-              fontWeight: '600',
-              background: `${bg}`,
-              color: `${fg}`,
-              boxShadow: '0 14px 26px -12px rgba(0,0,0,.6)',
-            }}
-          >
-            {t}
-            <span className={styles.s18}>
-              <Power size={17} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-            </span>
-          </button>
-          <RouterLink to="/ganancias" className={styles.s19}>
-            <Wallet
-              size={17}
-              strokeWidth={1.7}
-              aria-hidden="true"
-              style={{ flexShrink: '0', color: '#E9DAC3' }}
-            />
-            $48.300
-          </RouterLink>
-        </div>
-        <span className={styles.s20}>© OpenStreetMap</span>
-        <div className={styles.s21}>
-          <div className={styles.s22}>
-            <div className={styles.s23}>
-              <img src={img_87a3fe6c} alt="Campana" className={styles.s24} />
-            </div>
-            <div className={styles.s25}>
-              <h1 className={styles.s26}>{h}</h1>
-              <p className={styles.s27}>{d}</p>
-            </div>
-          </div>
-          <div className={styles.s28}>
-            <div>
-              <div className={styles.s29}>6</div>
-              <div className={styles.s30}>entregas</div>
-            </div>
-            <div>
-              <div className={styles.s29}>18,4</div>
-              <div className={styles.s30}>km</div>
-            </div>
-            <div>
-              <div className={styles.s29}>4 h 10</div>
-              <div className={styles.s30}>en línea</div>
-            </div>
-          </div>
-          <RouterLink
-            to="/ganancias"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              padding: '10px 14px',
-              borderRadius: 16,
-              background: '#16263A',
-              color: '#FFFFFF',
-              textDecoration: 'none',
-              marginBottom: 8,
-            }}
-          >
-            <span style={{ fontSize: 12, fontWeight: 700, color: '#B5CE9E' }}>
-              Reto Express · 48/65 viajes (4 días)
-            </span>
-            <span style={{ fontSize: 12, fontWeight: 800, color: '#E9DAC3' }}>Bono $45.000</span>
-          </RouterLink>
-          <RouterLink to="/home/oferta" className={styles.s31}>
-            <span className={styles.s32}></span>
-            <span className={styles.s25}>4 pedidos cerca, zona Isla</span>
-            <ChevronRight
-              size={17}
-              strokeWidth={1.7}
-              aria-hidden="true"
-              style={{ flexShrink: '0' }}
-            />
-          </RouterLink>
-        </div>
-        <nav aria-label="Principal" className={styles.s33}>
-          <RouterLink to="/home" aria-current="page" className={styles.s34}>
-            <svg
-              aria-hidden="true"
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s10}
-            >
-              <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
-            </svg>
-            Cabina
-          </RouterLink>
-          <RouterLink to="/home/entrega" aria-label="Entregas" className={styles.s35}>
-            <svg
-              aria-hidden="true"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s10}
-            >
-              <path d="m16 16 2 2 4-4"></path>
-              <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"></path>
-              <path d="m7.5 4.27 9 5.15"></path>
-              <polyline points="3.29 7 12 12 20.71 7"></polyline>
-              <line x1="12" x2="12" y1="22" y2="12"></line>
-            </svg>
-          </RouterLink>
-          <RouterLink to="/ganancias" aria-label="Ganancias" className={styles.s35}>
-            <Banknote size={21} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-          <RouterLink to="/cuenta" aria-label="Cuenta" className={styles.s35}>
-            <User size={21} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-        </nav>
+
+  const resumen = (
+    <div className={`${s.caja} ${c.hoy}`}>
+      <div>
+        <span className={s.suave}>Ganado hoy</span>
+        <div className={s.cifra}>{hoy ? copFormatter(hoy.ganado) : '—'}</div>
       </div>
-    </>
+      <Link to="/ganancias" className={s.fila}>
+        <span>
+          {hoy ? `${hoy.viajes} ${hoy.viajes === 1 ? 'entrega' : 'entregas'}` : 'Tu saldo'}
+        </span>
+        <ChevronRight size={19} aria-hidden="true" />
+      </Link>
+    </div>
+  );
+  const curso = activo ? (
+    <Link to="/home/entrega" className={c.curso}>
+      <div>
+        <small>Servicio en curso</small>
+        <b>{activo.status === 'assigned' ? activo.pickup_address : activo.dropoff_address}</b>
+      </div>
+      <ChevronRight size={24} aria-hidden="true" />
+    </Link>
+  ) : null;
+  const bonos = bonosNoLeidos.map((b) => (
+    <div key={b.id} className={`${s.caja} ${s.fila}`}>
+      <div>
+        <b>Recibiste {copFormatter(Number(b.monto))}</b>
+        <p className={s.suave}>{b.motivo}</p>
+      </div>
+      <button type="button" className={s.enlace} onClick={() => void markBonusesRead()}>
+        Entendido
+      </button>
+    </div>
+  ));
+
+  if (!on) {
+    return (
+      <Marco {...(activo ? { aviso: '/home/entrega' } : {})}>
+        <div role="main" className={s.hoja}>
+          <div className={s.dos}>
+            <Portada
+              foto="domi-moto"
+              foco="55% 30%"
+              alto
+              titulo={`Hola, ${session?.firstName ?? 'domi'}. ¿Arrancamos?`}
+              texto="Conéctate para ver los pedidos de Buenaventura."
+            >
+              <button
+                type="button"
+                role="switch"
+                aria-checked={false}
+                onClick={cambiar}
+                className={`${s.boton} ${c.conectar}`}
+              >
+                <Power size={21} aria-hidden="true" /> Conectarme
+              </button>
+            </Portada>
+            <div className={s.col}>
+              {curso}
+              {bonos}
+              {resumen}
+            </div>
+          </div>
+        </div>
+      </Marco>
+    );
+  }
+
+  return (
+    <Marco {...(activo ? { aviso: '/home/entrega' } : {})}>
+      <div role="main" className={s.conmapa}>
+        <div className={s.mapa}>
+          <MapaDomix
+            tileUrl={TILE_URL}
+            center={pos ?? BUENAVENTURA}
+            zoom={15}
+            bounds={COBERTURA_BOUNDS}
+            vivo={pos}
+            puntos={puntos}
+            ariaLabel="Mapa de tu zona con los pedidos abiertos"
+          />
+          <div className={s.sobre}>
+            <button type="button" role="switch" aria-checked onClick={cambiar} className={c.linea}>
+              <i aria-hidden="true" /> En línea
+              <Power size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div className={s.panel}>
+          {curso}
+          {bonos}
+          <div className={s.fila}>
+            <h1 className={s.h2}>
+              {visibles.length
+                ? `${visibles.length} ${visibles.length === 1 ? 'pedido abierto' : 'pedidos abiertos'}`
+                : 'Buscando pedidos'}
+            </h1>
+            {visibles.length ? null : <span className={c.radar} aria-hidden="true" />}
+          </div>
+          {error ? (
+            <p className={s.error}>
+              No pudimos consultar los pedidos. Revisa tu conexión o vuelve a entrar.
+            </p>
+          ) : null}
+          {!pos ? (
+            <p className={s.suave}>
+              Activa la ubicación del celular para ver qué tan cerca te queda cada uno.
+            </p>
+          ) : null}
+          {visibles.map((o) => {
+            const km =
+              pos && o.pickup_lat != null && o.pickup_lon != null
+                ? haversineKm(pos, { lat: o.pickup_lat, lon: o.pickup_lon })
+                : null;
+            return (
+              <Link key={o.id} to={`/home/oferta?id=${o.id}`} className={c.oferta}>
+                <div className={s.fila}>
+                  <b>{copFormatter(aTuFavor(o, pct))}</b>
+                  <span className={s.dato} data-gris={o.turbo ? undefined : true}>
+                    {o.turbo ? <Zap size={13} aria-hidden="true" /> : null}
+                    {NOMBRE_SERVICIO[o.service_type] ?? o.service_type}
+                  </span>
+                </div>
+                <div className={s.ruta}>
+                  <i />
+                  <div>
+                    <b>{o.pickup_address}</b>
+                    <small>{km != null ? `A ${km1(km)} km de ti` : 'Recogida'}</small>
+                  </div>
+                  <i />
+                  <div>
+                    <b>{o.dropoff_address}</b>
+                    <small>
+                      {o.distance_km != null
+                        ? `${km1(Number(o.distance_km))} km de recorrido`
+                        : 'Entrega'}
+                    </small>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+          {!visibles.length ? (
+            <div className={s.foto}>
+              <img src="/fotos/reparto.webp" alt="" style={{ objectPosition: '50% 30%' }} />
+              <b>Esta pantalla se actualiza sola</b>
+              <p>Te avisamos apenas entre un pedido.</p>
+            </div>
+          ) : null}
+          {resumen}
+        </div>
+      </div>
+    </Marco>
   );
 }

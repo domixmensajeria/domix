@@ -1,6 +1,6 @@
 import { copFormatter } from '@domix/core';
 import type { DomixModalOptions } from '@domix/ui';
-import { getPanelDrivers, panelActions, type PanelOrder } from './panelStore';
+import { getPanelState, panelActions, type PanelOrder } from './panelStore';
 
 export function openNewOrderModal(
   openModal: (opts: DomixModalOptions) => void,
@@ -20,14 +20,14 @@ export function openNewOrderModal(
       {
         name: 'origin',
         label: 'Dirección de recogida',
-        defaultValue: defaults?.origin ?? 'Centro, Calle 2 #3-14',
+        defaultValue: defaults?.origin ?? '',
         placeholder: 'Barrio y dirección exacta',
         required: true,
       },
       {
         name: 'destination',
         label: 'Dirección de entrega',
-        defaultValue: defaults?.destination ?? 'Bellavista Mz 4',
+        defaultValue: defaults?.destination ?? '',
         placeholder: 'Barrio y dirección de destino',
         required: true,
       },
@@ -57,15 +57,14 @@ export function openNewOrderModal(
         name: 'phone',
         label: 'Celular del cliente',
         type: 'tel',
-        defaultValue: defaults?.phone ?? '3157924906',
+        defaultValue: defaults?.phone ?? '',
         placeholder: '3XX XXX XXXX',
       },
       {
         name: 'total',
-        label: 'Tarifa total (COP)',
+        label: 'Tarifa total (COP) · vacío = automática por distancia',
         type: 'number',
-        defaultValue: '9800',
-        required: true,
+        defaultValue: '',
       },
       {
         name: 'driver',
@@ -74,24 +73,24 @@ export function openNewOrderModal(
         defaultValue: '',
         options: [
           { value: '', label: 'Dejar en cola sin asignar' },
-          ...getPanelDrivers().map((name) => ({ value: name, label: name })),
+          ...getPanelState().drivers.map((d) => ({ value: d.id, label: d.name })),
         ],
       },
     ],
     confirmLabel: 'Crear pedido',
     onConfirm: async (v) => {
-      const totalCop = Math.max(5000, Number(v.total) || 9800);
+      const totalCop = Math.max(0, Number(v.total) || 0);
       const created = await panelActions.createOrder({
         origin: (v.origin ?? 'Centro').trim(),
         destination: (v.destination ?? 'Bellavista').trim(),
         service: (v.service as PanelOrder['service']) || 'mandado',
         zone: v.zone === 'Continente' ? 'Continente' : 'Isla',
-        phone: (v.phone ?? '3157924906').trim(),
+        phone: (v.phone ?? '').trim(),
         totalCop,
-        driver: v.driver || undefined,
       });
+      if (v.driver) await panelActions.assignOrder(created.code, v.driver);
       toast(
-        `${created.code} creado por ${copFormatter(created.totalCop)}${created.driver ? ` y asignado a ${created.driver}` : ''}.`,
+        `${created.code} creado por ${copFormatter(created.totalCop)}${v.driver ? ' y asignado' : ''}.`,
         'success',
       );
     },

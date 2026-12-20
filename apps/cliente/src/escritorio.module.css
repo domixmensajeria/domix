@@ -1,0 +1,96 @@
+.sitio {
+  min-height: 100dvh;
+  background: #f7f5f1;
+  color: #0e2238;
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+}
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 1100;
+  background: #fff;
+  box-shadow: 0 1px 0 #e9e5dd;
+}
+.barra > div {
+  max-width: 1180px;
+  min-height: 76px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.barra[data-lleno] > div {
+  max-width: none;
+  padding-inline: 32px;
+}
+.barra img {
+  height: 26px;
+  display: block;
+}
+.barra nav {
+  flex: 1;
+  display: flex;
+  gap: 24px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.barra nav a {
+  color: #46556a;
+  text-decoration: none;
+}
+.barra nav a[aria-current='page'] {
+  color: #0e2238;
+}
+.barra .cuenta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 16px 0 6px;
+  border-radius: 23px;
+  background: #f7f5f1;
+  color: #0e2238;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.cuenta span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f3e9da;
+  font-size: 12px;
+}
+.columna {
+  --alto-util: calc(100dvh - 108px);
+  width: min(560px, calc(100% - 32px));
+  margin: 16px auto;
+  border-radius: 28px;
+  overflow: clip;
+}
+.columna.amplia {
+  width: min(1000px, calc(100% - 32px));
+}
+.columna:not(.oscura) :global([data-domix-phone='1'] > :first-child) {
+  background: transparent;
+}
+/* Sin menú arriba: la cuenta queda a la derecha y el menú flota abajo. */
+.cuenta {
+  margin-left: auto;
+}
+
+/* En pantalla grande las pantallas se funden con la página, sin marco de teléfono. */
+.sitio :global(.domix-desktop-shell) .columna > div,
+.columna > div {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+.columna :global([data-domix-phone='1']) {
+  background: #f7f5f1;
+  box-shadow: none;
+}

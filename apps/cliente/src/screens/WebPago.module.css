@@ -153,8 +153,9 @@
   position: relative;
   overflow: hidden;
   border-radius: 26px;
-  margin-top: auto;
-  height: 190px;
+  margin-top: 22px;
+  flex-shrink: 0;
+  height: 260px;
   background: #dce6e8;
 }
 
@@ -536,4 +537,87 @@
   flex-shrink: 0;
   text-align: center;
   box-shadow: inset 0 0 0 1px rgba(14, 34, 56, 0.08);
+}
+
+.s1 {
+  min-height: calc(100dvh - 77px);
+}
+.s2 {
+  grid-template-columns: 1fr 1fr;
+  min-height: calc(100dvh - 77px);
+}
+.s4,
+.s32 {
+  padding: 40px 32px;
+}
+.s22 {
+  min-height: 190px;
+}
+.lienzo {
+  position: absolute;
+  inset: 0;
+}
+.s63 {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+.s63:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.efectivo {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #436527;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+@media (max-width: 1000px) {
+  .s4,
+  .s32 {
+    padding: 28px 20px;
+  }
+  .s8 {
+    font-size: 40px;
+  }
+}
+
+.grupo {
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: 24px;
+  background: #f7f5f1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.grupo legend {
+  float: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 0;
+}
+.grupo legend + * {
+  clear: both;
+}
+.grupo .s61 {
+  border: 1.5px solid #e4dfd5;
+  box-shadow: none;
+  outline: 0;
+}
+.grupo .s61:focus {
+  border-color: #0e2238;
+  box-shadow: 0 0 0 3px rgba(14, 34, 56, 0.1);
 }

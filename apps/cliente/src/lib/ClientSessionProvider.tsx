@@ -38,7 +38,10 @@ export interface ClientSessionContextValue {
   wompiStatus: string | null;
   refreshWallet: () => Promise<void>;
   markBonusesRead: () => Promise<void>;
-  sendOtp: (phone: string) => Promise<boolean>;
+  /** 'ok' = código enviado; 'omitido' = verificación apagada en el servidor; 'error' = falló. */
+  sendOtp: (phone: string, canal?: 'sms') => Promise<'ok' | 'omitido' | 'error'>;
+  /** Con la verificación apagada en el servidor: usa el celular sin código. */
+  acceptPhoneWithoutOtp: (phone: string) => void;
   confirmOtp: (phone: string, code: string) => Promise<boolean>;
   signInWithGoogle: (redirectTo?: string) => Promise<void>;
   linkGoogleWithIdToken: (idToken: string, optionalPhone?: string) => Promise<boolean>;
@@ -66,6 +69,7 @@ export function ClientSessionProvider({ children }: { children: ReactNode }) {
   const [wallet, setWallet] = useState<ClientWalletInfo | null>(null);
   const [wompiPendingRef] = useState<string | null>(() => readInitialWompiRef());
   const [wompiStatus, setWompiStatus] = useState<string | null>(null);
+  const [sinVerificacion, setSinVerificacion] = useState(false);
 
   const refreshWallet = useCallback(async () => {
     if (!phone || !isSupabaseConfigured()) return;
@@ -180,9 +184,15 @@ export function ClientSessionProvider({ children }: { children: ReactNode }) {
     setWallet((prev) => (prev ? { ...prev, bonosNoLeidos: [] } : prev));
   }, [phone]);
 
-  const sendOtp = useCallback(async (rawPhone: string) => {
-    const { data } = await verificarTelefonoEnviar(rawPhone);
-    return Boolean(data?.ok);
+  const sendOtp = useCallback(async (rawPhone: string, canal?: 'sms') => {
+    const { data } = await verificarTelefonoEnviar(rawPhone, canal);
+    if (!data?.ok) return 'error' as const;
+    return data.omitido ? ('omitido' as const) : ('ok' as const);
+  }, []);
+
+  const acceptPhoneWithoutOtp = useCallback((rawPhone: string) => {
+    setPhone(normTel(rawPhone));
+    setSinVerificacion(true);
   }, []);
 
   const confirmOtp = useCallback(async (rawPhone: string, code: string) => {
@@ -245,13 +255,14 @@ export function ClientSessionProvider({ children }: { children: ReactNode }) {
         phone,
         deviceToken,
         googleEmail,
-        verified: Boolean(phone && deviceToken),
+        verified: Boolean(phone && (deviceToken || sinVerificacion)),
         wallet,
         wompiPendingRef,
         wompiStatus,
         refreshWallet,
         markBonusesRead,
         sendOtp,
+        acceptPhoneWithoutOtp,
         confirmOtp,
         signInWithGoogle,
         linkGoogleWithIdToken,

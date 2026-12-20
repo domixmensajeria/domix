@@ -35,3 +35,12 @@ export { default as img_f2f43f45 } from './f2f43f4558c3b15b08e00f6ae4743b27.webp
 export { default as img_f47fae34 } from './f47fae34adf4c97bb325634b2acabd7b.webp';
 export { default as img_f56f6ab7 } from './f56f6ab76447324fbd5c043a76816c72.webp';
 export { default as img_fbe41948 } from './fbe41948549a0ec2ab6b0dabcd199af4.webp';
+export { default as icono_moto } from './icono-moto.webp';
+export { default as icono_carro } from './icono-carro.webp';
+export { default as pide_moto } from './pide-moto.webp';
+export { default as pide_carrito } from './pide-carrito.webp';
+export { default as pide_repartidor } from './pide-repartidor.webp';
+export { default as pide_carro } from './pide-carro.webp';
+export { default as pide_caja } from './pide-caja.webp';
+export { default as pide_mano } from './pide-mano.webp';
+export { default as domix_logo_blanco } from './domix-logo-blanco.webp';

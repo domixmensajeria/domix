@@ -26,7 +26,6 @@ export const Tarjeta = lazy(() =>
 export const PagoListo = lazy(() =>
   import('./screens/PagoListo').then((m) => ({ default: m.PagoListo })),
 );
-export const Push = lazy(() => import('./screens/Push').then((m) => ({ default: m.Push })));
 export const Seguimiento = lazy(() =>
   import('./screens/Seguimiento').then((m) => ({ default: m.Seguimiento })),
 );
@@ -37,11 +36,8 @@ export const Entregado = lazy(() =>
 export const Logistica = lazy(() =>
   import('./screens/Logistica').then((m) => ({ default: m.Logistica })),
 );
-export const CaliSalidas = lazy(() =>
-  import('./screens/CaliSalidas').then((m) => ({ default: m.CaliSalidas })),
-);
-export const CaliPuesto = lazy(() =>
-  import('./screens/CaliPuesto').then((m) => ({ default: m.CaliPuesto })),
+export const CaliViaje = lazy(() =>
+  import('./screens/CaliViaje').then((m) => ({ default: m.CaliViaje })),
 );
 export const CaliTicket = lazy(() =>
   import('./screens/CaliTicket').then((m) => ({ default: m.CaliTicket })),
@@ -55,9 +51,6 @@ export const Actividad = lazy(() =>
 );
 export const Cuenta = lazy(() => import('./screens/Cuenta').then((m) => ({ default: m.Cuenta })));
 export const Avisos = lazy(() => import('./screens/Avisos').then((m) => ({ default: m.Avisos })));
-export const WebPedir = lazy(() =>
-  import('./screens/WebPedir').then((m) => ({ default: m.WebPedir })),
-);
 export const WebPago = lazy(() =>
   import('./screens/WebPago').then((m) => ({ default: m.WebPago })),
 );
@@ -71,8 +64,8 @@ export interface ScreenRoute {
 
 export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/bienvenida', Component: Bienvenida, layout: 'phone' },
-  { path: '/acceso', Component: Acceso, layout: 'phone' },
-  { path: '/verificar', Component: Verificar, layout: 'phone' },
+  { path: '/acceso', Component: Acceso, layout: 'desktop' },
+  { path: '/verificar', Component: Verificar, layout: 'desktop' },
   { path: '/permiso', Component: Permiso, layout: 'phone' },
   { path: '/', Component: Main, layout: 'phone' },
   { path: '/servicios', Component: Servicios, layout: 'phone' },
@@ -81,20 +74,18 @@ export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/pedir/pago', Component: Pago, layout: 'phone' },
   { path: '/pedir/tarjeta', Component: Tarjeta, layout: 'phone' },
   { path: '/pedir/listo', Component: PagoListo, layout: 'phone' },
-  { path: '/avisos/celular', Component: Push, layout: 'phone' },
   { path: '/seguimiento/:code', Component: Seguimiento, layout: 'phone' },
   { path: '/seguimiento/:code/chat', Component: Chat, layout: 'phone' },
   { path: '/seguimiento/:code/entregado', Component: Entregado, layout: 'phone' },
   { path: '/logistica', Component: Logistica, layout: 'phone' },
-  { path: '/cali', Component: CaliSalidas, layout: 'phone' },
-  { path: '/cali/puesto', Component: CaliPuesto, layout: 'phone' },
+  { path: '/cali', Component: CaliViaje, layout: 'phone' },
   { path: '/cali/ticket', Component: CaliTicket, layout: 'phone' },
   { path: '/cali/encomienda', Component: CaliEncomienda, layout: 'phone' },
   { path: '/masiva', Component: Masiva, layout: 'phone' },
   { path: '/pedidos', Component: Actividad, layout: 'phone' },
   { path: '/cuenta', Component: Cuenta, layout: 'phone' },
   { path: '/avisos', Component: Avisos, layout: 'phone' },
-  { path: '/web/pedir', Component: WebPedir, layout: 'desktop' },
+  { path: '/web/pedir', Component: Pedir, layout: 'phone' },
   { path: '/web/pago', Component: WebPago, layout: 'desktop' },
   { path: '/terminos', Component: Legal, layout: 'phone' },
   { path: '/privacidad', Component: Legal, layout: 'phone' },

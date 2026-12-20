@@ -1,8 +1,9 @@
 import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, Check, LayoutDashboard, UserPlus } from 'lucide-react';
-import { img_d1b9d809 } from '@domix/assets';
+import { domix_logo_blanco } from '@domix/assets';
 import { panelActions, usePanelStore } from '../lib/panelStore';
+import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
 import styles from './AdminEquipo.module.css';
 
 export function AdminEquipo() {
@@ -23,48 +24,36 @@ export function AdminEquipo() {
         },
         {
           name: 'usuario',
-          label: 'Usuario de acceso',
-          placeholder: 'practicante3',
+          label: 'Celular (10 dígitos) o correo de acceso',
+          placeholder: '3XX XXX XXXX o nombre@domixmensajeria.com',
           required: true,
-        },
-        {
-          name: 'sede',
-          label: 'Sede principal',
-          type: 'select',
-          defaultValue: 'Buenaventura',
-          options: [
-            { value: 'Buenaventura', label: 'Buenaventura' },
-            { value: 'Cali', label: 'Cali' },
-            { value: 'Buenaventura · Cali', label: 'Ambas sedes' },
-          ],
         },
         {
           name: 'rol',
           label: 'Rol',
           type: 'select',
-          defaultValue: 'Practicante',
+          defaultValue: 'coordinador',
           options: [
-            { value: 'Practicante', label: 'Coordinador / Practicante' },
-            { value: 'Coordinación', label: 'Coordinación turno completo' },
+            { value: 'coordinador', label: 'Coordinación (operación diaria)' },
+            { value: 'admin', label: 'Administrador (acceso total, incluye pagos)' },
           ],
         },
         {
           name: 'clave',
-          label: 'Clave inicial',
-          defaultValue: 'Domix2026*',
+          label: 'Clave inicial (mínimo 6 caracteres)',
+          type: 'password',
           required: true,
         },
       ],
       confirmLabel: 'Crear cuenta',
       onConfirm: async (v) => {
         const created = await panelActions.createTeamMember({
-          name: (v.name ?? 'Practicante Domix').trim(),
-          usuario: (v.usuario ?? 'practicante').trim().toLowerCase(),
-          clave: (v.clave ?? 'Domix2026*').trim(),
-          sede: v.sede ?? 'Buenaventura',
-          rol: (v.rol as 'Practicante' | 'Coordinación') || 'Practicante',
+          name: (v.name ?? '').trim(),
+          usuario: v.usuario ?? '',
+          clave: v.clave ?? '',
+          rol: v.rol === 'admin' ? 'admin' : 'coordinador',
         });
-        toast(`Cuenta @${created.usuario} creada y activa.`, 'success');
+        toast(`Cuenta creada. Entra con ${created.usuario}.`, 'success');
       },
     });
   };
@@ -78,13 +67,13 @@ export function AdminEquipo() {
         {
           name: 'clave',
           label: 'Nueva clave de acceso',
-          defaultValue: 'Domix2026!',
+          type: 'password',
           required: true,
         },
       ],
       confirmLabel: 'Actualizar clave',
       onConfirm: async (v) => {
-        await panelActions.changeTeamPassword(id, (v.clave ?? 'Domix2026!').trim());
+        await panelActions.changeTeamPassword(id, (v.clave ?? '').trim());
         toast(`Clave actualizada para ${name}.`, 'success');
       },
     });
@@ -95,7 +84,7 @@ export function AdminEquipo() {
         <div className={styles.s2}>
           <aside className={styles.s3}>
             <div className={styles.s4}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s5} />
+              <img src={domix_logo_blanco} alt="Domix" className={styles.s5} />
             </div>
             <div className={styles.s6}>
               <div className={styles.s7}>Operación</div>
@@ -127,7 +116,7 @@ export function AdminEquipo() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span className={styles.s9}>Pedidos en vivo</span>
-                <span className={styles.s11}>5</span>
+                <NavBadge tipo="pedidos" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/cali" className={styles.s8}>
                 <BusFront
@@ -182,7 +171,7 @@ export function AdminEquipo() {
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
                 </svg>
                 <span className={styles.s9}>Bandeja WhatsApp</span>
-                <span className={styles.s11}>3</span>
+                <NavBadge tipo="bandeja" className={styles.s11} />
               </RouterLink>
               <RouterLink to="/solicitudes" className={styles.s8}>
                 <svg
@@ -202,7 +191,7 @@ export function AdminEquipo() {
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
                 <span className={styles.s9}>Solicitudes</span>
-                <span className={styles.s11}>4</span>
+                <NavBadge tipo="solicitudes" className={styles.s11} />
               </RouterLink>
             </div>
             <div className={styles.s6}>
@@ -286,10 +275,16 @@ export function AdminEquipo() {
               </RouterLink>
             </div>
             <div className={styles.s13}>
-              <span className={styles.s14}>MA</span>
+              <span className={styles.s14}>
+                <SesionIniciales />
+              </span>
               <div className={styles.s15}>
-                <div className={styles.s16}>Manuelle</div>
-                <div className={styles.s17}>Super admin</div>
+                <div className={styles.s16}>
+                  <SesionNombre />
+                </div>
+                <div className={styles.s17}>
+                  <SesionRol />
+                </div>
               </div>
             </div>
           </aside>
@@ -331,7 +326,7 @@ export function AdminEquipo() {
                       <tr key={member.id}>
                         <th scope="row" className={styles.s29}>
                           {member.name}{' '}
-                          <span style={{ fontWeight: 500, color: '#616E80', fontSize: 12 }}>
+                          <span style={{ fontWeight: 500, color: '#A3A3A6', fontSize: 12 }}>
                             @{member.usuario} · {member.sede}
                           </span>
                         </th>

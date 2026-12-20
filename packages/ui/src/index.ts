@@ -1,3 +1,9 @@
+export {
+  BuscadorDireccion,
+  type BuscadorDireccionProps,
+  type SugerenciaDireccion,
+} from './BuscadorDireccion';
+export { MapaDomix, type MapaDomixProps, type MapaPunto } from './MapaDomix';
 export { BannerCarousel, type BannerSlide } from './BannerCarousel';
 export {
   DomixFeedbackProvider,
@@ -7,6 +13,11 @@ export {
   type ModalField,
   type ToastTone,
 } from './Feedback';
+export { AccesoDividido } from './AccesoDividido';
+export { Bandera } from './Banderas';
+export { CampoCelular } from './CampoCelular';
+export { Carro } from './Carro';
+export { CarroDemo, Onboarding, type PaginaOnboarding } from './Onboarding';
 export { PhoneViewport } from './PhoneViewport';
 export { ScreenRouter, type AppScreenRoute } from './ScreenRouter';
 export {

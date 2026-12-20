@@ -8,7 +8,8 @@
     "./client": "./src/client.ts",
     "./storage": "./src/storage.ts",
     "./rpcs": "./src/rpcs.ts",
-    "./functions": "./src/functions.ts"
+    "./functions": "./src/functions.ts",
+    "./push": "./src/push.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

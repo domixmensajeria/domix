@@ -1,0 +1,101 @@
+.campo {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  --texto: #0e2238;
+  --suave: #46556a;
+  --borde: #e4dfd5;
+  --fondo: #fff;
+  --lado: #f7f5f1;
+  color: var(--texto);
+}
+.oscuro {
+  --texto: #f5f5f4;
+  --suave: #a3a3a6;
+  --borde: #2a2a2d;
+  --fondo: #161618;
+  --lado: #1e1e21;
+}
+.campo > label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--suave);
+}
+.caja {
+  display: flex;
+  height: 54px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--borde);
+  border-radius: 16px;
+  background: var(--fondo);
+  overflow: hidden;
+}
+.caja:focus-within {
+  border-color: var(--texto);
+}
+.indicativo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-right: 1.5px solid var(--borde);
+  background: var(--lado);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.caja input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  padding: 0 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.lista {
+  position: absolute;
+  z-index: 1200;
+  top: 100%;
+  left: 0;
+  width: min(280px, 100%);
+  max-height: 260px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--fondo);
+  box-shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.45);
+}
+.lista button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.lista button:hover,
+.lista button:focus-visible {
+  background: var(--lado);
+}
+.lista span {
+  flex: 1;
+}

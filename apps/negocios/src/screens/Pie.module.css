@@ -1,0 +1,91 @@
+.pie {
+  padding: 56px 24px 110px;
+  background: #0b1a2c;
+  color: #c3cfdd;
+  font-size: 14px;
+}
+.rejilla {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.6fr repeat(4, 1fr);
+  gap: 28px;
+}
+.rejilla nav,
+.marca {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rejilla b {
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pie a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.pie a:hover {
+  color: #fff;
+}
+.marca img {
+  width: 150px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #fff;
+}
+.marca p {
+  margin: 0;
+}
+.redes {
+  display: flex;
+  gap: 8px;
+}
+.redes a {
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+.legal {
+  max-width: 1120px;
+  margin: 36px auto 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+}
+.flotante {
+  position: fixed;
+  z-index: 70;
+  right: 18px;
+  bottom: 24px;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s;
+}
+.flotante:hover {
+  transform: scale(1.08);
+}
+@media (max-width: 860px) {
+  .rejilla {
+    grid-template-columns: 1fr 1fr;
+  }
+  .marca {
+    grid-column: 1 / -1;
+  }
+  /* Encima del menú flotante. */
+  .flotante {
+    bottom: 84px;
+  }
+}

@@ -757,3 +757,216 @@
   cursor: pointer;
   box-shadow: 0 14px 26px -14px rgba(14, 34, 56, 0.55);
 }
+
+/* Rediseño: blanco, sin bordes y con iconos grandes. */
+.page {
+  background: #f7f5f1;
+  display: flex;
+  flex-direction: column;
+}
+.scrollWrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.topBar {
+  margin-bottom: 4px;
+}
+.title {
+  font-size: 20px;
+}
+.searchForm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 6px 6px 18px;
+  height: 58px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 10px 24px -16px rgba(14, 34, 56, 0.35);
+}
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 15px;
+  background: transparent;
+}
+.searchBtn {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0e2238;
+  color: #fff;
+  cursor: pointer;
+}
+.atajos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.atajo,
+.bodega {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: #0e2238;
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+}
+.atajo {
+  height: 160px;
+  padding: 14px;
+  box-sizing: border-box;
+}
+.atajo b,
+.atajo small,
+.bodega b,
+.bodega small {
+  display: block;
+}
+.atajo small,
+.bodega small {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #616e80;
+}
+.atajo img {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 76%;
+  height: 60%;
+  object-fit: contain;
+  object-position: bottom right;
+}
+.bodega {
+  min-height: 138px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.bodega span {
+  flex: 1;
+}
+.bodega b {
+  font-size: 18px;
+}
+.bodega em {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #0e2238;
+  color: #fff;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+}
+.bodega img {
+  width: 42%;
+  max-height: 112px;
+  object-fit: contain;
+}
+.scrollWrap {
+  padding-bottom: 100px;
+}
+
+.portada {
+  position: relative;
+  overflow: hidden;
+  min-height: 340px;
+  margin-top: 14px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 28px;
+  background: #0b1a2c;
+  color: #fff;
+  animation: subir 0.8s ease both;
+}
+.portada > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  animation: acercar 14s ease-in-out infinite alternate;
+}
+.portada::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 26, 44, 0.1),
+    rgba(11, 26, 44, 0.55) 45%,
+    rgba(11, 26, 44, 0.96)
+  );
+}
+.portada > div {
+  position: relative;
+  z-index: 1;
+  padding: 22px;
+}
+.portada h2 {
+  margin: 0 0 6px;
+  font-size: 25px;
+  letter-spacing: -0.02em;
+}
+.portada p {
+  margin: 0 0 14px;
+  color: #d4dde8;
+  font-size: 14px;
+}
+.portada a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0e2238;
+  font-weight: 800;
+  font-size: 13px;
+  text-decoration: none;
+}
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+@keyframes acercar {
+  to {
+    transform: scale(1.09);
+  }
+}
+@media (min-width: 900px) {
+  .portada {
+    min-height: 380px;
+  }
+}
+
+@media (min-width: 900px) {
+  .bodega {
+    min-height: 170px;
+  }
+}

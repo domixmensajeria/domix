@@ -1,11 +1,5 @@
-import {
-  buildUrbanOrderViewModel,
-  INITIAL_URBAN_ORDER_STATE,
-  type UrbanOrderState,
-} from '@domix/core/viewmodels';
-import { useState } from 'react';
+import { usePedidoLogic, type PedidoLogic } from '../lib/pedidoDraft';
 
-export function usePagoLogic(): Record<string, any> {
-  const [state, setRawState] = useState<UrbanOrderState>(INITIAL_URBAN_ORDER_STATE);
-  return buildUrbanOrderViewModel(state, (patch) => setRawState((prev) => ({ ...prev, ...patch })));
+export function usePagoLogic(): PedidoLogic {
+  return usePedidoLogic();
 }
