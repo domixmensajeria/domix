@@ -1,11 +1,19 @@
 import { BUENAVENTURA, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
+import { img_ba504eb2, img_f2f43f45, img_f56f6ab7, pide_carro } from '@domix/assets';
 import { MapaDomix } from '@domix/ui';
-import { ArrowRight, MapPin, Search } from 'lucide-react';
-import { Link } from 'react-router';
+import { ArrowDownUp, ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { BarraFlotante } from '../lib/BarraFlotante';
-import { PideAhora } from '../lib/PideAhora';
 import { PedidoActivo } from '../lib/pedidoActivo';
 import styles from './WebInicio.module.css';
+
+const SERVICIOS = [
+  { id: 'domicilio', nombre: 'Domicilios', img: img_ba504eb2, ruta: '/pedir?tipo=domicilio', precio: '$6.000' },
+  { id: 'mandado', nombre: 'Mandados', img: img_f2f43f45, ruta: '/pedir?tipo=mandado', precio: '$5.000' },
+  { id: 'cali', nombre: 'Viajes a Cali', img: pide_carro, ruta: '/cali', precio: '$70.000' },
+  { id: 'masiva', nombre: 'Distribución', img: img_f56f6ab7, ruta: '/masiva', precio: '$4.000' },
+] as const;
 
 const MAS = [
   {
@@ -28,34 +36,27 @@ const MAS = [
   },
 ];
 
-/** Inicio PRO en desktop, laptop y tablet: buscador rápido + 1 fila de iconos + mapa en vivo. */
+/** Inicio PRO en desktop, laptop y tablet: mapa grande a la izquierda + cotizador y servicios a la derecha. */
 export function WebInicio() {
-  const nombre = (localStorage.getItem('domix_cliente_nombre') ?? '').split(' ')[0];
+  const navigate = useNavigate();
+  const [activo, setActivo] = useState<(typeof SERVICIOS)[number]['id']>('domicilio');
+  const [recoger, setRecoger] = useState('');
+  const [entregar, setEntregar] = useState('');
+  const actual = SERVICIOS.find((s) => s.id === activo) ?? SERVICIOS[0];
+
+  const intercambiar = () => {
+    const tmp = recoger;
+    setRecoger(entregar);
+    setEntregar(tmp);
+  };
+
+  const continuar = () => {
+    navigate(actual.ruta);
+  };
+
   return (
     <main className={styles.inicio}>
       <section className={styles.hero}>
-        <div className={styles.izq}>
-          <p className={styles.saludo}>
-            {nombre ? `Hola, ${nombre}` : 'Hola'} · Buenaventura y Cali
-          </p>
-          <h1>¿Qué llevamos hoy?</h1>
-          <Link to="/pedir?buscar=1" className={styles.buscar}>
-            <Search size={19} aria-hidden="true" />
-            <span>Escribe a dónde vamos o qué enviamos</span>
-            <ArrowRight size={19} aria-hidden="true" />
-          </Link>
-          <PideAhora ancha />
-          <div className={styles.ctas}>
-            <Link to="/pedir?tipo=domicilio" className={styles.ctaPrimario}>
-              Pedir un domicilio
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-            <Link to="/cali" className={styles.ctaSecundario}>
-              Reservar viaje a Cali
-            </Link>
-          </div>
-        </div>
-
         <div className={styles.mapaCard} aria-label="Mapa de cobertura Domix en Buenaventura">
           <MapaDomix
             tileUrl={TILE_URL}
@@ -63,9 +64,95 @@ export function WebInicio() {
             zoom={13}
             bounds={COBERTURA_BOUNDS}
           />
-          <div className={styles.mapaBadge}>
-            <MapPin size={14} aria-hidden="true" />
-            <span>Cobertura en vivo · Buenaventura ⇄ Cali</span>
+          <div className={styles.mapaInfo}>
+            <div>
+              <span>Cobertura</span>
+              <b>Buenaventura ⇄ Cali</b>
+            </div>
+            <div>
+              <span>Desde</span>
+              <b>{actual.precio}</b>
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.der}>
+          <h1>¿Qué llevamos hoy?</h1>
+
+          <div className={styles.rutasCard}>
+            <div className={styles.rutasLineas} aria-hidden="true">
+              <i className={styles.puntoOrigen} />
+              <span className={styles.lineaPunteada} />
+              <i className={styles.puntoDestino} />
+            </div>
+            <div className={styles.rutasCampos}>
+              <label className={styles.campo}>
+                <span>Recogemos en</span>
+                <input
+                  type="text"
+                  placeholder="Centro, Cra. 3 #2-10"
+                  value={recoger}
+                  onChange={(e) => setRecoger(e.target.value)}
+                />
+              </label>
+              <div className={styles.divisor} />
+              <label className={styles.campo}>
+                <span>Entregamos en</span>
+                <input
+                  type="text"
+                  placeholder="Escribe a dónde vamos"
+                  value={entregar}
+                  onChange={(e) => setEntregar(e.target.value)}
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              className={styles.swap}
+              onClick={intercambiar}
+              aria-label="Intercambiar direcciones"
+            >
+              <ArrowDownUp size={16} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className={styles.serviciosWrap} role="radiogroup" aria-label="Servicios principales">
+            {SERVICIOS.map((s) => {
+              const sel = s.id === activo;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={sel}
+                  className={sel ? `${styles.srv} ${styles.srvActivo}` : styles.srv}
+                  onClick={() => setActivo(s.id)}
+                >
+                  <img src={s.img} alt="" />
+                  <b>{s.nombre}</b>
+                </button>
+              );
+            })}
+          </div>
+
+          <button type="button" className={styles.cta} onClick={continuar}>
+            <span>Pedir {actual.nombre} · desde {actual.precio}</span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+
+          <div className={styles.resumen}>
+            <div className={styles.resumenFila}>
+              <span>Servicio seleccionado</span>
+              <b>{actual.nombre}</b>
+            </div>
+            <div className={styles.resumenFila}>
+              <span>Puntos Domix</span>
+              <b className={styles.lime}>+1% cashback</b>
+            </div>
+            <div className={styles.resumenFila}>
+              <span>Tarifa base</span>
+              <b>{actual.precio}</b>
+            </div>
           </div>
         </div>
       </section>
