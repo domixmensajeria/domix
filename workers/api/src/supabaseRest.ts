@@ -216,13 +216,14 @@ export async function sendResendEmail(
   env: Env,
   opts: { to: string; subject: string; html?: string; text?: string },
 ): Promise<{ ok: boolean; id?: string; error?: string; status?: number }> {
-  if (!env.RESEND_API_KEY) {
+  const apiKey = (env.RESEND_API_KEY ?? '').trim();
+  if (!apiKey) {
     return { ok: false, error: 'resend_no_configurado', status: 503 };
   }
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
