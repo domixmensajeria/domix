@@ -38,19 +38,19 @@ export async function sendWhatsAppInteractiveMenu(
             button: 'Ver opciones',
             sections: [
               {
-                title: 'Servicios urbanos',
+                title: 'Servicios',
                 rows: [
-                  { id: 'WA_DOMICILIO', title: '🛵 Domicilio', description: 'Entrega rápida en Buenaventura' },
-                  { id: 'WA_MANDADO', title: '🛒 Mandado', description: 'Compras, farmacia o diligencias' },
+                  { id: 'WA_DOMICILIO', title: '🛵 Domicilios', description: 'Comida, farmacia y compras' },
+                  { id: 'WA_MANDADO', title: '🛒 Mandados', description: 'Compras, filas y diligencias' },
+                  { id: 'WA_CALI', title: '🚗 Viajes a Cali', description: 'Aparta tu puesto' },
+                  { id: 'WA_ENCOMIENDA', title: '📦 Encomiendas a Cali', description: 'Por medidas y peso' },
                 ],
               },
               {
-                title: 'Cali y Logística B2B',
+                title: 'Negocios y más',
                 rows: [
-                  { id: 'WA_CALI', title: '🚗 Viaje a Cali', description: 'Reserva tu puesto en placa blanca' },
-                  { id: 'WA_ENCOMIENDA', title: '📦 Encomienda', description: 'Cajas y paquetes con PIN y GPS' },
-                  { id: 'WA_B2B', title: '🏢 Bodega / Masiva', description: '3 niveles logísticos para empresas' },
-                  { id: 'WA_TRABAJAR', title: '💼 Trabajar', description: 'Moto (60%) o placa blanca (90%)' },
+                  { id: 'WA_B2B', title: '🏢 Bodega y logística', description: '3 niveles B2B y masiva' },
+                  { id: 'WA_TRABAJAR', title: '💼 Conductores', description: 'Moto o placa blanca' },
                 ],
               },
             ],
