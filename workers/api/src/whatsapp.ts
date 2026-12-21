@@ -20,10 +20,11 @@ async function verifyMetaSignature(
   headerSig: string | undefined,
   secret: string | undefined,
 ): Promise<boolean> {
-  if (!secret || !headerSig?.startsWith('sha256=')) return false;
+  const cleanSecret = (secret ?? '').trim();
+  if (!cleanSecret || !headerSig?.startsWith('sha256=')) return false;
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(secret),
+    new TextEncoder().encode(cleanSecret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign'],
