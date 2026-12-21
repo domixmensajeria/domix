@@ -1,72 +1,193 @@
 .tarjeta {
   flex-shrink: 0;
-  padding: 14px;
-  border-radius: 20px;
-  background: #0e2238;
-  color: #fff;
+  padding: 18px 18px 16px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #f6eee2 0%, #f1e5d5 100%);
+  color: #0e2238;
+  border: 1px solid rgba(14, 34, 56, 0.06);
+  box-shadow:
+    0 1px 2px rgba(14, 34, 56, 0.04),
+    0 16px 32px -20px rgba(14, 34, 56, 0.22);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  overflow: hidden;
+  margin-bottom: 18px;
 }
-.tarjeta a {
+
+.contenido {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   color: inherit;
   text-decoration: none;
 }
-.icono {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #6e8f52;
-}
-.texto {
+
+.izq {
   flex: 1;
-}
-.texto b,
-.texto small {
-  display: block;
-}
-.texto small {
-  color: #b9c5d6;
-  font-size: 12px;
-}
-.barra {
+  min-width: 0;
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 5px;
 }
-.barra i {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.2);
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #0e2238;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
-.barra i[data-on='true'] {
-  background: #a9c98c;
+
+.titulo {
+  margin-top: 4px;
+  font-size: clamp(20px, 5.4vw, 24px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0e2238;
 }
-.barra i[data-actual='true'] {
-  animation: brilla 1.2s ease-in-out infinite alternate;
+
+.sub {
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: #5a6573;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
-@keyframes brilla {
-  to {
-    opacity: 0.35;
+
+.stepper {
+  position: relative;
+  width: 100%;
+  max-width: 210px;
+  height: 18px;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lineaFondo,
+.lineaActiva {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  height: 2.5px;
+  border-radius: 999px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lineaFondo {
+  background: rgba(14, 34, 56, 0.16);
+}
+
+.lineaActiva {
+  right: auto;
+  background: #0e2238;
+  transition: width 0.35s ease;
+}
+
+.punto {
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d5cfc5;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.punto[data-on='true'] {
+  background: #0e2238;
+}
+
+.punto[data-actual='true'] {
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border: 3.5px solid #0e2238;
+  box-shadow: 0 0 0 4px rgba(14, 34, 56, 0.14);
+  animation: pulso 1.6s ease-in-out infinite;
+}
+
+@keyframes pulso {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(14, 34, 56, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(14, 34, 56, 0.06);
   }
 }
-.tarjeta button {
-  border: 0;
+
+.der {
+  position: relative;
+  flex-shrink: 0;
+  width: 104px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+}
+
+.vehiculo {
+  width: 96px;
+  height: 92px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 14px rgba(14, 34, 56, 0.18));
+}
+
+.enMovimiento {
+  animation: conducir 2.4s ease-in-out infinite;
+}
+
+@keyframes conducir {
+  0%, 100% {
+    transform: translateX(-3px) translateY(0);
+  }
+  50% {
+    transform: translateX(4px) translateY(-3px);
+  }
+}
+
+.flecha {
+  position: absolute;
+  right: -4px;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  color: #0e2238;
+  display: grid;
+  place-items: center;
+}
+
+.avisoBtn {
+  border: 1px solid rgba(14, 34, 56, 0.12);
   border-radius: 999px;
-  padding: 9px;
+  padding: 9px 14px;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.78);
+  color: #0e2238;
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.avisoBtn:hover {
+  background: #ffffff;
 }

@@ -1,5 +1,6 @@
 import { normTel, telefonoValido } from '@domix/core';
 import { Hono } from 'hono';
+import { sendWelcomeEmailByRole } from './emailSequences';
 import {
   buildSecuenciaReminderParams,
   sendNotificationCascade,
@@ -745,6 +746,16 @@ edgeFunctionRoutes.post('/registro-conductor', async (c) => {
       }),
       dbUpdate(c.env, 'profiles', `id=eq.${s.profile_id}`, { email_confirmado: true }),
     ]);
+    if (typeof s.email === 'string' && s.email) {
+      const role = s.tipo === 'placa_blanca' ? 'placa_blanca' : 'repartidor';
+      c.executionCtx.waitUntil(
+        sendWelcomeEmailByRole(c.env, {
+          email: s.email,
+          role,
+          nombre: typeof s.nombre === 'string' ? s.nombre : undefined,
+        }).catch(() => null),
+      );
+    }
     return c.json({ ok: true });
   }
 

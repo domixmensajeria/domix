@@ -1,31 +1,14 @@
 import { useEffect, useState } from 'react';
 import styles from './InstalarPwa.module.css';
 
-const IconPhone = () => (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
-    <path d="M12 18h.01" />
-  </svg>
-);
-
 const IconDownload = () => (
   <svg
-    width="15"
-    height="15"
+    width="14"
+    height="14"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2.4"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -38,12 +21,12 @@ const IconDownload = () => (
 
 const IconClose = () => (
   <svg
-    width="16"
-    height="16"
+    width="15"
+    height="15"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
+    strokeWidth="2.2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -60,7 +43,7 @@ const IconShare = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
+    strokeWidth="2.1"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -100,8 +83,8 @@ export interface InstalarPwaProps {
 }
 
 /**
- * Guía e instalador PWA de Domix (acuerdo reunión 20-dic-2026):
- * visible tanto en onboarding/prompt automático (15–30 s) como dentro de la app.
+ * Instalador PWA premium de Domix: limpio, corto, un toque y sin superponerse
+ * a la barra flotante ni en desktop ni en mobile.
  */
 export function InstalarPwa({ variante = 'banner', retrasoMs = 20000 }: InstalarPwaProps) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
@@ -170,25 +153,23 @@ export function InstalarPwa({ variante = 'banner', retrasoMs = 20000 }: Instalar
       className={variante === 'prompt' ? styles.prompt : styles.banner}
     >
       <div className={styles.fila}>
-        <span className={styles.icono} aria-hidden="true">
-          <IconPhone />
+        <span className={styles.marca} aria-hidden="true">
+          D<span>X</span>
         </span>
         <div className={styles.texto}>
-          <b>Instala Domix en tu celular o PC</b>
-          <span>
-            Acceso en un toque, notificaciones en vivo y sin ocupar espacio de tienda.
-          </span>
+          <b>Instala Domix</b>
+          <span>Un toque · avisos en vivo</span>
         </div>
         <button type="button" className={styles.cta} onClick={() => void instalar()}>
           <IconDownload />
-          <span>{deferred ? 'Instalar' : 'Cómo instalar'}</span>
+          <span>{deferred ? 'Instalar' : 'Instalar'}</span>
         </button>
         {variante === 'prompt' ? (
           <button
             type="button"
             className={styles.cerrar}
             onClick={cerrar}
-            aria-label="Cerrar aviso de instalación"
+            aria-label="Cerrar"
           >
             <IconClose />
           </button>
@@ -198,13 +179,11 @@ export function InstalarPwa({ variante = 'banner', retrasoMs = 20000 }: Instalar
         <div className={styles.guia}>
           {ios ? (
             <p>
-              En Safari toca <IconShare /> <b>Compartir</b> → <b>Agregar a inicio</b> →{' '}
-              <b>Agregar</b>.
+              Toca <IconShare /> <b>Compartir</b> → <b>Agregar a inicio</b>.
             </p>
           ) : (
             <p>
-              En Chrome o Edge abre el menú <b>⋮</b> → <b>Instalar app</b> o{' '}
-              <b>Agregar a pantalla principal</b>.
+              Abre el menú <b>⋮</b> → <b>Instalar Domix</b>.
             </p>
           )}
         </div>

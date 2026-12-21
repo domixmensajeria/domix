@@ -137,6 +137,7 @@ app.use('/api/ruta', rateLimit('ruta', 40));
 app.use('/api/tiles/*', rateLimit('tiles', 900));
 app.use('/api/capi/evento', rateLimit('capi', 60));
 app.use('/api/emails/*', rateLimit('emails', 15));
+app.use('/api/auth/recuperar/*', rateLimit('recuperar', 10));
 // El webhook de Wompi llega desde sus servidores: no se limita para no perder eventos.
 app.use('/api/wompi/checkout', rateLimit('wompi', 30));
 app.use('/api/wompi/merchant', rateLimit('wompi', 30));

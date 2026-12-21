@@ -51,7 +51,14 @@ export function WebInicio() {
   };
 
   const continuar = () => {
-    navigate(actual.ruta);
+    const [base = actual.ruta, query = ''] = actual.ruta.split('?');
+    const qs = new URLSearchParams(query);
+    if (actual.id === 'domicilio' || actual.id === 'mandado') {
+      if (recoger.trim()) qs.set('from', recoger.trim());
+      if (entregar.trim()) qs.set('to', entregar.trim());
+    }
+    const q = qs.toString();
+    navigate(q ? `${base}?${q}` : base);
   };
 
   return (

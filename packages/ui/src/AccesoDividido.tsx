@@ -142,6 +142,9 @@ export function AccesoDividido({
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [recuperando, setRecuperando] = useState(false);
+  const [otpEnviado, setOtpEnviado] = useState(false);
+  const [codigoOtp, setCodigoOtp] = useState('');
+  const [nuevaClave, setNuevaClave] = useState('');
   const [avisoRecuperar, setAvisoRecuperar] = useState<{ ok: boolean; mensaje: string } | null>(
     null,
   );
@@ -178,13 +181,71 @@ export function AccesoDividido({
       if (onRecuperarClave) {
         const res = await onRecuperarClave(usuario);
         setAvisoRecuperar(res);
-      } else {
-        setAvisoRecuperar({
-          ok: true,
-          mensaje: porCorreo
-            ? `Si ${usuario} está registrado, recibirás instrucciones de restablecimiento en tu correo.`
-            : `Solicitud registrada para ${usuario}. Revisa tu correo o solicita el reinicio a tu coordinador dentro de la app.`,
+      } else if (!otpEnviado) {
+        const resp = await fetch('https://api.domixmensajeria.com/api/auth/recuperar/enviar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario }),
         });
+        const data = (await resp.json().catch(() => ({}))) as {
+          ok?: boolean;
+          mensaje?: string;
+          error?: string;
+        };
+        if (resp.ok && data.ok) {
+          setOtpEnviado(true);
+          setAvisoRecuperar({
+            ok: true,
+            mensaje: data.mensaje || 'Te enviamos un código de 6 dígitos.',
+          });
+        } else {
+          setAvisoRecuperar({
+            ok: false,
+            mensaje: 'No pudimos enviar el código ahora. Intenta de nuevo en unos minutos.',
+          });
+        }
+      } else {
+        if (codigoOtp.replace(/\D/g, '').length !== 6) {
+          setError('Escribe el código de 6 dígitos que recibiste.');
+          return;
+        }
+        if (nuevaClave.length < 6) {
+          setError('La nueva clave debe tener al menos 6 caracteres.');
+          return;
+        }
+        const resp = await fetch('https://api.domixmensajeria.com/api/auth/recuperar/confirmar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            usuario,
+            codigo: codigoOtp.replace(/\D/g, ''),
+            nuevaClave,
+          }),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          ok?: boolean;
+          mensaje?: string;
+          error?: string;
+        };
+        if (resp.ok && data.ok) {
+          setAvisoRecuperar({
+            ok: true,
+            mensaje: data.mensaje || 'Tu clave se actualizó. Ya puedes iniciar sesión.',
+          });
+          setOtpEnviado(false);
+          setCodigoOtp('');
+          setNuevaClave('');
+        } else {
+          setAvisoRecuperar({
+            ok: false,
+            mensaje:
+              data.error === 'codigo_vencido'
+                ? 'El código venció. Vuelve a pedir uno nuevo.'
+                : data.error === 'codigo_incorrecto'
+                  ? 'El código no es correcto. Revísalo e intenta de nuevo.'
+                  : 'No pudimos actualizar tu clave. Intenta de nuevo.',
+          });
+        }
       }
     } catch {
       setAvisoRecuperar({
@@ -225,6 +286,31 @@ export function AccesoDividido({
                 onChange={setCelular}
               />
             )}
+            {otpEnviado ? (
+              <>
+                <label className={styles.campo}>
+                  Código de 6 dígitos
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="123456"
+                    value={codigoOtp}
+                    onChange={(e) => setCodigoOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  />
+                </label>
+                <label className={styles.campo}>
+                  Nueva clave
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Mínimo 6 caracteres"
+                    value={nuevaClave}
+                    onChange={(e) => setNuevaClave(e.target.value)}
+                  />
+                </label>
+              </>
+            ) : null}
             {error ? (
               <p role="alert" className={styles.error}>
                 {error}
@@ -253,16 +339,31 @@ export function AccesoDividido({
               </p>
             ) : null}
             <button type="submit" className={styles.entrar} disabled={enviando}>
-              {enviando ? 'Enviando…' : 'Restablecer mi clave'}
+              {enviando
+                ? 'Procesando…'
+                : otpEnviado
+                  ? 'Confirmar nueva clave'
+                  : 'Enviar código'}
             </button>
             <div className={styles.alternos}>
-              <button type="button" onClick={() => setPorCorreo((v) => !v)}>
+              <button
+                type="button"
+                onClick={() => {
+                  setPorCorreo((v) => !v);
+                  setOtpEnviado(false);
+                  setError(null);
+                  setAvisoRecuperar(null);
+                }}
+              >
                 {porCorreo ? 'Usar mi celular' : 'Usar mi correo'}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setRecuperando(false);
+                  setOtpEnviado(false);
+                  setCodigoOtp('');
+                  setNuevaClave('');
                   setError(null);
                   setAvisoRecuperar(null);
                 }}

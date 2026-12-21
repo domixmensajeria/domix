@@ -226,7 +226,7 @@ export async function sendResendEmail(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: env.RESEND_FROM || 'Domix <onboarding@resend.dev>',
+      from: env.RESEND_FROM || 'Domix <no-reply@domixmensajeria.com>',
       to: [opts.to],
       subject: opts.subject,
       html: opts.html,

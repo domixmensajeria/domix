@@ -1,29 +1,57 @@
 import { misViajes, suscribirPush, trackServiceRequest } from '@domix/api';
+import { img_ba504eb2, img_f56f6ab7, pide_caja, pide_carro, pide_moto } from '@domix/assets';
 import { useDomixFeedback } from '@domix/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
-import { Bell, Bike, ChevronRight } from 'lucide-react';
+import { Bell, ChevronRight } from 'lucide-react';
 import { leerTicketCali } from './cali';
 import { useClientSession } from './ClientSessionProvider';
 import styles from './pedidoActivo.module.css';
 
 const CLAVE = 'domix_pedido_activo';
-const TEXTO: Record<string, [string, number]> = {
-  pending_payment: ['Falta tu pago', 0],
-  pending_verification: ['Verifica tu celular para despachar', 0],
-  requested: ['Buscando domiciliario', 0],
-  assigned: ['Tu domiciliario va a recoger', 1],
-  picked_up: ['Pedido recogido', 2],
-  in_progress: ['Va en camino', 3],
-  delivered: ['¡Entregado!', 4],
-  cancelled: ['Pedido cancelado', 0],
+
+/** [badge, titulo, paso (0..3)] */
+const TEXTO: Record<string, [string, string, number]> = {
+  pending_payment: ['Pago pendiente', 'Falta confirmar tu pago', 0],
+  pending_verification: ['Por verificar', 'Confirma tu celular', 0],
+  requested: ['Buscando', 'Asignando domiciliario', 0],
+  assigned: ['Asignado', '¡Tu domiciliario va hacia allá!', 1],
+  picked_up: ['Recogido', 'Pedido listo y recogido', 2],
+  in_progress: ['En camino', 'Va hacia tu destino', 2],
+  delivered: ['Entregado', '¡Pedido entregado!', 3],
+  cancelled: ['Cancelado', 'Pedido cancelado', 0],
 };
+
+const SERVICIO_LABEL: Record<string, string> = {
+  domicilio: 'Domicilio',
+  mandado: 'Mandado',
+  cali: 'Viaje a Cali',
+  encomienda_cali: 'Encomienda',
+  distribucion_masiva: 'Distribución',
+};
+
+function vehiculoDe(tipo?: string | null): string {
+  switch (tipo) {
+    case 'cali':
+    case 'placa_blanca':
+      return pide_carro;
+    case 'encomienda_cali':
+      return pide_caja;
+    case 'distribucion_masiva':
+      return img_f56f6ab7;
+    case 'mandado':
+      return img_ba504eb2;
+    default:
+      return pide_moto;
+  }
+}
 
 interface Activo {
   codigo: string;
   estado: string;
   destino: string;
   minutos: number | null;
+  servicio?: string | null;
 }
 
 let actual: Activo | null = null;
@@ -48,8 +76,12 @@ export const recordarPedido = (codigo: string) => {
 async function avisar(a: Activo) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const reg = await navigator.serviceWorker?.getRegistration();
-  const titulo = TEXTO[a.estado]?.[0] ?? 'Tu pedido cambió';
-  const opciones = { body: `${a.codigo} · ${a.destino}`, icon: '/icon-192.png', tag: a.codigo };
+  const [, titulo] = TEXTO[a.estado] ?? ['Aviso', 'Tu pedido cambió', 0];
+  const opciones = {
+    body: `${a.codigo} · ${a.destino}`,
+    icon: '/icon-192.png',
+    tag: a.codigo,
+  };
   if (reg) await reg.showNotification(titulo, opciones);
   else new Notification(titulo, opciones);
 }
@@ -80,16 +112,22 @@ export function VigilarPedido() {
       if (codigo) {
         const { data } = await trackServiceRequest(codigo);
         const f = (Array.isArray(data) ? data[0] : data) as
-          | { status: string; dropoff_address: string; eta_minutes: number | null }
+          | {
+              status: string;
+              dropoff_address: string;
+              eta_minutes: number | null;
+              service_type?: string | null;
+            }
           | null
           | undefined;
         if (!vivo) return;
         if (f) {
-          const a = {
+          const a: Activo = {
             codigo,
             estado: f.status,
             destino: f.dropoff_address,
             minutos: f.eta_minutes,
+            servicio: f.service_type ?? null,
           };
           const cerrado = f.status === 'delivered' || f.status === 'cancelled';
           if (!suscritas && anterior && anterior !== `${codigo}:${f.status}`) void avisar(a);
@@ -139,7 +177,7 @@ export function ActivarAvisos({
   );
 }
 
-/** Tarjeta del pedido en curso para el inicio. */
+/** Tarjeta premium del pedido en curso con vehículo animado y etapas claras. */
 export function PedidoActivo() {
   const a = useSyncExternalStore(suscribir, () => actual);
   const { toast } = useDomixFeedback();
@@ -147,41 +185,66 @@ export function PedidoActivo() {
     'Notification' in window ? Notification.permission : 'denied',
   );
   if (!a) return null;
-  const [titulo, paso] = TEXTO[a.estado] ?? ['Tu pedido', 0];
+
+  const [badge, tituloBase, paso] = TEXTO[a.estado] ?? ['En curso', 'Tu pedido', 0];
+  const headline =
+    a.minutos && (a.estado === 'in_progress' || a.estado === 'picked_up' || a.estado === 'assigned')
+      ? `Llega en ${a.minutos} min`
+      : tituloBase;
+  const etiqueta = SERVICIO_LABEL[a.servicio ?? ''] ?? 'Pedido';
+  const subtitulo = a.destino ? `${etiqueta} a ${a.destino}` : `${etiqueta} · ${a.codigo}`;
+  const moviendo = a.estado === 'assigned' || a.estado === 'picked_up' || a.estado === 'in_progress';
+  const progreso = `${Math.min(3, Math.max(0, paso)) * 33.333}%`;
+
   return (
     <div className={styles.tarjeta}>
-      <Link to={`/seguimiento/${encodeURIComponent(a.codigo)}`}>
-        <span className={styles.icono}>
-          <Bike size={20} aria-hidden="true" />
-        </span>
-        <span className={styles.texto}>
-          <b>{titulo}</b>
-          <small>
-            {a.codigo}
-            {a.minutos && paso > 1 ? ` · ${a.minutos} min aprox.` : ''}
-          </small>
-        </span>
-        <ChevronRight size={20} aria-hidden="true" />
+      <Link to={`/seguimiento/${encodeURIComponent(a.codigo)}`} className={styles.contenido}>
+        <div className={styles.izq}>
+          <span className={styles.badge}>{badge}</span>
+          <b className={styles.titulo}>{headline}</b>
+          <span className={styles.sub}>{subtitulo}</span>
+
+          <div className={styles.stepper} aria-hidden="true">
+            <span className={styles.lineaFondo} />
+            <span className={styles.lineaActiva} style={{ width: progreso }} />
+            {[0, 1, 2, 3].map((i) => (
+              <i
+                key={i}
+                className={styles.punto}
+                data-on={i <= paso}
+                data-actual={i === paso}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.der}>
+          <img
+            src={vehiculoDe(a.servicio)}
+            alt=""
+            className={moviendo ? `${styles.vehiculo} ${styles.enMovimiento}` : styles.vehiculo}
+          />
+          <span className={styles.flecha} aria-hidden="true">
+            <ChevronRight size={16} />
+          </span>
+        </div>
       </Link>
-      <div className={styles.barra} aria-hidden="true">
-        {[0, 1, 2, 3].map((i) => (
-          <i key={i} data-on={i <= paso} data-actual={i === paso} />
-        ))}
-      </div>
+
       {permiso === 'default' ? (
         <button
           type="button"
+          className={styles.avisoBtn}
           onClick={() =>
             void Notification.requestPermission().then((p) => {
               setPermiso(p);
               if (p === 'granted') {
                 void suscribirPush([a.codigo]);
-                toast('Te avisaremos en cada cambio de tu pedido.', 'success');
+                toast('Te avisaremos cuando tu domiciliario vaya en camino.', 'success');
               }
             })
           }
         >
-          <Bell size={14} aria-hidden="true" /> Activar avisos de este pedido
+          <Bell size={14} aria-hidden="true" /> Activar avisos en vivo
         </button>
       ) : null}
     </div>

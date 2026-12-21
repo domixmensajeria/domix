@@ -193,6 +193,7 @@ export function Main() {
               />
             </span>
           </RouterLink>
+          <PedidoActivo />
           {ultimo ? (
             <RouterLink to={`/seguimiento/${ultimo.codigo}`} className={styles.s15}>
               <span className={styles.s16}>Tu último pedido</span>
@@ -212,7 +213,6 @@ export function Main() {
                 Ver todo
               </RouterLink>
             </h2>
-            <PedidoActivo />
             <PideAhora />
           </section>
           <BannerCarousel ariaLabel="Destacados de la comunidad Domix" slides={bannerSlides} />

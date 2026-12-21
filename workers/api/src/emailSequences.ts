@@ -1,6 +1,18 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { escapeHtml, renderDomixEmail, sendResendEmail } from './supabaseRest';
+import { sendOtpNotificationCascade } from './notifications';
+import {
+  dbInsert,
+  dbRpc,
+  dbSelect,
+  dbUpdate,
+  escapeHtml,
+  numericCode,
+  renderDomixEmail,
+  sendResendEmail,
+  sha256Hex,
+  toE164,
+} from './supabaseRest';
 
 export type DomixRole = 'cliente' | 'repartidor' | 'placa_blanca' | 'negocio';
 
@@ -139,4 +151,145 @@ emailSequenceRoutes.post('/api/emails/welcome-sequence', async (c) => {
   }
   const res = await sendWelcomeEmailByRole(c.env, parsed.data);
   return c.json(res, res.ok ? 200 : 502);
+});
+
+const RecuperarEnviarSchema = z.object({
+  usuario: z.string().min(5).max(160),
+});
+
+const RecuperarConfirmarSchema = z.object({
+  usuario: z.string().min(5).max(160),
+  codigo: z.string().regex(/^\d{6}$/),
+  nuevaClave: z.string().min(6).max(120),
+});
+
+interface ProfileLookup {
+  id: string;
+  full_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+}
+
+async function lookupProfileByUsuario(env: Env, usuarioRaw: string): Promise<ProfileLookup | null> {
+  const u = usuarioRaw.trim().toLowerCase();
+  if (u.includes('@')) {
+    const rows = await dbSelect<ProfileLookup>(
+      env,
+      'profiles',
+      `email=ilike.${encodeURIComponent(u)}&select=id,full_name,email,phone&limit=1`,
+    );
+    return rows[0] ?? null;
+  }
+  const digits = u.replace(/\D/g, '').slice(-10);
+  if (digits.length < 10) return null;
+  const rows = await dbSelect<ProfileLookup>(
+    env,
+    'profiles',
+    `phone=ilike.*${encodeURIComponent(digits)}&select=id,full_name,email,phone&limit=1`,
+  );
+  return rows[0] ?? null;
+}
+
+async function recoveryKey(usuarioRaw: string, profileId: string): Promise<string> {
+  const u = usuarioRaw.trim().toLowerCase();
+  const h = await sha256Hex(`rec:${u}:${profileId}`);
+  return `R${h.slice(0, 14)}`;
+}
+
+/** Envía OTP de recuperación por Email (Resend) o por WhatsApp/SMS según el usuario ingresado. */
+emailSequenceRoutes.post('/api/auth/recuperar/enviar', async (c) => {
+  const parsed = RecuperarEnviarSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'datos_invalidos' }, 400);
+  }
+  const usuario = parsed.data.usuario.trim();
+  const esCorreo = usuario.includes('@');
+  const profile = await lookupProfileByUsuario(c.env, usuario);
+  if (!profile) {
+    // Respuesta neutra para no revelar cuentas existentes.
+    return c.json({
+      ok: true,
+      canal: esCorreo ? 'email' : 'whatsapp',
+      mensaje: esCorreo
+        ? 'Si ese correo está registrado, te enviamos un código de 6 dígitos.'
+        : 'Si ese celular está registrado, te enviamos un código de 6 dígitos.',
+    });
+  }
+
+  const codigo = numericCode(6);
+  const key = await recoveryKey(usuario, profile.id);
+  const sent = esCorreo
+    ? await sendRecoveryOtpEmail(c.env, {
+        email: profile.email || usuario,
+        codigo,
+        nombre: profile.full_name ?? undefined,
+      })
+    : (() => {
+        const e164 = toE164(profile.phone || usuario);
+        if (!e164) return Promise.resolve({ ok: false, canal: 'ninguno' as const });
+        return sendOtpNotificationCascade(c.env, { e164Phone: e164, codigo, preferredChannel: 'auto' });
+      })();
+
+  const res = await sent;
+  if (!res.ok) {
+    return c.json({ ok: false, error: 'no_se_pudo_enviar' }, 502);
+  }
+
+  await dbInsert(c.env, 'codigos_sms', {
+    phone10: key,
+    code_hash: await sha256Hex(`${codigo}:${key}`),
+    expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+  });
+
+  const canal = esCorreo ? 'email' : 'canal' in res ? res.canal : 'whatsapp';
+  return c.json({
+    ok: true,
+    canal,
+    mensaje:
+      canal === 'email'
+        ? 'Te enviamos un código de 6 dígitos a tu correo.'
+        : canal === 'whatsapp'
+          ? 'Te enviamos un código de 6 dígitos a tu WhatsApp.'
+          : 'Te enviamos un código de 6 dígitos por SMS.',
+  });
+});
+
+/** Confirma el código OTP y actualiza la clave real en Supabase (`asignar_clave`). */
+emailSequenceRoutes.post('/api/auth/recuperar/confirmar', async (c) => {
+  const parsed = RecuperarConfirmarSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'datos_invalidos' }, 400);
+  }
+  const { usuario, codigo, nuevaClave } = parsed.data;
+  const profile = await lookupProfileByUsuario(c.env, usuario);
+  if (!profile) {
+    return c.json({ ok: false, error: 'codigo_invalido' }, 400);
+  }
+
+  const key = await recoveryKey(usuario, profile.id);
+  const nowIso = encodeURIComponent(new Date().toISOString());
+  const rows = await dbSelect<{ id: number; code_hash: string; intentos: number }>(
+    c.env,
+    'codigos_sms',
+    `phone10=eq.${encodeURIComponent(key)}&usado=eq.false&expires_at=gt.${nowIso}&order=created_at.desc&select=id,code_hash,intentos&limit=1`,
+  );
+  const row = rows[0];
+  if (!row) return c.json({ ok: false, error: 'codigo_vencido' }, 400);
+  if (row.intentos >= 5) return c.json({ ok: false, error: 'demasiados_intentos' }, 429);
+
+  const expectedHash = await sha256Hex(`${codigo}:${key}`);
+  if (row.code_hash !== expectedHash) {
+    await dbUpdate(c.env, 'codigos_sms', `id=eq.${row.id}`, { intentos: row.intentos + 1 });
+    return c.json({ ok: false, error: 'codigo_incorrecto' }, 400);
+  }
+
+  const rpc = await dbRpc(c.env, 'asignar_clave', {
+    p_profile_id: profile.id,
+    p_clave: nuevaClave,
+  });
+  if (!rpc.ok) {
+    return c.json({ ok: false, error: 'no_se_pudo_actualizar' }, 502);
+  }
+  await dbUpdate(c.env, 'codigos_sms', `id=eq.${row.id}`, { usado: true });
+  return c.json({ ok: true, mensaje: 'Tu clave se actualizó. Ya puedes iniciar sesión.' });
 });
