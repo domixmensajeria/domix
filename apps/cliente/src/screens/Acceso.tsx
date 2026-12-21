@@ -47,10 +47,14 @@ export function Acceso() {
   };
 
   const conGoogle = () => {
+    if (!hayGoogle) {
+      setError('El acceso con Google se está terminando de activar. Entra con tu PIN por WhatsApp.');
+      return;
+    }
     trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { channel: 'Google' } });
     session
       .signInWithGoogle(`${window.location.origin}/permiso`)
-      .catch(() => setError('No pudimos abrir Google. Usa tu celular.'));
+      .catch(() => setError('No pudimos abrir Google. Usa tu PIN por WhatsApp.'));
   };
 
   return (
@@ -58,7 +62,7 @@ export function Acceso() {
       titular="Tu pedido, siempre a la vista"
       imagen="/intro/entrega-puerta.webp"
       logo={domix_logo_blanco}
-      aviso="Tu pedido va en camino"
+      aviso="Tu código de acceso ya salió"
     >
       {(claro) => (
         <form
@@ -72,18 +76,12 @@ export function Acceso() {
             <ArrowLeft size={18} aria-hidden="true" /> Volver al inicio
           </Link>
           <h1>Entra a Domix</h1>
-          <p className={s.sub}>
-            {hayGoogle ? 'Con Google o con tu celular.' : 'Solo necesitas tu celular.'}
-          </p>
-          {hayGoogle ? (
-            <>
-              <button type="button" className={s.google} onClick={conGoogle}>
-                <LogoGoogle />
-                Continuar con Google
-              </button>
-              <div className={s.separador}>o con tu celular</div>
-            </>
-          ) : null}
+          <p className={s.sub}>Con Google o con tu PIN por WhatsApp.</p>
+          <button type="button" className={s.google} onClick={conGoogle}>
+            <LogoGoogle />
+            Continuar con Google
+          </button>
+          <div className={s.separador}>o con tu celular (WhatsApp)</div>
           <CampoCelular oscuro={!claro} etiqueta="Celular" value={celular} onChange={setCelular} />
           {error ? (
             <p role="alert" className={s.error}>
@@ -92,12 +90,12 @@ export function Acceso() {
           ) : null}
           <button type="submit" className={s.entrar} disabled={enviando}>
             <MessageCircle size={20} aria-hidden="true" />
-            {enviando ? 'Enviando…' : 'Recibir código por WhatsApp'}
+            {enviando ? 'Enviando…' : 'Recibir PIN por WhatsApp'}
           </button>
           {haySms ? (
             <div className={s.alternos}>
               <button type="button" disabled={enviando} onClick={() => void pedirCodigo('sms')}>
-                Recibirlo por SMS
+                Última opción: recibir por SMS
               </button>
             </div>
           ) : null}

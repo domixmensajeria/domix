@@ -130,6 +130,9 @@ export function RepRegistro() {
           <button type="button" onClick={consultar} className={s.enlace}>
             Ya me inscribí, consultar mi ticket
           </button>
+          <p className={`${s.suave} ${c.legal}`} style={{ textAlign: 'center' }}>
+            ¿Ya tienes cuenta? <Link to="/">Inicia sesión</Link>
+          </p>
         </div>
       </div>
     );
@@ -211,6 +214,9 @@ export function RepRegistro() {
             <button type="submit" disabled={enviando} className={s.boton}>
               {enviando ? 'Creando…' : 'Crear mi cuenta'}
             </button>
+            <p className={`${s.suave} ${c.legal}`}>
+              ¿Ya tienes cuenta? <Link to="/">Inicia sesión</Link>
+            </p>
             <p className={`${s.suave} ${c.legal}`}>
               Al inscribirte aceptas los <a href="https://domixmensajeria.com/terminos">Términos</a>{' '}
               y la <a href="https://domixmensajeria.com/privacidad">Privacidad</a>.
