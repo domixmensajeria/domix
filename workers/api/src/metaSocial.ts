@@ -14,55 +14,134 @@ interface BotResponse {
 }
 
 const MENU_PRINCIPAL: QuickReply[] = [
-  { title: 'Domicilio / Mandado', payload: 'SERVICIO_DOMICILIO' },
-  { title: 'Viaje a Cali', payload: 'SERVICIO_CALI' },
-  { title: 'Encomienda / Bodega', payload: 'SERVICIO_B2B' },
-  { title: 'Trabajar con Domix', payload: 'TRABAJAR_DOMIX' },
+  { title: '🛵 Domicilio', payload: 'SERVICIO_DOMICILIO' },
+  { title: '🛒 Mandado', payload: 'SERVICIO_MANDADO' },
+  { title: '🚗 Viaje a Cali', payload: 'SERVICIO_CALI' },
+  { title: '📦 Encomienda', payload: 'SERVICIO_ENCOMIENDA' },
+  { title: '🏢 Bodega B2B', payload: 'SERVICIO_B2B' },
+  { title: '💼 Trabajar', payload: 'TRABAJAR_DOMIX' },
 ];
 
-/** Motor de reglas tipo ManyChat: evalúa payload de botón o palabras clave del mensaje. */
+/** Motor avanzado tipo ManyChat: copy persuasivo + emojis + rutas directas a Domix. */
 export function resolveMetaBotReply(inputText: string, payload?: string): BotResponse {
   const p = (payload ?? '').toUpperCase();
   const t = inputText.toLowerCase().trim();
 
-  if (p === 'SERVICIO_DOMICILIO' || /\b(domicilio|mandado|moto|comida|envio|envío)\b/.test(t)) {
+  if (p === 'SERVICIO_DOMICILIO' || /\b(domicilio|comida|moto|domi|rapido|rápido|ya)\b/.test(t)) {
     return {
-      text: 'Pide tu domicilio o mandado en Buenaventura en menos de 1 minuto (desde $5.000). 👉 https://domixmensajeria.com/pedir?tipo=domicilio',
+      text:
+        '🛵💨 ¡Tu domicilio en Buenaventura en minutos!\n\n' +
+        'Desde *$6.000* con seguimiento GPS en vivo y *Puntos Domix* (1% cashback en tu billetera). ✨\n\n' +
+        '👉 Pídelo ya aquí:\nhttps://domixmensajeria.com/pedir?tipo=domicilio',
       quickReplies: [
-        { title: 'Viaje a Cali', payload: 'SERVICIO_CALI' },
-        { title: 'Menú principal', payload: 'MENU' },
+        { title: '🛒 Hacer mandado', payload: 'SERVICIO_MANDADO' },
+        { title: '🚗 Viaje a Cali', payload: 'SERVICIO_CALI' },
+        { title: '📋 Menú', payload: 'MENU' },
       ],
     };
   }
 
-  if (p === 'SERVICIO_CALI' || /\b(cali|viaje|puesto|placa blanca|carro)\b/.test(t)) {
+  if (p === 'SERVICIO_MANDADO' || /\b(mandado|compras|mercado|farmacia|diligencia|favor)\b/.test(t)) {
     return {
-      text: 'Reserva tu puesto Buenaventura ⇄ Cali ($70.000) o envía una encomienda (desde $26.000). 👉 https://domixmensajeria.com/cali',
+      text:
+        '🛒✅ ¡No salgas de casa, nosotros hacemos el mandado por ti!\n\n' +
+        'Desde *$5.000* en Buenaventura. Compras, diligencias o entregas de punto a punto.\n\n' +
+        '👉 Solicítalo en 1 minuto:\nhttps://domixmensajeria.com/pedir?tipo=mandado',
       quickReplies: [
-        { title: 'Domicilio / Mandado', payload: 'SERVICIO_DOMICILIO' },
-        { title: 'Menú principal', payload: 'MENU' },
+        { title: '🛵 Domicilio', payload: 'SERVICIO_DOMICILIO' },
+        { title: '📦 Encomienda', payload: 'SERVICIO_ENCOMIENDA' },
+        { title: '📋 Menú', payload: 'MENU' },
       ],
     };
   }
 
-  if (p === 'SERVICIO_B2B' || /\b(bodega|logistica|logística|masiva|negocio|empresa|encomienda)\b/.test(t)) {
+  if (p === 'SERVICIO_CALI' || /\b(cali|viaje|puesto|pasaje|placa blanca|carro|corredor|ida|vuelta)\b/.test(t)) {
     return {
-      text: 'Tenemos 3 niveles B2B de bodega y distribución masiva desde $4.000 por punto. 👉 https://negocios.domixmensajeria.com',
-      quickReplies: [{ title: 'Menú principal', payload: 'MENU' }],
+      text:
+        '🚗🛣️ *Viaja seguro Buenaventura ⇄ Cali*\n\n' +
+        'Reserva tu puesto en vehículo de placa blanca por *$70.000* — rápido, cómodo y sin filas. 🎉\n\n' +
+        '👉 Elige tu horario y puesto:\nhttps://domixmensajeria.com/cali',
+      quickReplies: [
+        { title: '📦 Enviar encomienda', payload: 'SERVICIO_ENCOMIENDA' },
+        { title: '🛵 Domicilio', payload: 'SERVICIO_DOMICILIO' },
+        { title: '📋 Menú', payload: 'MENU' },
+      ],
     };
   }
 
-  if (p === 'TRABAJAR_DOMIX' || /\b(trabajar|conductor|repartidor|unirme|vacante)\b/.test(t)) {
+  if (p === 'SERVICIO_ENCOMIENDA' || /\b(encomienda|paquete|caja|carga|enviar|sobre|documento)\b/.test(t)) {
     return {
-      text: '¡Únete a Domix! Con tu moto ganas el 60% y con placa blanca el 90%. Regístrate aquí: 👉 https://app.domixmensajeria.com',
-      quickReplies: [{ title: 'Menú principal', payload: 'MENU' }],
+      text:
+        '📦🚀 *Encomiendas Buenaventura ⇄ Cali*\n\n' +
+        'Cajas y paquetes por medidas y peso desde *$26.000*, con PIN de entrega y rastreo en vivo. 🔒\n\n' +
+        '👉 Cotiza y programa aquí:\nhttps://domixmensajeria.com/cali/encomienda',
+      quickReplies: [
+        { title: '🚗 Viaje a Cali', payload: 'SERVICIO_CALI' },
+        { title: '🏢 Bodega B2B', payload: 'SERVICIO_B2B' },
+        { title: '📋 Menú', payload: 'MENU' },
+      ],
+    };
+  }
+
+  if (p === 'SERVICIO_B2B' || /\b(bodega|logistica|logística|masiva|distribucion|distribución|negocio|empresa|tienda|lote)\b/.test(t)) {
+    return {
+      text:
+        '🏢📈 *Escala las entregas de tu negocio con Domix B2B*\n\n' +
+        '• Distribución masiva desde *$4.000* por punto.\n' +
+        '• Bodega y almacenamiento en *3 niveles B2B* desde *$1.000* por unidad.\n' +
+        '• Panel de control + GPS en vivo.\n\n' +
+        '👉 Activa tu cuenta empresarial:\nhttps://negocios.domixmensajeria.com',
+      quickReplies: [
+        { title: '📦 Encomienda', payload: 'SERVICIO_ENCOMIENDA' },
+        { title: '📋 Menú', payload: 'MENU' },
+      ],
+    };
+  }
+
+  if (p === 'TRABAJAR_DOMIX' || /\b(trabajar|conductor|repartidor|unirme|vacante|empleo|ganar|ingresos|moto)\b/.test(t)) {
+    return {
+      text:
+        '💼🔥 *¡Genera ingresos con Domix!*\n\n' +
+        '• 🛵 *Repartidor en moto:* conservas el *60%* de cada servicio.\n' +
+        '• 🚗 *Placa blanca (Buenaventura ⇄ Cali):* conservas el *90%*.\n\n' +
+        '👉 Regístrate y sube tus documentos hoy:\nhttps://app.domixmensajeria.com',
+      quickReplies: [
+        { title: '🛵 Domicilio', payload: 'SERVICIO_DOMICILIO' },
+        { title: '📋 Menú', payload: 'MENU' },
+      ],
+    };
+  }
+
+  if (p === 'PRECIOS' || /\b(precio|precios|tarifa|tarifas|cuanto|cuánto|vale|cuesta|saldo|wallet|puntos)\b/.test(t)) {
+    return {
+      text:
+        '💰✨ *Tarifas claras Domix:*\n\n' +
+        '• 🛵 Domicilios desde *$6.000*\n' +
+        '• 🛒 Mandados desde *$5.000*\n' +
+        '• 🚗 Viajes a Cali *$70.000* / puesto\n' +
+        '• 📦 Encomiendas a Cali desde *$26.000*\n' +
+        '• 🏢 Distribución masiva desde *$4.000*\n\n' +
+        '🎁 ¡Ganas *1% en Puntos Domix* en cada servicio!\n' +
+        '👉 https://domixmensajeria.com',
+      quickReplies: MENU_PRINCIPAL,
     };
   }
 
   return {
-    text: '¡Hola! Bienvenido a Domix Mensajería & Logística (Buenaventura ⇄ Cali). ¿En qué te ayudamos hoy?',
+    text:
+      '👋✨ ¡Hola! Soy el asistente de *Domix Mensajería & Logística* (Buenaventura ⇄ Cali).\n\n' +
+      '¿Qué quieres hacer hoy? Toca un botón y te llevo directo 👇',
     quickReplies: MENU_PRINCIPAL,
   };
+}
+
+/** Respuesta pública automática para comentarios en Posts, Reels y menciones. */
+function buildPublicCommentReply(commentText: string): string {
+  const t = commentText.toLowerCase();
+  if (/\b(precio|cuanto|cuánto|info|domicilio|mandado|cali|viaje|encomienda|bodega|trabajar)\b/.test(t)) {
+    return '¡Te escribimos al DM con toda la info y el link directo! 📩✨';
+  }
+  return '¡Gracias por escribirnos! 🙌 Te enviamos un mensaje al DM para ayudarte ya mismo 📩';
 }
 
 async function sendMetaDm(
@@ -105,6 +184,42 @@ async function sendMetaDm(
   }
 }
 
+/** Envía DM privado en respuesta a un comentario (Instagram/Facebook Comment-to-DM). */
+async function sendCommentReplyAndDm(
+  env: Env,
+  opts: {
+    object: 'page' | 'instagram';
+    commentId: string;
+    senderId?: string;
+    commentText: string;
+  },
+): Promise<void> {
+  const accessToken = tokenMeta((env as unknown as Record<string, string | undefined>).META_SOCIAL_ACCESS_TOKEN);
+  if (!accessToken) return;
+
+  const publicReply = buildPublicCommentReply(opts.commentText);
+  const replyEndpoint =
+    opts.object === 'instagram'
+      ? `https://graph.facebook.com/${GRAPH_VERSION}/${opts.commentId}/replies`
+      : `https://graph.facebook.com/${GRAPH_VERSION}/${opts.commentId}/comments`;
+
+  // 1) Respuesta pública en el comentario
+  await fetch(replyEndpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ message: publicReply }),
+  }).catch(() => null);
+
+  // 2) DM privado con botones y link directo al servicio
+  if (opts.senderId) {
+    const botReply = resolveMetaBotReply(opts.commentText);
+    await sendMetaDm(env, opts.senderId, botReply);
+  }
+}
+
 export const metaSocialRoutes = new Hono<{ Bindings: Env }>();
 
 /** Verificación inicial del webhook en Meta Developers (Messenger + Instagram). */
@@ -123,11 +238,12 @@ metaSocialRoutes.get('/api/meta/webhook', (c) => {
   return c.text('forbidden', 403);
 });
 
-/** Recepción de DMs de Instagram y mensajes de Facebook Messenger. */
+/** Recepción de DMs, Messenger, comentarios en Posts/Reels y menciones en Stories. */
 metaSocialRoutes.post('/api/meta/webhook', async (c) => {
   const body = (await c.req.json().catch(() => null)) as {
-    object?: string;
+    object?: 'page' | 'instagram' | string;
     entry?: Array<{
+      id?: string;
       messaging?: Array<{
         sender?: { id?: string };
         message?: {
@@ -137,6 +253,18 @@ metaSocialRoutes.post('/api/meta/webhook', async (c) => {
         };
         postback?: { payload?: string; title?: string };
       }>;
+      changes?: Array<{
+        field?: string;
+        value?: {
+          item?: string;
+          verb?: string;
+          comment_id?: string;
+          id?: string;
+          message?: string;
+          text?: string;
+          from?: { id?: string };
+        };
+      }>;
     }>;
   } | null;
 
@@ -145,6 +273,7 @@ metaSocialRoutes.post('/api/meta/webhook', async (c) => {
   }
 
   for (const entry of body.entry ?? []) {
+    // 1) DMs de Instagram y mensajes de Facebook Messenger (incluye story replies)
     for (const evt of entry.messaging ?? []) {
       const senderId = evt.sender?.id;
       if (!senderId || evt.message?.is_echo) continue;
@@ -153,6 +282,26 @@ metaSocialRoutes.post('/api/meta/webhook', async (c) => {
       if (!text && !payload) continue;
       const reply = resolveMetaBotReply(text, payload);
       await sendMetaDm(c.env, senderId, reply);
+    }
+
+    // 2) Comentarios en Posts, Reels y menciones (Comment-to-DM automático)
+    for (const ch of entry.changes ?? []) {
+      const v = ch.value;
+      if (!v) continue;
+      const isFbComment = body.object === 'page' && ch.field === 'feed' && v.item === 'comment' && v.verb === 'add';
+      const isIgComment = body.object === 'instagram' && (ch.field === 'comments' || ch.field === 'mentions');
+      if (!isFbComment && !isIgComment) continue;
+      const commentId = v.comment_id ?? v.id;
+      const commentText = v.message ?? v.text ?? '';
+      const senderId = v.from?.id;
+      // Evitar responderse a sí mismo
+      if (!commentId || !senderId || senderId === entry.id) continue;
+      await sendCommentReplyAndDm(c.env, {
+        object: body.object,
+        commentId,
+        senderId,
+        commentText,
+      });
     }
   }
 
