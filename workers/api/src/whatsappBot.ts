@@ -45,12 +45,12 @@ export async function sendWhatsAppInteractiveMenu(
                 ],
               },
               {
-                title: 'Buenaventura ⇄ Cali y B2B',
+                title: 'Cali y Logística B2B',
                 rows: [
                   { id: 'WA_CALI', title: '🚗 Viaje a Cali', description: 'Reserva tu puesto en placa blanca' },
                   { id: 'WA_ENCOMIENDA', title: '📦 Encomienda', description: 'Cajas y paquetes con PIN y GPS' },
-                  { id: 'WA_B2B', title: '🏢 Bodega / Masiva B2B', description: '3 niveles logísticos para empresas' },
-                  { id: 'WA_TRABAJAR', title: '💼 Trabajar con Domix', description: 'Únete con moto (60%) o placa blanca (90%)' },
+                  { id: 'WA_B2B', title: '🏢 Bodega / Masiva', description: '3 niveles logísticos para empresas' },
+                  { id: 'WA_TRABAJAR', title: '💼 Trabajar', description: 'Moto (60%) o placa blanca (90%)' },
                 ],
               },
             ],
@@ -60,6 +60,7 @@ export async function sendWhatsAppInteractiveMenu(
     });
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      console.error(JSON.stringify({ wa_menu_error: err.error?.message || res.status }));
       return { ok: false, error: err.error?.message || `wa_http_${res.status}` };
     }
     return { ok: true };
@@ -141,6 +142,7 @@ export async function sendWhatsAppConditionalReply(
     });
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      console.error(JSON.stringify({ wa_menu_error: err.error?.message || res.status }));
       return { ok: false, error: err.error?.message || `wa_http_${res.status}` };
     }
     return { ok: true };
