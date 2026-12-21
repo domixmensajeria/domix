@@ -28,6 +28,7 @@ export function RepAcceso() {
         navigate('/home');
         return null;
       }}
+      googleActivo
       onGoogle={() => void signInWithGoogleOAuth(`${window.location.origin}/home`)}
       pie={
         <span>

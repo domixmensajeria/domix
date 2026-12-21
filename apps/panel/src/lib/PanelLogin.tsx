@@ -1,3 +1,4 @@
+import { signInWithGoogleOAuth } from '@domix/api';
 import { domix_logo_blanco } from '@domix/assets';
 import { AccesoDividido } from '@domix/ui/acceso';
 import { usePanelAuth } from './PanelAuthProvider';
@@ -22,6 +23,8 @@ export function PanelLogin() {
       imagen="/acceso.webp"
       logo={domix_logo_blanco}
       aviso="Nuevo pedido en Buenaventura"
+      googleActivo
+      onGoogle={() => void signInWithGoogleOAuth(`${window.location.origin}/`)}
       onEntrar={async (usuario, clave) => {
         const motivo = await login(usuario, clave);
         return motivo ? (MOTIVOS[motivo] ?? 'No pudimos iniciar sesión.') : null;
