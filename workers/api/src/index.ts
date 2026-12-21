@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { edgeFunctionRoutes } from './edgeFunctions';
+import { emailMarketingRoutes } from './emailMarketing';
 import { emailSequenceRoutes } from './emailSequences';
 import { geoRoutes } from './geo';
 import { integrationRoutes } from './integrations';
@@ -151,6 +152,7 @@ app.route('/api', geoRoutes);
 app.route('/api', integrationRoutes);
 app.route('/api', notificationRoutes);
 app.route('/', emailSequenceRoutes);
+app.route('/', emailMarketingRoutes);
 app.route('/api', telemetryRoutes);
 app.route('/api', whatsappRoutes);
 app.route('/functions/v1', edgeFunctionRoutes);
