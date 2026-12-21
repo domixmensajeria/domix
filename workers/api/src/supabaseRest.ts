@@ -246,32 +246,38 @@ export function renderDomixEmail(opts: {
   bodyHtml: string;
   ctaLabel?: string;
   ctaUrl?: string;
+  heroImageUrl?: string;
   highlight?: { label: string; value: string };
 }): string {
+  const heroImg =
+    opts.heroImageUrl ?? 'https://domixmensajeria.com/og-v2.jpg';
   const highlightHtml = opts.highlight
-    ? `<div style="margin:20px 0;padding:14px 18px;background:#F7F5F1;border-radius:14px;border:1px solid rgba(14,34,56,0.08);text-align:center">
-        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#616E80">${escapeHtml(opts.highlight.label)}</div>
-        <div style="margin-top:4px;font-size:26px;font-weight:800;letter-spacing:.12em;color:#0E2238;font-variant-numeric:tabular-nums">${escapeHtml(opts.highlight.value)}</div>
+    ? `<div style="margin:22px 0;padding:18px 20px;background:#F7F5F1;border-radius:16px;border:1px solid rgba(14,34,56,0.08);text-align:center">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#616E80">${escapeHtml(opts.highlight.label)}</div>
+        <div style="margin-top:6px;font-size:30px;font-weight:800;letter-spacing:.14em;color:#0E2238;font-variant-numeric:tabular-nums">${escapeHtml(opts.highlight.value)}</div>
       </div>`
     : '';
   const cta =
     opts.ctaLabel && opts.ctaUrl
-      ? `<p style="margin:24px 0 0;text-align:center"><a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background:#0E2238;color:#FFFFFF;font-size:15px;font-weight:700;padding:14px 28px;border-radius:999px;text-decoration:none">${escapeHtml(opts.ctaLabel)}</a></p>`
+      ? `<p style="margin:28px 0 6px;text-align:center"><a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background:#0E2238;color:#FFFFFF;font-size:15px;font-weight:700;padding:15px 34px;border-radius:999px;text-decoration:none;box-shadow:0 8px 20px -10px rgba(14,34,56,0.5)">${escapeHtml(opts.ctaLabel)}</a></p>`
       : '';
   return `<!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:24px 12px;background:#F7F5F1;font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0E2238">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto">
+<body style="margin:0;padding:28px 12px;background:#EFECE6;font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0E2238">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto">
     <tr>
-      <td style="background:#FFFFFF;border-radius:18px;border:1px solid rgba(14,34,56,0.07);overflow:hidden;box-shadow:0 12px 30px -16px rgba(14,34,56,0.18)">
-        <div style="background:#0E2238;padding:22px 28px;display:flex;align-items:center;justify-content:space-between">
-          <span style="font-size:24px;font-weight:900;font-style:italic;letter-spacing:-0.04em;color:#FFFFFF">Domi<span style="color:#7CC243">X</span></span>
-          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(124,194,67,0.18);color:#A8E06E;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">${escapeHtml(opts.eyebrow)}</span>
+      <td style="background:#FFFFFF;border-radius:22px;border:1px solid rgba(14,34,56,0.07);overflow:hidden;box-shadow:0 18px 40px -20px rgba(14,34,56,0.22)">
+        <div style="background:#0E2238;padding:20px 28px;display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:25px;font-weight:900;font-style:italic;letter-spacing:-0.04em;color:#FFFFFF">Domi<span style="color:#7CC243">X</span></span>
+          <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(124,194,67,0.2);color:#A8E06E;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">${escapeHtml(opts.eyebrow)}</span>
         </div>
-        <div style="padding:28px 28px 10px">
-          <h1 style="margin:0 0 14px;font-size:23px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:#0E2238">${escapeHtml(opts.title)}</h1>
-          <div style="font-size:15px;line-height:1.65;color:#334155">${opts.bodyHtml}</div>
+        <div style="width:100%;overflow:hidden;background:#0E2238">
+          <img src="${escapeHtml(heroImg)}" alt="Domix Mensajería & Logística" width="600" style="display:block;width:100%;max-height:240px;object-fit:cover;border:0">
+        </div>
+        <div style="padding:32px 32px 14px">
+          <h1 style="margin:0 0 16px;font-size:26px;line-height:1.22;font-weight:800;letter-spacing:-0.025em;color:#0E2238">${escapeHtml(opts.title)}</h1>
+          <div style="font-size:15px;line-height:1.7;color:#334155">${opts.bodyHtml}</div>
           ${highlightHtml}
           ${cta}
         </div>
