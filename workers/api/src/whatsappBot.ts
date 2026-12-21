@@ -81,22 +81,29 @@ export async function sendWhatsAppConditionalReply(
   const t = inputText.toLowerCase().trim();
 
   let replyText = '';
+  let imageUrl = 'https://domixmensajeria.com/og-v2.jpg';
   if (id === 'WA_DOMICILIO' || /\b(domicilio|domi|comida|moto)\b/.test(t)) {
+    imageUrl = 'https://domixmensajeria.com/banners/banner-domicilios.jpg';
     replyText =
       '🛵💨 *Domicilios rápidos en Buenaventura*\n\nCon seguimiento GPS en vivo y *Puntos Domix*.\n👉 Pídelo en 1 minuto:\nhttps://domixmensajeria.com/pedir?tipo=domicilio';
   } else if (id === 'WA_MANDADO' || /\b(mandado|compras|farmacia|diligencia|mercado)\b/.test(t)) {
+    imageUrl = 'https://domixmensajeria.com/banners/banner-domicilios.jpg';
     replyText =
       '🛒✅ *Mandados a tu medida*\n\nCompras, diligencias o entregas de punto a punto.\n👉 Solicítalo aquí:\nhttps://domixmensajeria.com/pedir?tipo=mandado';
   } else if (id === 'WA_CALI' || /\b(cali|viaje|puesto|placa blanca|carro)\b/.test(t)) {
+    imageUrl = 'https://domixmensajeria.com/banners/banner-cali-corredor.jpg';
     replyText =
       '🚗🛣️ *Viajes Buenaventura ⇄ Cali*\n\nReserva tu puesto en vehículo de placa blanca, seguro y sin filas.\n👉 Elige tu horario:\nhttps://domixmensajeria.com/cali';
   } else if (id === 'WA_ENCOMIENDA' || /\b(encomienda|paquete|caja|carga|sobre)\b/.test(t)) {
+    imageUrl = 'https://domixmensajeria.com/banners/banner-cali-corredor.jpg';
     replyText =
       '📦🚀 *Encomiendas Buenaventura ⇄ Cali*\n\nCajas y paquetes por medidas y peso, con PIN de entrega.\n👉 Cotiza y programa aquí:\nhttps://domixmensajeria.com/cali/encomienda';
   } else if (id === 'WA_B2B' || /\b(bodega|logistica|logística|masiva|empresa|negocio|lote)\b/.test(t)) {
+    imageUrl = 'https://domixmensajeria.com/banners/banner-bodega-b2b.jpg';
     replyText =
       '🏢📈 *Domix para Negocios (B2B)*\n\n• Distribución masiva programada.\n• Bodega y almacenamiento en *3 niveles B2B*.\n• Panel de control + GPS en vivo.\n👉 https://negocios.domixmensajeria.com';
   } else if (id === 'WA_TRABAJAR' || /\b(trabajar|conductor|repartidor|unirme|vacante|empleo)\b/.test(t)) {
+    imageUrl = 'https://domixmensajeria.com/og-v2.jpg';
     replyText =
       '💼🔥 *¡Genera ingresos con Domix!*\n\n• 🛵 Repartidor en moto: *60%* por servicio.\n• 🚗 Placa blanca: *90%* por servicio.\n👉 Regístrate hoy:\nhttps://app.domixmensajeria.com';
   } else {
@@ -121,6 +128,7 @@ export async function sendWhatsAppConditionalReply(
         type: 'interactive',
         interactive: {
           type: 'button',
+          header: { type: 'image', image: { link: imageUrl } },
           body: { text: replyText },
           action: {
             buttons: [

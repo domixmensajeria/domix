@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { extraerBorradorConIA } from './ai';
 import { verifyStaffToken, tokenMeta,
 } from './supabaseRest';
+import { sendWhatsAppConditionalReply } from './whatsappBot';
 import { META_GRAPH_VERSION as GRAPH_VERSION } from './whatsappTemplates';
 
 async function sha256TimingSafeEqual(a: string, b: string): Promise<boolean> {
@@ -96,6 +97,11 @@ whatsappRoutes.post('/whatsapp', async (c) => {
             from: string;
             type: string;
             text?: { body?: string };
+            interactive?: {
+              type?: string;
+              button_reply?: { id?: string; title?: string };
+              list_reply?: { id?: string; title?: string };
+            };
             audio?: { id: string };
             image?: { id: string; caption?: string };
             location?: { latitude: number; longitude: number; name?: string };
@@ -128,6 +134,14 @@ whatsappRoutes.post('/whatsapp', async (c) => {
           }
           for (const msg of val?.messages ?? []) {
             let textBody = msg.text?.body ?? msg.image?.caption ?? '';
+            const interactiveId =
+              msg.interactive?.list_reply?.id ?? msg.interactive?.button_reply?.id;
+            const interactiveTitle =
+              msg.interactive?.list_reply?.title ?? msg.interactive?.button_reply?.title;
+            if (!textBody && interactiveTitle) textBody = interactiveTitle;
+            if (msg.type === 'text' || msg.type === 'interactive') {
+              await sendWhatsAppConditionalReply(c.env, msg.from, textBody, interactiveId);
+            }
             let mediaType: string | null = null;
             let mediaUrl: string | null = null;
             if (msg.type === 'audio' && msg.audio?.id) {
