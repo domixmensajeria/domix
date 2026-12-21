@@ -231,8 +231,8 @@ async function sendCommentReplyAndDm(
     commentText: string;
   },
 ): Promise<void> {
-  const accessToken = tokenMeta((env as unknown as Record<string, string | undefined>).META_SOCIAL_ACCESS_TOKEN);
-  if (!accessToken) return;
+  const creds = await getPageAccessToken(env);
+  if (!creds) return;
 
   const publicReply = buildPublicCommentReply(opts.commentText);
   const replyEndpoint =
@@ -240,15 +240,18 @@ async function sendCommentReplyAndDm(
       ? `https://graph.facebook.com/${GRAPH_VERSION}/${opts.commentId}/replies`
       : `https://graph.facebook.com/${GRAPH_VERSION}/${opts.commentId}/comments`;
 
-  // 1) Respuesta pública en el comentario
-  await fetch(replyEndpoint, {
+  // 1) Respuesta pública en el comentario (usando Page Access Token)
+  const pubRes = await fetch(replyEndpoint, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: `Bearer ${creds.pageToken}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ message: publicReply }),
   }).catch(() => null);
+  if (pubRes && !pubRes.ok) {
+    console.error(JSON.stringify({ meta_comment_reply_error: pubRes.status, object: opts.object }));
+  }
 
   // 2) DM privado con botones y link directo al servicio
   if (opts.senderId) {
