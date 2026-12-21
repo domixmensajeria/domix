@@ -7,12 +7,12 @@ import {
 } from '@domix/core';
 import { appUrl } from '@domix/core/links';
 import {
+  img_ba504eb2,
+  img_f2f43f45,
+  img_f56f6ab7,
   pide_caja,
-  pide_carrito,
   pide_carro,
   pide_mano,
-  pide_moto,
-  pide_repartidor,
 } from '@domix/assets';
 import { ArrowUpRight } from 'lucide-react';
 import styles from './Servicios.module.css';
@@ -26,7 +26,7 @@ const SERVICIOS = [
     texto: 'Comida, farmacia y compras de tu barrio.',
     precio: `Desde ${copFormatter(DEFAULT_PER_SERVICE.domicilio.baseFare)}`,
     foto: 'domi-moto',
-    icono: pide_moto,
+    icono: img_ba504eb2,
     ruta: '/pedir?tipo=domicilio',
   },
   {
@@ -34,7 +34,7 @@ const SERVICIOS = [
     texto: 'Compras, filas, EPS y diligencias.',
     precio: `Base ${copFormatter(DEFAULT_PER_SERVICE.mandado.baseFare)}`,
     foto: 'mercado',
-    icono: pide_carrito,
+    icono: img_f2f43f45,
     ruta: '/pedir?tipo=mandado',
   },
   {
@@ -50,7 +50,7 @@ const SERVICIOS = [
     texto: 'De 1 a 60 entregas en una sola ruta.',
     precio: 'Desde $4.000 por punto',
     foto: 'reparto',
-    icono: pide_repartidor,
+    icono: img_f56f6ab7,
     ruta: '/masiva',
   },
   {
@@ -63,7 +63,7 @@ const SERVICIOS = [
   },
   {
     nombre: 'Bodega y logística',
-    texto: 'Guardas tu inventario y despachas desde 1 venta.',
+    texto: '3 niveles B2B: guardas inventario y despachas desde 1 venta.',
     precio: 'Desde $1.000 por unidad',
     foto: 'bodega',
     icono: pide_mano,
