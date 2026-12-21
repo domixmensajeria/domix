@@ -156,13 +156,34 @@ function buildPublicCommentReply(commentText: string): string {
   ]);
 }
 
+/** Obtiene el Page Access Token real a partir del System User Token. */
+async function getPageAccessToken(
+  env: Env,
+): Promise<{ pageId: string; pageToken: string } | null> {
+  const vars = env as unknown as Record<string, string | undefined>;
+  const sysToken = tokenMeta(vars.META_SOCIAL_ACCESS_TOKEN);
+  const pageId = (vars.META_PAGE_ID || '101434118252054').trim();
+  if (!sysToken || !pageId) return null;
+
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/${GRAPH_VERSION}/${pageId}?fields=access_token&access_token=${encodeURIComponent(sysToken)}`,
+    );
+    if (!res.ok) return { pageId, pageToken: sysToken };
+    const data = (await res.json().catch(() => ({}))) as { access_token?: string };
+    return { pageId, pageToken: data.access_token || sysToken };
+  } catch {
+    return { pageId, pageToken: sysToken };
+  }
+}
+
 async function sendMetaDm(
   env: Env,
   recipientId: string,
   reply: BotResponse,
 ): Promise<{ ok: boolean; error?: string }> {
-  const accessToken = tokenMeta((env as unknown as Record<string, string | undefined>).META_SOCIAL_ACCESS_TOKEN);
-  if (!accessToken) return { ok: false, error: 'meta_social_token_no_configurado' };
+  const creds = await getPageAccessToken(env);
+  if (!creds) return { ok: false, error: 'meta_social_token_no_configurado' };
 
   const message: Record<string, unknown> = { text: reply.text };
   if (reply.quickReplies?.length) {
@@ -174,20 +195,24 @@ async function sendMetaDm(
   }
 
   try {
-    const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/me/messages`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
+    const res = await fetch(
+      `https://graph.facebook.com/${GRAPH_VERSION}/${creds.pageId}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${creds.pageToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recipient: { id: recipientId },
+          messaging_type: 'RESPONSE',
+          message,
+        }),
       },
-      body: JSON.stringify({
-        recipient: { id: recipientId },
-        messaging_type: 'RESPONSE',
-        message,
-      }),
-    });
+    );
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      console.error(JSON.stringify({ meta_dm_error: err.error?.message || res.status }));
       return { ok: false, error: err.error?.message || `meta_http_${res.status}` };
     }
     return { ok: true };
