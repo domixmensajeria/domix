@@ -127,21 +127,33 @@ export function resolveMetaBotReply(inputText: string, payload?: string): BotRes
     };
   }
 
+  const bienvenidas = [
+    '👋✨ ¡Hola! Bienvenido a *Domix Mensajería & Logística* (Buenaventura ⇄ Cali).\n\nDomicilios, mandados, viajes en placa blanca, encomiendas y bodega B2B en un solo lugar. ¿Qué necesitas hoy? 👇',
+    '🚀🙌 ¡Qué gusto saludarte! En *Domix* movemos tus pedidos, viajes a Cali y carga B2B rápido y seguro (y ganas *1% en Puntos Domix*).\n\nToca un botón y te llevo directo 👇',
+    '💚✨ ¡Hola! Gracias por escribirle a *Domix*.\n\n🛵 Domicilios desde $6.000 · 🛒 Mandados desde $5.000 · 🚗 Cali $70.000 · 📦 Encomiendas desde $26.000.\n\nElige tu servicio 👇',
+  ];
   return {
-    text:
-      '👋✨ ¡Hola! Soy el asistente de *Domix Mensajería & Logística* (Buenaventura ⇄ Cali).\n\n' +
-      '¿Qué quieres hacer hoy? Toca un botón y te llevo directo 👇',
+    text: bienvenidas[Math.floor(Math.random() * bienvenidas.length)]!,
     quickReplies: MENU_PRINCIPAL,
   };
 }
 
-/** Respuesta pública automática para comentarios en Posts, Reels y menciones. */
+/** Respuesta pública automática con variaciones para comentarios en Posts, Reels y menciones. */
 function buildPublicCommentReply(commentText: string): string {
   const t = commentText.toLowerCase();
+  const pick = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)]!;
   if (/\b(precio|cuanto|cuánto|info|domicilio|mandado|cali|viaje|encomienda|bodega|trabajar)\b/.test(t)) {
-    return '¡Te escribimos al DM con toda la info y el link directo! 📩✨';
+    return pick([
+      '¡Te escribimos al DM con toda la info y el link directo! 📩✨',
+      '¡Listo! Revisa tu bandeja de mensajes, te mandamos tarifas y enlace directo 🚀📩',
+      '¡Con gusto! Ya te enviamos los detalles por interno para que pidas en 1 minuto 💚📩',
+    ]);
   }
-  return '¡Gracias por escribirnos! 🙌 Te enviamos un mensaje al DM para ayudarte ya mismo 📩';
+  return pick([
+    '¡Gracias por escribirnos! 🙌 Te enviamos un mensaje al DM para ayudarte ya mismo 📩',
+    '¡Qué bueno tenerte aquí! ✨ Revisa tu DM, te dejamos el menú rápido de Domix 📩',
+    '¡Gracias por tu comentario! 🚀 Te escribimos por interno con todo lo que ofrecemos 💚',
+  ]);
 }
 
 async function sendMetaDm(
@@ -227,10 +239,11 @@ metaSocialRoutes.get('/api/meta/webhook', (c) => {
   const mode = c.req.query('hub.mode');
   const token = c.req.query('hub.verify_token');
   const challenge = c.req.query('hub.challenge');
-  const expected =
+  const expected = (
     (c.env as unknown as Record<string, string | undefined>).META_VERIFY_TOKEN ||
     c.env.WEBHOOK_SECRET ||
-    'domix-meta-verify';
+    'domix-meta-verify'
+  ).trim();
 
   if (mode === 'subscribe' && token === expected && challenge) {
     return c.text(challenge, 200);
