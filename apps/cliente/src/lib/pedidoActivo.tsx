@@ -1,5 +1,5 @@
 import { misViajes, suscribirPush, trackServiceRequest } from '@domix/api';
-import { img_ba504eb2, img_f56f6ab7, pide_caja, pide_carro, pide_moto } from '@domix/assets';
+import { pide_caja } from '@domix/assets';
 import { useDomixFeedback } from '@domix/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
@@ -34,15 +34,15 @@ function vehiculoDe(tipo?: string | null): string {
   switch (tipo) {
     case 'cali':
     case 'placa_blanca':
-      return pide_carro;
+      return '/icons-v2/viajes-cali.webp';
     case 'encomienda_cali':
       return pide_caja;
     case 'distribucion_masiva':
-      return img_f56f6ab7;
+      return '/icons-v2/distribucion.webp';
     case 'mandado':
-      return img_ba504eb2;
+      return '/icons-v2/mandados.webp';
     default:
-      return pide_moto;
+      return '/icons-v2/domicilios.webp';
   }
 }
 

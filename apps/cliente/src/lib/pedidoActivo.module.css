@@ -142,7 +142,8 @@
   width: 96px;
   height: 92px;
   object-fit: contain;
-  filter: drop-shadow(0 10px 14px rgba(14, 34, 56, 0.18));
+  mix-blend-mode: multiply;
+  filter: drop-shadow(0 10px 14px rgba(14, 34, 56, 0.14));
 }
 
 .enMovimiento {

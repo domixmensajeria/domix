@@ -181,53 +181,70 @@
   transform: scale(0.98);
 }
 
-/* Tablet y computador: texto a la izquierda, foto completa y nítida a la derecha. */
+/* Tablet y computador: layout nítido a 2 columnas con foto redondeada, cero solapes. */
 @media (min-width: 768px) and (min-height: 500px) {
+  .pagina {
+    display: grid;
+    grid-template-columns: 46% 54%;
+    align-items: stretch;
+  }
   .foto,
   .carro {
-    inset: 0 0 0 auto;
-    width: 54%;
+    position: relative;
+    inset: auto;
+    grid-column: 2;
+    width: calc(100% - 28px);
+    height: calc(100% - 28px);
+    margin: 14px 14px 14px 0;
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
   }
   .carro {
     padding: 24px 0;
     box-sizing: border-box;
   }
   .velo {
-    left: 46%;
-    background: linear-gradient(90deg, #0b0b0c, transparent 22%);
+    display: none;
   }
   .texto {
-    left: clamp(36px, 6vw, 110px);
+    position: relative;
+    grid-column: 1;
+    grid-row: 1;
+    left: auto;
     right: auto;
-    width: 38%;
-    bottom: 50%;
-    transform: translateY(40%);
+    bottom: auto;
+    width: auto;
+    transform: none;
+    align-self: center;
+    padding: 96px clamp(32px, 5vw, 72px) 120px;
   }
   .texto h2 {
-    font-size: clamp(40px, 4.6vw, 72px);
+    font-size: clamp(32px, 3.6vw, 54px);
+    line-height: 1.06;
   }
   .texto p {
-    font-size: clamp(16px, 1.3vw, 20px);
+    font-size: clamp(15px, 1.2vw, 18px);
   }
   .pagina[data-activa='true'] .texto {
-    animation: aparece 0.6s 0.1s ease both;
+    animation: aparece 0.5s 0.08s ease both;
   }
   .tope {
-    top: 30px;
-    left: clamp(36px, 6vw, 110px);
-    right: 30px;
+    top: 28px;
+    left: clamp(32px, 5vw, 72px);
+    right: 36px;
     justify-content: space-between;
   }
   .avance {
     flex: none;
-    width: 240px;
+    width: 220px;
   }
   .seguir {
-    left: clamp(36px, 6vw, 110px);
+    left: clamp(32px, 5vw, 72px);
     right: auto;
-    bottom: clamp(36px, 8vh, 90px);
-    min-width: 260px;
-    padding: 0 34px;
+    bottom: 34px;
+    min-width: 240px;
+    height: 54px;
+    padding: 0 30px;
   }
 }
 @keyframes aparece {

@@ -1,12 +1,11 @@
-import { img_ba504eb2, img_f2f43f45, img_f56f6ab7, pide_carro } from '@domix/assets';
 import { Link } from 'react-router';
 import styles from './PideAhora.module.css';
 
 const ITEMS = [
-  { a: '/pedir?tipo=domicilio', nombre: 'Domicilios', precio: '$6.000', img: img_ba504eb2 },
-  { a: '/pedir?tipo=mandado', nombre: 'Mandados', precio: '$5.000', img: img_f2f43f45 },
-  { a: '/cali', nombre: 'Viajes a Cali', precio: '$70.000', img: pide_carro },
-  { a: '/masiva', nombre: 'Distribución', precio: '$4.000', img: img_f56f6ab7 },
+  { a: '/pedir?tipo=domicilio', nombre: 'Domicilios', precio: '$6.000', img: '/icons-v2/domicilios.webp' },
+  { a: '/pedir?tipo=mandado', nombre: 'Mandados', precio: '$5.000', img: '/icons-v2/mandados.webp' },
+  { a: '/cali', nombre: 'Viajes a Cali', precio: '$70.000', img: '/icons-v2/viajes-cali.webp' },
+  { a: '/masiva', nombre: 'Distribución', precio: '$4.000', img: '/icons-v2/distribucion.webp' },
 ];
 
 export function PideAhora({ ancha = false }: { ancha?: boolean }) {

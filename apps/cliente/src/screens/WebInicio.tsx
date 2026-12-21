@@ -1,5 +1,4 @@
 import { BUENAVENTURA, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
-import { img_ba504eb2, img_f2f43f45, img_f56f6ab7, pide_carro } from '@domix/assets';
 import { MapaDomix } from '@domix/ui';
 import { ArrowDownUp, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
@@ -9,10 +8,10 @@ import { PedidoActivo } from '../lib/pedidoActivo';
 import styles from './WebInicio.module.css';
 
 const SERVICIOS = [
-  { id: 'domicilio', nombre: 'Domicilios', img: img_ba504eb2, ruta: '/pedir?tipo=domicilio', precio: '$6.000' },
-  { id: 'mandado', nombre: 'Mandados', img: img_f2f43f45, ruta: '/pedir?tipo=mandado', precio: '$5.000' },
-  { id: 'cali', nombre: 'Viajes a Cali', img: pide_carro, ruta: '/cali', precio: '$70.000' },
-  { id: 'masiva', nombre: 'Distribución', img: img_f56f6ab7, ruta: '/masiva', precio: '$4.000' },
+  { id: 'domicilio', nombre: 'Domicilios', img: '/icons-v2/domicilios.webp', ruta: '/pedir?tipo=domicilio', precio: '$6.000' },
+  { id: 'mandado', nombre: 'Mandados', img: '/icons-v2/mandados.webp', ruta: '/pedir?tipo=mandado', precio: '$5.000' },
+  { id: 'cali', nombre: 'Viajes a Cali', img: '/icons-v2/viajes-cali.webp', ruta: '/cali', precio: '$70.000' },
+  { id: 'masiva', nombre: 'Distribución', img: '/icons-v2/distribucion.webp', ruta: '/masiva', precio: '$4.000' },
 ] as const;
 
 const MAS = [
