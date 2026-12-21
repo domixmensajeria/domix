@@ -46,23 +46,30 @@ export function MarcoAcceso({
     <main className={`${styles.pagina} ${claro ? styles.claro : ''}`}>
       <section className={styles.vitrina}>
         <img src={imagen} alt="" className={styles.fondo} />
-        <img
-          src={logo}
-          alt="Domix Mensajería y Logística"
-          width="900"
-          height="616"
-          className={styles.logo}
-        />
-        <div>
-          <div className={styles.notificacion} aria-hidden="true">
+        <div className={styles.vitrinaTop}>
+          <img
+            src={logo}
+            alt="Domix Mensajería y Logística"
+            width="900"
+            height="616"
+            className={styles.logo}
+          />
+          <span className={styles.enLinea}>
+            <i />
+            En línea · Buenaventura ⇄ Cali
+          </span>
+        </div>
+
+        <div className={styles.flotantes} aria-hidden="true">
+          <div className={styles.notificacion}>
             <i>
               <svg
-                width="22"
-                height="22"
+                width="20"
+                height="20"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="#fff"
-                strokeWidth="2"
+                strokeWidth="2.1"
               >
                 <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
               </svg>
@@ -74,7 +81,31 @@ export function MarcoAcceso({
               {aviso}
             </p>
           </div>
+          <span className={styles.chipEstado}>
+            <i />
+            GPS en vivo · En camino
+          </span>
+        </div>
+
+        <div className={styles.vitrinaPie}>
           <h2>{titular}</h2>
+          <p className={styles.vitrinaSub}>
+            Sigue tus servicios paso a paso y recibe notificaciones instantáneas por WhatsApp.
+          </p>
+          <div className={styles.stats} aria-hidden="true">
+            <div>
+              <b>1%</b>
+              <span>en Puntos Domix</span>
+            </div>
+            <div>
+              <b>60/90%</b>
+              <span>para conductores</span>
+            </div>
+            <div>
+              <b>24/7</b>
+              <span>en línea</span>
+            </div>
+          </div>
         </div>
       </section>
       <section className={styles.panel}>

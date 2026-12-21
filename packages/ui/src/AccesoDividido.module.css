@@ -19,21 +19,29 @@
   --suave: #5f5f63;
 }
 
-/* Foto a sangre con logo, aviso de WhatsApp y una sola frase. */
+/* Vitrina redondeada estilo premium negro mate + acento verde Domix. */
 .vitrina {
   position: sticky;
-  top: 0;
-  height: 100dvh;
-  min-height: 600px;
+  top: 14px;
+  height: calc(100dvh - 28px);
+  min-height: 580px;
+  margin: 14px 0 14px 14px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   box-sizing: border-box;
   overflow: hidden;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(28px, 3.4vw, 52px);
+  padding: clamp(24px, 3vw, 44px);
   color: #fff;
   background: #0b0b0c;
+  box-shadow: 0 28px 60px -28px rgba(0, 0, 0, 0.65);
+}
+.claro .vitrina {
+  border-color: rgba(14, 34, 56, 0.1);
+  box-shadow: 0 28px 60px -30px rgba(14, 34, 56, 0.35);
 }
 .fondo {
   position: absolute;
@@ -42,7 +50,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 12%;
+  object-position: 50% 18%;
 }
 .vitrina::after {
   content: '';
@@ -50,32 +58,68 @@
   z-index: -1;
   inset: 0;
   background:
-    radial-gradient(70% 46% at 0% 0%, rgba(11, 11, 12, 0.82), transparent),
-    linear-gradient(180deg, rgba(11, 11, 12, 0.12) 40%, rgba(11, 11, 12, 0.94) 88%);
+    radial-gradient(65% 42% at 0% 0%, rgba(11, 11, 12, 0.85), transparent),
+    radial-gradient(60% 40% at 100% 0%, rgba(124, 194, 67, 0.18), transparent),
+    linear-gradient(180deg, rgba(11, 11, 12, 0.18) 32%, rgba(11, 11, 12, 0.94) 86%);
+}
+.vitrinaTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
 }
 .logo {
-  width: clamp(130px, 12vw, 176px);
+  width: clamp(118px, 10vw, 152px);
   height: auto;
+}
+.enLinea {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(17, 19, 23, 0.62);
+  border: 1px solid rgba(124, 194, 67, 0.35);
+  backdrop-filter: blur(14px);
+  font-size: 12px;
+  font-weight: 700;
+  color: #e8f8d8;
+  white-space: nowrap;
+}
+.enLinea i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7cc243;
+  box-shadow: 0 0 0 4px rgba(124, 194, 67, 0.25);
+}
+.flotantes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  margin: auto 0 22px;
 }
 .notificacion {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 13px;
   width: min(310px, 100%);
   box-sizing: border-box;
-  margin-bottom: 26px;
-  padding: 14px 16px;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(22, 22, 24, 0.62);
-  backdrop-filter: blur(16px);
+  margin: 0;
+  padding: 13px 15px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(20, 22, 26, 0.68);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.6);
   animation: subir 5s ease-in-out infinite;
 }
 .notificacion i {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   flex: none;
-  border-radius: 12px;
+  border-radius: 11px;
   display: grid;
   place-items: center;
   background: #25d366;
@@ -83,25 +127,81 @@
 .notificacion p {
   flex: 1;
   margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: 13.5px;
+  line-height: 1.38;
 }
 .notificacion b {
   display: flex;
   justify-content: space-between;
 }
 .notificacion small {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   color: #c9c9cc;
+}
+.chipEstado {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(20, 22, 26, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px);
+  font-size: 12px;
+  font-weight: 700;
+  color: #f5f5f4;
+}
+.chipEstado i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7cc243;
+}
+.vitrinaPie {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .vitrina h2 {
   margin: 0;
   max-width: 14ch;
   text-wrap: balance;
-  font-size: clamp(38px, 4.4vw, 66px);
-  line-height: 1;
-  letter-spacing: -0.045em;
+  font-size: clamp(34px, 4vw, 56px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.vitrinaSub {
+  margin: 0;
+  max-width: 42ch;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: rgba(245, 245, 244, 0.78);
+}
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stats b {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #a8e06e;
+  font-variant-numeric: tabular-nums;
+}
+.stats span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(245, 245, 244, 0.68);
 }
 
 .panel {
@@ -398,12 +498,27 @@
   }
   .vitrina {
     position: relative;
+    top: 0;
     height: max(330px, 42vh);
     min-height: 0;
-    padding: 24px 22px 54px;
+    margin: 0;
+    border-radius: 0;
+    border: 0;
+    padding: 22px 20px 52px;
   }
-  .vitrina h2 {
+  .vitrina h2,
+  .vitrinaSub,
+  .stats,
+  .chipEstado {
     display: none;
+  }
+  .flotantes {
+    margin: 0;
+    align-items: flex-start;
+  }
+  .enLinea {
+    padding: 6px 10px;
+    font-size: 11px;
   }
   .fondo {
     object-position: 50% 16%;
