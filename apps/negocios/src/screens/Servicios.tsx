@@ -10,9 +10,9 @@ import {
   img_ba504eb2,
   img_f2f43f45,
   img_f56f6ab7,
-  pide_caja,
-  pide_carro,
-  pide_mano,
+  ico_envios,
+  ico_viajes,
+  ico_pedidos,
 } from '@domix/assets';
 import { ArrowUpRight } from 'lucide-react';
 import styles from './Servicios.module.css';
@@ -42,7 +42,7 @@ const SERVICIOS = [
     texto: `Elige tu puesto y apártalo con ${copFormatter(cali.abono30)}.`,
     precio: copFormatter(cali.precio),
     foto: 'pasajera',
-    icono: pide_carro,
+    icono: ico_viajes,
     ruta: '/cali',
   },
   {
@@ -58,7 +58,7 @@ const SERVICIOS = [
     texto: 'Cotizas por medidas y peso.',
     precio: `Desde ${copFormatter(DEFAULT_TARIFA_ENCOMIENDA_CALI.baseMinima)}`,
     foto: 'encomienda',
-    icono: pide_caja,
+    icono: ico_envios,
     ruta: '/cali/encomienda',
   },
   {
@@ -66,7 +66,7 @@ const SERVICIOS = [
     texto: '3 niveles B2B: guardas inventario y despachas desde 1 venta.',
     precio: 'Desde $1.000 por unidad',
     foto: 'bodega',
-    icono: pide_mano,
+    icono: ico_pedidos,
     ruta: '/logistica',
   },
 ];

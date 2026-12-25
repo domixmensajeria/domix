@@ -1,0 +1,357 @@
+/* Cotizadores (masiva y paquete a Cali): una columna en celular, dos en tablet y computador. */
+.pagina {
+  min-height: 100dvh;
+  display: flex !important;
+  flex-direction: column;
+  background: #0d1d2f;
+  color: #fff;
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+}
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+}
+.cabeza h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.cabeza > span {
+  font-size: 13px;
+  color: #aebccb;
+}
+.cuerpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 0 20px 28px;
+}
+.titulo {
+  margin: 4px 0 -8px;
+  font-size: 14px;
+  color: #aebccb;
+}
+.cantidad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cantidad p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #aebccb;
+}
+.cantidad > div > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.cantidad b {
+  min-width: 2ch;
+  text-align: center;
+  font-size: 48px;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.cantidad button {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #1e3850;
+  color: #fff;
+  cursor: pointer;
+}
+.cantidad img {
+  width: min(38%, 200px);
+  height: auto;
+}
+.deslizar {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: #ebd9bc;
+}
+.escalas,
+.opciones {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.escalas button,
+.opciones button {
+  min-height: 52px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  border-radius: 18px;
+  background: #15293e;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.escalas button {
+  min-height: 68px;
+}
+.escalas small,
+.opciones small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #aebccb;
+}
+.escalas button[aria-pressed='true'],
+.opciones button[aria-pressed='true'] {
+  background: #f8f2e7;
+  color: #0e2238;
+}
+.escalas button[aria-pressed='true'] small,
+.opciones button[aria-pressed='true'] small {
+  color: #46556a;
+}
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+}
+.datos [data-ancho] {
+  grid-column: 1 / -1;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #aebccb;
+}
+.campo input,
+.campo textarea {
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: #15293e;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: #fff;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+.campo input::placeholder,
+.campo textarea::placeholder {
+  color: #7f91a4;
+}
+.campo input:focus-visible,
+.campo textarea:focus-visible,
+.pagina button:focus-visible {
+  outline: 2px solid #ebd9bc;
+  outline-offset: 2px;
+}
+.caja {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.caja svg {
+  width: min(100%, 420px);
+  height: auto;
+}
+.caja > span {
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  padding: 7px 12px;
+  border-radius: 16px;
+  background: #1e3850;
+  font-size: 13px;
+  font-weight: 600;
+}
+.caja > span + span {
+  left: auto;
+  right: 0;
+}
+.sentido {
+  min-height: 52px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 18px;
+  background: #15293e;
+  color: #aebccb;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sentido span {
+  flex: 1;
+  text-align: left;
+  font-size: 15px;
+  color: #fff;
+}
+.medidas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.medidas [data-doble] {
+  grid-column: span 2;
+}
+.resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 24px max(24px, env(safe-area-inset-bottom));
+  border-radius: 30px 30px 0 0;
+  background: #fff;
+  color: #0e2238;
+}
+.resumen p {
+  margin: 0;
+  font-size: 14px;
+  color: #46556a;
+}
+.resumen > strong {
+  margin-top: -8px;
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.resumen dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+}
+.resumen dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.resumen dt {
+  color: #46556a;
+}
+.resumen dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ahorro {
+  align-self: flex-start;
+  padding: 7px 12px;
+  border-radius: 16px;
+  background: #ebf1e3;
+  color: #436527;
+  font-size: 13px;
+  font-weight: 600;
+}
+.resumen .nota {
+  font-size: 13px;
+}
+.resumen .error {
+  color: #b3261e;
+  font-weight: 600;
+}
+.seguir {
+  height: 56px;
+  border: 0;
+  border-radius: 28px;
+  background: #0e2238;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.seguir:disabled {
+  opacity: 0.6;
+}
+.listo {
+  min-height: min(100dvh, 640px);
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 24px;
+  box-sizing: border-box;
+  background: #0d1d2f;
+  color: #fff;
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+}
+.listo > svg {
+  color: #a9d67e;
+}
+.listo h1 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+.listo p {
+  margin: 0;
+  max-width: 34ch;
+  color: #c7d2dd;
+  line-height: 1.5;
+}
+.listo strong {
+  font-size: 32px;
+  letter-spacing: 0.02em;
+}
+.listo .seguir {
+  width: min(100%, 320px);
+  margin-top: 12px;
+  background: #f8f2e7;
+  color: #0e2238;
+}
+
+@media (min-width: 768px) and (min-height: 500px) {
+  .pagina.pagina.pagina {
+    min-height: 0 !important;
+    display: grid !important;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);
+    align-items: start;
+    column-gap: 8px;
+    padding: 12px;
+  }
+  .cabeza {
+    grid-column: 1 / -1;
+  }
+  .cuerpo {
+    padding-bottom: 20px;
+  }
+  .resumen {
+    position: sticky;
+    top: 92px;
+    margin: 0 12px 12px 0;
+    padding: 26px;
+    border-radius: 24px;
+  }
+  .caja svg {
+    max-height: 200px;
+  }
+}

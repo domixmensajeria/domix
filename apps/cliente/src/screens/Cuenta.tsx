@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { appUrl } from '@domix/core/links';
 import { useClientSession } from '../lib/ClientSessionProvider';
+import { useBeneficios } from '../lib/useBeneficios';
 import { leerTicketCali } from '../lib/cali';
 import styles from './Cuenta.module.css';
 
@@ -40,8 +41,8 @@ export function Cuenta() {
   const session = useClientSession();
   const balance = session.wallet?.saldo ?? 0;
   const primerBono = session.wallet?.bonosNoLeidos[0];
-  // Los puntos aún no tienen backend: se muestran en 0 y el canje queda en espera.
-  const puntos = 0;
+  const beneficios = useBeneficios();
+  const { puntos } = beneficios;
   const nombre =
     (typeof window !== 'undefined' && localStorage.getItem('domix_cliente_nombre')) || '';
   const iniciales =
@@ -70,18 +71,20 @@ export function Cuenta() {
       confirmLabel: canCanjear
         ? `Abonar ${copFormatter(bonoCop)} a mi Wallet`
         : 'Seguir acumulando',
-      onConfirm: () => {
+      onConfirm: async () => {
         if (!canCanjear) return;
-        toast('El canje de puntos se habilita muy pronto.', 'info');
+        const motivo = await beneficios.canjear(puntos);
+        if (motivo) throw new Error(motivo);
+        toast(`${copFormatter(bonoCop)} ya están en tu Saldo Domix.`, 'success');
       },
     });
   };
 
   const openPerfilExtraModal = () => {
-    const docActual =
-      typeof window === 'undefined' ? '' : (localStorage.getItem('domix_cliente_doc') ?? '');
-    const cumpleActual =
-      typeof window === 'undefined' ? '' : (localStorage.getItem('domix_cliente_cumple') ?? '');
+    if (!beneficios.verificado) {
+      navigate('/acceso');
+      return;
+    }
     openModal({
       badge: 'Beneficios y cumpleaños',
       title: 'Completa tus datos opcionales',
@@ -91,22 +94,19 @@ export function Cuenta() {
         {
           name: 'documento',
           label: 'Número de documento / cédula',
-          defaultValue: docActual,
           placeholder: 'Ej. 1111222333',
         },
         {
           name: 'cumpleanos',
           label: 'Fecha de cumpleaños',
           type: 'date',
-          defaultValue: cumpleActual,
         },
       ],
       confirmLabel: 'Guardar datos',
-      onConfirm: (v) => {
-        if (v.documento?.trim()) localStorage.setItem('domix_cliente_doc', v.documento.trim());
-        if (v.cumpleanos?.trim())
-          localStorage.setItem('domix_cliente_cumple', v.cumpleanos.trim());
-        toast('¡Gracias! Tus datos quedaron guardados para beneficios.', 'success');
+      onConfirm: async (v) => {
+        const motivo = await beneficios.guardar(v.documento ?? '', v.cumpleanos ?? '');
+        if (motivo) throw new Error(motivo);
+        toast('Guardamos tus datos.', 'success');
       },
     });
   };

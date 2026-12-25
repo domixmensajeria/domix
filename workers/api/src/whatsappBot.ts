@@ -18,46 +18,69 @@ export async function sendWhatsAppInteractiveMenu(
     '👋✨ ¡Hola! Bienvenido a *Domix Mensajería & Logística* (Buenaventura ⇄ Cali).\n\nToca *Ver opciones* y elige el servicio que necesitas 👇';
 
   try {
-    const res = await fetch(`https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/messages`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${tok}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        recipient_type: 'individual',
-        to: toWaId.replace(/\D/g, ''),
-        type: 'interactive',
-        interactive: {
-          type: 'list',
-          header: { type: 'text', text: 'Domix · ¿Qué llevamos hoy?' },
-          body: { text: body },
-          footer: { text: 'Rápido, seguro y con 1% en Puntos Domix' },
-          action: {
-            button: 'Ver opciones',
-            sections: [
-              {
-                title: 'Servicios',
-                rows: [
-                  { id: 'WA_DOMICILIO', title: '🛵 Domicilios', description: 'Comida, farmacia y compras' },
-                  { id: 'WA_MANDADO', title: '🛒 Mandados', description: 'Compras, filas y diligencias' },
-                  { id: 'WA_CALI', title: '🚗 Viajes a Cali', description: 'Aparta tu puesto' },
-                  { id: 'WA_ENCOMIENDA', title: '📦 Encomiendas a Cali', description: 'Por medidas y peso' },
-                ],
-              },
-              {
-                title: 'Negocios y más',
-                rows: [
-                  { id: 'WA_B2B', title: '🏢 Bodega y logística', description: '3 niveles B2B y masiva' },
-                  { id: 'WA_TRABAJAR', title: '💼 Conductores', description: 'Moto o placa blanca' },
-                ],
-              },
-            ],
-          },
+    const res = await fetch(
+      `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tok}`,
+          'Content-Type': 'application/json',
         },
-      }),
-    });
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: toWaId.replace(/\D/g, ''),
+          type: 'interactive',
+          interactive: {
+            type: 'list',
+            header: { type: 'text', text: 'Domix · ¿Qué llevamos hoy?' },
+            body: { text: body },
+            footer: { text: 'Rápido, seguro y con 1% en Puntos Domix' },
+            action: {
+              button: 'Ver opciones',
+              sections: [
+                {
+                  title: 'Servicios',
+                  rows: [
+                    {
+                      id: 'WA_DOMICILIO',
+                      title: '🛵 Domicilios',
+                      description: 'Comida, farmacia y compras',
+                    },
+                    {
+                      id: 'WA_MANDADO',
+                      title: '🛒 Mandados',
+                      description: 'Compras, filas y diligencias',
+                    },
+                    { id: 'WA_CALI', title: '🚗 Viajes a Cali', description: 'Aparta tu puesto' },
+                    {
+                      id: 'WA_ENCOMIENDA',
+                      title: '📦 Encomiendas a Cali',
+                      description: 'Por medidas y peso',
+                    },
+                  ],
+                },
+                {
+                  title: 'Negocios y más',
+                  rows: [
+                    {
+                      id: 'WA_B2B',
+                      title: '🏢 Bodega y logística',
+                      description: '3 niveles B2B y masiva',
+                    },
+                    {
+                      id: 'WA_TRABAJAR',
+                      title: '💼 Conductores',
+                      description: 'Moto o placa blanca',
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        }),
+      },
+    );
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
       console.error(JSON.stringify({ wa_menu_error: err.error?.message || res.status }));
@@ -81,8 +104,8 @@ export async function sendWhatsAppConditionalReply(
   const id = (rowId ?? '').toUpperCase();
   const t = inputText.toLowerCase().trim();
 
-  let replyText = '';
-  let imageUrl = 'https://domixmensajeria.com/og-v2.jpg';
+  let replyText: string;
+  let imageUrl: string;
   if (id === 'WA_DOMICILIO' || /\b(domicilio|domi|comida|moto)\b/.test(t)) {
     imageUrl = 'https://domixmensajeria.com/banners/banner-domicilios.jpg';
     replyText =
@@ -99,11 +122,17 @@ export async function sendWhatsAppConditionalReply(
     imageUrl = 'https://domixmensajeria.com/banners/banner-cali-corredor.jpg';
     replyText =
       '📦🚀 *Encomiendas Buenaventura ⇄ Cali*\n\nCajas y paquetes por medidas y peso, con PIN de entrega.\n👉 Cotiza y programa aquí:\nhttps://domixmensajeria.com/cali/encomienda';
-  } else if (id === 'WA_B2B' || /\b(bodega|logistica|logística|masiva|empresa|negocio|lote)\b/.test(t)) {
+  } else if (
+    id === 'WA_B2B' ||
+    /\b(bodega|logistica|logística|masiva|empresa|negocio|lote)\b/.test(t)
+  ) {
     imageUrl = 'https://domixmensajeria.com/banners/banner-bodega-b2b.jpg';
     replyText =
       '🏢📈 *Domix para Negocios (B2B)*\n\n• Distribución masiva programada.\n• Bodega y almacenamiento en *3 niveles B2B*.\n• Panel de control + GPS en vivo.\n👉 https://negocios.domixmensajeria.com';
-  } else if (id === 'WA_TRABAJAR' || /\b(trabajar|conductor|repartidor|unirme|vacante|empleo)\b/.test(t)) {
+  } else if (
+    id === 'WA_TRABAJAR' ||
+    /\b(trabajar|conductor|repartidor|unirme|vacante|empleo)\b/.test(t)
+  ) {
     imageUrl = 'https://domixmensajeria.com/og-v2.jpg';
     replyText =
       '💼🔥 *¡Genera ingresos con Domix!*\n\n• 🛵 Repartidor en moto: *60%* por servicio.\n• 🚗 Placa blanca: *90%* por servicio.\n👉 Regístrate hoy:\nhttps://app.domixmensajeria.com';
@@ -116,30 +145,33 @@ export async function sendWhatsAppConditionalReply(
   if (!tok || !phoneId) return { ok: false, error: 'whatsapp_no_configurado' };
 
   try {
-    const res = await fetch(`https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/messages`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${tok}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        recipient_type: 'individual',
-        to: toWaId.replace(/\D/g, ''),
-        type: 'interactive',
-        interactive: {
-          type: 'button',
-          header: { type: 'image', image: { link: imageUrl } },
-          body: { text: replyText },
-          action: {
-            buttons: [
-              { type: 'reply', reply: { id: 'WA_MENU', title: '📋 Ver menú' } },
-              { type: 'reply', reply: { id: 'WA_TRABAJAR', title: '💼 Trabajar' } },
-            ],
-          },
+    const res = await fetch(
+      `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneId}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tok}`,
+          'Content-Type': 'application/json',
         },
-      }),
-    });
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: toWaId.replace(/\D/g, ''),
+          type: 'interactive',
+          interactive: {
+            type: 'button',
+            header: { type: 'image', image: { link: imageUrl } },
+            body: { text: replyText },
+            action: {
+              buttons: [
+                { type: 'reply', reply: { id: 'WA_MENU', title: '📋 Ver menú' } },
+                { type: 'reply', reply: { id: 'WA_TRABAJAR', title: '💼 Trabajar' } },
+              ],
+            },
+          },
+        }),
+      },
+    );
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
       console.error(JSON.stringify({ wa_menu_error: err.error?.message || res.status }));

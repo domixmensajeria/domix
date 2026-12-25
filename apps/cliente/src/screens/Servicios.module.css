@@ -155,3 +155,17 @@
     grid-column: 1 / -1;
   }
 }
+
+.ambiente {
+  grid-column: 1 / -1;
+  height: clamp(170px, 26vw, 230px);
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 24px;
+  background: radial-gradient(60% 120% at 50% 40%, #1c2022, #0d0f10);
+}
+.ambiente > * {
+  height: 116%;
+  mask-image: radial-gradient(50% 50% at 50% 50%, #000 62%, transparent 100%);
+}

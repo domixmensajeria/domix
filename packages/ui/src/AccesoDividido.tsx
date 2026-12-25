@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CampoCelular } from './CampoCelular';
 import styles from './AccesoDividido.module.css';
 
@@ -151,7 +151,8 @@ export function AccesoDividido({
   area,
   onEntrar,
   onRecuperarClave,
-  googleActivo = false,
+  aviso2 = null,
+  consultarGoogle,
   onGoogle,
   pie,
   ...vitrina
@@ -161,10 +162,25 @@ export function AccesoDividido({
   onEntrar: (usuario: string, clave: string) => Promise<string | null>;
   /** Recuperación de clave dentro de la app (sin enviar a WhatsApp). */
   onRecuperarClave?: (usuario: string) => Promise<{ ok: boolean; mensaje: string }>;
-  googleActivo?: boolean;
+  /** Mensaje de fuera (por ejemplo, un correo de Google sin acceso). */
+  aviso2?: string | null;
+  /** Dice si el servidor tiene Google encendido; si no, el botón no aparece. */
+  consultarGoogle?: () => Promise<boolean>;
   onGoogle?: () => void;
   pie?: ReactNode;
 }) {
+  const [googleActivo, setGoogleActivo] = useState(false);
+  useEffect(() => {
+    if (!consultarGoogle) return;
+    let vivo = true;
+    void consultarGoogle()
+      .then((si) => vivo && setGoogleActivo(si))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [porCorreo, setPorCorreo] = useState(false);
   const [celular, setCelular] = useState('');
   const [correo, setCorreo] = useState('');
@@ -370,11 +386,7 @@ export function AccesoDividido({
               </p>
             ) : null}
             <button type="submit" className={styles.entrar} disabled={enviando}>
-              {enviando
-                ? 'Procesando…'
-                : otpEnviado
-                  ? 'Confirmar nueva clave'
-                  : 'Enviar código'}
+              {enviando ? 'Procesando…' : otpEnviado ? 'Confirmar nueva clave' : 'Enviar código'}
             </button>
             <div className={styles.alternos}>
               <button
@@ -477,9 +489,9 @@ export function AccesoDividido({
                 </button>
               </div>
             </label>
-            {error ? (
+            {(error ?? aviso2) ? (
               <p role="alert" className={styles.error}>
-                {error}
+                {error ?? aviso2}
               </p>
             ) : null}
             <button type="submit" className={styles.entrar} disabled={enviando}>

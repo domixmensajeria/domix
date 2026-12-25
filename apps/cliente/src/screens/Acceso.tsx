@@ -47,10 +47,6 @@ export function Acceso() {
   };
 
   const conGoogle = () => {
-    if (!hayGoogle) {
-      setError('El acceso con Google se está terminando de activar. Entra con tu PIN por WhatsApp.');
-      return;
-    }
     trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { channel: 'Google' } });
     session
       .signInWithGoogle(`${window.location.origin}/permiso`)
@@ -76,12 +72,20 @@ export function Acceso() {
             <ArrowLeft size={18} aria-hidden="true" /> Volver al inicio
           </Link>
           <h1>Entra a Domix</h1>
-          <p className={s.sub}>Con Google o con tu PIN por WhatsApp.</p>
-          <button type="button" className={s.google} onClick={conGoogle}>
-            <LogoGoogle />
-            Continuar con Google
-          </button>
-          <div className={s.separador}>o con tu celular (WhatsApp)</div>
+          <p className={s.sub}>
+            {hayGoogle
+              ? 'Con Google o con tu PIN por WhatsApp.'
+              : 'Te enviamos un PIN por WhatsApp.'}
+          </p>
+          {hayGoogle ? (
+            <>
+              <button type="button" className={s.google} onClick={conGoogle}>
+                <LogoGoogle />
+                Continuar con Google
+              </button>
+              <div className={s.separador}>o con tu celular (WhatsApp)</div>
+            </>
+          ) : null}
           <CampoCelular oscuro={!claro} etiqueta="Celular" value={celular} onChange={setCelular} />
           {error ? (
             <p role="alert" className={s.error}>

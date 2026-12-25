@@ -5,3 +5,5 @@ Disallow: /home
 Disallow: /ganancias
 Disallow: /cuenta
 Disallow: /cali
+
+Sitemap: https://app.domixmensajeria.com/sitemap.xml

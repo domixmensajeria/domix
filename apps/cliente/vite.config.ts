@@ -1,11 +1,14 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { seoPaginas } from '../../tools/seo-paginas';
+import { PAGINAS, SITIO } from './src/paginas';
 
 export default defineConfig({
   envDir: '../..',
   plugins: [
     react(),
+    seoPaginas(SITIO, PAGINAS),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],

@@ -1,3 +1,4 @@
+import { ico_distribucion, ico_domicilios, ico_mandados, ico_viajes } from '@domix/assets';
 import { BUENAVENTURA, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { MapaDomix } from '@domix/ui';
 import { ArrowDownUp, ArrowRight } from 'lucide-react';
@@ -8,10 +9,28 @@ import { PedidoActivo } from '../lib/pedidoActivo';
 import styles from './WebInicio.module.css';
 
 const SERVICIOS = [
-  { id: 'domicilio', nombre: 'Domicilios', img: '/icons-v2/domicilios.webp', ruta: '/pedir?tipo=domicilio', precio: '$6.000' },
-  { id: 'mandado', nombre: 'Mandados', img: '/icons-v2/mandados.webp', ruta: '/pedir?tipo=mandado', precio: '$5.000' },
-  { id: 'cali', nombre: 'Viajes a Cali', img: '/icons-v2/viajes-cali.webp', ruta: '/cali', precio: '$70.000' },
-  { id: 'masiva', nombre: 'Distribución', img: '/icons-v2/distribucion.webp', ruta: '/masiva', precio: '$4.000' },
+  {
+    id: 'domicilio',
+    nombre: 'Domicilios',
+    img: ico_domicilios,
+    ruta: '/pedir?tipo=domicilio',
+    precio: '$6.000',
+  },
+  {
+    id: 'mandado',
+    nombre: 'Mandados',
+    img: ico_mandados,
+    ruta: '/pedir?tipo=mandado',
+    precio: '$5.000',
+  },
+  { id: 'cali', nombre: 'Viajes a Cali', img: ico_viajes, ruta: '/cali', precio: '$70.000' },
+  {
+    id: 'masiva',
+    nombre: 'Distribución',
+    img: ico_distribucion,
+    ruta: '/masiva',
+    precio: '$4.000',
+  },
 ] as const;
 
 const MAS = [
@@ -64,12 +83,7 @@ export function WebInicio() {
     <main className={styles.inicio}>
       <section className={styles.hero}>
         <div className={styles.mapaCard} aria-label="Mapa de cobertura Domix en Buenaventura">
-          <MapaDomix
-            tileUrl={TILE_URL}
-            center={BUENAVENTURA}
-            zoom={13}
-            bounds={COBERTURA_BOUNDS}
-          />
+          <MapaDomix tileUrl={TILE_URL} center={BUENAVENTURA} zoom={13} bounds={COBERTURA_BOUNDS} />
           <div className={styles.mapaInfo}>
             <div>
               <span>Cobertura</span>
@@ -122,7 +136,11 @@ export function WebInicio() {
             </button>
           </div>
 
-          <div className={styles.serviciosWrap} role="radiogroup" aria-label="Servicios principales">
+          <div
+            className={styles.serviciosWrap}
+            role="radiogroup"
+            aria-label="Servicios principales"
+          >
             {SERVICIOS.map((s) => {
               const sel = s.id === activo;
               return (
@@ -142,7 +160,9 @@ export function WebInicio() {
           </div>
 
           <button type="button" className={styles.cta} onClick={continuar}>
-            <span>Pedir {actual.nombre} · desde {actual.precio}</span>
+            <span>
+              Pedir {actual.nombre} · desde {actual.precio}
+            </span>
             <ArrowRight size={18} aria-hidden="true" />
           </button>
 

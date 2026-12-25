@@ -1,3 +1,4 @@
+import { normTel } from '@domix/core/format';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { sendOtpNotificationCascade } from './notifications';
@@ -12,6 +13,8 @@ import {
   sendResendEmail,
   sha256Hex,
   toE164,
+  verifyStaffToken,
+  verifyWebhookSecret,
 } from './supabaseRest';
 
 export type DomixRole = 'cliente' | 'repartidor' | 'placa_blanca' | 'negocio';
@@ -121,7 +124,9 @@ export async function sendRecoveryOtpEmail(
   env: Env,
   opts: { email: string; codigo: string; nombre?: string },
 ): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const saludo = opts.nombre?.trim() ? `Hola, ${escapeHtml(opts.nombre.trim().split(' ')[0]!)}` : 'Hola';
+  const saludo = opts.nombre?.trim()
+    ? `Hola, ${escapeHtml(opts.nombre.trim().split(' ')[0]!)}`
+    : 'Hola';
   return sendResendEmail(env, {
     to: opts.email,
     subject: `Tu código para recuperar tu clave en Domix: ${opts.codigo}`,
@@ -141,9 +146,17 @@ const WelcomeSchema = z.object({
   nombre: z.string().max(120).optional(),
 });
 
+/** Los correos con la marca solo los dispara el personal o la propia base de datos. */
+export const puedeEnviarCorreos = async (env: Env, h: Headers): Promise<boolean> =>
+  (await verifyWebhookSecret(env, h.get('x-domix-secret') ?? undefined)) ||
+  (await verifyStaffToken(env, h.get('x-domix-token') ?? undefined));
+
 export const emailSequenceRoutes = new Hono<{ Bindings: Env }>();
 
 emailSequenceRoutes.post('/api/emails/welcome-sequence', async (c) => {
+  if (!(await puedeEnviarCorreos(c.env, c.req.raw.headers))) {
+    return c.json({ ok: false, error: 'no_autorizado' }, 401);
+  }
   const body = await c.req.json().catch(() => null);
   const parsed = WelcomeSchema.safeParse(body);
   if (!parsed.success) {
@@ -165,9 +178,9 @@ const RecuperarConfirmarSchema = z.object({
 
 interface ProfileLookup {
   id: string;
-  full_name?: string | null;
+  first_name?: string | null;
   email?: string | null;
-  phone?: string | null;
+  phone_number?: string | null;
 }
 
 async function lookupProfileByUsuario(env: Env, usuarioRaw: string): Promise<ProfileLookup | null> {
@@ -176,16 +189,16 @@ async function lookupProfileByUsuario(env: Env, usuarioRaw: string): Promise<Pro
     const rows = await dbSelect<ProfileLookup>(
       env,
       'profiles',
-      `email=ilike.${encodeURIComponent(u)}&select=id,full_name,email,phone&limit=1`,
+      `email=ilike.${encodeURIComponent(u.replace(/[*%_\\]/g, '\\$&'))}&select=id,first_name,email,phone_number&limit=1`,
     );
     return rows[0] ?? null;
   }
-  const digits = u.replace(/\D/g, '').slice(-10);
+  const digits = normTel(u);
   if (digits.length < 10) return null;
   const rows = await dbSelect<ProfileLookup>(
     env,
     'profiles',
-    `phone=ilike.*${encodeURIComponent(digits)}&select=id,full_name,email,phone&limit=1`,
+    `phone_number=ilike.*${encodeURIComponent(digits)}&select=id,first_name,email,phone_number&limit=1`,
   );
   return rows[0] ?? null;
 }
@@ -222,12 +235,16 @@ emailSequenceRoutes.post('/api/auth/recuperar/enviar', async (c) => {
     ? await sendRecoveryOtpEmail(c.env, {
         email: profile.email || usuario,
         codigo,
-        nombre: profile.full_name ?? undefined,
+        nombre: profile.first_name ?? undefined,
       })
     : (() => {
-        const e164 = toE164(profile.phone || usuario);
+        const e164 = toE164(profile.phone_number || usuario);
         if (!e164) return Promise.resolve({ ok: false, canal: 'ninguno' as const });
-        return sendOtpNotificationCascade(c.env, { e164Phone: e164, codigo, preferredChannel: 'auto' });
+        return sendOtpNotificationCascade(c.env, {
+          e164Phone: e164,
+          codigo,
+          preferredChannel: 'auto',
+        });
       })();
 
   const res = await sent;

@@ -19,6 +19,8 @@ export function useMasivaLogic(): Record<string, any> {
 
   return {
     q,
+    dia: state.dia,
+    franja: state.fr,
     sl: Math.min(q, 60),
     unidad: copFormatter(qot.unidad),
     total: copFormatter(qot.total),
@@ -39,25 +41,19 @@ export function useMasivaLogic(): Record<string, any> {
       return {
         r: i === 3 ? '20 o más' : `${x.desde} a ${x.hasta}`,
         p: copFormatter(x.unidad),
-        bg: on ? '#EBD9BC' : '#15293E',
-        fg: on ? '#0E2238' : '#FFFFFF',
-        sub: on ? '#46556A' : '#AEBCCB',
-        h: `${64 + (3 - i) * 16}px`,
+        on,
         pick: () => setState({ q: PRESET_Q[i] }),
       };
     }),
     dias: DIAS.map((d) => ({
       n: d,
       on: state.dia === d,
-      bg: state.dia === d ? '#F8F2E7' : '#15293E',
-      fg: state.dia === d ? '#0E2238' : '#FFFFFF',
       pick: () => setState({ dia: d }),
     })),
     franjas: FRANJAS.map(([n, d], i) => ({
       n,
       d,
       on: state.fr === i,
-      bd: state.fr === i ? '#EBD9BC' : 'transparent',
       pick: () => setState({ fr: i }),
     })),
   };

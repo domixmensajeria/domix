@@ -1,5 +1,11 @@
 import { misViajes, suscribirPush, trackServiceRequest } from '@domix/api';
-import { pide_caja } from '@domix/assets';
+import {
+  ico_distribucion,
+  ico_domicilios,
+  ico_envios,
+  ico_mandados,
+  ico_viajes,
+} from '@domix/assets';
 import { useDomixFeedback } from '@domix/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
@@ -34,15 +40,15 @@ function vehiculoDe(tipo?: string | null): string {
   switch (tipo) {
     case 'cali':
     case 'placa_blanca':
-      return '/icons-v2/viajes-cali.webp';
+      return ico_viajes;
     case 'encomienda_cali':
-      return pide_caja;
+      return ico_envios;
     case 'distribucion_masiva':
-      return '/icons-v2/distribucion.webp';
+      return ico_distribucion;
     case 'mandado':
-      return '/icons-v2/mandados.webp';
+      return ico_mandados;
     default:
-      return '/icons-v2/domicilios.webp';
+      return ico_domicilios;
   }
 }
 
@@ -193,7 +199,8 @@ export function PedidoActivo() {
       : tituloBase;
   const etiqueta = SERVICIO_LABEL[a.servicio ?? ''] ?? 'Pedido';
   const subtitulo = a.destino ? `${etiqueta} a ${a.destino}` : `${etiqueta} · ${a.codigo}`;
-  const moviendo = a.estado === 'assigned' || a.estado === 'picked_up' || a.estado === 'in_progress';
+  const moviendo =
+    a.estado === 'assigned' || a.estado === 'picked_up' || a.estado === 'in_progress';
   const progreso = `${Math.min(3, Math.max(0, paso)) * 33.333}%`;
 
   return (
@@ -208,12 +215,7 @@ export function PedidoActivo() {
             <span className={styles.lineaFondo} />
             <span className={styles.lineaActiva} style={{ width: progreso }} />
             {[0, 1, 2, 3].map((i) => (
-              <i
-                key={i}
-                className={styles.punto}
-                data-on={i <= paso}
-                data-actual={i === paso}
-              />
+              <i key={i} className={styles.punto} data-on={i <= paso} data-actual={i === paso} />
             ))}
           </div>
         </div>

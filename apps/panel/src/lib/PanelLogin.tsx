@@ -1,4 +1,4 @@
-import { signInWithGoogleOAuth } from '@domix/api';
+import { googleHabilitado, signInWithGoogleOAuth } from '@domix/api';
 import { domix_logo_blanco } from '@domix/assets';
 import { AccesoDividido } from '@domix/ui/acceso';
 import { usePanelAuth } from './PanelAuthProvider';
@@ -15,7 +15,7 @@ const MOTIVOS: Record<string, string> = {
 
 /** Pantalla de entrada al panel: nada del panel se renderiza sin una sesión de personal. */
 export function PanelLogin() {
-  const { login } = usePanelAuth();
+  const { login, avisoGoogle } = usePanelAuth();
   return (
     <AccesoDividido
       area="Panel de operaciones"
@@ -23,7 +23,8 @@ export function PanelLogin() {
       imagen="/acceso.webp"
       logo={domix_logo_blanco}
       aviso="Nuevo pedido en Buenaventura"
-      googleActivo
+      aviso2={avisoGoogle}
+      consultarGoogle={googleHabilitado}
       onGoogle={() => void signInWithGoogleOAuth(`${window.location.origin}/`)}
       onEntrar={async (usuario, clave) => {
         const motivo = await login(usuario, clave);

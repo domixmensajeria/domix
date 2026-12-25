@@ -33,3 +33,4 @@ export {
   type AttributionParams,
   type TrackEventOptions,
 } from './telemetry';
+export { VideoAmbiente } from './VideoAmbiente';

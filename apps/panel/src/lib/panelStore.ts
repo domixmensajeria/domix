@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { telIntl } from '@domix/core/format';
 import { cotizarMandado, DEFAULT_PER_SERVICE, quote } from '@domix/core';
 import {
   liquidarConductorCali,
@@ -9,6 +10,7 @@ import {
   adminAsignarClave,
   ajustarSaldo,
   ajustarSaldoCliente,
+  apiGatewayFetch,
   aprobarSolicitudConductor,
   buscarDestinatariosSaldo,
   caliCrearEncomienda,
@@ -102,16 +104,14 @@ export interface PanelThreadMessage {
 
 export interface PanelInboxThread {
   id: string;
+  /** Número tal como lo usa WhatsApp. */
+  waId: string;
   initials: string;
   name: string;
   phone: string;
   time: string;
   preview: string;
   unread: boolean;
-  aiDraft: string;
-  parsedPickup: string;
-  parsedDropoff: string;
-  parsedService: 'domicilio' | 'mensajeria' | 'mandado';
   messages: PanelThreadMessage[];
 }
 
@@ -326,57 +326,75 @@ const INITIAL_STATE: PanelState = {
   notices: [
     {
       id: 'av-1',
-      title: 'Pedido asignado al cliente',
-      subtitle: 'Se envía al aceptar el repartidor',
+      title: 'Código de verificación',
+      subtitle: 'Al ingresar o pedir por primera vez',
       active: true,
       channel: 'WhatsApp',
-      template:
-        'Hola {Nombre}, {Repartidor} ya recogió tu pedido en Domix y llega en aprox {Minutos} min. Entrega con PIN {PIN}.',
+      template: 'Tu código de verificación de Domix es {código}. Si WhatsApp falla, sale por SMS.',
     },
     {
       id: 'av-2',
-      title: 'Llegada a domicilio con PIN',
-      subtitle: 'Cuando el conductor entra a 120 m',
+      title: 'Pedido confirmado',
+      subtitle: 'Al confirmar el pedido o aprobarse el pago',
       active: true,
-      channel: 'SMS',
-      template:
-        'Domix: {Repartidor} está afuera de tu dirección. Tu PIN de entrega segura es {PIN}.',
+      channel: 'WhatsApp',
+      template: 'Confirma el servicio, el valor y el PIN de entrega, con el enlace de seguimiento.',
     },
     {
       id: 'av-3',
-      title: 'Recordatorio salida Cali',
-      subtitle: '30 min antes de salir del Piñal o Terminal',
+      title: 'Repartidor asignado',
+      subtitle: 'Cuando alguien toma el servicio',
       active: true,
       channel: 'WhatsApp',
-      template:
-        'Hola {Nombre}, tu placa blanca {Placa} con {Repartidor} sale en {Minutos} min. Presenta tu ticket Domix.',
+      template: 'Le dice al cliente quién va y en qué vehículo.',
     },
     {
       id: 'av-4',
-      title: 'Mandado excede 15 min incluidos',
-      subtitle: 'Aviso transparente al cliente sobre espera extra',
+      title: 'Pedido en camino',
+      subtitle: 'Cuando el repartidor recoge',
       active: true,
-      channel: 'Push',
-      template:
-        'Tu repartidor {Repartidor} lleva {Minutos} min en la fila/compra. Después de 15 min corre espera de $250/min.',
+      channel: 'WhatsApp',
+      template: 'Avisa que va en camino, con el enlace para verlo en el mapa.',
     },
     {
       id: 'av-5',
-      title: 'Pago 48h y Reto Express',
-      subtitle: 'Confirmación Nequi / Daviplata + avance 65 o 73 viajes',
+      title: 'Pedido entregado',
+      subtitle: 'Al entregar con el PIN',
       active: true,
       channel: 'WhatsApp',
-      template:
-        'Domix te transfirió tu liquidación por placa {Placa} y actualizó tu avance en el Reto Express de 4 días.',
+      template: 'Envía el comprobante del servicio.',
     },
     {
       id: 'av-6',
-      title: 'Banner Carrusel · Top 3 y Puntos Domix',
-      subtitle: 'Carrusel rotativo mensual + canje de Puntos Domix a Wallet',
+      title: 'Pago o recarga',
+      subtitle: 'Cuando la pasarela aprueba o rechaza',
+      active: true,
+      channel: 'WhatsApp',
+      template: 'Informa el valor y si el pago quedó aprobado o rechazado.',
+    },
+    {
+      id: 'av-7',
+      title: 'Puesto a Cali confirmado',
+      subtitle: 'Al confirmar la reserva',
+      active: true,
+      channel: 'WhatsApp',
+      template: 'Envía el tiquete con el código QR.',
+    },
+    {
+      id: 'av-8',
+      title: 'Estado para conductores',
+      subtitle: 'Al aprobar o corregir una solicitud',
+      active: true,
+      channel: 'WhatsApp',
+      template: 'Le dice al conductor si ya puede trabajar o qué documento falta.',
+    },
+    {
+      id: 'av-9',
+      title: 'Avisos en el celular',
+      subtitle: 'En cada cambio del pedido',
       active: true,
       channel: 'Push',
-      template:
-        '¡Felicidades Top 3 repartidores del mes y ganadores de Puntos Domix en Buenaventura y Cali!',
+      template: 'Notificación en el equipo del cliente y de los repartidores disponibles.',
     },
   ],
   selectedNoticeId: 'av-1',
@@ -513,8 +531,7 @@ async function cargarSalidasCali(): Promise<PanelCaliDeparture[] | null> {
     );
     const venta = activas.length * Number(x.precio_por_puesto);
     const abono = activas.reduce((acc, r) => acc + Number(r.abono_pagado ?? 0), 0);
-    const pbPct =
-      state.commissions.find((c) => c.serviceType === 'placa_blanca')?.courierPct ?? 90;
+    const pbPct = state.commissions.find((c) => c.serviceType === 'placa_blanca')?.courierPct ?? 90;
     const comision = Math.round((venta * (100 - pbPct)) / 100);
     return {
       id: String(x.id),
@@ -693,6 +710,61 @@ async function cargarEncomiendas(): Promise<PanelCaliParcel[] | null> {
   }));
 }
 
+async function cargarHilos(): Promise<PanelInboxThread[] | null> {
+  const { data, error } = await getSupabaseClient()
+    .from('whatsapp_conversations')
+    .select(
+      'id,wa_id,display_name,last_message_at,last_message_preview,whatsapp_messages(direction,body,media_type,created_at)',
+    )
+    .order('last_message_at', { ascending: false, nullsFirst: false })
+    .order('created_at', { referencedTable: 'whatsapp_messages', ascending: false })
+    .limit(40, { referencedTable: 'whatsapp_messages' })
+    .limit(50);
+  if (error || !data) return null;
+  const hora = (x: string | null) =>
+    x
+      ? new Date(x).toLocaleString('es-CO', {
+          day: 'numeric',
+          month: 'short',
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      : '';
+  return (
+    data as Array<{
+      id: string;
+      wa_id: string;
+      display_name: string | null;
+      last_message_at: string | null;
+      last_message_preview: string | null;
+      whatsapp_messages: Array<{
+        direction: string;
+        body: string | null;
+        media_type: string | null;
+        created_at: string;
+      }>;
+    }>
+  ).map((x) => {
+    const mensajes = [...x.whatsapp_messages].reverse();
+    const nombre = x.display_name || telIntl(x.wa_id);
+    return {
+      id: x.id,
+      waId: x.wa_id,
+      initials: nombre.replace(/^\+/, '').slice(0, 2).toUpperCase(),
+      name: nombre,
+      phone: telIntl(x.wa_id),
+      time: hora(x.last_message_at),
+      preview: x.last_message_preview ?? mensajes.at(-1)?.body ?? '',
+      unread: mensajes.at(-1)?.direction === 'entrante',
+      messages: mensajes.map((m) => ({
+        from: m.direction === 'entrante' ? ('cliente' as const) : ('agente' as const),
+        text: m.body || m.media_type || 'Mensaje',
+        time: hora(m.created_at),
+      })),
+    };
+  });
+}
+
 async function cargarLotes(): Promise<PanelMasivaBatch[] | null> {
   const { data, error } = await getSupabaseClient()
     .from('entregas_masivas')
@@ -821,7 +893,7 @@ export async function hidratarPanel(): Promise<void> {
       }>)
     : null;
 
-  const [caliDepartures, applicants, payouts, caliParcels, masivaBatches, comisionesRes] =
+  const [caliDepartures, applicants, payouts, caliParcels, masivaBatches, comisionesRes, threads] =
     await Promise.all([
       cargarSalidasCali(),
       cargarSolicitudes(),
@@ -829,6 +901,7 @@ export async function hidratarPanel(): Promise<void> {
       cargarEncomiendas(),
       cargarLotes(),
       listarComisiones(),
+      cargarHilos().catch(() => null),
     ]);
 
   const comMap = new Map<string, number>();
@@ -857,6 +930,7 @@ export async function hidratarPanel(): Promise<void> {
           ),
         }
       : {}),
+    ...(threads ? { threads } : {}),
     ...(caliParcels ? { caliParcels } : {}),
     ...(masivaBatches ? { masivaBatches } : {}),
     ...(caliDepartures ? { caliDepartures } : {}),
@@ -1075,40 +1149,22 @@ export const panelActions = {
   toggleOnlyUnreadThreads() {
     updateState((prev) => ({ ...prev, onlyUnreadThreads: !prev.onlyUnreadThreads }));
   },
-  sendThreadReply(id: string, text: string) {
+  /** Envía por WhatsApp de verdad; lanza el motivo si Meta no lo aceptó. */
+  async sendThreadReply(id: string, text: string) {
     const clean = text.trim();
-    if (!clean) return;
-    const now = new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
-    updateState((prev) => ({
-      ...prev,
-      threads: prev.threads.map((t) =>
-        t.id === id
-          ? {
-              ...t,
-              unread: false,
-              preview: `Tú: ${clean}`,
-              time: now,
-              messages: [...t.messages, { from: 'agente', text: clean, time: now }],
-            }
-          : t,
-      ),
-    }));
-  },
-  regenerateThreadDraft(id: string) {
-    updateState((prev) => ({
-      ...prev,
-      threads: prev.threads.map((t) => {
-        if (t.id !== id) return t;
-        const serviceNote =
-          t.parsedService === 'mandado'
-            ? 'Base $5.000 (incluye 15 min) + $1.200/km y $250/min extra.'
-            : 'Tarifa urbana desde $6.000 con seguimiento en vivo.';
-        return {
-          ...t,
-          aiDraft: `Hola ${t.name.split(' ')[0]}, confirmamos recogida en ${t.parsedPickup} hacia ${t.parsedDropoff}. ${serviceNote} ¿Lo despacho ahora?`,
-        };
-      }),
-    }));
+    const hilo = state.threads.find((t) => t.id === id);
+    if (!clean || !hilo) return;
+    const { error } = await apiGatewayFetch('/api/responder', {
+      method: 'POST',
+      body: JSON.stringify({ conversation_id: id, to: hilo.waId, body: clean }),
+    });
+    if (error) {
+      throw new Error(
+        'WhatsApp no aceptó el mensaje. Solo se puede responder dentro de las 24 horas del último mensaje del cliente.',
+      );
+    }
+    const threads = await cargarHilos();
+    if (threads) updateState((prev) => ({ ...prev, threads }));
   },
   selectApplicant(selectedApplicantId: string) {
     updateState((prev) => ({ ...prev, selectedApplicantId }));
@@ -1212,9 +1268,7 @@ export const panelActions = {
       ...(field === 'courierPct'
         ? {
             commissions: prev.commissions.map((c) =>
-              c.serviceType === key
-                ? { ...c, courierPct: Math.min(100, Math.max(0, value)) }
-                : c,
+              c.serviceType === key ? { ...c, courierPct: Math.min(100, Math.max(0, value)) } : c,
             ),
           }
         : {}),
@@ -1267,34 +1321,6 @@ export const panelActions = {
   },
   selectNotice(selectedNoticeId: string) {
     updateState((prev) => ({ ...prev, selectedNoticeId }));
-  },
-  toggleNoticeActive(id: string) {
-    updateState((prev) => ({
-      ...prev,
-      notices: prev.notices.map((n) => (n.id === id ? { ...n, active: !n.active } : n)),
-    }));
-  },
-  updateNoticeTemplate(id: string, template: string) {
-    updateState((prev) => ({
-      ...prev,
-      notices: prev.notices.map((n) => (n.id === id ? { ...n, template } : n)),
-    }));
-  },
-  addNotice(title: string, channel: PanelTriggerNotice['channel'], template: string) {
-    const item: PanelTriggerNotice = {
-      id: `av-${Date.now()}`,
-      title,
-      subtitle: 'Disparador personalizado desde Panel',
-      active: true,
-      channel,
-      template,
-    };
-    updateState((prev) => ({
-      ...prev,
-      notices: [...prev.notices, item],
-      selectedNoticeId: item.id,
-    }));
-    return item;
   },
   async createTeamMember(input: {
     name: string;

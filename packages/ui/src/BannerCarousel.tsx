@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { VideoAmbiente } from './VideoAmbiente';
 import styles from './BannerCarousel.module.css';
 
 export interface BannerSlide {
@@ -9,6 +10,8 @@ export interface BannerSlide {
   ctaText: string;
   gradient: string;
   imageUrl?: string;
+  /** Video de fondo; `imageUrl` queda como portada. */
+  videoUrl?: string;
   imageAlt?: string;
   onActivate?: () => void;
 }
@@ -166,13 +169,21 @@ export function BannerCarousel({ ariaLabel, slides, autoAdvanceMs = 6000 }: Bann
           >
             {slide.imageUrl ? (
               <>
-                <img
-                  src={slide.imageUrl}
-                  alt={slide.imageAlt || slide.title}
-                  loading="eager"
-                  decoding="async"
-                  className={styles.bgImg}
-                />
+                {slide.videoUrl ? (
+                  <VideoAmbiente
+                    src={slide.videoUrl}
+                    foto={slide.imageUrl}
+                    className={styles.bgImg}
+                  />
+                ) : (
+                  <img
+                    src={slide.imageUrl}
+                    alt={slide.imageAlt || slide.title}
+                    loading="eager"
+                    decoding="async"
+                    className={styles.bgImg}
+                  />
+                )}
                 <div className={styles.scrim} aria-hidden="true" />
               </>
             ) : null}

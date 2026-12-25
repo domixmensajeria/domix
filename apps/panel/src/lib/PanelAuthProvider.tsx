@@ -1,4 +1,5 @@
 import { isSupabaseConfigured } from '@domix/api/client';
+import { sesionPersonalGoogle } from '@domix/api/functions';
 import { iniciarSesion, validarSesion } from '@domix/api/rpcs';
 import { getSession, setSession, type DomixSession, type PanelRole } from '@domix/api/storage';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -28,6 +29,8 @@ export interface PanelAuthContextValue {
   logout: () => void;
   /** Devuelve null si entró, o el motivo del rechazo. */
   login: (usuario: string, clave: string) => Promise<string | null>;
+  /** Aviso cuando el correo de Google no pertenece al equipo. */
+  avisoGoogle: string | null;
 }
 
 // Entrada directa SOLO con `vite` en este computador; en la versión publicada no existe.
@@ -41,6 +44,22 @@ const PanelAuthContext = createContext<PanelAuthContextValue | null>(null);
 
 export function PanelAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSessionState] = useState<DomixSession | null>(() => getSession() ?? DIRECTO);
+  const [avisoGoogle, setAvisoGoogle] = useState<string | null>(null);
+  // Vuelta de Google: solo entra si el correo es de alguien del equipo.
+  useEffect(() => {
+    if (session?.token || !isSupabaseConfigured()) return;
+    let activo = true;
+    void sesionPersonalGoogle(['admin', 'coordinador', 'despachador']).then((r) => {
+      if (!activo) return;
+      if (r.sesion) {
+        setSession(r.sesion);
+        setSessionState(r.sesion);
+      } else setAvisoGoogle(r.motivo);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [session?.token]);
   const role: PanelRole =
     session?.role === 'admin' || session?.role === 'coordinador' || session?.role === 'despachador'
       ? session.role
@@ -103,7 +122,9 @@ export function PanelAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <PanelAuthContext.Provider value={{ session, role, isAdmin: role === 'admin', logout, login }}>
+    <PanelAuthContext.Provider
+      value={{ session, role, isAdmin: role === 'admin', logout, login, avisoGoogle }}
+    >
       {children}
     </PanelAuthContext.Provider>
   );

@@ -1,12 +1,19 @@
 import { normTel } from '@domix/core/format';
-import { getSupabaseClient } from './client';
+import { getSupabaseClient, SUPABASE_ANON_KEY, SUPABASE_URL } from './client';
 import {
   caliWompiCrearPago,
   clienteWompiCrearPagoServicio,
   clienteWompiCrearRecarga,
+  vincularGoogleSesion,
   wompiCrearRecarga,
 } from './rpcs';
-import { getSession, setDeviceToken, setSession, type DomixSession } from './storage';
+import {
+  getSession,
+  setDeviceToken,
+  setSession,
+  type DomixSession,
+  type UserRole,
+} from './storage';
 
 type EnvMeta = { env?: Record<string, string | undefined> };
 
@@ -177,6 +184,46 @@ export async function signInWithGoogleOAuth(redirectTo?: string) {
     provider: 'google',
     options: target ? { redirectTo: target } : undefined,
   });
+}
+
+/** ¿El servidor ya tiene Google encendido? Evita mostrar un botón que falla. */
+export async function googleHabilitado(): Promise<boolean> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_ANON_KEY },
+    });
+    const j = (await res.json()) as { external?: { google?: boolean } };
+    return j.external?.google === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Al volver de Google: cambia esa sesión por la de personal, si el correo pertenece al equipo. */
+export async function sesionPersonalGoogle(
+  roles: readonly string[],
+): Promise<{ sesion: DomixSession | null; motivo: string | null }> {
+  const sb = getSupabaseClient();
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return { sesion: null, motivo: null };
+  const r = await vincularGoogleSesion();
+  const d = r.data as {
+    linked?: boolean;
+    token?: string;
+    profile_id?: string;
+    role?: UserRole;
+    nombre?: string;
+  } | null;
+  // La sesión de Google solo sirve para este cambio: no se deja abierta.
+  await sb.auth.signOut({ scope: 'local' });
+  if (r.error) return { sesion: null, motivo: 'No pudimos entrar con Google. Usa tu clave.' };
+  if (!d?.linked || !d.token || !d.role || !roles.includes(d.role)) {
+    return { sesion: null, motivo: 'Ese correo de Google no tiene acceso aquí. Usa tu clave.' };
+  }
+  return {
+    sesion: { token: d.token, role: d.role, profileId: d.profile_id, firstName: d.nombre },
+    motivo: null,
+  };
 }
 
 export async function exchangeGoogleIdToken(idToken: string, phone?: string) {

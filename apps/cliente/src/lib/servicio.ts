@@ -1,23 +1,23 @@
 import {
-  pide_caja,
-  pide_carrito,
-  pide_carro,
-  pide_mano,
-  pide_moto,
-  pide_repartidor,
+  ico_envios,
+  ico_mandados,
+  ico_viajes,
+  ico_mensajeria,
+  ico_domicilios,
+  ico_distribucion,
 } from '@domix/assets';
 
 const SERVICIO: Record<string, { nombre: string; icono: string }> = {
-  domicilio: { nombre: 'Domicilio', icono: pide_moto },
-  mensajeria: { nombre: 'Mensajería', icono: pide_mano },
-  mandado: { nombre: 'Mandado', icono: pide_carrito },
-  encomienda: { nombre: 'Encomienda', icono: pide_caja },
-  masiva: { nombre: 'Distribución', icono: pide_repartidor },
-  placa_blanca: { nombre: 'Placa blanca', icono: pide_carro },
+  domicilio: { nombre: 'Domicilio', icono: ico_domicilios },
+  mensajeria: { nombre: 'Mensajería', icono: ico_mensajeria },
+  mandado: { nombre: 'Mandado', icono: ico_mandados },
+  encomienda: { nombre: 'Encomienda', icono: ico_envios },
+  masiva: { nombre: 'Distribución', icono: ico_distribucion },
+  placa_blanca: { nombre: 'Placa blanca', icono: ico_viajes },
 };
 
 /** Nombre e icono de un servicio, iguales en todas las pantallas. */
-export const servicio = (tipo: string) => SERVICIO[tipo] ?? { nombre: 'Envío', icono: pide_caja };
+export const servicio = (tipo: string) => SERVICIO[tipo] ?? { nombre: 'Envío', icono: ico_envios };
 
 /** Paso del pedido, de 0 (recibido) a 4 (entregado). */
 export const pasoPedido = (estado: string) =>

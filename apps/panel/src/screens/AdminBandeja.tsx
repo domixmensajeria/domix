@@ -1,7 +1,7 @@
 import { useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Banknote, BusFront, Image, LayoutDashboard, MapPin } from 'lucide-react';
+import { Banknote, BusFront, LayoutDashboard } from 'lucide-react';
 import { domix_logo_blanco } from '@domix/assets';
 import { openNewOrderModal } from '../lib/panelModals';
 import { PanelVacio } from '../lib/PanelVacio';
@@ -12,20 +12,28 @@ import styles from './AdminBandeja.module.css';
 function AdminBandejaConDatos() {
   const store = usePanelStore();
   const { openModal, toast } = useDomixFeedback();
+  const [enviando, setEnviando] = useState(false);
   const activeThread =
     store.threads.find((t) => t.id === store.selectedThreadId) ??
     (store.threads[0] as NonNullable<(typeof store.threads)[number]>);
-  const [replyText, setReplyText] = useState(activeThread.aiDraft);
+  const [replyText, setReplyText] = useState('');
 
   const visibleThreads = store.onlyUnreadThreads
     ? store.threads.filter((t) => t.unread)
     : store.threads;
 
-  const handleSendReply = () => {
-    if (!replyText.trim()) return;
-    panelActions.sendThreadReply(activeThread.id, replyText);
-    toast(`Respuesta enviada por WhatsApp a ${activeThread.name}.`, 'success');
-    setReplyText('');
+  const handleSendReply = async () => {
+    if (!replyText.trim() || enviando) return;
+    setEnviando(true);
+    try {
+      await panelActions.sendThreadReply(activeThread.id, replyText);
+      setReplyText('');
+      toast(`Enviado a ${activeThread.name}.`, 'success');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'No se pudo enviar.', 'warn');
+    } finally {
+      setEnviando(false);
+    }
   };
   return (
     <>
@@ -281,7 +289,7 @@ function AdminBandejaConDatos() {
                       aria-current={selected ? 'true' : undefined}
                       onClick={() => {
                         panelActions.selectThread(thread.id);
-                        setReplyText(thread.aiDraft);
+                        setReplyText('');
                       }}
                       className={selected ? styles.s24 : styles.s30}
                     >
@@ -292,21 +300,6 @@ function AdminBandejaConDatos() {
                           <span className={styles.s28}>{thread.time}</span>
                         </span>
                         <span className={styles.s29}>
-                          {thread.id === 'thr-wp' ? (
-                            <MapPin
-                              size={14}
-                              strokeWidth={1.7}
-                              aria-hidden="true"
-                              style={{ flexShrink: '0' }}
-                            />
-                          ) : thread.id === 'thr-fc' ? (
-                            <Image
-                              size={14}
-                              strokeWidth={1.7}
-                              aria-hidden="true"
-                              style={{ flexShrink: '0' }}
-                            />
-                          ) : null}
                           <span className={styles.s27}>
                             {thread.unread ? '● ' : ''}
                             {thread.preview}
@@ -337,50 +330,6 @@ function AdminBandejaConDatos() {
                       <div className={styles.s38}>{m.time}</div>
                     </div>
                   ))}
-                  {activeThread.id === 'thr-lm' ? (
-                    <div className={styles.s39}>
-                      <div className={styles.s40}>
-                        <span className={styles.s41}>
-                          <svg
-                            aria-hidden="true"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className={styles.s10}
-                          >
-                            <polygon points="6 3 20 12 6 21 6 3"></polygon>
-                          </svg>
-                        </span>
-                        <span aria-hidden="true" className={styles.s42}>
-                          <span className={styles.s43}></span>
-                          <span className={styles.s44}></span>
-                          <span className={styles.s45}></span>
-                          <span className={styles.s46}></span>
-                          <span className={styles.s47}></span>
-                          <span className={styles.s48}></span>
-                          <span className={styles.s49}></span>
-                          <span className={styles.s50}></span>
-                          <span className={styles.s51}></span>
-                          <span className={styles.s52}></span>
-                          <span className={styles.s53}></span>
-                          <span className={styles.s54}></span>
-                          <span className={styles.s55}></span>
-                          <span className={styles.s56}></span>
-                        </span>
-                        <span className={styles.s57}>0:21</span>
-                      </div>
-                      <div className={styles.s58}>
-                        «Es una caja mediana, sale de Pueblo Nuevo, va para Bellavista, la recibe mi
-                        hermana Paola.»
-                      </div>
-                      <div className={styles.s57}>12:01, transcrito</div>
-                    </div>
-                  ) : null}
                 </div>
                 <div className={styles.s59}>
                   <input
@@ -390,7 +339,7 @@ function AdminBandejaConDatos() {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        handleSendReply();
+                        void handleSendReply();
                       }
                     }}
                     placeholder={`Responder a ${activeThread.name}…`}
@@ -398,7 +347,8 @@ function AdminBandejaConDatos() {
                   />
                   <button
                     type="button"
-                    onClick={handleSendReply}
+                    onClick={() => void handleSendReply()}
+                    disabled={enviando}
                     aria-label="Enviar"
                     className={styles.s61}
                   >
@@ -420,80 +370,22 @@ function AdminBandejaConDatos() {
                   </button>
                 </div>
               </section>
-              <section aria-label="Borrador IA" className={styles.s62}>
-                <div className={styles.s63}>
-                  <svg
-                    aria-hidden="true"
-                    width="19"
-                    height="19"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className={styles.s10}
-                  >
-                    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
-                    <path d="M20 3v4"></path>
-                    <path d="M22 5h-4"></path>
-                    <path d="M4 17v2"></path>
-                    <path d="M5 18H3"></path>
-                  </svg>
-                  Borrador del pedido
-                </div>
+              <section aria-label="Cliente" className={styles.s62}>
+                <div className={styles.s63}>Cliente</div>
                 <div className={styles.s64}>
-                  <span className={styles.s65}>Servicio</span>
-                  <span className={styles.s66}>{activeThread.parsedService}</span>
-                </div>
-                <div className={styles.s64}>
-                  <span className={styles.s65}>Cliente</span>
+                  <span className={styles.s65}>Nombre</span>
                   <span className={styles.s66}>{activeThread.name}</span>
                 </div>
                 <div className={styles.s64}>
-                  <span className={styles.s65}>Recogida</span>
-                  <span className={styles.s66}>{activeThread.parsedPickup}</span>
-                </div>
-                <div className={styles.s64}>
-                  <span className={styles.s65}>Entrega</span>
-                  <span className={styles.s66}>{activeThread.parsedDropoff}</span>
-                </div>
-                <div className={styles.s64}>
-                  <span className={styles.s65}>Urgencia</span>
-                  <span className={styles.s66}>Turbo</span>
-                </div>
-                <div className={styles.s68}>
-                  <span className={styles.s69}>Cotización</span>
-                  <span className={styles.s70}>
-                    {activeThread.parsedService === 'mandado' ? '$9.800' : '$13.700'}
-                  </span>
+                  <span className={styles.s65}>WhatsApp</span>
+                  <span className={styles.s66}>{activeThread.phone}</span>
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    openNewOrderModal(openModal, toast, {
-                      origin: activeThread.parsedPickup,
-                      destination: activeThread.parsedDropoff,
-                      phone: activeThread.phone,
-                      service: activeThread.parsedService,
-                    })
-                  }
+                  onClick={() => openNewOrderModal(openModal, toast, { phone: activeThread.phone })}
                   className={styles.s71}
                 >
                   Crear pedido
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    panelActions.regenerateThreadDraft(activeThread.id);
-                    setReplyText(
-                      `Hola ${activeThread.name.split(' ')[0]}, confirmamos recogida en ${activeThread.parsedPickup} hacia ${activeThread.parsedDropoff}. ¿Lo despacho ahora?`,
-                    );
-                    toast('Borrador de respuesta IA actualizado con tarifas vigentes.', 'info');
-                  }}
-                  className={styles.s72}
-                >
-                  Volver a leer con IA
                 </button>
               </section>
             </div>

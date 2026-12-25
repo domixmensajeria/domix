@@ -1,15 +1,14 @@
 User-agent: *
 Allow: /
-Allow: /servicios
-Allow: /pedir
-Allow: /cali
-Allow: /masiva
-Allow: /web/pedir
+Disallow: /acceso
+Disallow: /verificar
+Disallow: /permiso
 Disallow: /cuenta
 Disallow: /avisos
+Disallow: /pedidos
 Disallow: /seguimiento/
-Disallow: /pedir/pago
-Disallow: /pedir/tarjeta
-Disallow: /pedir/listo
+Disallow: /pedir/
+Disallow: /cali/ticket
+Disallow: /web/
 
 Sitemap: https://domixmensajeria.com/sitemap.xml

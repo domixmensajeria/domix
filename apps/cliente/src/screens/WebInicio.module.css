@@ -29,8 +29,8 @@
 
 .mapaInfo {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
+  left: 16px;
+  top: 16px;
   z-index: 400;
   display: flex;
   align-items: center;
@@ -204,7 +204,10 @@
   cursor: pointer;
   color: #0e2238;
   font-family: inherit;
-  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    transform 0.16s ease;
 }
 
 .srv:hover {
@@ -275,7 +278,9 @@
   gap: 10px;
   cursor: pointer;
   box-shadow: 0 14px 28px -14px rgba(14, 34, 56, 0.55);
-  transition: transform 0.16s ease, background 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    background 0.16s ease;
 }
 
 .cta:hover {
@@ -340,6 +345,8 @@
 @media (max-width: 960px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 24px;
   }
   .mapaCard {
     min-height: 290px;

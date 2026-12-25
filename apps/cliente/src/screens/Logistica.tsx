@@ -17,7 +17,13 @@ import {
   Warehouse,
   X,
 } from 'lucide-react';
-import { img_49809b3d, img_f56f6ab7, pide_caja, pide_mano, pide_repartidor } from '@domix/assets';
+import {
+  img_49809b3d,
+  img_f56f6ab7,
+  ico_envios,
+  ico_pedidos,
+  ico_distribucion,
+} from '@domix/assets';
 import { PedidoActivo } from '../lib/pedidoActivo';
 import { rutaDeCodigo } from '../lib/servicio';
 import styles from './Logistica.module.css';
@@ -121,12 +127,12 @@ export function Logistica() {
           <RouterLink to="/cali/encomienda" className={styles.atajo}>
             <b>Enviar a Cali</b>
             <small>Desde $26.000</small>
-            <img src={pide_caja} alt="" />
+            <img src={ico_envios} alt="" />
           </RouterLink>
           <RouterLink to="/masiva" className={styles.atajo}>
             <b>Entrega masiva</b>
             <small>$4.000 por punto</small>
-            <img src={pide_repartidor} alt="" />
+            <img src={ico_distribucion} alt="" />
           </RouterLink>
         </div>
 
@@ -138,48 +144,8 @@ export function Logistica() {
               Cotizar <ArrowRight size={14} />
             </em>
           </span>
-          <img src={pide_mano} alt="" />
+          <img src={ico_pedidos} alt="" />
         </button>
-
-        <section
-          aria-label="Niveles de logística empresarial"
-          style={{
-            marginTop: 14,
-            padding: 16,
-            borderRadius: 20,
-            background: '#111317',
-            color: '#F5F5F4',
-            display: 'grid',
-            gap: 10,
-          }}
-        >
-          <div>
-            <b style={{ fontSize: 15 }}>3 niveles para tu operación B2B</b>
-            <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#B4BCC6' }}>
-              Seguimiento por etapas: En preparación → En despacho → En camino → Entregado.
-            </p>
-          </div>
-          <div style={{ display: 'grid', gap: 8 }}>
-            <div style={{ padding: '10px 12px', borderRadius: 14, background: 'rgba(255,255,255,0.06)' }}>
-              <b style={{ fontSize: 13, color: '#9BE061' }}>Nivel 1 · Emprendimientos</b>
-              <div style={{ fontSize: 12, color: '#D3D9DF' }}>
-                Autoservicio ágil + asistente IA para pedidos rápidos sin mínimos.
-              </div>
-            </div>
-            <div style={{ padding: '10px 12px', borderRadius: 14, background: 'rgba(255,255,255,0.06)' }}>
-              <b style={{ fontSize: 13, color: '#9BE061' }}>Nivel 2 · Tiendas medianas (100–400 uds/mes)</b>
-              <div style={{ fontSize: 12, color: '#D3D9DF' }}>
-                Panel de inventario/stock con variantes y descuento automático por despacho.
-              </div>
-            </div>
-            <div style={{ padding: '10px 12px', borderRadius: 14, background: 'rgba(255,255,255,0.06)' }}>
-              <b style={{ fontSize: 13, color: '#9BE061' }}>Nivel 3 · Empresas grandes</b>
-              <div style={{ fontSize: 12, color: '#D3D9DF' }}>
-                Panel completo + asesoría dedicada, garantías y condiciones premium de bodega.
-              </div>
-            </div>
-          </div>
-        </section>
 
         <section className={styles.portada}>
           <img

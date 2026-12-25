@@ -1,305 +1,255 @@
 import { crearEntregaMasiva } from '@domix/api';
-import { useDomixFeedback } from '@domix/ui';
-import { Fragment, useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router';
-import { ArrowLeft, Minus, Plus } from 'lucide-react';
 import { img_f56f6ab7 } from '@domix/assets';
-import styles from './Masiva.module.css';
+import { copFormatter, normTel, telefonoValido } from '@domix/core';
+import { CampoCelular } from '@domix/ui';
+import { ArrowLeft, CircleCheck, Minus, Plus } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import f from '../lib/Cotizador.module.css';
 import { useMasivaLogic } from './Masiva.logic';
 
+const FRANJA = ['manana', 'tarde', 'todo_el_dia'] as const;
+const fecha = (sumar: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + sumar);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** Distribución masiva: cantidad y horario primero, datos de recogida después. */
 export function Masiva() {
-  const { toast } = useDomixFeedback();
   const navigate = useNavigate();
-  const [negocio, setNegocio] = useState('Variedades del Pacífico');
-  const [contacto, setContacto] = useState(() => localStorage.getItem('domix_cliente_nombre') ?? '');
-  const [nit, setNit] = useState('');
-  const [whatsapp, setWhatsapp] = useState('315 555 0149');
-  const [recogida, setRecogida] = useState('Centro, Calle 2 #5-14');
-  const [destinos, setDestinos] = useState(
-    'Centro, Cra 3 #2-10\nPueblo Nuevo\nBellavista\nIndependencia',
-  );
-  const {
-    ahorro,
-    dias,
-    esc,
-    franjas,
-    ir1,
-    ir2,
-    mas,
-    menos,
-    p1,
-    p2,
-    pasoT,
-    q,
-    set,
-    sl,
-    total,
-    unidad,
-  } = useMasivaLogic();
+  const m = useMasivaLogic();
+  const [d, setD] = useState(() => ({
+    negocio: '',
+    contacto: localStorage.getItem('domix_cliente_nombre') ?? '',
+    nit: '',
+    celular: localStorage.getItem('domix_cliente_phone') ?? '',
+    recogida: '',
+    detalle: '',
+    destinos: '',
+    dia: fecha(2),
+  }));
+  const poner = (k: keyof typeof d) => (e: { target: { value: string } }) =>
+    setD((x) => ({ ...x, [k]: e.target.value }));
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [listo, setListo] = useState<{ codigo: string; total: number } | null>(null);
+
+  const agendar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (m.p1) return m.ir2();
+    if (d.negocio.trim().length < 2) return setError('Escribe el nombre de tu negocio.');
+    if (!telefonoValido(d.celular)) return setError('Revisa tu celular.');
+    if (d.recogida.trim().length < 4) return setError('Escribe dónde recogemos.');
+    if (d.detalle.trim().length < 3) return setError('Cuéntanos qué vamos a repartir.');
+    setError(null);
+    setEnviando(true);
+    const r = await crearEntregaMasiva({
+      nombre_comercio: d.negocio.trim(),
+      contacto_nombre: d.contacto.trim(),
+      telefono: normTel(d.celular),
+      nit_o_doc: d.nit.trim(),
+      direccion_recogida: d.recogida.trim(),
+      descripcion_carga: d.detalle.trim(),
+      cantidad_unidades: m.q,
+      fecha_programada: m.dia === 'Hoy' ? fecha(0) : m.dia === 'Mañana' ? fecha(1) : d.dia,
+      franja_horaria: FRANJA[m.franja],
+      destinos: d.destinos
+        .split('\n')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    });
+    setEnviando(false);
+    const x = r.data as {
+      ok?: boolean;
+      error?: string;
+      codigo?: string;
+      total_estimado?: number;
+    } | null;
+    if (r.error || !x?.ok || !x.codigo) {
+      return setError(x?.error ?? 'No pudimos agendar la recogida. Intenta de nuevo.');
+    }
+    setListo({ codigo: x.codigo, total: Number(x.total_estimado ?? 0) });
+  };
+
+  if (listo) {
+    return (
+      <main className={f.listo}>
+        <CircleCheck size={56} aria-hidden="true" />
+        <h1>Recogida agendada</h1>
+        <p>Guarda este código. Te escribimos por WhatsApp para confirmar la hora.</p>
+        <strong>{listo.codigo}</strong>
+        <p>
+          {m.q} envíos · {copFormatter(listo.total)}
+        </p>
+        <button type="button" className={f.seguir} onClick={() => navigate('/logistica')}>
+          Listo
+        </button>
+      </main>
+    );
+  }
+
   return (
-    <>
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <RouterLink to="/" aria-label="Volver" className={styles.s3}>
-            <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-          <h1 className={styles.s4}>Distribución Masiva B2B</h1>
-          <span className={styles.s5}>{pasoT}</span>
-        </div>
-        {p1 ? (
+    <form className={f.pagina} onSubmit={(e) => void agendar(e)} noValidate>
+      <header className={f.cabeza}>
+        {m.p1 ? (
+          <Link to="/logistica" aria-label="Volver">
+            <ArrowLeft size={20} aria-hidden="true" />
+          </Link>
+        ) : (
+          <button type="button" onClick={m.ir1} aria-label="Volver al paso anterior">
+            <ArrowLeft size={20} aria-hidden="true" />
+          </button>
+        )}
+        <h1>Distribución masiva</h1>
+        <span>{m.pasoT}</span>
+      </header>
+
+      <div className={f.cuerpo}>
+        {m.p1 ? (
           <>
-            <div className={styles.s6}>
-              <div className={styles.s7}>
-                <div className={styles.s8}>
-                  <div className={styles.s9}>¿Cuántos paquetes?</div>
-                  <div className={styles.s10}>
-                    <button type="button" aria-label="Menos" onClick={menos} className={styles.s11}>
-                      <Minus
-                        size={18}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                        style={{ flexShrink: '0' }}
-                      />
-                    </button>
-                    <span className={styles.s12}>{q}</span>
-                    <button type="button" aria-label="Más" onClick={mas} className={styles.s11}>
-                      <Plus
-                        size={18}
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                        style={{ flexShrink: '0' }}
-                      />
-                    </button>
-                  </div>
-                </div>
-                <div className={styles.s13}>
-                  <img src={img_f56f6ab7} alt="Lote de cajas" className={styles.s14} />
+            <div className={f.cantidad}>
+              <div>
+                <p>¿Cuántos paquetes?</p>
+                <div>
+                  <button type="button" aria-label="Menos" onClick={m.menos}>
+                    <Minus size={18} aria-hidden="true" />
+                  </button>
+                  <b>{m.q}</b>
+                  <button type="button" aria-label="Más" onClick={m.mas}>
+                    <Plus size={18} aria-hidden="true" />
+                  </button>
                 </div>
               </div>
+              <img src={img_f56f6ab7} alt="" />
+            </div>
+            <input
+              type="range"
+              min="1"
+              max="60"
+              value={m.sl}
+              onChange={m.set}
+              aria-label="Cantidad de paquetes"
+              className={f.deslizar}
+            />
+            <div role="group" aria-label="Precio por volumen" className={f.escalas}>
+              {m.esc.map((e: { r: string; p: string; on: boolean; pick: () => void }) => (
+                <button key={e.r} type="button" onClick={e.pick} aria-pressed={e.on}>
+                  <small>{e.r}</small>
+                  <b>{e.p}</b>
+                </button>
+              ))}
+            </div>
+            <p className={f.titulo}>¿Cuándo pasamos?</p>
+            <div className={f.opciones}>
+              {m.dias.map((x: { n: string; on: boolean; pick: () => void }) => (
+                <button key={x.n} type="button" onClick={x.pick} aria-pressed={x.on}>
+                  {x.n}
+                </button>
+              ))}
+            </div>
+            {m.dia === 'Otro día' ? (
+              <label className={f.campo}>
+                Fecha
+                <input
+                  type="date"
+                  min={fecha(0)}
+                  max={fecha(30)}
+                  value={d.dia}
+                  onChange={poner('dia')}
+                />
+              </label>
+            ) : null}
+            <div className={f.opciones}>
+              {m.franjas.map((x: { n: string; d: string; on: boolean; pick: () => void }) => (
+                <button key={x.n} type="button" onClick={x.pick} aria-pressed={x.on}>
+                  {x.n}
+                  <small>{x.d}</small>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className={f.datos}>
+            <label className={f.campo}>
+              Tu negocio
               <input
-                type="range"
-                min="1"
-                max="60"
-                value={sl}
-                onChange={set}
-                aria-label="Cantidad"
-                className={styles.s15}
+                value={d.negocio}
+                onChange={poner('negocio')}
+                autoComplete="organization"
+                placeholder="Nombre del comercio"
               />
-              <div role="group" aria-label="Precio por volumen" className={styles.s16}>
-                {(esc as any[]).map((e: any, _i: number) => (
-                  <Fragment key={_i}>
-                    <button
-                      type="button"
-                      onClick={e.pick}
-                      style={{
-                        border: '0',
-                        font: 'inherit',
-                        cursor: 'pointer',
-                        textDecoration: 'none',
-                        boxSizing: 'border-box',
-                        flex: '1 1 0',
-                        minWidth: '0',
-                        borderRadius: '18px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'flex-end',
-                        textAlign: 'left',
-                        padding: '12px',
-                        height: `${e.h}`,
-                        background: `${e.bg}`,
-                        color: `${e.fg}`,
-                        transition: 'background .2s',
-                      }}
-                    >
-                      <span style={{ fontSize: '12px', fontWeight: '500', color: `${e.sub}` }}>
-                        {e.r}
-                      </span>
-                      <span className={styles.s17}>{e.p}</span>
-                    </button>
-                  </Fragment>
-                ))}
-              </div>
-              <div className={styles.s18}>
-                <span className={styles.s9}>¿Cuándo pasamos?</span>
-                <div className={styles.s19}>
-                  {(dias as any[]).map((d: any, _i: number) => (
-                    <Fragment key={_i}>
-                      <button
-                        type="button"
-                        onClick={d.pick}
-                        aria-pressed={d.on}
-                        style={{
-                          border: '0',
-                          font: 'inherit',
-                          cursor: 'pointer',
-                          textDecoration: 'none',
-                          boxSizing: 'border-box',
-                          flex: '1 1 0',
-                          minWidth: '0',
-                          height: '48px',
-                          borderRadius: '24px',
-                          fontSize: '14px',
-                          fontWeight: '600',
-                          background: `${d.bg}`,
-                          color: `${d.fg}`,
-                        }}
-                      >
-                        {d.n}
-                      </button>
-                    </Fragment>
-                  ))}
-                </div>
-                <div className={styles.s19}>
-                  {(franjas as any[]).map((d: any, _i: number) => (
-                    <Fragment key={_i}>
-                      <button
-                        type="button"
-                        onClick={d.pick}
-                        aria-pressed={d.on}
-                        style={{
-                          border: '0',
-                          font: 'inherit',
-                          cursor: 'pointer',
-                          textDecoration: 'none',
-                          boxSizing: 'border-box',
-                          flex: '1 1 0',
-                          minWidth: '0',
-                          height: '62px',
-                          borderRadius: '18px',
-                          background: '#15293E',
-                          color: '#FFFFFF',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '2px',
-                          outline: `1.5px solid ${d.bd}`,
-                          outlineOffset: '-1.5px',
-                        }}
-                      >
-                        <span className={styles.s20}>{d.n}</span>
-                        <span className={styles.s21}>{d.d}</span>
-                      </button>
-                    </Fragment>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </>
-        ) : null}
-        {p2 ? (
-          <>
-            <div className={styles.s22}>
-              <label className={styles.s23}>
-                <span className={styles.s21}>Tu negocio</span>
-                <input
-                  value={negocio}
-                  onChange={(e) => setNegocio(e.target.value)}
-                  className={styles.s24}
-                />
-              </label>
-              <div className={styles.s25}>
-                <label className={styles.s23}>
-                  <span className={styles.s21}>Tu nombre</span>
-                  <input
-                    value={contacto}
-                    onChange={(e) => setContacto(e.target.value)}
-                    className={styles.s24}
-                  />
-                </label>
-                <label className={styles.s23}>
-                  <span className={styles.s21}>NIT, si tienes</span>
-                  <input
-                    value={nit}
-                    onChange={(e) => setNit(e.target.value)}
-                    className={styles.s24}
-                  />
-                </label>
-              </div>
-              <label className={styles.s23}>
-                <span className={styles.s21}>WhatsApp</span>
-                <input
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  className={styles.s24}
-                />
-              </label>
-              <label className={styles.s23}>
-                <span className={styles.s21}>Recogemos en</span>
-                <input
-                  value={recogida}
-                  onChange={(e) => setRecogida(e.target.value)}
-                  className={styles.s24}
-                />
-              </label>
-              <label className={styles.s26}>
-                <span className={styles.s21}>Destinos, uno por línea</span>
-                <textarea
-                  rows={4}
-                  className={styles.s27}
-                  value={destinos}
-                  onChange={(e) => setDestinos(e.target.value)}
-                />
-              </label>
-            </div>
-          </>
-        ) : null}
-        <div className={styles.s28}>
-          <div className={styles.s29}>
-            <div>
-              <div className={styles.s30}>
-                {q}
-                {' por '}
-                {unidad}
-              </div>
-              <div className={styles.s31}>{total}</div>
-            </div>
-            <span className={styles.s32}>{ahorro}</span>
+            </label>
+            <label className={f.campo}>
+              Tu nombre
+              <input
+                value={d.contacto}
+                onChange={poner('contacto')}
+                autoComplete="name"
+                placeholder="Quién nos atiende"
+              />
+            </label>
+            <CampoCelular
+              oscuro
+              etiqueta="Tu WhatsApp"
+              value={d.celular}
+              onChange={(v) => poner('celular')({ target: { value: v } })}
+            />
+            <label className={f.campo}>
+              NIT (opcional)
+              <input
+                value={d.nit}
+                onChange={poner('nit')}
+                inputMode="numeric"
+                placeholder="Si tienes"
+              />
+            </label>
+            <label className={f.campo} data-ancho>
+              Recogemos en
+              <input
+                value={d.recogida}
+                onChange={poner('recogida')}
+                autoComplete="street-address"
+                placeholder="Dirección y barrio"
+              />
+            </label>
+            <label className={f.campo} data-ancho>
+              ¿Qué repartimos?
+              <input
+                value={d.detalle}
+                onChange={poner('detalle')}
+                placeholder="Ropa, comida, repuestos…"
+              />
+            </label>
+            <label className={f.campo} data-ancho>
+              Destinos, uno por línea (opcional)
+              <textarea
+                rows={4}
+                value={d.destinos}
+                onChange={poner('destinos')}
+                placeholder={'Cra 3 #2-10, Centro\nBellavista'}
+              />
+            </label>
           </div>
-          {p1 ? (
-            <>
-              <button type="button" onClick={ir2} className={styles.s33}>
-                Seguir
-              </button>
-            </>
-          ) : null}
-          {p2 ? (
-            <>
-              <div className={styles.s19}>
-                <button type="button" onClick={ir1} aria-label="Volver" className={styles.s34}>
-                  <ArrowLeft
-                    size={20}
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                    style={{ flexShrink: '0' }}
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const code = `MAS-${Math.floor(100000 + Math.random() * 899999)}`;
-                    await crearEntregaMasiva({
-                      empresa: negocio,
-                      contacto,
-                      nit,
-                      whatsapp,
-                      recogida,
-                      destinos,
-                      cantidad: q,
-                      total,
-                    }).catch(() => undefined);
-                    toast(`Lote ${code} agendado (${q} envíos · ${total}).`, 'success');
-                    navigate('/pedidos');
-                  }}
-                  className={styles.s35}
-                >
-                  Agendar recogida
-                </button>
-              </div>
-            </>
-          ) : null}
-        </div>
+        )}
       </div>
-    </>
+
+      <section className={f.resumen} aria-label="Resumen">
+        <p>
+          {m.q} por {m.unidad}
+        </p>
+        <strong>{m.total}</strong>
+        <span className={f.ahorro}>{m.ahorro}</span>
+        <p className={f.nota}>Pagas cuando recogemos.</p>
+        {error ? (
+          <p role="alert" className={f.error}>
+            {error}
+          </p>
+        ) : null}
+        <button type="submit" className={f.seguir} disabled={enviando}>
+          {m.p1 ? 'Seguir' : enviando ? 'Agendando…' : 'Agendar recogida'}
+        </button>
+      </section>
+    </form>
   );
 }

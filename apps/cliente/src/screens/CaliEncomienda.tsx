@@ -1,217 +1,282 @@
-import { useDomixFeedback } from '@domix/ui';
-import { Link as RouterLink } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
-import styles from './CaliEncomienda.module.css';
+import { caliCrearEncomienda } from '@domix/api';
+import { copFormatter, normTel, telefonoValido } from '@domix/core';
+import { CampoCelular } from '@domix/ui';
+import { ArrowLeft, ArrowUpDown, CircleCheck } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import f from '../lib/Cotizador.module.css';
 import { useCaliEncomiendaLogic } from './CaliEncomienda.logic';
 
+const TAMANOS = [
+  { n: 'Sobre', d: '2 kg', m: ['25', '20', '10', '2'] },
+  { n: 'Mediana', d: '8 kg', m: ['40', '30', '25', '8'] },
+  { n: 'Grande', d: '18 kg', m: ['60', '45', '40', '18'] },
+] as const;
+
+/** Paquete Buenaventura ⇄ Cali: medidas y precio primero, quién envía y recibe después. */
 export function CaliEncomienda() {
-  const { openModal, toast } = useDomixFeedback();
-  const {
-    a,
-    cin2,
-    cinta,
-    dec,
-    der,
-    dl,
-    eti,
-    izq,
-    kg,
-    kgT,
-    l,
-    n,
-    seg,
-    set_a,
-    set_dec,
-    set_kg,
-    set_l,
-    set_n,
-    som,
-    top,
-    total,
-    vol,
-  } = useCaliEncomiendaLogic();
+  const navigate = useNavigate();
+  const v = useCaliEncomiendaLogic();
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const [aCali, setACali] = useState(true);
+  const [d, setD] = useState(() => ({
+    envia: localStorage.getItem('domix_cliente_nombre') ?? '',
+    celEnvia: localStorage.getItem('domix_cliente_phone') ?? '',
+    recogida: '',
+    recibe: '',
+    celRecibe: '',
+    entrega: '',
+    contenido: '',
+  }));
+  const poner = (k: keyof typeof d) => (e: { target: { value: string } }) =>
+    setD((x) => ({ ...x, [k]: e.target.value }));
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [listo, setListo] = useState<{ guia: string; codigo: string; tarifa: number } | null>(null);
+  const medir = (m: readonly string[]) =>
+    [v.set_l, v.set_a, v.set_n, v.set_kg].forEach((set, i) => set({ target: { value: m[i] } }));
 
-  const fireInput = (setter: (e: any) => void, val: string) => setter({ target: { value: val } });
-
-  const openPresetMeasure = () => {
-    openModal({
-      badge: 'Guía rápida de medidas',
-      title: 'Tamaño de caja estimado',
-      subtitle: 'Elige una referencia estándar o mide con tu celular para ajustar medidas.',
-      fields: [
-        {
-          name: 'preset',
-          label: 'Referencia de tamaño',
-          type: 'select',
-          defaultValue: 'mediana',
-          options: [
-            { value: 'sobre', label: 'Sobre / pequeña (25 × 20 × 10 cm · 2 kg)' },
-            { value: 'mediana', label: 'Caja mediana (40 × 30 × 25 cm · 8 kg)' },
-            { value: 'grande', label: 'Caja grande (60 × 45 × 40 cm · 18 kg)' },
-          ],
-        },
-      ],
-      confirmLabel: 'Aplicar medidas',
-      onConfirm: (v) => {
-        if (v.preset === 'sobre') {
-          fireInput(set_l, '25');
-          fireInput(set_a, '20');
-          fireInput(set_n, '10');
-          fireInput(set_kg, '2');
-        } else if (v.preset === 'grande') {
-          fireInput(set_l, '60');
-          fireInput(set_a, '45');
-          fireInput(set_n, '40');
-          fireInput(set_kg, '18');
-        } else {
-          fireInput(set_l, '40');
-          fireInput(set_a, '30');
-          fireInput(set_n, '25');
-          fireInput(set_kg, '8');
-        }
-        toast('Medidas y tarifa a Cali recalculadas al instante.', 'success');
-      },
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (paso === 1) {
+      setPaso(2);
+      return;
+    }
+    if (d.envia.trim().length < 2 || d.recibe.trim().length < 2)
+      return setError('Escribe quién envía y quién recibe.');
+    if (!telefonoValido(d.celEnvia) || !telefonoValido(d.celRecibe))
+      return setError('Revisa los dos celulares.');
+    if (d.recogida.trim().length < 5 || d.entrega.trim().length < 5)
+      return setError('Escribe las dos direcciones completas.');
+    if (d.contenido.trim().length < 4) return setError('Describe qué envías.');
+    setError(null);
+    setEnviando(true);
+    const r = await caliCrearEncomienda({
+      tipo_ruta: aCali ? 'enviar_a_cali' : 'traer_de_cali',
+      remitente_nombre: d.envia.trim(),
+      remitente_telefono: normTel(d.celEnvia),
+      destinatario_nombre: d.recibe.trim(),
+      destinatario_telefono: normTel(d.celRecibe),
+      direccion_recogida: d.recogida.trim(),
+      direccion_entrega: d.entrega.trim(),
+      descripcion_paquete: d.contenido.trim(),
+      largo_cm: v.l,
+      alto_cm: v.a,
+      ancho_cm: v.n,
+      peso_kg: v.kg,
+      declarado_valor: v.dec,
     });
+    setEnviando(false);
+    const x = r.data as { id?: number; codigo_entrega?: string; tarifa?: number } | null;
+    if (r.error || !x?.id) {
+      return setError(r.error?.message ?? 'No pudimos registrar tu envío. Intenta de nuevo.');
+    }
+    setListo({ guia: `ENC-${x.id}`, codigo: x.codigo_entrega ?? '', tarifa: Number(x.tarifa) });
   };
+
+  if (listo) {
+    return (
+      <main className={f.listo}>
+        <CircleCheck size={56} aria-hidden="true" />
+        <h1>Envío registrado</h1>
+        <p>Guía {listo.guia}</p>
+        {listo.codigo ? (
+          <>
+            <strong>{listo.codigo}</strong>
+            <p>Código de entrega. Compártelo solo con quien recibe.</p>
+          </>
+        ) : null}
+        <p>
+          Pagas {copFormatter(listo.tarifa)} al entregar el paquete. Te escribimos por WhatsApp para
+          recogerlo.
+        </p>
+        <button type="button" className={f.seguir} onClick={() => navigate('/logistica')}>
+          Listo
+        </button>
+      </main>
+    );
+  }
+
+  const [origen, destino] = aCali ? ['Buenaventura', 'Cali'] : ['Cali', 'Buenaventura'];
+  const medida = (texto: string, valor: string | number, set: (e: never) => void, u: string) => (
+    <label className={f.campo}>
+      {texto} ({u})
+      <input
+        type="number"
+        inputMode="decimal"
+        min="0.1"
+        step="any"
+        value={valor}
+        onChange={set as never}
+      />
+    </label>
+  );
+
   return (
-    <>
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <RouterLink to="/logistica" aria-label="Volver" className={styles.s3}>
-            <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-          <h1 className={styles.s4}>Tu paquete a Cali</h1>
-          <button type="button" onClick={openPresetMeasure} className={styles.s5}>
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.s6}
-            >
-              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
-              <circle cx="12" cy="13" r="3"></circle>
-            </svg>
-            Medir
+    <form className={f.pagina} onSubmit={(e) => void enviar(e)} noValidate>
+      <header className={f.cabeza}>
+        {paso === 1 ? (
+          <Link to="/logistica" aria-label="Volver">
+            <ArrowLeft size={20} aria-hidden="true" />
+          </Link>
+        ) : (
+          <button type="button" onClick={() => setPaso(1)} aria-label="Volver al paso anterior">
+            <ArrowLeft size={20} aria-hidden="true" />
           </button>
-        </div>
-        <div className={styles.s7}>
-          <svg
-            role="img"
-            aria-label="Caja a escala según las medidas"
-            width="350"
-            height="236"
-            viewBox="0 0 350 236"
-          >
-            <defs>
-              <linearGradient id="t1" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#F3DDBD"></stop>
-                <stop offset="1" stopColor="#E3C39B"></stop>
-              </linearGradient>
-              <linearGradient id="t2" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#D9B588"></stop>
-                <stop offset="1" stopColor="#C79F70"></stop>
-              </linearGradient>
-              <linearGradient id="t3" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#BC9467"></stop>
-                <stop offset="1" stopColor="#A37C51"></stop>
-              </linearGradient>
-            </defs>
-            <path d={som} fill="#050D17" opacity=".35"></path>
-            <path d={izq} fill="url(#t2)"></path>
-            <path d={der} fill="url(#t3)"></path>
-            <path d={top} fill="url(#t1)"></path>
-            <path d={cinta} fill="#A9C48F"></path>
-            <path d={cin2} fill="#86A36C"></path>
-            <path d={eti} fill="#FBF7EF"></path>
-          </svg>
-          <span className={styles.s8}>
-            {dl}
-            {' cm'}
-          </span>
-          <span className={styles.s9}>{kgT}</span>
-        </div>
-        <div className={styles.s10}>
-          <div className={styles.s11}>
-            <label className={styles.s12}>
-              <span className={styles.s13}>Largo</span>
-              <span className={styles.s14}>
-                <input type="number" min="0.1" value={l} onChange={set_l} className={styles.s15} />
-                <span className={styles.s13}>cm</span>
-              </span>
-            </label>
-            <label className={styles.s12}>
-              <span className={styles.s13}>Alto</span>
-              <span className={styles.s14}>
-                <input type="number" min="0.1" value={a} onChange={set_a} className={styles.s15} />
-                <span className={styles.s13}>cm</span>
-              </span>
-            </label>
-            <label className={styles.s12}>
-              <span className={styles.s13}>Ancho</span>
-              <span className={styles.s14}>
-                <input type="number" min="0.1" value={n} onChange={set_n} className={styles.s15} />
-                <span className={styles.s13}>cm</span>
-              </span>
-            </label>
-          </div>
-          <div className={styles.s11}>
-            <label className={styles.s16}>
-              <span className={styles.s13}>Peso</span>
-              <span className={styles.s14}>
+        )}
+        <h1>Paquete a {destino}</h1>
+        <span>{paso} de 2</span>
+      </header>
+
+      <div className={f.cuerpo}>
+        {paso === 1 ? (
+          <>
+            <div className={f.caja}>
+              <svg role="img" aria-label="Caja a escala según las medidas" viewBox="0 0 350 236">
+                <defs>
+                  <linearGradient id="t1" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#F3DDBD" />
+                    <stop offset="1" stopColor="#E3C39B" />
+                  </linearGradient>
+                  <linearGradient id="t2" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#D9B588" />
+                    <stop offset="1" stopColor="#C79F70" />
+                  </linearGradient>
+                  <linearGradient id="t3" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#BC9467" />
+                    <stop offset="1" stopColor="#A37C51" />
+                  </linearGradient>
+                </defs>
+                <path d={v.som} fill="#050D17" opacity=".35" />
+                <path d={v.izq} fill="url(#t2)" />
+                <path d={v.der} fill="url(#t3)" />
+                <path d={v.top} fill="url(#t1)" />
+                <path d={v.cinta} fill="#A9C48F" />
+                <path d={v.cin2} fill="#86A36C" />
+                <path d={v.eti} fill="#FBF7EF" />
+              </svg>
+              <span>{v.dl} cm</span>
+              <span>{v.kgT}</span>
+            </div>
+            <div role="group" aria-label="Tamaños frecuentes" className={f.opciones}>
+              {TAMANOS.map((t) => (
+                <button
+                  key={t.n}
+                  type="button"
+                  onClick={() => medir(t.m)}
+                  aria-pressed={[v.l, v.a, v.n, v.kg].map(String).join() === t.m.join()}
+                >
+                  {t.n}
+                  <small>{t.d}</small>
+                </button>
+              ))}
+            </div>
+            <div className={f.medidas}>
+              {medida('Largo', v.l, v.set_l, 'cm')}
+              {medida('Alto', v.a, v.set_a, 'cm')}
+              {medida('Ancho', v.n, v.set_n, 'cm')}
+              {medida('Peso', v.kg, v.set_kg, 'kg')}
+              <label className={f.campo} data-doble>
+                ¿Cuánto vale? (COP)
                 <input
                   type="number"
-                  min="0.1"
-                  value={kg}
-                  onChange={set_kg}
-                  className={styles.s15}
-                />
-                <span className={styles.s13}>kg</span>
-              </span>
-            </label>
-            <label className={styles.s12}>
-              <span className={styles.s13}>¿Cuánto vale?</span>
-              <span className={styles.s14}>
-                <input
-                  type="number"
-                  min="0.1"
-                  value={dec}
-                  onChange={set_dec}
+                  inputMode="numeric"
+                  min="0"
                   step="10000"
-                  className={styles.s15}
+                  value={v.dec}
+                  onChange={v.set_dec}
                 />
-                <span className={styles.s13}>COP</span>
+              </label>
+            </div>
+            <button type="button" className={f.sentido} onClick={() => setACali(!aCali)}>
+              <span>
+                {origen} → {destino}
               </span>
+              <ArrowUpDown size={18} aria-hidden="true" /> Cambiar sentido
+            </button>
+          </>
+        ) : (
+          <div className={f.datos}>
+            <label className={f.campo}>
+              Quién envía
+              <input
+                value={d.envia}
+                onChange={poner('envia')}
+                autoComplete="name"
+                placeholder="Nombre y apellido"
+              />
+            </label>
+            <CampoCelular
+              oscuro
+              etiqueta="Celular de quien envía"
+              value={d.celEnvia}
+              onChange={(x) => poner('celEnvia')({ target: { value: x } })}
+            />
+            <label className={f.campo} data-ancho>
+              Recogemos en {origen}
+              <input
+                value={d.recogida}
+                onChange={poner('recogida')}
+                placeholder="Dirección y barrio"
+              />
+            </label>
+            <label className={f.campo}>
+              Quién recibe
+              <input value={d.recibe} onChange={poner('recibe')} placeholder="Nombre y apellido" />
+            </label>
+            <CampoCelular
+              oscuro
+              etiqueta="Celular de quien recibe"
+              value={d.celRecibe}
+              onChange={(x) => poner('celRecibe')({ target: { value: x } })}
+            />
+            <label className={f.campo} data-ancho>
+              Entregamos en {destino}
+              <input
+                value={d.entrega}
+                onChange={poner('entrega')}
+                placeholder="Dirección y barrio"
+              />
+            </label>
+            <label className={f.campo} data-ancho>
+              ¿Qué envías?
+              <input
+                value={d.contenido}
+                onChange={poner('contenido')}
+                placeholder="Ropa, documentos, repuestos…"
+              />
             </label>
           </div>
-        </div>
-        <div className={styles.s17}>
-          <div className={styles.s18}>
-            <span className={styles.s19}>Salida a Cali</span>
-            <span className={styles.s20}>$26.000</span>
-          </div>
-          <div className={styles.s18}>
-            <span className={styles.s19}>Espacio que ocupa</span>
-            <span className={styles.s20}>{vol}</span>
-          </div>
-          <div className={styles.s18}>
-            <span className={styles.s19}>Seguro</span>
-            <span className={styles.s20}>{seg}</span>
-          </div>
-          <div className={styles.s21}>
-            <span className={styles.s22}>Total</span>
-            <span className={styles.s23}>{total}</span>
-          </div>
-          <RouterLink to="/pedir/pago" className={styles.s24}>
-            <span>Seguir</span>
-          </RouterLink>
-        </div>
+        )}
       </div>
-    </>
+
+      <section className={f.resumen} aria-label="Resumen">
+        <dl>
+          <div>
+            <dt>Salida a {destino}</dt>
+            <dd>$26.000</dd>
+          </div>
+          <div>
+            <dt>Espacio que ocupa</dt>
+            <dd>{v.vol}</dd>
+          </div>
+          <div>
+            <dt>Seguro</dt>
+            <dd>{v.seg}</dd>
+          </div>
+        </dl>
+        <p>Total</p>
+        <strong>{v.total}</strong>
+        <p className={f.nota}>Pagas al entregar el paquete.</p>
+        {error ? (
+          <p role="alert" className={f.error}>
+            {error}
+          </p>
+        ) : null}
+        <button type="submit" className={f.seguir} disabled={enviando}>
+          {paso === 1 ? 'Seguir' : enviando ? 'Registrando…' : 'Registrar envío'}
+        </button>
+      </section>
+    </form>
   );
 }

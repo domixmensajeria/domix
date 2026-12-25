@@ -17,8 +17,8 @@ import {
   liquidacionPuestoCali,
 } from '@domix/core';
 import {
-  pide_carro,
-  pide_moto,
+  ico_viajes,
+  ico_mensajeria,
   img_1cfcea97,
   img_2c12fdf6,
   img_57f7058d,
@@ -69,7 +69,7 @@ const BUSINESS_VARIANTS: readonly [BusinessVariant, ...BusinessVariant[]] = [
     bullets: [
       'Checklist fotográfico de ingreso + TyC por cada unidad',
       'Despacho urbano desde $6.000 (y escalas B2B hasta $4.000)',
-      'Recaudo seguro previo por Saldo Domix o Wompi',
+      'Recaudo seguro previo por Saldo Domix o pasarela segura',
     ],
     appPath: '/logistica',
     ctaLabel: 'Abrir Logística B2B',
@@ -128,7 +128,7 @@ const BUSINESS_VARIANTS: readonly [BusinessVariant, ...BusinessVariant[]] = [
     statLabel: '15 min de espera incluidos + $250/min extra',
     bullets: [
       'Foto adjunta de compra o radicado y recibo instantáneo',
-      'Reparto claro y transparente con pago previo Wompi o Wallet',
+      'Reparto claro y transparente con pago previo en línea o Saldo Domix',
       'Soporte directo para cuentas empresariales en el panel',
     ],
     appPath: '/pedir?tipo=mandado',
@@ -210,7 +210,7 @@ export function Landing() {
               </span>
               <span>
                 Turbo, menos de 20 min por {copFormatter(DEFAULT_RULES.turboFee)} más ·{' '}
-                {wompiOnline ? 'Pago previo Saldo Domix y Wompi activo' : 'Pago previo requerido'}
+                {wompiOnline ? 'Paga con Saldo Domix o en línea' : 'Pago previo requerido'}
               </span>
             </div>
           </div>
@@ -545,7 +545,7 @@ export function Landing() {
               <div className={styles.s85}>
                 <h2 className={styles.s26}>Buenaventura a Cali, con tu puesto apartado</h2>
                 <p className={styles.s86}>
-                  Eliges tu puesto viendo el carro desde arriba, abonas el 30% con Wompi y pagas el
+                  Eliges tu puesto viendo el carro desde arriba, abonas el 30% en línea y pagas el
                   resto al subir. Entras con tu pase de abordar.
                 </p>
                 <div className={styles.s87}>
@@ -775,7 +775,7 @@ export function Landing() {
                   <span className={styles.s117}>Domicilios, mandados y Retos Express.</span>
                   <span className={styles.s118}>
                     <img
-                      src={pide_moto}
+                      src={ico_mensajeria}
                       alt=""
                       loading="lazy"
                       decoding="async"
@@ -792,7 +792,7 @@ export function Landing() {
                   <span className={styles.s117}>Ida y regreso entre Buenaventura y Cali.</span>
                   <span className={styles.s118}>
                     <img
-                      src={pide_carro}
+                      src={ico_viajes}
                       alt=""
                       loading="lazy"
                       decoding="async"
@@ -828,7 +828,7 @@ export function Landing() {
                     <summary className={styles.s131}>¿Cómo pago?</summary>
                     <p className={styles.s132}>
                       Todos los servicios operan con pago previo obligatorio usando tu Saldo Domix o
-                      Wompi (Nequi, PSE, Bancolombia, Daviplata o tarjeta).
+                      Pasarela segura (Nequi, PSE, Bancolombia, Daviplata o tarjeta).
                     </p>
                   </details>
                   <details className={styles.s130}>

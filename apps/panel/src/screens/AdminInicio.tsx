@@ -38,7 +38,7 @@ export function AdminInicio() {
   const lineas = LINEAS.map(([servicio, etiqueta]) => {
     const filas = deHoy.filter((o) => o.service === servicio);
     const ingreso = filas.reduce((acc, o) => acc + o.totalCop, 0);
-    const pct = store.rates.find((r) => r.key === servicio)?.courierPct ?? 70;
+    const pct = store.rates.find((r) => r.key === servicio)?.courierPct ?? 60;
     const conductores = Math.round((ingreso * pct) / 100);
     return { etiqueta, n: filas.length, ingreso, conductores, domix: ingreso - conductores };
   });

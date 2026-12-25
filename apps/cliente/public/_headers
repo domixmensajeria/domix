@@ -24,3 +24,6 @@
 
 /manifest.webmanifest
   Cache-Control: no-cache
+
+/video/*
+  Cache-Control: public, max-age=604800

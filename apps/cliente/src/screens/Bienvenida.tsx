@@ -1,12 +1,22 @@
 import { Link as RouterLink } from 'react-router';
 import { img_5899e530, img_c43c287c } from '@domix/assets';
+import { VideoAmbiente } from '@domix/ui';
+import { esNavidad } from '../lib/navidad';
 import styles from './Bienvenida.module.css';
 
 export function Bienvenida() {
   return (
     <>
       <div className={styles.s1}>
-        <img src={img_5899e530} alt="Repartidor de Domix con una caja" className={styles.s2} />
+        {esNavidad() ? (
+          <VideoAmbiente
+            src="/video/navidad.mp4"
+            foto="/video/navidad.webp"
+            className={styles.s2}
+          />
+        ) : (
+          <img src={img_5899e530} alt="Repartidor de Domix con una caja" className={styles.s2} />
+        )}
         <div aria-hidden="true" className={styles.s3}>
           <span className={styles.s4}></span>
           <span className={styles.s5}></span>

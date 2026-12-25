@@ -59,7 +59,7 @@ const ICONOS = [ClipboardCheck, UserCheck, Package, Bike, House];
 function titulo(p: Pedido): { h: string; sub: string } {
   switch (p.status) {
     case 'pending_payment':
-      return { h: 'Falta tu pago', sub: 'Buscamos domiciliario apenas Wompi lo apruebe' };
+      return { h: 'Falta tu pago', sub: 'Buscamos domiciliario apenas se apruebe' };
     case 'pending_verification':
       return { h: 'Verifica tu celular', sub: 'Confirma el código para que despachemos tu pedido' };
     case 'requested':
@@ -320,7 +320,7 @@ export function Seguimiento() {
 
           {pedido?.status === 'pending_payment' ? (
             <button type="button" className={styles.calificar} onClick={() => void pagar()}>
-              Pagar con Wompi
+              Pagar ahora
             </button>
           ) : null}
 

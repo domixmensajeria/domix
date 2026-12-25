@@ -1,6 +1,6 @@
 import { cancelarPush } from '@domix/api/push';
 import { getSupabaseClient, isSupabaseConfigured } from '@domix/api/client';
-import { iniciarRecargaConductorWompi } from '@domix/api/functions';
+import { iniciarRecargaConductorWompi, sesionPersonalGoogle } from '@domix/api/functions';
 import {
   confirmDelivery,
   courierBonosNoLeidos,
@@ -26,6 +26,7 @@ export interface CourierSessionContextValue {
   verifyDeliveryPin: (requestId: string, pin: string) => Promise<boolean>;
   /** Devuelve null si entró, o el motivo del rechazo. */
   login: (usuario: string, clave: string) => Promise<string | null>;
+  avisoGoogle: string | null;
   logout: () => void;
 }
 
@@ -45,6 +46,22 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
     [],
   );
   const [wompiStatus, setWompiStatus] = useState<string | null>(null);
+  const [avisoGoogle, setAvisoGoogle] = useState<string | null>(null);
+  // Vuelta de Google: solo entra si el correo es de un repartidor o conductor registrado.
+  useEffect(() => {
+    if (session?.token || !isSupabaseConfigured()) return;
+    let activo = true;
+    void sesionPersonalGoogle(['courier', 'admin']).then((r) => {
+      if (!activo) return;
+      if (r.sesion) {
+        setSession(r.sesion);
+        setSessionState(r.sesion);
+      } else setAvisoGoogle(r.motivo);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [session?.token]);
 
   useEffect(() => {
     if (!session?.token || session === DIRECTO || !isSupabaseConfigured()) return;
@@ -176,6 +193,7 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
         startTopupWompi,
         verifyDeliveryPin,
         login,
+        avisoGoogle,
         logout,
       }}
     >

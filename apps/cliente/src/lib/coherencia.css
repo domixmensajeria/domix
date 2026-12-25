@@ -16,3 +16,14 @@ button[aria-label^='Volver'] {
     0 0 0 1px rgba(14, 34, 56, 0.06),
     0 8px 18px -10px rgba(14, 34, 56, 0.4) !important;
 }
+
+/* Texto para lectores de pantalla y buscadores. */
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

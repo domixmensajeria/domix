@@ -85,6 +85,29 @@ export const calcularTarifaMandado = (params: {
 export const actualizarEsperaMandado = (p_request_id: string, p_wait_minutes: number) =>
   callRpc('actualizar_espera_mandado', { p_request_id, p_wait_minutes });
 
+/** Puntos y datos opcionales del cliente; exige el celular verificado en este equipo. */
+export const clienteBeneficios = (
+  p_phone: string,
+  p_device_token: string,
+  p_documento?: string,
+  p_nacimiento?: string,
+) =>
+  callRpc<{ ok: boolean; error?: string; puntos?: number; completo?: boolean }>(
+    'cliente_beneficios',
+    {
+      p_phone,
+      p_device_token,
+      p_documento: p_documento || null,
+      p_nacimiento: p_nacimiento || null,
+    },
+  );
+
+export const canjearPuntosDomix = (p_phone: string, p_puntos: number, p_device_token: string) =>
+  callRpc<{ ok: boolean; error?: string; canjeado_cop?: number; puntos_restantes?: number }>(
+    'canjear_puntos_domix',
+    { p_phone, p_puntos, p_device_token },
+  );
+
 export const vincularGoogleSesion = (p_phone?: string) =>
   callRpc('vincular_google_sesion', { p_phone: p_phone ?? null });
 

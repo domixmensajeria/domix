@@ -1,10 +1,12 @@
 import { InstalarPwa, ScreenRouter, type AppScreenRoute } from '@domix/ui';
+import { useSeo } from '@domix/ui/seo';
 import { useSyncExternalStore, type ComponentType } from 'react';
-import { BrowserRouter } from 'react-router';
+import { BrowserRouter, useLocation } from 'react-router';
 import { ClientSessionProvider } from './lib/ClientSessionProvider';
 import { VigilarPedido } from './lib/pedidoActivo';
 import { Introduccion } from './lib/Introduccion';
 import './lib/coherencia.css';
+import { PAGINAS, SITIO } from './paginas';
 import { ColumnaEscritorio, MarcoEscritorio } from './MarcoEscritorio';
 import { WebPago } from './screens/WebPago';
 import { WebInicio } from './screens/WebInicio';
@@ -23,6 +25,9 @@ const AMPLIAS = [
   '/pedidos',
   '/avisos',
   '/seguimiento/:code',
+  '/masiva',
+  '/cali/encomienda',
+  '/bienvenida',
 ];
 
 /** En computador y tablet: Inicio, Pedir, Pagar y Cali a lo ancho (diseño web); el resto centrado. */
@@ -60,11 +65,17 @@ const escuchar = (avisar: () => void) => {
   return () => m.removeEventListener('change', avisar);
 };
 
+function Seo() {
+  useSeo(SITIO, PAGINAS, useLocation().pathname);
+  return null;
+}
+
 export function App() {
   const escritorio = useSyncExternalStore(escuchar, () => window.matchMedia(CONSULTA).matches);
   return (
     <BrowserRouter>
       <ClientSessionProvider>
+        <Seo />
         <VigilarPedido />
         <Introduccion />
         <ScreenRouter routes={escritorio ? rutasEscritorio : routes} fallbackPath="/" />

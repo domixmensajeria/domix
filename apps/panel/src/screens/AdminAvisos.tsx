@@ -1,6 +1,5 @@
-import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
-import { Banknote, BusFront, LayoutDashboard, Plus } from 'lucide-react';
+import { Banknote, BusFront, LayoutDashboard } from 'lucide-react';
 import {
   img_2016ced8,
   img_57f7058d,
@@ -11,73 +10,17 @@ import {
   img_c43c287c,
   domix_logo_blanco,
 } from '@domix/assets';
-import { panelActions, usePanelStore, type PanelTriggerNotice } from '../lib/panelStore';
+import { panelActions, usePanelStore } from '../lib/panelStore';
 import { NavBadge, SesionIniciales, SesionNombre, SesionRol } from '../lib/PanelShell';
 import styles from './AdminAvisos.module.css';
-import { useAdminAvisosLogic } from './AdminAvisos.logic';
 
 const NOTICE_ICONS = [img_ba504eb2, img_57f7058d, img_c26a806b, img_2016ced8, img_87a3fe6c];
 
 export function AdminAvisos() {
-  const { a, b, c, c_a, c_b, c_c, c_d, d, t_a, t_b, t_c, t_d, x_a, x_b, x_c, x_d } =
-    useAdminAvisosLogic();
   const store = usePanelStore();
-  const { openModal, toast } = useDomixFeedback();
   const selectedNotice =
     store.notices.find((n) => n.id === store.selectedNoticeId) ?? store.notices[0]!;
 
-  const handleInsertVariable = (token: string) => {
-    const varToken = `{${token}}`;
-    const next = selectedNotice.template.includes(varToken)
-      ? selectedNotice.template
-      : `${selectedNotice.template.trim()} ${varToken}`;
-    panelActions.updateNoticeTemplate(selectedNotice.id, next);
-    toast(`Variable ${varToken} insertada en "${selectedNotice.title}".`, 'info');
-  };
-
-  const openNewNoticeModal = () => {
-    openModal({
-      badge: 'Automatización WhatsApp & SMS',
-      title: 'Nuevo aviso automático',
-      subtitle: 'Define cuándo se envía y usa variables dinámicas como {Nombre} o {PIN}.',
-      fields: [
-        {
-          name: 'title',
-          label: 'Nombre del disparador',
-          placeholder: 'Ej. Llegada a Muelle El Piñal',
-          required: true,
-        },
-        {
-          name: 'channel',
-          label: 'Canal principal',
-          type: 'select',
-          defaultValue: 'WhatsApp',
-          options: [
-            { value: 'WhatsApp', label: 'WhatsApp Cloud' },
-            { value: 'SMS', label: 'SMS Inalambria' },
-            { value: 'Push', label: 'Notificación Push' },
-          ],
-        },
-        {
-          name: 'template',
-          label: 'Plantilla del mensaje',
-          type: 'textarea',
-          defaultValue:
-            'Hola {Nombre}, tu conductor {Repartidor} llega en {Minutos} min. PIN {PIN}.',
-          required: true,
-        },
-      ],
-      confirmLabel: 'Guardar aviso',
-      onConfirm: (v) => {
-        const created = panelActions.addNotice(
-          (v.title ?? 'Nuevo aviso').trim(),
-          (v.channel as PanelTriggerNotice['channel']) || 'WhatsApp',
-          (v.template ?? '').trim(),
-        );
-        toast(`Aviso "${created.title}" activado.`, 'success');
-      },
-    });
-  };
   return (
     <>
       <div className={styles.s1}>
@@ -291,10 +234,6 @@ export function AdminAvisos() {
           <main className={styles.s18}>
             <header className={styles.s19}>
               <h1 className={styles.s20}>Avisos y PIN</h1>
-              <button type="button" onClick={openNewNoticeModal} className={styles.s21}>
-                <Plus size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-                <span>Nuevo aviso</span>
-              </button>
             </header>
             <div className={styles.s22}>
               <section className={styles.s23}>
@@ -314,289 +253,21 @@ export function AdminAvisos() {
                       </span>
                       <span className={styles.s15}>
                         <span className={styles.s27}>{notice.title}</span>
-                        <span className={styles.s28}>
-                          {notice.channel} · {notice.active ? 'Activo' : 'Pausado'}
-                        </span>
+                        <span className={styles.s28}>{notice.channel} · Automático</span>
                       </span>
                     </button>
                   );
                 })}
               </section>
               <section className={styles.s30}>
-                <label className={styles.s31}>
-                  <span className={styles.s32}>Título</span>
-                  <input value={selectedNotice.title} readOnly className={styles.s33} />
-                </label>
-                <label className={styles.s31}>
-                  <span className={styles.s32}>Mensaje</span>
-                  <textarea
-                    rows={3}
-                    value={selectedNotice.template}
-                    onChange={(e) =>
-                      panelActions.updateNoticeTemplate(selectedNotice.id, e.target.value)
-                    }
-                    className={styles.s34}
-                  />
-                </label>
-                <div className={styles.s35}>
-                  {['Nombre', 'Repartidor', 'Minutos', 'PIN', 'Placa'].map((token) => (
-                    <button
-                      key={token}
-                      type="button"
-                      onClick={() => handleInsertVariable(token)}
-                      className={styles.s36}
-                    >
-                      {token}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      panelActions.toggleNoticeActive(selectedNotice.id);
-                      toast(
-                        `Aviso ${selectedNotice.active ? 'pausado' : 'activado'} y sincronizado.`,
-                        'success',
-                      );
-                    }}
-                    className={styles.s36}
-                    style={{ background: '#7CC243', color: '#0B0B0C', marginLeft: 'auto' }}
-                  >
-                    {selectedNotice.active ? 'Pausar aviso' : 'Activar aviso'}
-                  </button>
-                </div>
-                <div>
-                  <div className={styles.s37}>
-                    <span className={styles.s38}>
-                      <svg
-                        aria-hidden="true"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s10}
-                      >
-                        <rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect>
-                        <path d="M12 18h.01"></path>
-                      </svg>
-                    </span>
-                    <div className={styles.s15}>
-                      <div className={styles.s39}>Aviso en el celular</div>
-                      <div className={styles.s40}>Se actualiza solo, sin llenar la pantalla</div>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-label="Aviso en el celular"
-                      aria-checked={a}
-                      onClick={t_a}
-                      style={{
-                        border: '0',
-                        font: 'inherit',
-                        cursor: 'pointer',
-                        textDecoration: 'none',
-                        boxSizing: 'border-box',
-                        position: 'relative',
-                        width: '50px',
-                        height: '30px',
-                        borderRadius: '15px',
-                        flexShrink: '0',
-                        padding: '0',
-                        background: `${c_a}`,
-                        transition: 'background .2s',
-                      }}
-                    >
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: '2px',
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '13px',
-                          background: '#FFFFFF',
-                          left: `${x_a}`,
-                          transition: 'left .2s',
-                        }}
-                      ></span>
-                    </button>
-                  </div>
-                  <div className={styles.s37}>
-                    <span className={styles.s38}>
-                      <svg
-                        aria-hidden="true"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s10}
-                      >
-                        <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
-                      </svg>
-                    </span>
-                    <div className={styles.s15}>
-                      <div className={styles.s39}>WhatsApp</div>
-                      <div className={styles.s40}>Si no abre el aviso en 2 minutos</div>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-label="WhatsApp"
-                      aria-checked={b}
-                      onClick={t_b}
-                      style={{
-                        border: '0',
-                        font: 'inherit',
-                        cursor: 'pointer',
-                        textDecoration: 'none',
-                        boxSizing: 'border-box',
-                        position: 'relative',
-                        width: '50px',
-                        height: '30px',
-                        borderRadius: '15px',
-                        flexShrink: '0',
-                        padding: '0',
-                        background: `${c_b}`,
-                        transition: 'background .2s',
-                      }}
-                    >
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: '2px',
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '13px',
-                          background: '#FFFFFF',
-                          left: `${x_b}`,
-                          transition: 'left .2s',
-                        }}
-                      ></span>
-                    </button>
-                  </div>
-                  <div className={styles.s37}>
-                    <span className={styles.s38}>
-                      <svg
-                        aria-hidden="true"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s10}
-                      >
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                        <path d="M13 8H7"></path>
-                        <path d="M17 12H7"></path>
-                      </svg>
-                    </span>
-                    <div className={styles.s15}>
-                      <div className={styles.s39}>Mensaje de texto</div>
-                      <div className={styles.s40}>Solo cuando falla WhatsApp</div>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-label="Mensaje de texto"
-                      aria-checked={c}
-                      onClick={t_c}
-                      style={{
-                        border: '0',
-                        font: 'inherit',
-                        cursor: 'pointer',
-                        textDecoration: 'none',
-                        boxSizing: 'border-box',
-                        position: 'relative',
-                        width: '50px',
-                        height: '30px',
-                        borderRadius: '15px',
-                        flexShrink: '0',
-                        padding: '0',
-                        background: `${c_c}`,
-                        transition: 'background .2s',
-                      }}
-                    >
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: '2px',
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '13px',
-                          background: '#FFFFFF',
-                          left: `${x_c}`,
-                          transition: 'left .2s',
-                        }}
-                      ></span>
-                    </button>
-                  </div>
-                  <div className={styles.s37}>
-                    <span className={styles.s38}>
-                      <svg
-                        aria-hidden="true"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s10}
-                      >
-                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-                      </svg>
-                    </span>
-                    <div className={styles.s15}>
-                      <div className={styles.s39}>Respetar la noche</div>
-                      <div className={styles.s40}>Nada entre 10 p. m. y 6 a. m.</div>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-label="Respetar la noche"
-                      aria-checked={d}
-                      onClick={t_d}
-                      style={{
-                        border: '0',
-                        font: 'inherit',
-                        cursor: 'pointer',
-                        textDecoration: 'none',
-                        boxSizing: 'border-box',
-                        position: 'relative',
-                        width: '50px',
-                        height: '30px',
-                        borderRadius: '15px',
-                        flexShrink: '0',
-                        padding: '0',
-                        background: `${c_d}`,
-                        transition: 'background .2s',
-                      }}
-                    >
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: '2px',
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '13px',
-                          background: '#FFFFFF',
-                          left: `${x_d}`,
-                          transition: 'left .2s',
-                        }}
-                      ></span>
-                    </button>
-                  </div>
-                </div>
+                <h2 className={styles.s27}>{selectedNotice.title}</h2>
+                <p className={styles.s40}>
+                  {selectedNotice.channel} · {selectedNotice.subtitle}
+                </p>
+                <p className={styles.s39}>{selectedNotice.template}</p>
+                <p className={styles.s40}>
+                  Los textos de WhatsApp se aprueban en Meta; aquí ves cuáles están activos.
+                </p>
               </section>
               <section className={styles.s41}>
                 <div className={styles.s42}>

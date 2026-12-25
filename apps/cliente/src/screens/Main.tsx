@@ -4,12 +4,11 @@ import { BannerCarousel, type BannerSlide, InstalarPwa, useDomixFeedback } from 
 import { useMemo, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { ChevronDown, ScanLine } from 'lucide-react';
-import {
-  img_c43c287c,
-} from '@domix/assets';
+import { img_c43c287c } from '@domix/assets';
 import { usePedidoDraft } from '../lib/pedidoDraft';
 import styles from './Main.module.css';
 import { PideAhora } from '../lib/PideAhora';
+import { esNavidad } from '../lib/navidad';
 
 export function Main() {
   const { openModal, toast } = useDomixFeedback();
@@ -31,6 +30,21 @@ export function Main() {
 
   const bannerSlides: readonly BannerSlide[] = useMemo(
     () => [
+      ...(esNavidad()
+        ? [
+            {
+              id: 'navidad',
+              badge: 'Navidad Domix',
+              title: 'Tu regalo llega hoy',
+              subtitle: 'Lo recogemos y lo entregamos por ti.',
+              ctaText: 'Enviar un regalo',
+              gradient: '#111111',
+              imageUrl: '/video/navidad.webp',
+              videoUrl: '/video/navidad.mp4',
+              onActivate: () => navigate('/pedir?tipo=domicilio'),
+            },
+          ]
+        : []),
       {
         id: 'promo-domicilios',
         badge: 'Domicilios Express',
@@ -133,11 +147,14 @@ export function Main() {
   return (
     <>
       <div className={styles.s1}>
+        <h1 className="solo-lectores">Domicilios y mensajería en Buenaventura y Cali</h1>
         <div className={styles.s2}>
           <header className={styles.s3}>
             <span className={styles.s4}>{iniciales}</span>
             <button type="button" onClick={openLocationPicker} className={styles.s5}>
-              <span className={styles.s6}>{nombre ? `Hola, ${nombre}` : 'Hola'} · {city}</span>
+              <span className={styles.s6}>
+                {nombre ? `Hola, ${nombre}` : 'Hola'} · {city}
+              </span>
               <span className={styles.s7}>
                 {`${address} `}
                 <ChevronDown

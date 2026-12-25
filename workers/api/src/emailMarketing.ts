@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { puedeEnviarCorreos } from './emailSequences';
 import { escapeHtml, sendResendEmail } from './supabaseRest';
 
 export type MarketingTemplateId =
@@ -150,10 +151,22 @@ export function buildMarketingEmail(
           subtitle:
             'En Domix conservas el 60% de cada domicilio, mandado y entrega masiva que completes en Buenaventura.',
           contentRowsHtml:
-            calloutBox('Tu comisión', '60% para ti · 40% plataforma', 'Liquidación clara desde tu billetera en la app.') +
+            calloutBox(
+              'Tu comisión',
+              '60% para ti · 40% plataforma',
+              'Liquidación clara desde tu billetera en la app.',
+            ) +
             twoColCards(
-              { tag: 'Paso 1', title: 'Sube tus documentos', desc: 'Cédula, licencia, SOAT y tecnomecánica vigente.' },
-              { tag: 'Paso 2', title: 'Activa Mi Cabina', desc: 'Recibe servicios en vivo apenas seas aprobado.' },
+              {
+                tag: 'Paso 1',
+                title: 'Sube tus documentos',
+                desc: 'Cédula, licencia, SOAT y tecnomecánica vigente.',
+              },
+              {
+                tag: 'Paso 2',
+                title: 'Activa Mi Cabina',
+                desc: 'Recibe servicios en vivo apenas seas aprobado.',
+              },
             ),
           ctaLabel: 'Ir a Domix Conductores',
           ctaUrl: 'https://app.domixmensajeria.com',
@@ -172,10 +185,22 @@ export function buildMarketingEmail(
           subtitle:
             'Los conductores de placa blanca conservan el 90% de cada puesto y encomienda en el corredor Buenaventura ⇄ Cali.',
           contentRowsHtml:
-            calloutBox('Corredor activo', '90% para ti · $63.000 por puesto', 'Sin intermediarios innecesarios y con pasajeros verificados.') +
+            calloutBox(
+              'Corredor activo',
+              '90% para ti · $63.000 por puesto',
+              'Sin intermediarios innecesarios y con pasajeros verificados.',
+            ) +
             twoColCards(
-              { tag: 'Viajes', title: 'Publica tus horarios', desc: 'Controla tus puestos disponibles en tiempo real.' },
-              { tag: 'Carga', title: 'Suma encomiendas', desc: 'Aprovecha el espacio libre de tu baúl.' },
+              {
+                tag: 'Viajes',
+                title: 'Publica tus horarios',
+                desc: 'Controla tus puestos disponibles en tiempo real.',
+              },
+              {
+                tag: 'Carga',
+                title: 'Suma encomiendas',
+                desc: 'Aprovecha el espacio libre de tu baúl.',
+              },
             ),
           ctaLabel: 'Completar mi perfil',
           ctaUrl: 'https://app.domixmensajeria.com',
@@ -195,10 +220,22 @@ export function buildMarketingEmail(
             'Centraliza tu inventario, despacha lotes masivos en una sola ruta y haz seguimiento GPS en vivo desde tu panel.',
           contentRowsHtml:
             twoColCards(
-              { tag: 'Masiva', title: 'Desde $4.000 / punto', desc: 'De 1 a 60 entregas programadas hoy o mañana.' },
-              { tag: 'Bodega', title: '3 niveles B2B', desc: 'Almacenamiento desde $1.000 por unidad al mes.' },
+              {
+                tag: 'Masiva',
+                title: 'Desde $4.000 / punto',
+                desc: 'De 1 a 60 entregas programadas hoy o mañana.',
+              },
+              {
+                tag: 'Bodega',
+                title: '3 niveles B2B',
+                desc: 'Almacenamiento desde $1.000 por unidad al mes.',
+              },
             ) +
-            calloutBox('Control total', 'Panel GPS + Recaudo Claro', 'Ideal para e-commerce, farmacias, restaurantes y distribuidoras.'),
+            calloutBox(
+              'Control total',
+              'Panel GPS + Recaudo Claro',
+              'Ideal para e-commerce, farmacias, restaurantes y distribuidoras.',
+            ),
           ctaLabel: 'Abrir Domix para Negocios',
           ctaUrl: 'https://negocios.domixmensajeria.com',
         }),
@@ -214,11 +251,18 @@ export function buildMarketingEmail(
           heroAlt: 'Servicio completado Domix',
           title: `¡Gracias por usar Domix, ${saludo}!`,
           subtitle: `Tu servicio ${opts?.codigo ? `(${opts.codigo})` : ''} se completó con éxito.`,
-          contentRowsHtml:
-            twoColCards(
-              { tag: 'Ruta', title: opts?.ruta || 'Buenaventura', desc: 'Entrega verificada con seguimiento en vivo.' },
-              { tag: 'Total pagado', title: opts?.valor || '$8.000', desc: 'Sumaste 1% en Puntos Domix a tu billetera.' },
-            ),
+          contentRowsHtml: twoColCards(
+            {
+              tag: 'Ruta',
+              title: opts?.ruta || 'Buenaventura',
+              desc: 'Entrega verificada con seguimiento en vivo.',
+            },
+            {
+              tag: 'Total pagado',
+              title: opts?.valor || '$8.000',
+              desc: 'Sumaste 1% en Puntos Domix a tu billetera.',
+            },
+          ),
           ctaLabel: 'Ver en Actividad',
           ctaUrl: 'https://domixmensajeria.com/pedidos',
         }),
@@ -229,7 +273,8 @@ export function buildMarketingEmail(
       return {
         subject: `¡Bienvenido a Domix, ${saludo}! Buenaventura ⇄ Cali en un toque`,
         html: shellEmail({
-          preheader: 'Domicilios, mandados, viajes a Cali y distribución masiva con 1% de cashback.',
+          preheader:
+            'Domicilios, mandados, viajes a Cali y distribución masiva con 1% de cashback.',
           eyebrow: 'Bienvenido',
           heroImg: 'https://domixmensajeria.com/og-v2.jpg',
           heroAlt: 'Domix Mensajería y Logística',
@@ -238,14 +283,34 @@ export function buildMarketingEmail(
             'Ya tienes acceso a toda la red Domix en Buenaventura y Cali. Pide en segundos, paga con saldo o tarjeta y sigue cada movimiento en vivo.',
           contentRowsHtml:
             twoColCards(
-              { tag: 'Desde $6.000', title: 'Domicilios', desc: 'Comida, farmacia y entregas rápidas puerta a puerta.' },
-              { tag: 'Desde $5.000', title: 'Mandados', desc: 'Compras, filas y diligencias hechas por ti.' },
+              {
+                tag: 'Desde $6.000',
+                title: 'Domicilios',
+                desc: 'Comida, farmacia y entregas rápidas puerta a puerta.',
+              },
+              {
+                tag: 'Desde $5.000',
+                title: 'Mandados',
+                desc: 'Compras, filas y diligencias hechas por ti.',
+              },
             ) +
             twoColCards(
-              { tag: '$70.000 / puesto', title: 'Viajes a Cali', desc: 'Vehículos placa blanca cómodos y seguros.' },
-              { tag: 'Desde $4.000', title: 'Distribución', desc: 'Rutas masivas y bodega B2B para tu negocio.' },
+              {
+                tag: '$70.000 / puesto',
+                title: 'Viajes a Cali',
+                desc: 'Vehículos placa blanca cómodos y seguros.',
+              },
+              {
+                tag: 'Desde $4.000',
+                title: 'Distribución',
+                desc: 'Rutas masivas y bodega B2B para tu negocio.',
+              },
             ) +
-            calloutBox('Beneficio exclusivo', 'Puntos Domix · 1% Cashback', '1 punto por cada $2.000 · vigentes por 60 días.'),
+            calloutBox(
+              'Beneficio exclusivo',
+              'Puntos Domix · 1% Cashback',
+              '1 punto por cada $2.000 · vigentes por 60 días.',
+            ),
           ctaLabel: 'Pedir mi primer servicio',
           ctaUrl: 'https://domixmensajeria.com',
         }),
@@ -271,6 +336,9 @@ const MarketingSchema = z.object({
 export const emailMarketingRoutes = new Hono<{ Bindings: Env }>();
 
 emailMarketingRoutes.post('/api/emails/marketing', async (c) => {
+  if (!(await puedeEnviarCorreos(c.env, c.req.raw.headers))) {
+    return c.json({ ok: false, error: 'no_autorizado' }, 401);
+  }
   const parsed = MarketingSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ ok: false, error: 'datos_invalidos' }, 400);
   const { email, template, ...opts } = parsed.data;

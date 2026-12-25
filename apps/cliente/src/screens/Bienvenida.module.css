@@ -186,3 +186,38 @@
   color: #46556a;
   text-decoration: none;
 }
+
+/* Tablet y computador: foto a un lado, mensaje al otro. */
+@media (min-width: 768px) and (min-height: 500px) {
+  .s1.s1.s1 {
+    display: grid !important;
+    grid-template-columns: 1.1fr 1fr;
+    height: min(var(--alto-util, 100dvh), 640px) !important;
+    min-height: 440px !important;
+  }
+  .s2 {
+    position: static !important;
+    height: 100% !important;
+    min-height: 0;
+    object-position: 40% 20%;
+  }
+  .s3,
+  .s13 {
+    display: none;
+  }
+  .s6 {
+    top: auto;
+    bottom: 24px;
+    left: 24px;
+    right: calc(47.6% + 24px);
+    padding: 10px 14px;
+  }
+  .s14 {
+    position: static;
+    align-self: center;
+    padding: 24px clamp(24px, 4vw, 56px);
+  }
+  .s15 {
+    font-size: clamp(30px, 3.4vw, 46px);
+  }
+}

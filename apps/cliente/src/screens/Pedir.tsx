@@ -15,7 +15,7 @@ import { MapaDomix, useDomixFeedback, type MapaPunto } from '@domix/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowLeft, ArrowUpDown, Clock, LocateFixed, MapPin, Star, Zap } from 'lucide-react';
-import { pide_caja, pide_carrito, pide_mano, pide_moto } from '@domix/assets';
+import { ico_envios, ico_mandados, ico_mensajeria, ico_domicilios } from '@domix/assets';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { PedidoActivo } from '../lib/pedidoActivo';
 import { cotizarDraft, usePedidoDraft } from '../lib/pedidoDraft';
@@ -28,16 +28,16 @@ const SERVICIOS: Array<{ id: ServiceType; nombre: string; detalle: string; img: 
     id: 'domicilio',
     nombre: 'Domicilio',
     detalle: 'Comidas, farmacia y paquetes cortos',
-    img: pide_moto,
+    img: ico_domicilios,
   },
   {
     id: 'mensajeria',
     nombre: 'Mensajería',
     detalle: 'Sobres, firmas y diligencias',
-    img: pide_mano,
+    img: ico_mensajeria,
   },
-  { id: 'mandado', nombre: 'Mandado', detalle: 'Compramos o hacemos la fila', img: pide_carrito },
-  { id: 'encomienda', nombre: 'Paquete', detalle: 'Cajas medianas', img: pide_caja },
+  { id: 'mandado', nombre: 'Mandado', detalle: 'Compramos o hacemos la fila', img: ico_mandados },
+  { id: 'encomienda', nombre: 'Paquete', detalle: 'Cajas medianas', img: ico_envios },
 ];
 
 const DESTACADOS: Record<CiudadDomix, string[]> = {
