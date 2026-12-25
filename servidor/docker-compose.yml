@@ -625,6 +625,8 @@ services:
       PGDATABASE: ${POSTGRES_DB}
       PGUSER: supabase_admin
       PGPASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      disable: true
     entrypoint: ["bash", "/domix/aplicar.sh"]
 
   # Copia diaria de la base y los documentos; guarda 14 días.
@@ -639,6 +641,8 @@ services:
       - domix-respaldos:/respaldos
       - storage-data:/archivos:ro
     environment: *pg
+    healthcheck:
+      disable: true
     entrypoint: ["bash", "/domix/respaldo.sh"]
 
 # Los datos viven en volúmenes con nombre: cambiar el origen del servicio ya no los borra.
