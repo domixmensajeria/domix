@@ -27,3 +27,6 @@ client_secret*.json
 .inalambria-token*
 .google-secret*
 .vapid*
+
+# Firma de la app Android: nunca se publica
+.android/
