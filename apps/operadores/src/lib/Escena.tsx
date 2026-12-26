@@ -51,6 +51,12 @@ const ESCENAS = {
   ],
 } satisfies Record<string, readonly [Toma, Toma, Toma]>;
 
+/** La misma foto a 1080 px para pantallas grandes. */
+export const alta = (f: string) =>
+  /camioneta$|negocio-abierto|paga-facil|pide-todo/.test(f)
+    ? undefined
+    : `/fotos/${f}.webp 731w, /fotos/hd/${f}.webp 1080w`;
+
 /**
  * Banner sin texto que llena el espacio libre: en angosto las fotos se turnan con un paneo lento y en
  * ancho se ven las tres. `grande` lo deja solo para computador, donde la página en celular ya va llena.
@@ -63,6 +69,8 @@ export function Escena({ de, grande }: { de: keyof typeof ESCENAS; grande?: bool
           <span key={foto}>
             <img
               src={`/fotos/${foto}.webp`}
+              srcSet={alta(foto)}
+              sizes="(min-width: 960px) 36vw, 100vw"
               alt=""
               loading={i ? 'lazy' : 'eager'}
               decoding="async"

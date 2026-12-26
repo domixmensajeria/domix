@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { screenRoutes } from './screen-routes';
-import { iniciarIdioma } from './lib/idioma';
+import { iniciarIdioma } from '@domix/ui/idioma';
 import './lib/imagenes';
 
 const root = document.getElementById('root');
@@ -17,7 +17,7 @@ montarCon(screenRoutes, location.pathname, () =>
   ),
 );
 
-iniciarIdioma();
+iniciarIdioma(() => import('./lib/en'));
 
 // Revisa si hay versión nueva al volver a la pestaña y cada 30 minutos.
 if ('serviceWorker' in navigator) {

@@ -653,14 +653,14 @@ input::placeholder {
   }
   .lado {
     grid-column: 2;
-    padding: 14px clamp(24px, 2.6vw, 44px) 28px;
+    padding: 14px clamp(24px, 2.6vw, 44px) 110px;
   }
   .cuerpo[data-centro] {
     align-items: flex-start;
     text-align: left;
   }
   .info {
-    inset: 40px 44px 40px;
+    inset: 40px 44px 106px;
   }
   .ruta {
     flex-direction: row;
@@ -685,7 +685,7 @@ input::placeholder {
     font-size: clamp(24px, 2.4vw, 36px);
   }
   .trayecto {
-    inset: auto 48px 44px;
+    inset: auto 48px 110px;
     font-size: 24px;
     letter-spacing: -0.04em;
   }
@@ -701,29 +701,10 @@ input::placeholder {
   .hueco {
     width: auto;
   }
-  .principal {
-    display: block;
-    height: 52px;
-    margin-top: 22px;
-    flex: none;
-    border: 0;
-    border-radius: 26px;
-    background: var(--dx-boton);
-    color: var(--dx-boton-texto);
-    font: inherit;
-    font-size: 15.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .principal:disabled {
-    background: var(--dx-sup2);
-    color: var(--dx-suave);
-    cursor: default;
-  }
 }
 @media (min-width: 768px) and (max-width: 959px) {
   .info {
-    inset: 32px 0 40px 28px;
+    inset: 32px 0 106px 28px;
   }
   .ruta {
     flex-direction: column;

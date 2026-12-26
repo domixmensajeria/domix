@@ -1,9 +1,20 @@
-import { ico_distribucion, ico_domicilios, ico_mandados, ico_viajes } from '@domix/assets';
-import { BUENAVENTURA, buscarDirecciones, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
-import { BuscadorDireccion, MapaDomix } from '@domix/ui';
-import { ArrowDownUp, ArrowRight } from 'lucide-react';
+import {
+  domix_logo_blanco,
+  ico_distribucion,
+  ico_domicilios,
+  ico_mandados,
+  ico_viajes,
+} from '@domix/assets';
+import { buscarDirecciones } from '@domix/api';
+import { appUrl } from '@domix/core/links';
+import { BannerCarousel, BuscadorDireccion } from '@domix/ui';
+import { IconoVivo } from '@domix/ui/icono-vivo';
+import { BannerTrabaja, FotoHd, PieDomix } from '@domix/ui/sitio';
+import { ArrowDownUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { Ajustes } from '../lib/Ajustes';
+import { useNovedades } from '../lib/novedades';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { usePedidoDraft, type PuntoPedido } from '../lib/pedidoDraft';
 import styles from './WebInicio.module.css';
@@ -20,6 +31,7 @@ const SERVICIOS = [
     id: 'mandado',
     nombre: 'Mandados',
     img: ico_mandados,
+    vivo: 'mandados',
     ruta: '/pedir?tipo=mandado',
     precio: '$5.000',
   },
@@ -28,8 +40,54 @@ const SERVICIOS = [
     id: 'masiva',
     nombre: 'Distribución',
     img: ico_distribucion,
+    vivo: 'distribucion',
     ruta: '/masiva',
     precio: '$4.000',
+  },
+] as const;
+
+const ACCION = {
+  domicilio: 'Pedir domicilio',
+  mandado: 'Pedir mandado',
+  cali: 'Ver salidas',
+  masiva: 'Programar entregas',
+} as const;
+
+const PIE = [
+  {
+    titulo: 'Servicios',
+    enlaces: [
+      ['Domicilios', '/pedir?tipo=domicilio'],
+      ['Mandados', '/pedir?tipo=mandado'],
+      ['Viajes a Cali', '/cali'],
+      ['Paquetes a Cali', '/cali/encomienda'],
+    ],
+  },
+  {
+    titulo: 'Negocios',
+    enlaces: [
+      ['Domix para negocios', appUrl('negocios', '/')],
+      ['Entrega masiva', '/masiva'],
+      ['Bodega y logística', '/logistica'],
+    ],
+  },
+  {
+    titulo: 'Tu cuenta',
+    enlaces: [
+      ['Actividad', '/pedidos'],
+      ['Recargar saldo', '/recargar'],
+      ['Soporte', '/soporte'],
+      ['Trabaja con Domix', appUrl('negocios', '/trabaja')],
+    ],
+  },
+  {
+    titulo: 'Legal',
+    enlaces: [
+      ['Términos', '/terminos'],
+      ['Privacidad', '/privacidad'],
+      ['Devoluciones', '/legal/reembolsos'],
+      ['Mis datos', '/legal/mis-datos'],
+    ],
   },
 ] as const;
 
@@ -38,25 +96,29 @@ const MAS = [
     a: '/cali/encomienda',
     titulo: 'Paquetes a Cali',
     texto: 'Desde $26.000, sale todos los días',
-    foto: '/intro/van.webp',
+    foto: '/intro/van',
+    foco: '50% 56%',
   },
   {
     a: '/logistica',
     titulo: 'Bodega y logística',
     texto: 'Desde $1.000 por unidad al mes',
-    foto: '/portadas/bodega-b2b.webp',
+    foto: '/intro/bodega',
+    foco: '50% 16%',
   },
   {
     a: '/pedidos',
     titulo: 'Sigue tu pedido',
     texto: 'Mapa en vivo y PIN de entrega',
-    foto: '/portadas/domicilios.webp',
+    foto: '/intro/reparto',
+    foco: '50% 24%',
   },
 ];
 
-/** Inicio PRO en desktop, laptop y tablet: mapa grande a la izquierda + cotizador y servicios a la derecha. */
+/** Inicio PRO en desktop, laptop y tablet: novedades en movimiento a la izquierda; cotizador y servicios a la derecha. */
 export function WebInicio() {
   const navigate = useNavigate();
+  const novedades = useNovedades(true);
   const [activo, setActivo] = useState<(typeof SERVICIOS)[number]['id']>('domicilio');
   const [draft, update] = usePedidoDraft();
   const [ciudad, setCiudad] = useState(() => localStorage.getItem('domix_city') ?? 'Buenaventura');
@@ -133,18 +195,8 @@ export function WebInicio() {
   return (
     <main className={styles.inicio}>
       <section className={styles.hero}>
-        <div className={styles.mapaCard} aria-label="Mapa de cobertura Domix en Buenaventura">
-          <MapaDomix tileUrl={TILE_URL} center={BUENAVENTURA} zoom={13} bounds={COBERTURA_BOUNDS} />
-          <div className={styles.mapaInfo}>
-            <div>
-              <span>Cobertura</span>
-              <b>Buenaventura ⇄ Cali</b>
-            </div>
-            <div>
-              <span>Desde</span>
-              <b>{actual.precio}</b>
-            </div>
-          </div>
+        <div className={styles.vitrina}>
+          <BannerCarousel ariaLabel="Novedades" slides={novedades} />
         </div>
 
         <div className={styles.der}>
@@ -169,8 +221,15 @@ export function WebInicio() {
                     setAviso(null);
                   }}
                 >
-                  <img src={s.img} alt="" />
+                  <span className={styles.icono}>
+                    {'vivo' in s ? (
+                      <IconoVivo cual={s.vivo} img={s.img} />
+                    ) : (
+                      <img src={s.img} alt="" />
+                    )}
+                  </span>
                   <b>{s.nombre}</b>
+                  <small>{s.precio}</small>
                 </button>
               );
             })}
@@ -223,32 +282,37 @@ export function WebInicio() {
               {aviso}
             </p>
           ) : null}
-
-          <button
-            type="button"
-            className={styles.cta}
-            disabled={ocupado}
-            onClick={() => void continuar()}
-          >
-            <span>
-              {actual.nombre} desde {actual.precio}
-            </span>
-            <ArrowRight size={18} aria-hidden="true" />
-          </button>
         </div>
       </section>
 
       <div className={styles.mas}>
         {MAS.map((m) => (
           <Link key={m.a} to={m.a}>
-            <img src={m.foto} alt="" />
+            <FotoHd foto={m.foto} foco={m.foco} ancho="(min-width: 960px) 34vw, 100vw" />
             <b>{m.titulo}</b>
             <span>{m.texto}</span>
           </Link>
         ))}
       </div>
 
-      <BarraFlotante lado />
+      <section className={styles.trabaja}>
+        <BannerTrabaja href={appUrl('negocios', '/trabaja')} carpeta="/intro" />
+      </section>
+      <BarraFlotante
+        accion={{
+          texto: ocupado ? 'Un momento…' : ACCION[activo],
+          onClick: () => void continuar(),
+          disabled: ocupado,
+        }}
+      />
+      <div className={styles.pie}>
+        <PieDomix
+          logo={domix_logo_blanco}
+          desde="domixmensajeria.com"
+          columnas={PIE}
+          ajustes={<Ajustes />}
+        />
+      </div>
     </main>
   );
 }

@@ -251,7 +251,7 @@ export function Logistica() {
           <MessageCircle size={20} aria-hidden="true" />
         </button>
       </main>
-      <BarraFlotante enPagina={false} accion={{ texto: 'Cotizar bodega', onClick: cotizar }} />
+      <BarraFlotante accion={{ texto: 'Cotizar bodega', onClick: cotizar }} />
     </div>
   );
 }

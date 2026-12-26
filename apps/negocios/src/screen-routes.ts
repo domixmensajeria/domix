@@ -5,6 +5,10 @@ export const Landing = perezosa(() =>
   import('./screens/Landing').then((m) => ({ default: m.Landing })),
 );
 
+export const Trabaja = perezosa(() =>
+  import('./screens/Trabaja').then((m) => ({ default: m.Trabaja })),
+);
+
 export interface ScreenRoute {
   readonly path: string;
   readonly Component: Pantalla;
@@ -13,4 +17,5 @@ export interface ScreenRoute {
 
 export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/', Component: Landing, layout: 'desktop' },
+  { path: '/trabaja', Component: Trabaja, layout: 'desktop' },
 ];

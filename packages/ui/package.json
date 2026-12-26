@@ -8,6 +8,9 @@
     "./global.css": "./src/global.css",
     "./acceso": "./src/AccesoDividido.tsx",
     "./seo": "./src/seo.ts",
+    "./sitio": "./src/Sitio.tsx",
+    "./idioma": "./src/idioma.ts",
+    "./icono-vivo": "./src/IconoVivo.tsx",
     "./medios": "./src/MediosPago.tsx",
     "./chat": "./src/Chat.tsx",
     "./soporte": "./src/Soporte.tsx"

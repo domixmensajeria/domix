@@ -416,7 +416,7 @@ export function Seguimiento() {
             </section>
           ) : null}
         </div>
-        <BarraFlotante enPagina={!hayRepartidor} {...(accion ? { accion } : {})} />
+        <BarraFlotante {...(accion ? { accion } : {})} />
       </div>
     </div>
   );

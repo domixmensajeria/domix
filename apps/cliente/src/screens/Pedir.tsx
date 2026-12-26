@@ -523,11 +523,10 @@ export function Pedir() {
               : 'Calculando…'}
         </button>
       </section>
-      {editando ? null : paso === 1 ? (
-        <BarraFlotante lado accion={accion} />
+      {editando && !window.matchMedia('(min-width: 768px)').matches ? null : paso === 1 ? (
+        <BarraFlotante accion={accion} />
       ) : (
         <BarraFlotante
-          lado
           accion={accion}
           resumen={{
             titulo: listo ? copFormatter(cot.total) : '…',

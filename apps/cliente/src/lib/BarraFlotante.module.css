@@ -112,13 +112,43 @@
   height: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
 }
 
-/* En tablet y computador manda la barra de arriba. */
+.barra a[data-grande] {
+  display: none;
+}
 @media (min-width: 768px) and (min-height: 500px) {
   .barra {
-    display: none;
+    width: auto;
+    min-width: 372px;
+    height: 66px;
+    padding: 7px;
+    border-radius: 33px;
+  }
+  .barra a,
+  .barra a[data-grande] {
+    display: grid;
+    width: 60px;
+    height: 52px;
+    border-radius: 26px;
+  }
+  .barra a:hover {
+    background: var(--dx-sup2);
+    color: var(--dx-tinta);
+  }
+  .barra a i {
+    right: 16px;
+  }
+  .accion {
+    min-width: 190px;
+    height: 52px;
+    border-radius: 26px;
+    padding: 0 26px;
+    font-size: 15.5px;
+  }
+  .resumen {
+    padding: 0 22px 0 20px;
   }
   .espacio {
-    height: 40px;
+    height: 104px;
   }
 }
 @keyframes pulso {

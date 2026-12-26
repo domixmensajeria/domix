@@ -1,7 +1,7 @@
 import { copFormatter } from '@domix/core/format';
 import { liquidacionPuestoCali, PRECIO_PUESTO_REFERENCIA } from '@domix/core/pricing';
 import { Link } from 'react-router';
-import { Escena } from '../lib/Escena';
+import { alta, Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { Marco } from '../lib/Marco';
 import { cuentas, type SalidaConductor, useMisSalidas } from '../lib/placa';
@@ -30,7 +30,13 @@ export function PlacaLiquidacion() {
         <div className={s.dos}>
           <div className={s.col}>
             <section className={`${s.foto} ${c.saldo}`}>
-              <img src="/fotos/carretera.webp" alt="" style={{ objectPosition: '50% 42%' }} />
+              <img
+                src="/fotos/carretera.webp"
+                srcSet={alta('carretera')}
+                sizes="(min-width: 960px) 60vw, 100vw"
+                alt=""
+                style={{ objectPosition: '50% 42%' }}
+              />
               <span>Domix te envía</span>
               <div className={s.cifra}>{datos ? copFormatter(porEnviar) : '—'}</div>
               <p>a tu cuenta, entre 24 y 48 horas después del viaje</p>

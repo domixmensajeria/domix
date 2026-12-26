@@ -4,6 +4,7 @@ import { normTel } from '@domix/core';
 import { Soporte } from '@domix/ui/soporte';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { BarraFlotante } from '../lib/BarraFlotante';
 import { Ajustes } from '../lib/Ajustes';
 import { useClientSession } from '../lib/ClientSessionProvider';
 import { casosGuardados, guardarClaveCaso, llaveDe } from '../lib/llaves';
@@ -43,29 +44,32 @@ export function Ayuda() {
   const nombre = localStorage.getItem('domix_cliente_nombre') ?? '';
   const telefono = session.phone ?? localStorage.getItem('domix_cliente_phone') ?? '';
   return (
-    <Soporte
-      casos={casos}
-      persona={session.verified && nombre ? null : { nombre, telefono }}
-      extra={<Ajustes movil />}
-      onVolver={() => navigate('/')}
-      onAbrir={(c) => navigate(`/chat/S:${c}`)}
-      onCrear={async (c) => {
-        const { data, error } = await soporteCrear({
-          ...c,
-          nombre: c.nombre || nombre,
-          telefono: normTel(c.telefono || telefono),
-        });
-        if (error || !data?.ok || !data.codigo)
-          return data?.error ?? 'No pudimos enviarlo. Revisa tu internet e intenta otra vez.';
-        if (data.clave) guardarClaveCaso(data.codigo, data.clave);
-        const codigo = data.codigo;
-        if ('Notification' in window)
-          void Notification.requestPermission().then((p) =>
-            p === 'granted' ? suscribirPush([codigo]) : undefined,
-          );
-        void navigate(`/chat/S:${codigo}`);
-        return null;
-      }}
-    />
+    <>
+      <Soporte
+        casos={casos}
+        persona={session.verified && nombre ? null : { nombre, telefono }}
+        extra={<Ajustes movil />}
+        onVolver={() => navigate('/')}
+        onAbrir={(c) => navigate(`/chat/S:${c}`)}
+        onCrear={async (c) => {
+          const { data, error } = await soporteCrear({
+            ...c,
+            nombre: c.nombre || nombre,
+            telefono: normTel(c.telefono || telefono),
+          });
+          if (error || !data?.ok || !data.codigo)
+            return data?.error ?? 'No pudimos enviarlo. Revisa tu internet e intenta otra vez.';
+          if (data.clave) guardarClaveCaso(data.codigo, data.clave);
+          const codigo = data.codigo;
+          if ('Notification' in window)
+            void Notification.requestPermission().then((p) =>
+              p === 'granted' ? suscribirPush([codigo]) : undefined,
+            );
+          void navigate(`/chat/S:${codigo}`);
+          return null;
+        }}
+      />
+      <BarraFlotante />
+    </>
   );
 }

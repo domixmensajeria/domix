@@ -1,9 +1,17 @@
-import { ico_envios, ico_viajes, ico_pedidos, ico_domicilios, ico_mensajeria } from '@domix/assets';
+import {
+  ico_distribucion,
+  ico_mandados,
+  ico_envios,
+  ico_viajes,
+  ico_pedidos,
+  ico_domicilios,
+  ico_mensajeria,
+} from '@domix/assets';
 import { VideoAmbiente } from '@domix/ui';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { BarraFlotante } from '../lib/BarraFlotante';
-import { IconoVivo } from '../lib/IconoVivo';
+import { IconoVivo } from '@domix/ui/icono-vivo';
 import { Ajustes } from '../lib/Ajustes';
 import styles from './Servicios.module.css';
 
@@ -20,6 +28,7 @@ const LISTA = [
     n: 'Mandados',
     d: 'Filas, pagos y vueltas',
     p: '$5.000',
+    img: ico_mandados,
     vivo: 'mandados',
   },
   {
@@ -42,6 +51,7 @@ const LISTA = [
     n: 'Distribución',
     d: 'Muchas entregas juntas',
     p: '$4.000',
+    img: ico_distribucion,
     vivo: 'distribucion',
   },
   { a: '/logistica', n: 'Bodega', d: 'Guarda y despacha', p: '$1.000', img: ico_pedidos },
@@ -68,7 +78,9 @@ export function Servicios() {
             <em>
               Desde {s.p} <ArrowUpRight size={14} aria-hidden="true" />
             </em>
-            <span>{'vivo' in s ? <IconoVivo cual={s.vivo} /> : <img src={s.img} alt="" />}</span>
+            <span>
+              {'vivo' in s ? <IconoVivo cual={s.vivo} img={s.img} /> : <img src={s.img} alt="" />}
+            </span>
           </Link>
         ))}
       </div>

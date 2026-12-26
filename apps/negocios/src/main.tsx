@@ -1,5 +1,6 @@
 import '@domix/ui/global.css';
 import { montarCon } from '@domix/ui';
+import { iniciarIdioma } from '@domix/ui/idioma';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -14,3 +15,4 @@ montarCon(screenRoutes, location.pathname, () =>
     </StrictMode>,
   ),
 );
+iniciarIdioma(() => import('./en'));

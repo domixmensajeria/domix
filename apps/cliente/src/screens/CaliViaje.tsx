@@ -723,10 +723,9 @@ export function CaliViaje() {
           </button>
         )}
         {aviso ? (
-          <BarraFlotante lado accion={{ texto: 'Ver salidas', onClick: cerrar }} />
+          <BarraFlotante accion={{ texto: 'Ver salidas', onClick: cerrar }} />
         ) : (
           <BarraFlotante
-            lado
             accion={accion}
             resumen={
               pideAviso

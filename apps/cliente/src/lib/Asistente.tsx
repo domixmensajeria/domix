@@ -74,7 +74,7 @@ export function Asistente({
           </button>
         </div>
       </form>
-      <BarraFlotante accion={accion} resumen={resumen} enPagina={false} />
+      <BarraFlotante accion={accion} resumen={resumen} />
     </div>
   );
 }

@@ -7,29 +7,53 @@ import {
   PRECIO_PUESTO_REFERENCIA,
   cotizarMasiva,
 } from '@domix/core';
-import { appUrl } from '@domix/core/links';
-import { img_d1b9d809 } from '@domix/assets';
-import { trackDomixEvent, trackWhatsAppClick } from '@domix/ui';
+import { ico_distribucion, ico_domicilios, ico_mandados, ico_viajes } from '@domix/assets';
+import { trackDomixEvent, VideoAmbiente } from '@domix/ui';
+import { IconoVivo } from '@domix/ui/icono-vivo';
 import { LogosPago } from '@domix/ui/medios';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Boxes,
-  Calculator,
-  House,
-  MessageCircle,
-  Moon,
-  Plus,
-  Sun,
-} from 'lucide-react';
+import { BannerTrabaja, BotonWhatsApp, FotoHd, Triptico, type Toma } from '@domix/ui/sitio';
+import { ArrowRight, ArrowUpRight, Bike, Boxes, Calculator, Plus, Warehouse } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import s from './Landing.module.css';
-import { Pie } from './Pie';
+import { Barra, BotonAsesor, ir, Pie, SITIO, Tope } from '../lib';
 
-const WA =
-  'https://wa.me/573157924906?text=Hola%20Domix%2C%20quiero%20cotizar%20env%C3%ADos%20para%20mi%20negocio';
 const cali = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
 const cop = copFormatter;
+
+/** Hasta el 6 de enero la portada es navideña; después vuelve sola a la normal. */
+const hoy = new Date();
+const navidad = hoy.getMonth() === 11 || (hoy.getMonth() === 0 && hoy.getDate() <= 6);
+const PORTADA: Toma[] = [
+  { foto: '/fotos/equipo', foco: '50% 38%' },
+  navidad
+    ? { foto: '/video/navidad', video: '/video/navidad.mp4', foco: '50% 40%' }
+    : { foto: '/fotos/entrega-puerta', foco: '50% 24%' },
+  { foto: '/fotos/reparto', foco: '50% 20%' },
+];
+
+const SERVICIOS = [
+  {
+    nombre: 'Domicilios',
+    precio: `Desde ${cop(DEFAULT_PER_SERVICE.domicilio.baseFare)}`,
+    img: ico_domicilios,
+    ruta: '/pedir?tipo=domicilio',
+  },
+  {
+    nombre: 'Mandados',
+    precio: `Base ${cop(DEFAULT_PER_SERVICE.mandado.baseFare)}`,
+    img: ico_mandados,
+    vivo: 'mandados',
+    ruta: '/pedir?tipo=mandado',
+  },
+  { nombre: 'Viajes a Cali', precio: `Desde ${cop(cali.precio)}`, img: ico_viajes, ruta: '/cali' },
+  {
+    nombre: 'Distribución',
+    precio: 'Desde $4.000',
+    img: ico_distribucion,
+    vivo: 'distribucion',
+    ruta: '/masiva',
+  },
+] as const;
 
 const NEGOCIOS = [
   {
@@ -98,8 +122,6 @@ const MARCAS = [
   { n: 60, t: '60' },
 ];
 
-const ir = (ruta: string) => appUrl('cliente', ruta);
-
 /** Lleva cualquier código a la app: DX- es un puesto a Cali, el resto son envíos. */
 function irAlCodigo(codigo: string) {
   const c = codigo.trim();
@@ -112,7 +134,6 @@ function irAlCodigo(codigo: string) {
 }
 
 export function Landing() {
-  const [claro, setClaro] = useState(() => document.documentElement.dataset.tema === 'claro');
   const [codigo, setCodigo] = useState('');
   const [modo, setModo] = useState<'envios' | 'bodega'>('envios');
   const [envios, setEnvios] = useState(12);
@@ -124,14 +145,6 @@ export function Landing() {
     despachosEstimados: 0,
     tarifaDomicilioUnitario: 6000,
   });
-  const whatsapp = (section: string) => () =>
-    trackWhatsAppClick({ href: WA, label: 'WhatsApp negocios', section });
-  const cambiarTema = () => {
-    const t = claro ? 'negro' : 'claro';
-    document.documentElement.dataset.tema = t;
-    localStorage.setItem('domix_tema_negocios', t);
-    setClaro(!claro);
-  };
   const rastrear = (e: FormEvent) => {
     e.preventDefault();
     trackDomixEvent({ eventName: 'Search', metadata: { section: 'negocios_rastreo' } });
@@ -140,35 +153,11 @@ export function Landing() {
 
   return (
     <div className={s.web} id="inicio">
-      <header className={s.cabeza}>
-        <a href="#inicio" aria-label="Domix para negocios">
-          <img src={img_d1b9d809} alt="Domix" className={s.logo} />
-        </a>
-        <nav aria-label="Secciones">
-          <a href="#negocios">Servicios</a>
-          <a href="#precios">Precios</a>
-          <a href="#cali">Cali</a>
-          <a href="#trabaja">Trabaja con Domix</a>
-        </nav>
-        <button
-          type="button"
-          onClick={cambiarTema}
-          aria-label={claro ? 'Ver en oscuro' : 'Ver en claro'}
-        >
-          {claro ? <Moon size={18} /> : <Sun size={18} />}
-        </button>
-        <a href={ir('/masiva')} className={s.principal} data-track-event="InitiateCheckout">
-          Programar envíos
-        </a>
-      </header>
+      <Tope />
 
       <div role="main">
         <section className={s.hero}>
-          <img
-            src="/fotos/equipo.webp"
-            alt="Equipo de Domix cargando pedidos"
-            fetchPriority="high"
-          />
+          <Triptico tomas={PORTADA} primera />
           <div>
             <h1>
               Tú vendes.
@@ -197,6 +186,18 @@ export function Landing() {
           </div>
         </section>
 
+        <section className={`${s.seccion} ${s.servicios}`} aria-label="Servicios">
+          {SERVICIOS.map((x) => (
+            <a key={x.nombre} href={ir(x.ruta)}>
+              <span>
+                {'vivo' in x ? <IconoVivo cual={x.vivo} img={x.img} /> : <img src={x.img} alt="" />}
+              </span>
+              <b>{x.nombre}</b>
+              <small>{x.precio}</small>
+            </a>
+          ))}
+        </section>
+
         <section id="negocios" className={s.seccion}>
           <h2>Para cada tipo de negocio</h2>
           <div className={s.negocios}>
@@ -207,12 +208,10 @@ export function Landing() {
                 data-track-event="ViewContent"
                 data-track-label={n.titulo}
               >
-                <img
-                  src={`/fotos/${n.foto}.webp`}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  style={{ objectPosition: n.foco }}
+                <FotoHd
+                  foto={`/fotos/${n.foto}`}
+                  foco={n.foco}
+                  ancho="(min-width: 860px) 640px, 100vw"
                 />
                 <span>
                   <b>{n.titulo}</b>
@@ -229,6 +228,9 @@ export function Landing() {
 
         <section id="precios" className={`${s.seccion} ${s.precios}`}>
           <div>
+            <div className={s.contenedor}>
+              <VideoAmbiente src="/video/contenedor.mp4" foto="/video/contenedor.webp" />
+            </div>
             <h2>Mientras más envías, menos pagas</h2>
             <p>Mueve la barra y mira tu precio. Sin mínimos ni contratos.</p>
             <LogosPago ancho={46} />
@@ -351,7 +353,13 @@ export function Landing() {
         </section>
 
         <section id="cali" className={`${s.seccion} ${s.cali}`}>
-          <img src="/fotos/carretera.webp" alt="" loading="lazy" decoding="async" />
+          <Triptico
+            tomas={[
+              { foto: '/fotos/viajeros', foco: '50% 22%' },
+              { foto: '/fotos/carretera', foco: '50% 42%' },
+              { foto: '/fotos/pasajera', foco: '50% 22%' },
+            ]}
+          />
           <div>
             <h2>Buenaventura y Cali, todos los días</h2>
             <p>Salidas cada 35 minutos en carros placa blanca.</p>
@@ -371,30 +379,7 @@ export function Landing() {
         </section>
 
         <section id="trabaja" className={s.seccion}>
-          <h2>Gana con tu moto o tu carro</h2>
-          <div className={s.trabaja}>
-            {[
-              ['domi-moto', '60%', 'de cada servicio es tuyo', 'Reparto en moto', '55% 26%'],
-              ['van', '90%', 'de cada pasajero es tuyo', 'Conduzco placa blanca', '50% 60%'],
-            ].map(([f, n, t, b, foco]) => (
-              <a key={f} href={appUrl('operadores', '/registro')} data-track-event="Lead">
-                <img
-                  src={`/fotos/${f}.webp`}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  style={{ objectPosition: foco }}
-                />
-                <span>
-                  <strong>{n}</strong>
-                  <small>{t}</small>
-                </span>
-                <em>
-                  {b} <ArrowRight size={17} aria-hidden="true" />
-                </em>
-              </a>
-            ))}
-          </div>
+          <BannerTrabaja href="/trabaja" carpeta="/fotos" />
         </section>
 
         <section className={`${s.seccion} ${s.preguntas}`}>
@@ -417,33 +402,25 @@ export function Landing() {
             <a href={ir('/masiva')} className={s.principal} data-track-event="InitiateCheckout">
               Programar envíos <ArrowRight size={18} aria-hidden="true" />
             </a>
-            <a href={WA} target="_blank" rel="noreferrer" onClick={whatsapp('cierre')}>
-              <MessageCircle size={18} aria-hidden="true" /> Hablar con un asesor
-            </a>
+            <BotonAsesor
+              mensaje={`Hola Domix, les escribo desde ${SITIO}. Quiero cotizar envíos para mi negocio.`}
+            />
           </div>
         </section>
       </div>
-      <Pie />
-      <nav className={s.barra} aria-label="Menú">
-        <a href="#inicio" aria-label="Inicio">
-          <House size={21} strokeWidth={1.8} />
-        </a>
-        <a href="#precios" aria-label="Precios">
-          <Calculator size={21} strokeWidth={1.8} />
-        </a>
-        <a
-          href={WA}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="WhatsApp"
-          onClick={whatsapp('barra')}
-        >
-          <MessageCircle size={21} strokeWidth={1.8} />
-        </a>
-        <a href={ir('/masiva')} className={s.principal} data-track-event="InitiateCheckout">
-          Programar <Boxes size={17} aria-hidden="true" />
-        </a>
-      </nav>
+      <Pie desde={SITIO} />
+      <Barra
+        enlaces={[
+          { a: '#precios', n: 'Precios', I: Calculator },
+          { a: '/trabaja', n: 'Trabaja', I: Bike },
+        ]}
+        accion={{
+          texto: modo === 'envios' ? 'Programar envíos' : 'Guardar inventario',
+          href: ir(modo === 'envios' ? '/masiva' : '/logistica'),
+          I: modo === 'envios' ? Boxes : Warehouse,
+        }}
+      />
+      <BotonWhatsApp desde={SITIO} />
     </div>
   );
 }

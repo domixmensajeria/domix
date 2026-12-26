@@ -16,6 +16,7 @@ import {
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useCourierSession } from './CourierSessionProvider';
+import { alta } from './Escena';
 import { Guia } from './Guia';
 import s from './app.module.css';
 
@@ -162,7 +163,13 @@ export function Portada({
 }) {
   return (
     <section className={`${s.foto} ${s.portada}`} style={alto ? { minHeight: '62dvh' } : undefined}>
-      <img src={`/fotos/${foto}.webp`} alt="" style={{ objectPosition: foco }} />
+      <img
+        src={`/fotos/${foto}.webp`}
+        srcSet={alta(foto)}
+        sizes="(min-width: 960px) 60vw, 100vw"
+        alt=""
+        style={{ objectPosition: foco }}
+      />
       <h1 className={s.titulo}>{titulo}</h1>
       {texto ? <p>{texto}</p> : null}
       {children}

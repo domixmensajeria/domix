@@ -45,7 +45,10 @@ const OFICIOS: Record<
 
 export function RepRegistro() {
   const { openModal, toast } = useDomixFeedback();
-  const [tipo, setTipo] = useState<Tipo | null>(null);
+  const [tipo, setTipo] = useState<Tipo | null>(() => {
+    const t = new URLSearchParams(window.location.search).get('tipo');
+    return t === 'moto' || t === 'placa_blanca' ? t : null;
+  });
   const [paso, setPaso] = useState(0);
   const [nombre, setNombre] = useState('');
   const [celular, setCelular] = useState('');

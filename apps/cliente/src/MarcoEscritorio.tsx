@@ -1,13 +1,15 @@
 import { img_d1b9d809 } from '@domix/assets';
 import { copFormatter } from '@domix/core';
 import { PhoneViewport } from '@domix/ui';
+import { BotonWhatsApp } from '@domix/ui/sitio';
+import { UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Ajustes } from './lib/Ajustes';
 import { useClientSession } from './lib/ClientSessionProvider';
 import styles from './escritorio.module.css';
 
-/** Barra superior del sitio en computador y tablet; en celular se usa la app. */
+/** Computador y tablet: logo, bandera, luna y cuenta sueltos arriba; el menú es la barra flotante. */
 export function MarcoEscritorio({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { verified, wallet } = useClientSession();
@@ -20,39 +22,22 @@ export function MarcoEscritorio({ children }: { children: ReactNode }) {
     .toUpperCase();
   return (
     <div className={styles.sitio}>
-      {
-        <header
-          className={styles.barra}
-          data-lleno={['/cali', '/pedir', '/web/pedir'].includes(pathname) || undefined}
-        >
-          <div>
-            <Link to="/" className={styles.logo}>
-              <img src={img_d1b9d809} alt="Domix" />
-            </Link>
-            <nav aria-label="Secciones">
-              {(
-                [
-                  ['/pedir', 'Pedir'],
-                  ['/cali', 'Viajes a Cali'],
-                  ['/logistica', 'Logística'],
-                  ['/pedidos', 'Actividad'],
-                  ['/soporte', 'Soporte'],
-                ] as const
-              ).map(([a, n]) => (
-                <Link key={a} to={a} aria-current={pathname === a ? 'page' : undefined}>
-                  {n}
-                </Link>
-              ))}
-            </nav>
-            <Ajustes />
-            <Link to="/cuenta" className={styles.cuenta}>
-              <span>{iniciales || 'D'}</span>
-              {verified && wallet ? copFormatter(wallet.saldo) : 'Mi cuenta'}
-            </Link>
-          </div>
-        </header>
-      }
+      <header className={styles.tope}>
+        <Link to="/" className={styles.logo}>
+          <img src={img_d1b9d809} alt="Domix" />
+        </Link>
+        <div className={styles.siempre}>
+          <Ajustes />
+          <Link to="/cuenta" className={styles.cuenta}>
+            <span>{iniciales || <UserRound size={16} aria-hidden="true" />}</span>
+            {verified && wallet ? copFormatter(wallet.saldo) : 'Mi cuenta'}
+          </Link>
+        </div>
+      </header>
       {children}
+      {/^\/(chat|soporte)/.test(pathname) ? null : (
+        <BotonWhatsApp desde={`domixmensajeria.com${pathname === '/' ? '' : pathname}`} />
+      )}
     </div>
   );
 }

@@ -4,58 +4,45 @@
   color: var(--dx-tinta);
   font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
 }
-.barra {
-  position: sticky;
-  top: 0;
+.tope {
+  display: flex;
+  align-items: center;
+  height: 76px;
+  box-sizing: border-box;
+  padding: 0 28px;
+}
+.logo img {
+  display: block;
+  height: 26px;
+}
+/* Bandera, luna y cuenta no se van al bajar la página. */
+.siempre {
+  position: fixed;
   z-index: 1100;
+  top: 15px;
+  right: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.siempre button {
+  width: 46px;
+  height: 46px;
   background: var(--dx-vidrio);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   backdrop-filter: blur(22px) saturate(180%);
-  box-shadow: 0 1px 0 var(--dx-borde);
 }
-.barra > div {
-  max-width: 1180px;
-  min-height: 76px;
-  margin: 0 auto;
-  padding: 12px 24px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.logo {
-  margin-right: 14px;
-}
-.barra[data-lleno] > div {
-  max-width: none;
-  padding-inline: 32px;
-}
-.barra img {
-  height: 26px;
-  display: block;
-}
-.barra nav {
-  flex: 1;
-  display: flex;
-  gap: 24px;
-  font-size: 15px;
-  font-weight: 600;
-}
-.barra nav a {
-  color: var(--dx-suave);
-  text-decoration: none;
-}
-.barra nav a[aria-current='page'] {
-  color: var(--dx-tinta);
-}
-.barra .cuenta {
+.siempre .cuenta {
   display: flex;
   align-items: center;
   gap: 10px;
   height: 46px;
   padding: 0 16px 0 6px;
   border-radius: 23px;
-  background: var(--dx-fondo);
+  background: var(--dx-vidrio);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 0 0 1px var(--dx-borde);
   color: var(--dx-tinta);
   font-size: 14px;
   font-weight: 600;
@@ -100,14 +87,9 @@
   filter: brightness(0) invert(1);
 }
 @media (max-width: 899px) {
-  .barra nav {
-    gap: 16px;
-    font-size: 14px;
-    white-space: nowrap;
-  }
-  .barra .cuenta {
+  .siempre .cuenta {
+    gap: 0;
     padding: 0 6px;
     font-size: 0;
-    gap: 0;
   }
 }

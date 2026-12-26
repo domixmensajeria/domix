@@ -1,7 +1,7 @@
 .inicio {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 16px 28px 132px;
+  padding: 8px 28px 0;
   color: var(--dx-tinta);
   font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
 }
@@ -11,54 +11,15 @@
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
   gap: 32px;
   align-items: stretch;
-  min-height: calc(100svh - 170px);
+  min-height: calc(100svh - 190px);
   margin-bottom: 36px;
 }
 
-.mapaCard {
-  position: relative;
-  min-height: max(560px, calc(100svh - 180px));
-  border-radius: 30px;
-  overflow: hidden;
-  border: 1px solid rgba(11, 11, 12, 0.07);
-  box-shadow:
-    0 2px 6px rgba(11, 11, 12, 0.04),
-    0 30px 60px -28px rgba(11, 11, 12, 0.28);
-  background: var(--dx-cielo);
+.vitrina {
+  --alto-banner: max(560px, calc(100svh - 190px));
 }
-
-.mapaInfo {
-  position: absolute;
-  left: 16px;
-  top: 16px;
-  z-index: 400;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 12px 18px;
-  border-radius: 20px;
-  background: var(--dx-vidrio);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 12px 26px -14px rgba(11, 11, 12, 0.3);
-}
-
-.mapaInfo div {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.mapaInfo span {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--dx-suave);
-}
-
-.mapaInfo b {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--dx-tinta);
-  font-variant-numeric: tabular-nums;
+.vitrina section {
+  border-radius: 38px;
 }
 
 .der {
@@ -220,14 +181,24 @@
   box-shadow: 0 6px 16px -10px rgba(11, 11, 12, 0.25);
 }
 
-.srv img {
-  width: 52px;
-  height: 52px;
+.icono {
+  position: relative;
+  display: block;
+  width: min(84px, 84%);
+  aspect-ratio: 1;
+}
+.icono > img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+}
+.srv small {
+  font-size: 12.5px;
+  color: var(--dx-suave);
 }
 
 .srv b {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.15;
   font-weight: 700;
   text-align: center;
@@ -261,32 +232,6 @@
   color: var(--dx-acento) !important;
 }
 
-.cta {
-  height: 54px;
-  padding: 0 24px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--dx-boton);
-  color: var(--dx-boton-texto);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  cursor: pointer;
-  box-shadow: 0 14px 28px -14px rgba(11, 11, 12, 0.55);
-  transition:
-    transform 0.16s ease,
-    background 0.16s ease;
-}
-
-.cta:hover {
-  transform: translateY(-1px);
-  background: var(--dx-boton);
-}
-
 .mas {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -298,9 +243,9 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  height: 170px;
-  padding: 18px;
-  border-radius: 22px;
+  height: 300px;
+  padding: 24px;
+  border-radius: 34px;
   overflow: hidden;
   color: #ffffff;
   text-decoration: none;
@@ -331,13 +276,14 @@
 }
 
 .mas b {
-  font-size: 16px;
+  font-size: 24px;
+  letter-spacing: -0.035em;
   font-weight: 800;
 }
 
 .mas span {
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: 15px;
   color: rgba(255, 255, 255, 0.86);
 }
 
@@ -347,8 +293,8 @@
     min-height: 0;
     gap: 24px;
   }
-  .mapaCard {
-    min-height: 290px;
+  .vitrina {
+    --alto-banner: 420px;
   }
   .mas {
     grid-template-columns: minmax(0, 1fr);
@@ -371,4 +317,13 @@
   font-size: 14px;
   font-weight: 600;
   color: #e2563c;
+}
+
+.trabaja {
+  margin: 16px 0 72px;
+}
+/* El pie va de lado a lado aunque la página tenga márgenes. */
+.pie {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
 }

@@ -1,11 +1,9 @@
-import { ico_distribucion, ico_mandados } from '@domix/assets';
 import { useEffect, useState, type CSSProperties } from 'react';
 import styles from './IconoVivo.module.css';
 
 /* Cada pieza es la misma imagen recortada: al armarse queda idéntica al ícono quieto. */
 const PIEZAS = {
   mandados: {
-    img: ico_mandados,
     // De atrás hacia adelante: salen de la canasta y vuelven a su sitio.
     sueltas: [
       '32% 21%,41% 19%,50.5% 21%,51% 32%,44% 36%,33% 34%',
@@ -19,7 +17,6 @@ const PIEZAS = {
       '0 34%,5% 34%,9.5% 36.5%,11.5% 38.5%,22% 43%,34% 47%,41% 48.4%,48% 47.4%,60% 44%,67.5% 42.4%,68.6% 41.8%,63% 22%,61% 18.5%,55% 15%,42% 12%,38% 12%,35.6% 16.5%,34% 23%,30.4% 24.4%,32% 14%,37% 9%,42% 8%,55% 10.6%,64% 14.4%,67.5% 20%,73% 41%,89% 37%,95% 33%,100% 34%,100% 100%,0 100%',
   },
   distribucion: {
-    img: ico_distribucion,
     sueltas: [
       '7% 39.8%,32% 46.4%,32% 70.9%,8% 63.6%',
       '75.2% 46.4%,92.6% 38%,92% 60.2%,75.2% 69%',
@@ -33,7 +30,7 @@ const PIEZAS = {
 } as const;
 
 /** Ícono 3D que se arma al llegar (unos 3 segundos) y repite el gesto de vez en cuando. */
-export function IconoVivo({ cual }: { cual: keyof typeof PIEZAS }) {
+export function IconoVivo({ cual, img }: { cual: keyof typeof PIEZAS; img: string }) {
   const p = PIEZAS[cual];
   const [vuelta, setVuelta] = useState(0);
   const [lista, setLista] = useState(false);
@@ -46,7 +43,7 @@ export function IconoVivo({ cual }: { cual: keyof typeof PIEZAS }) {
   const pieza = (corte: string, i: number) => (
     <img
       key={i}
-      src={p.img}
+      src={img}
       alt=""
       style={{ clipPath: `polygon(${corte})`, '--i': i } as CSSProperties}
     />
@@ -55,7 +52,7 @@ export function IconoVivo({ cual }: { cual: keyof typeof PIEZAS }) {
     <span className={styles.vivo} data-cual={cual} data-lista={lista || undefined} key={vuelta}>
       {p.sueltas.map(pieza)}
       <img
-        src={p.img}
+        src={img}
         alt=""
         className={styles.frente}
         style={{ clipPath: `polygon(${p.frente})` }}

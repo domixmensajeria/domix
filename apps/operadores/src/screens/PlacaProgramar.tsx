@@ -12,7 +12,7 @@ import { sonar, useDomixFeedback } from '@domix/ui';
 import { ArrowLeftRight, Minus, Plus, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Escena } from '../lib/Escena';
+import { alta, Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { Marco } from '../lib/Marco';
 import { horaLarga } from '../lib/placa';
@@ -160,7 +160,12 @@ export function PlacaProgramar() {
         </header>
 
         <section className={c.proximo}>
-          <img src="/fotos/camioneta-via.webp" alt="" />
+          <img
+            src="/fotos/camioneta-via.webp"
+            srcSet={alta('camioneta-via')}
+            sizes="(min-width: 960px) 60vw, 100vw"
+            alt=""
+          />
           <div>
             <span>Próximo turno libre</span>
             <b>{siguiente ? horaLarga(new Date(siguiente).toISOString()) : 'Sin turnos'}</b>

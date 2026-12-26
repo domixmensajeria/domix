@@ -119,11 +119,20 @@
 }
 @media (min-width: 720px) {
   .foto {
-    height: 260px;
-    padding: 30px;
+    height: var(--alto-banner, 260px);
+    padding: 34px;
+    gap: 18px;
+  }
+  .foto > span {
+    height: 46px;
+    padding: 0 18px 0 22px;
+    border-radius: 23px;
+    font-size: 15px;
   }
   .foto b {
-    font-size: 32px;
+    font-size: clamp(32px, 4vw, 58px);
+    line-height: 1;
+    letter-spacing: -0.05em;
   }
 }
 @keyframes acerca {

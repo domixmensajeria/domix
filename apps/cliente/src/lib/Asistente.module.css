@@ -366,7 +366,7 @@ button.fila {
     grid-template-columns: minmax(0, 1fr) minmax(420px, 1fr);
     gap: clamp(20px, 3vw, 56px);
     height: calc(100dvh - 77px);
-    padding: 22px clamp(20px, 3vw, 44px) 22px 22px;
+    padding: 8px clamp(20px, 3vw, 44px) 104px 22px;
   }
   .lado {
     display: block;
@@ -393,24 +393,6 @@ button.fila {
   }
   .cuerpo h1 {
     font-size: 36px;
-  }
-  .seguir {
-    display: block;
-    height: 56px;
-    margin-top: 8px;
-    border: 0;
-    border-radius: 28px;
-    background: var(--dx-boton);
-    color: var(--dx-boton-texto);
-    font: inherit;
-    font-size: 16.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .seguir:disabled {
-    background: var(--dx-sup2);
-    color: var(--dx-suave);
-    cursor: default;
   }
 }
 @media (min-width: 768px) and (max-width: 940px) {

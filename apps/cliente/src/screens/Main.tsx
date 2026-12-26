@@ -6,14 +6,14 @@ import {
   img_d1b9d809,
 } from '@domix/assets';
 import { diaColombia } from '@domix/core';
-import { BannerCarousel, type BannerSlide, sonar } from '@domix/ui';
+import { BannerCarousel, sonar } from '@domix/ui';
 import { ArrowRight, ArrowRightLeft, MapPin, Search, Ticket, UserRound } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Ajustes } from '../lib/Ajustes';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { useAhora } from '../lib/cali';
-import { esNavidad } from '../lib/navidad';
+import { useNovedades } from '../lib/novedades';
 import { PideAhora } from '../lib/PideAhora';
 import { Salidas } from '../lib/Salidas';
 import styles from './Main.module.css';
@@ -41,47 +41,7 @@ export function Main() {
     setCiudad(otra);
   };
 
-  const slides: readonly BannerSlide[] = useMemo(
-    () => [
-      ...(esNavidad()
-        ? [
-            {
-              id: 'navidad',
-              title: 'Tu regalo llega hoy',
-              ctaText: 'Enviar',
-              imageUrl: '/video/inicio.webp',
-              videoUrl: '/video/inicio.mp4',
-              foco: '50% 12%',
-              onActivate: () => navigate('/pedir?tipo=domicilio'),
-            },
-          ]
-        : []),
-      {
-        id: 'domicilios',
-        title: 'A tu puerta, en minutos',
-        ctaText: 'Pedir',
-        imageUrl: '/portadas/domicilios.webp',
-        foco: '70% 30%',
-        onActivate: () => navigate('/pedir?tipo=domicilio'),
-      },
-      {
-        id: 'cali',
-        title: 'A Cali desde $60.000',
-        ctaText: 'Ver salidas',
-        imageUrl: '/intro/camioneta-via.webp',
-        foco: '50% 64%',
-        onActivate: () => navigate('/cali'),
-      },
-      {
-        id: 'bodega',
-        title: 'Tu bodega sin arriendo',
-        ctaText: 'Conocer',
-        imageUrl: '/portadas/bodega-b2b.webp',
-        onActivate: () => navigate('/logistica'),
-      },
-    ],
-    [navigate],
-  );
+  const slides = useNovedades();
 
   return (
     <div className={styles.pantalla}>

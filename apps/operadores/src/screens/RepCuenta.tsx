@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { Escena } from '../lib/Escena';
+import { alta, Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
 import { repetirGuia } from '../lib/Guia';
@@ -213,6 +213,8 @@ export function RepCuenta() {
         <section className={`${s.foto} ${s.portada} ${c.perfil}`}>
           <img
             src={placa ? '/fotos/camioneta-via.webp' : '/fotos/equipo.webp'}
+            srcSet={alta(placa ? 'camioneta-via' : 'equipo')}
+            sizes="(min-width: 960px) 80vw, 100vw"
             alt=""
             style={{ objectPosition: placa ? '50% 66%' : '50% 30%' }}
           />
