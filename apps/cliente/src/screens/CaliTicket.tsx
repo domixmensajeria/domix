@@ -1,15 +1,18 @@
 import { ActivarAvisos } from '../lib/pedidoActivo';
 import {
   caliCancelar,
+  caliMisTickets,
   caliTicket,
   iniciarPagoCaliWompi,
   wompiReconciliarTransaccion,
 } from '@domix/api';
-import { copFormatter, liquidacionPuestoCali, normTel, telefonoValido } from '@domix/core';
-import { useDomixFeedback } from '@domix/ui';
+import { copFormatter, liquidacionPuestoCali, normTel, telefonoValido, telIntl } from '@domix/core';
+import { sonar, useDomixFeedback } from '@domix/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
-import { ArrowLeft, CheckCircle2, Clock3, MapPin, Share2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock3, MapPin, MessageCircle } from 'lucide-react';
+import { ico_viajes } from '@domix/assets';
+import { BarraFlotante } from '../lib/BarraFlotante';
 import { PaseAbordar } from '../lib/PaseAbordar';
 import { useClientSession } from '../lib/ClientSessionProvider';
 import {
@@ -20,13 +23,14 @@ import {
   type TicketCali,
 } from '../lib/cali';
 import styles from './CaliTicket.module.css';
+import { Ajustes } from '../lib/Ajustes';
 import { VerificarCuenta } from '../lib/VerificarCuenta';
 
 type EstadoPago = 'revisando' | 'listo' | 'saldo' | 'rechazado' | 'demora' | null;
 
 const MENSAJE: Record<Exclude<EstadoPago, null>, [string, string]> = {
-  revisando: ['Confirmando tu pago', 'Estamos validando con la pasarela de pagos. No cierres esta pantalla.'],
-  listo: ['¡Puesto confirmado!', 'Recibimos tu abono (30%). El 70% lo pagas al subir con tu PIN.'],
+  revisando: ['Confirmando tu pago', 'No cierres esta pantalla.'],
+  listo: ['¡Puesto confirmado!', 'Te enviamos el tiquete por WhatsApp.'],
   saldo: [
     'Tu abono quedó en tu Saldo Domix',
     'El puesto se ocupó antes de que entrara el pago. Elige otro y usa tu saldo.',
@@ -49,13 +53,33 @@ const etapa = (t: TicketCali) => {
 export function CaliTicket() {
   const { openModal, toast } = useDomixFeedback();
   const navigate = useNavigate();
-  const { phone } = useClientSession();
-  const [params, setParams] = useSearchParams();
+  const { phone, deviceToken, verified } = useClientSession();
+  const [lista, setLista] = useState<TicketCali[]>([]);
+  useEffect(() => {
+    if (!verified || !phone) return;
+    let vivo = true;
+    void caliMisTickets(phone, deviceToken).then(({ data }) => {
+      if (vivo && Array.isArray(data)) setLista(data as TicketCali[]);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [phone, deviceToken, verified]);
+  const [params] = useSearchParams();
   const pedido = params.get('codigo');
   const [ticket, setTicket] = useState<TicketCali | null>(() => {
     const t = leerTicketCali();
     return pedido && t?.codigo !== pedido ? null : t;
   });
+  // El viaje avanza solo: lo vigila la app y avisa aquí.
+  useEffect(() => {
+    const alCambiar = (ev: Event) => {
+      const r = (ev as CustomEvent<Partial<TicketCali>>).detail;
+      setTicket((t) => (t && t.codigo === r.codigo ? ({ ...t, ...r } as TicketCali) : t));
+    };
+    window.addEventListener('domix-ticket', alCambiar);
+    return () => window.removeEventListener('domix-ticket', alCambiar);
+  }, []);
   const [codigo, setCodigo] = useState(pedido ?? '');
   const [tel, setTel] = useState('');
   const [buscando, setBuscando] = useState(false);
@@ -92,7 +116,10 @@ export function CaliTicket() {
         } | null;
         if (r?.estado === 'APPROVED' && r.ok) {
           await refrescar();
-          if (vivo) setPago(r.resultado?.a_saldo ? 'saldo' : 'listo');
+          if (vivo) {
+            setPago(r.resultado?.a_saldo ? 'saldo' : 'listo');
+            sonar('listo');
+          }
           return;
         }
         if (r?.estado && ['DECLINED', 'VOIDED', 'ERROR'].includes(r.estado)) {
@@ -137,19 +164,6 @@ export function CaliTicket() {
     setTicket(r as TicketCali);
   };
 
-  const handleShare = async () => {
-    if (!ticket) return;
-    const shareText = `Ticket Domix Cali ${ticket.codigo} · Salida ${horaCorta(ticket.hora)} · Puesto ${ticket.puesto}.`;
-    if (navigator.share) {
-      await navigator
-        .share({ title: 'Mi pasaje Domix Cali', text: shareText })
-        .catch(() => undefined);
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(shareText).catch(() => undefined);
-      toast('Datos del ticket copiados.', 'success');
-    }
-  };
-
   const handleCancel = () => {
     if (!ticket) return;
     openModal({
@@ -157,7 +171,7 @@ export function CaliTicket() {
       title: '¿Cancelar reserva de puesto?',
       subtitle:
         Number(ticket.abono_pagado ?? 0) > 0
-          ? `Se libera tu puesto. Escríbenos por WhatsApp para acordar qué pasa con tu abono de ${copFormatter(Number(ticket.abono_pagado))}.`
+          ? `Se libera tu puesto y te devolvemos los ${copFormatter(Number(ticket.abono_pagado))} del abono en máximo 15 días. Escríbenos por WhatsApp con tu código para elegir cómo recibirlos.`
           : 'Se libera tu puesto. Solo puedes cancelar mientras la salida no haya partido.',
       danger: true,
       confirmLabel: 'Sí, cancelar reserva',
@@ -175,68 +189,91 @@ export function CaliTicket() {
     });
   };
 
-  if (!ticket) {
+  const cabeza = (
+    <header className={styles.cabeza}>
+      <RouterLink to="/cali" aria-label="Volver">
+        <ArrowLeft size={19} aria-hidden="true" />
+      </RouterLink>
+      <h1>{ticket ? 'Tu tiquete' : 'Mis tiquetes'}</h1>
+      <Ajustes movil />
+    </header>
+  );
+
+  if (!ticket)
     return (
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <RouterLink to="/cali" aria-label="Volver" className={styles.s3}>
-            <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          </RouterLink>
-        </div>
-        <form
-          onSubmit={(e) => void buscar(e)}
-          style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 24, color: '#fff' }}
-        >
-          <h1 style={{ margin: 0, fontSize: 26 }}>Busca tu ticket</h1>
-          <p style={{ margin: 0, color: '#AEBCCB' }}>
-            Escribe el código de tu reserva y el celular con el que apartaste.
-          </p>
+      <div className={styles.pantalla}>
+        {cabeza}
+        {lista.length ? (
+          <div className={styles.lista}>
+            {lista.map((t) => (
+              <button
+                key={t.codigo}
+                type="button"
+                onClick={() => {
+                  guardarTicketCali(t);
+                  setTicket(t);
+                }}
+              >
+                <img src={ico_viajes} alt="" />
+                <span>
+                  <b>A {t.destino}</b>
+                  <small>
+                    {new Date(t.hora).toLocaleDateString('es-CO', {
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'short',
+                    })}
+                    , {horaCorta(t.hora)}
+                  </small>
+                </span>
+                <em>Puesto {t.puesto}</em>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <form onSubmit={(e) => void buscar(e)} className={styles.buscar}>
+          <img src={ico_viajes} alt="" />
+          <p>Búscalo con tu código y el celular con el que lo compraste.</p>
           <input
             value={codigo}
             onChange={(e) => setCodigo(e.target.value.toUpperCase())}
             placeholder="DX-A1B2C"
+            aria-label="Código del tiquete"
             required
-            style={campo}
           />
           <input
             value={tel}
             onChange={(e) => setTel(e.target.value)}
-            placeholder="Celular"
+            placeholder="Tu celular"
+            aria-label="Tu celular"
             inputMode="tel"
             required
-            style={campo}
           />
-          <button
-            type="submit"
-            disabled={buscando}
-            style={{ ...campo, background: '#EBD9BC', fontWeight: 700, cursor: 'pointer' }}
-          >
-            {buscando ? 'Buscando…' : 'Ver mi ticket'}
+          <button type="submit" disabled={buscando}>
+            {buscando ? 'Buscando…' : 'Ver mi tiquete'}
           </button>
-          <RouterLink to="/cali" style={{ color: '#EBD9BC', fontWeight: 700 }}>
-            Reservar un puesto
-          </RouterLink>
         </form>
+        <BarraFlotante accion={{ texto: 'Ver salidas', onClick: () => navigate('/cali') }} />
       </div>
     );
-  }
+
   const faltaAbono =
     ticket.estado === 'por_verificar' &&
     ticket.metodo_pago === 'wompi' &&
     Number(ticket.abono_pagado ?? 0) === 0;
   const abono = liquidacionPuestoCali(ticket.precio).abono30;
   const lugar = `${ticket.punto_encuentro ?? ''} ${ticket.origen}`.trim();
+  const porPagar = faltaAbono && pago !== 'revisando' && pago !== 'demora';
+  const e = etapa(ticket);
+  const abrirMapa = () =>
+    void window.open(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}`,
+      '_blank',
+      'noopener',
+    );
   return (
-    <div className={styles.s1} style={{ paddingBottom: 32 }}>
-      <div className={styles.s2}>
-        <RouterLink to="/cali" aria-label="Volver" className={styles.s3}>
-          <ArrowLeft size={19} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-        </RouterLink>
-        <button type="button" onClick={handleShare} className={styles.s4}>
-          <Share2 size={17} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          Compartir
-        </button>
-      </div>
+    <div className={styles.pantalla}>
+      {cabeza}
       {pago ? (
         <div className={styles.pago} data-tono={pago} role="status">
           {pago === 'listo' ? (
@@ -248,64 +285,61 @@ export function CaliTicket() {
             <b>{MENSAJE[pago][0]}</b>
             <p>{MENSAJE[pago][1]}</p>
           </div>
-          {pago !== 'revisando' ? (
-            <button
-              type="button"
-              onClick={() => {
-                setPago(null);
-                setParams({}, { replace: true });
-              }}
-            >
-              Cerrar
-            </button>
-          ) : null}
         </div>
-      ) : null}
-      {faltaAbono && pago !== 'revisando' && pago !== 'demora' ? (
-        <div className={styles.abono}>
+      ) : porPagar ? (
+        <div className={styles.pago} role="status">
+          <Clock3 size={22} aria-hidden="true" />
           <div>
-            <b>Te falta el abono</b>
+            <b>Falta tu abono</b>
             <p>Guardamos el puesto {ticket.puesto} durante 30 minutos.</p>
           </div>
-          <button type="button" onClick={() => void pagarAbono()} disabled={abriendo}>
-            {abriendo ? 'Abriendo pago seguro…' : `Pagar ${copFormatter(abono)}`}
-          </button>
         </div>
       ) : null}
-      {ticket.estado !== 'cancelada' ? (
-        <ol className={styles.viaje} aria-label="Estado de tu viaje">
-          {ETAPAS.map((e, i) => (
-            <li key={e} data-hecho={i <= etapa(ticket)} data-actual={i === etapa(ticket)}>
-              {e}
+      {ticket.estado !== 'cancelada' && !porPagar ? (
+        <ol className={styles.viaje} aria-label={`Estado de tu viaje: ${ETAPAS[e]}`}>
+          {ETAPAS.map((t, i) => (
+            <li key={t} data-hecho={i < e || undefined} data-ahora={i === e || undefined}>
+              {t}
             </li>
           ))}
         </ol>
       ) : null}
       <PaseAbordar ticket={ticket} />
+      {e < 2 && !porPagar ? (
+        <p className={styles.sigue}>
+          Llega 15 minutos antes. Al subir, dicta tu PIN y paga el saldo al conductor.
+        </p>
+      ) : null}
       <ActivarAvisos codigo={ticket.codigo} className={styles.avisar} />
       <VerificarCuenta volver="/cali/ticket" />
-      <div className={styles.s31}>
-        <a
-          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}`}
-          target="_blank"
-          rel="noreferrer"
-          className={styles.s34}
-        >
-          <MapPin size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />
-          Cómo llegar
-        </a>
+      <div className={styles.enlaces}>
+        {ticket.conductor_tel && !porPagar ? (
+          <a
+            href={`https://wa.me/${telIntl(ticket.conductor_tel).slice(1)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <MessageCircle size={17} aria-hidden="true" /> Escribir al conductor
+          </a>
+        ) : null}
+        {e < 2 ? (
+          <button type="button" onClick={handleCancel}>
+            Cancelar reserva
+          </button>
+        ) : null}
       </div>
-      <button type="button" onClick={handleCancel} className={styles.s35}>
-        Cancelar reserva
-      </button>
+      {porPagar ? (
+        <BarraFlotante
+          accion={{
+            texto: abriendo ? 'Abriendo…' : 'Pagar abono',
+            onClick: () => void pagarAbono(),
+            disabled: abriendo,
+          }}
+          resumen={{ titulo: copFormatter(abono), texto: 'Abono del 30%' }}
+        />
+      ) : (
+        <BarraFlotante accion={{ texto: 'Cómo llegar', onClick: abrirMapa, Icono: MapPin }} />
+      )}
     </div>
   );
 }
-
-const campo = {
-  padding: '14px 16px',
-  borderRadius: 16,
-  border: 0,
-  font: 'inherit',
-  fontSize: 16,
-} as const;

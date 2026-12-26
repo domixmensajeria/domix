@@ -2,6 +2,9 @@ import { API_BASE_URL, apiGatewayFetch } from './functions';
 
 export interface PuntoMapa {
   label: string;
+  tipo?: 'barrio' | 'lugar' | 'direccion' | 'via';
+  /** La vía o el barrio están bien, pero conviene revisar el punto en el mapa. */
+  aproximada?: boolean;
   lat: number;
   lon: number;
 }
@@ -27,12 +30,18 @@ export const COBERTURA_BOUNDS: [[number, number], [number, number]] = [
   [3.98, -76.45],
 ];
 /** Ciudad de un punto cubierto (los pedidos urbanos no cruzan de una a otra). */
-export const ciudadDe = (p: { lon: number }): CiudadDomix => (p.lon > -76.75 ? 'cali' : 'buenaventura');
+export const ciudadDe = (p: { lon: number }): CiudadDomix =>
+  p.lon > -76.75 ? 'cali' : 'buenaventura';
 
 type FeatureCollection = {
   features?: Array<{
     geometry?: { coordinates?: [number, number] };
-    properties?: { label?: string; name?: string };
+    properties?: {
+      label?: string;
+      name?: string;
+      tipo?: PuntoMapa['tipo'];
+      aproximada?: boolean;
+    };
   }>;
 };
 
@@ -42,9 +51,14 @@ function aPuntos(fc: FeatureCollection | null): PuntoMapa[] {
     if (!co) return [];
     return [
       {
-        label: (f.properties?.label || f.properties?.name || 'Punto en el mapa').replace(/;[^,]*/g, ''),
+        label: (f.properties?.label || f.properties?.name || 'Punto en el mapa').replace(
+          /;[^,]*/g,
+          '',
+        ),
         lat: co[1],
         lon: co[0],
+        ...(f.properties?.tipo ? { tipo: f.properties.tipo } : {}),
+        ...(f.properties?.aproximada ? { aproximada: true } : {}),
       },
     ];
   });
@@ -56,7 +70,7 @@ export async function buscarDirecciones(
   ciudad: CiudadDomix = 'buenaventura',
 ): Promise<PuntoMapa[]> {
   const texto = q.trim();
-  if (texto.length < 3) return [];
+  if (!texto) return [];
   const { data } = await apiGatewayFetch<FeatureCollection>(
     `/api/geocode?q=${encodeURIComponent(texto)}&ciudad=${ciudad}`,
     signal ? { signal } : {},
@@ -75,7 +89,10 @@ export async function direccionDesdePunto(lat: number, lon: number): Promise<Pun
 export async function calcularRuta(
   a: { lat: number; lon: number },
   b: { lat: number; lon: number },
+  paradas: Array<{ lat: number; lon: number }> = [],
 ): Promise<RutaCalculada | null> {
+  const p = (x: { lat: number; lon: number }) => `${x.lat.toFixed(5)},${x.lon.toFixed(5)}`;
+  const v = paradas.length ? `&v=${encodeURIComponent(paradas.map(p).join('|'))}` : '';
   const { data } = await apiGatewayFetch<{
     aproximada?: boolean;
     routes?: Array<{
@@ -83,7 +100,7 @@ export async function calcularRuta(
       duration: number;
       geometry: { coordinates: Array<[number, number]> };
     }>;
-  }>(`/api/ruta?a=${a.lat.toFixed(5)},${a.lon.toFixed(5)}&b=${b.lat.toFixed(5)},${b.lon.toFixed(5)}`);
+  }>(`/api/ruta?a=${p(a)}&b=${p(b)}${v}`);
   const r = data?.routes?.[0];
   if (!r) return null;
   return {

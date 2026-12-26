@@ -296,7 +296,7 @@ export function buildMarketingEmail(
             ) +
             twoColCards(
               {
-                tag: '$70.000 / puesto',
+                tag: 'desde $60.000',
                 title: 'Viajes a Cali',
                 desc: 'Vehículos placa blanca cómodos y seguros.',
               },

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import { img_87a3fe6c } from '@domix/assets';
 import { Volver } from '../lib/Volver';
+import { Ajustes } from '../lib/Ajustes';
 import styles from './Permiso.module.css';
 
 /** Pide el permiso real del navegador. La suscripción la hace pedidoActivo al detectar el permiso. */
@@ -16,6 +17,7 @@ export function Permiso() {
     <div className={styles.marco}>
       <div className={styles.pantalla}>
         <img src="/intro/domi-moto.webp" alt="" className={styles.fondo} />
+        <Ajustes movil esquina />
         <div className={styles.tope}>
           <Volver />
         </div>

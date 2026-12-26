@@ -53,3 +53,4 @@ export { default as ico_mensajeria } from './ico-mensajeria.webp';
 export { default as ico_pedidos } from './ico-pedidos.webp';
 export { default as ico_rastreo } from './ico-rastreo.webp';
 export { default as ico_viajes } from './ico-viajes-cali.webp';
+export { default as caja_3d } from './caja-3d.webp';

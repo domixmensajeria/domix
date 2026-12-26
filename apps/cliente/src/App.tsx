@@ -1,4 +1,4 @@
-import { InstalarPwa, ScreenRouter, type AppScreenRoute } from '@domix/ui';
+import { ScreenRouter, type AppScreenRoute } from '@domix/ui';
 import { useSeo } from '@domix/ui/seo';
 import { useSyncExternalStore, type ComponentType } from 'react';
 import { BrowserRouter, useLocation } from 'react-router';
@@ -20,7 +20,6 @@ const routes: readonly AppScreenRoute[] = [
 /** Listas que en pantalla grande usan dos columnas. */
 const AMPLIAS = [
   '/servicios',
-  '/logistica',
   '/cuenta',
   '/pedidos',
   '/avisos',
@@ -28,6 +27,7 @@ const AMPLIAS = [
   '/masiva',
   '/cali/encomienda',
   '/bienvenida',
+  '/cali/ticket',
 ];
 
 /** En computador y tablet: Inicio, Pedir, Pagar y Cali a lo ancho (diseño web); el resto centrado. */
@@ -40,16 +40,12 @@ function enEscritorio(ruta: AppScreenRoute): AppScreenRoute {
       ? WebInicio
       : ['/pedir/pago', '/web/pago'].includes(path)
         ? WebPago
-        : ['/cali', '/pedir', '/web/pedir'].includes(path)
+        : ['/cali', '/pedir', '/web/pedir', '/logistica'].includes(path)
           ? Component
           : null;
   const Pantalla: ComponentType = () => (
     <MarcoEscritorio>
-      <ColumnaEscritorio
-        ancho={Ancha !== null}
-        amplia={AMPLIAS.includes(path)}
-        oscura={['/masiva', '/cali/encomienda'].includes(path)}
-      >
+      <ColumnaEscritorio ancho={Ancha !== null} amplia={AMPLIAS.includes(path)}>
         {Ancha ? <Ancha /> : <Component />}
       </ColumnaEscritorio>
     </MarcoEscritorio>
@@ -79,7 +75,6 @@ export function App() {
         <VigilarPedido />
         <Introduccion />
         <ScreenRouter routes={escritorio ? rutasEscritorio : routes} fallbackPath="/" />
-        <InstalarPwa variante="prompt" retrasoMs={20000} />
       </ClientSessionProvider>
     </BrowserRouter>
   );

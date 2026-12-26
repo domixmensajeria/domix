@@ -43,6 +43,9 @@ const COLUMNAS = [
     enlaces: [
       ['Términos', appUrl('cliente', '/terminos')],
       ['Privacidad', appUrl('cliente', '/privacidad')],
+      ['Devoluciones', appUrl('cliente', '/legal/reembolsos')],
+      ['Mis datos', appUrl('cliente', '/legal/mis-datos')],
+      ['Todo lo legal', appUrl('cliente', '/legal')],
     ],
   },
 ] as const;

@@ -2,10 +2,10 @@ import { BUENAVENTURA, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { getSupabaseClient } from '@domix/api/client';
 import { conductorResumen } from '@domix/api/rpcs';
 import { copFormatter } from '@domix/core/format';
-import { MapaDomix, useDomixFeedback } from '@domix/ui';
+import { MapaDomix, sonar, useDomixFeedback } from '@domix/ui';
 import { CheckCircle2, ChevronRight, Circle, Power, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
 import {
@@ -19,11 +19,13 @@ import {
   usePosicion,
   useTrabajos,
 } from '../lib/jobs';
+import { Encargo } from '../lib/Encargo';
 import { Marco, Portada } from '../lib/Marco';
 import c from './RepCabina.module.css';
 
 export function RepCabina() {
   const [on, setOn] = useEnLinea();
+  const navigate = useNavigate();
   const { toast } = useDomixFeedback();
   const { session, bonosNoLeidos, markBonusesRead } = useCourierSession();
   const pos = usePosicion(on);
@@ -41,12 +43,7 @@ export function RepCabina() {
     if (!pid) return;
     const sb = getSupabaseClient();
     void Promise.all([
-      sb
-        .from('vehicles')
-        .select('plate')
-        .eq('courier_id', pid)
-        .eq('is_active', true)
-        .maybeSingle(),
+      sb.from('vehicles').select('plate').eq('courier_id', pid).eq('is_active', true).maybeSingle(),
       sb.from('courier_profiles').select('payout_account').eq('id', pid).maybeSingle(),
     ]).then(([v, cp]) => {
       if (!vivo) return;
@@ -89,6 +86,7 @@ export function RepCabina() {
   );
 
   const cambiar = () => {
+    if (!on) sonar('listo');
     setOn(!on);
     toast(
       on
@@ -167,9 +165,15 @@ export function RepCabina() {
       </div>
     ) : null;
 
+  const accion = activo
+    ? { texto: 'Ir al servicio', onClick: () => navigate('/home/entrega') }
+    : on
+      ? { texto: 'Desconectarme', onClick: cambiar, I: Power, suave: true }
+      : { texto: 'Conectarme', onClick: cambiar, I: Power };
+
   if (!on) {
     return (
-      <Marco {...(activo ? { aviso: '/home/entrega' } : {})}>
+      <Marco accion={accion}>
         <div role="main" className={s.hoja}>
           <div className={s.dos}>
             <Portada
@@ -178,17 +182,7 @@ export function RepCabina() {
               alto
               titulo={`Hola, ${session?.firstName ?? 'domi'}. ¿Arrancamos?`}
               texto="Conéctate para ver los pedidos de Buenaventura."
-            >
-              <button
-                type="button"
-                role="switch"
-                aria-checked={false}
-                onClick={cambiar}
-                className={`${s.boton} ${c.conectar}`}
-              >
-                <Power size={21} aria-hidden="true" /> Conectarme
-              </button>
-            </Portada>
+            ></Portada>
             <div className={s.col}>
               {checklist}
               {curso}
@@ -202,7 +196,7 @@ export function RepCabina() {
   }
 
   return (
-    <Marco {...(activo ? { aviso: '/home/entrega' } : {})}>
+    <Marco accion={accion}>
       <div role="main" className={s.conmapa}>
         <div className={s.mapa}>
           <MapaDomix
@@ -215,10 +209,9 @@ export function RepCabina() {
             ariaLabel="Mapa de tu zona con los pedidos abiertos"
           />
           <div className={s.sobre}>
-            <button type="button" role="switch" aria-checked onClick={cambiar} className={c.linea}>
+            <span className={c.linea}>
               <i aria-hidden="true" /> En línea
-              <Power size={18} aria-hidden="true" />
-            </button>
+            </span>
           </div>
         </div>
         <div className={s.panel}>
@@ -256,6 +249,7 @@ export function RepCabina() {
                     {NOMBRE_SERVICIO[o.service_type] ?? o.service_type}
                   </span>
                 </div>
+                <Encargo j={o} corto />
                 <div className={s.ruta}>
                   <i />
                   <div>

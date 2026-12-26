@@ -3,8 +3,7 @@
  * `cotizarEncomiendaCali` y de la liquidación Placa Blanca. Funciones puras, sin I/O.
  */
 
-export type ServiceType =
-  'domicilio' | 'mensajeria' | 'mandado' | 'encomienda' | 'placa_blanca';
+export type ServiceType = 'domicilio' | 'mensajeria' | 'mandado' | 'encomienda' | 'placa_blanca';
 
 export interface ServiceRule {
   baseFare: number;
@@ -239,7 +238,8 @@ export const PUNTOS_CALI = {
   Cali: { nombre: 'Terminal de Transportes', lat: 3.4568, lon: -76.5247 },
 } as const;
 
-export const PRECIO_PUESTO_REFERENCIA = 70000;
+/** Preventa del tablero (el precio sube al acercarse la hora: ver tablero.ts). */
+export const PRECIO_PUESTO_REFERENCIA = 60000;
 
 export interface LiquidacionPuesto {
   precio: number;
@@ -483,7 +483,9 @@ export function desgloseFinancieroServicio(
   const ivaPct = input.ivaPct ?? RESERVA_IVA_PCT;
 
   const comisionWompi =
-    input.pagoPorPasarela && totalCliente > 0 ? Math.round(totalCliente * wompiPct + wompiFijoCop) : 0;
+    input.pagoPorPasarela && totalCliente > 0
+      ? Math.round(totalCliente * wompiPct + wompiFijoCop)
+      : 0;
   const gmf4x1000 = totalCliente > 0 ? Math.round(totalCliente * gmfPct) : 0;
   const reservaIva =
     (input.incluirReservaIva ?? true) && ingresoBrutoDomix > 0

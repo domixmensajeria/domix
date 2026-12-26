@@ -1,3 +1,5 @@
+import { horarioComercial } from './horario';
+import { avisarLlegada, avisarViaje, leerViaje, type EventoViaje } from './caliAvisos';
 import { normTel, telefonoValido } from '@domix/core';
 import { Hono } from 'hono';
 import { sendWelcomeEmailByRole } from './emailSequences';
@@ -908,55 +910,10 @@ async function formatSalidaMeta(env: Env, salidaId: number | null) {
   return { routeLabel, scheduleLabel, meetingPoint };
 }
 
-async function handleCaliReservaNotification(
-  env: Env,
-  caliReservaId: string,
-  evento: 'confirmada' | 'recordatorio' = 'confirmada',
-) {
-  const resRows = await dbSelect<{
-    id: number;
-    salida_id: number | null;
-    codigo: string | null;
-    pasajero_nombre: string;
-    pasajero_telefono: string;
-    pasajero_email: string | null;
-    puesto_numero: number;
-  }>(
-    env,
-    'cali_reservas',
-    `id=eq.${encodeURIComponent(caliReservaId)}&select=id,salida_id,codigo,pasajero_nombre,pasajero_telefono,pasajero_email,puesto_numero&limit=1`,
-  );
-  const res = resRows[0];
-  if (!res) return { status: 404, body: { ok: false, error: 'reserva_no_encontrada' } };
-
-  const meta = await formatSalidaMeta(env, res.salida_id);
-  const ticketCode = res.codigo || `DX-${res.id}`;
-  const cascade = await sendNotificationCascade(env, {
-    templateName:
-      evento === 'recordatorio'
-        ? 'domix_cali_recordatorio_salida'
-        : 'domix_cali_reserva_confirmada',
-    phone: res.pasajero_telefono,
-    email: res.pasajero_email,
-    params:
-      evento === 'recordatorio'
-        ? {
-            passenger_name: res.pasajero_nombre,
-            route_schedule: `${meta.routeLabel} (${meta.scheduleLabel})`,
-            meeting_point: meta.meetingPoint,
-            ticket_code: ticketCode,
-          }
-        : {
-            ticket_code: ticketCode,
-            route_label: meta.routeLabel,
-            schedule_label: meta.scheduleLabel,
-            seat_label: `Puesto ${res.puesto_numero}`,
-          },
-  });
-  return {
-    status: 200,
-    body: { ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts },
-  };
+async function handleCaliReservaNotification(env: Env, id: string, evento: EventoViaje) {
+  const v = await leerViaje(env, id);
+  if (!v) return { status: 404, body: { ok: false, error: 'reserva_no_encontrada' } };
+  return { status: 200, body: await avisarViaje(env, v, evento) };
 }
 
 async function handleCaliEncomiendaNotification(env: Env, encomiendaId: string) {
@@ -1036,40 +993,7 @@ async function handleCaliInteresNotification(env: Env, interesId: string) {
 }
 
 async function handleCaliSalidaNotification(env: Env, salidaId: string) {
-  const meta = await formatSalidaMeta(env, Number(salidaId));
-  const pasajeros = await dbSelect<{
-    id: number;
-    codigo: string | null;
-    pasajero_nombre: string;
-    pasajero_telefono: string;
-    pasajero_email: string | null;
-  }>(
-    env,
-    'cali_reservas',
-    `salida_id=eq.${encodeURIComponent(salidaId)}&estado=in.(confirmada,abordado)&aviso_fin_at=is.null&select=id,codigo,pasajero_nombre,pasajero_telefono,pasajero_email&limit=20`,
-  );
-
-  let enviados = 0;
-  for (const p of pasajeros) {
-    const res = await sendNotificationCascade(env, {
-      templateName: 'domix_cali_recordatorio_salida',
-      phone: p.pasajero_telefono,
-      email: p.pasajero_email,
-      params: {
-        passenger_name: p.pasajero_nombre,
-        route_schedule: `${meta.routeLabel} (${meta.scheduleLabel})`,
-        meeting_point: meta.meetingPoint,
-        ticket_code: p.codigo || `DX-${p.id}`,
-      },
-    });
-    if (res.ok) {
-      enviados++;
-      await dbUpdate(env, 'cali_reservas', `id=eq.${p.id}`, {
-        aviso_fin_at: new Date().toISOString(),
-      });
-    }
-  }
-  return { status: 200, body: { ok: true, enviados } };
+  return { status: 200, body: { ok: true, enviados: await avisarLlegada(env, salidaId) } };
 }
 
 async function handlePayoutNotification(env: Env, payoutId: string) {
@@ -1160,7 +1084,14 @@ edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
     cali_salida_id?: string | number;
     cali_interes_id?: string | number;
     payout_id?: string;
-    evento?: 'confirmado' | 'asignado' | 'tracking' | 'entregado' | 'recordatorio';
+    evento?:
+      | 'confirmado'
+      | 'asignado'
+      | 'tracking'
+      | 'entregado'
+      | 'recordatorio'
+      | 'confirmada'
+      | 'abordado';
     status_label?: string;
     status_detail?: string;
     forzar?: boolean;
@@ -1170,7 +1101,7 @@ edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
     const res = await handleCaliReservaNotification(
       c.env,
       String(body.cali_reserva_id),
-      body.evento === 'recordatorio' ? 'recordatorio' : 'confirmada',
+      body.evento === 'recordatorio' || body.evento === 'abordado' ? body.evento : 'confirmada',
     );
     return c.json(res.body, res.status as 200);
   }
@@ -1301,13 +1232,17 @@ edgeFunctionRoutes.get('/procesar-secuencias', async (c) => {
   );
   if (!rows[0]?.email) return c.html('<h1>Enlace no valido</h1>', 404);
   await dbInsert(c.env, 'correos_baja', { email: rows[0].email.toLowerCase() }, 'email');
-  return c.html('<h1>Listo, no recibiras mas consejos</h1>');
+  return c.html(
+    '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Listo | Domix</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#0b0b0c;color:#f5f5f4;font-family:system-ui;text-align:center"><main style="padding:24px"><h1>Listo</h1><p>No te enviaremos más promociones. Tus tiquetes y recibos siguen llegando.</p><a href="https://domixmensajeria.com" style="color:#9ddb63">Volver a Domix</a></main>',
+  );
 });
 
 edgeFunctionRoutes.post('/procesar-secuencias', async (c) => {
   if (!(await verifyWebhookSecret(c.env, c.req.header('x-domix-secret')))) {
     return c.json({ ok: false, error: 'no_autorizado' }, 401);
   }
+  // Ley 2300 de 2023: nada de promociones fuera de horario, domingos ni festivos.
+  if (!horarioComercial(new Date())) return c.json({ ok: true, omitido: 'fuera_de_horario' });
   const nowIso = encodeURIComponent(new Date().toISOString());
   const rows = await dbSelect<{
     id: string;
@@ -1364,6 +1299,20 @@ edgeFunctionRoutes.post('/procesar-secuencias', async (c) => {
       phone = clis[0]?.phone10 ?? null;
     }
 
+    // A los clientes solo se les escribe si autorizaron promociones.
+    if (row.rol === 'cliente') {
+      const permiso = await dbRpc<boolean>(c.env, 'acepta_promociones', {
+        p_tel: phone,
+        p_correo: emailLower,
+      });
+      if (!permiso.ok) continue; // sin respuesta no se envía, y se intenta después
+      if (permiso.data !== true) {
+        await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, { omitido: true });
+        omitidos++;
+        continue;
+      }
+    }
+
     const params = buildSecuenciaReminderParams({
       rol: row.rol,
       paso: row.paso,
@@ -1396,4 +1345,26 @@ edgeFunctionRoutes.post('/procesar-secuencias', async (c) => {
   }
 
   return c.json({ ok: true, enviados, omitidos, fallos });
+});
+
+/** Avisa al equipo que alguien pidió copia, corrección o eliminación de sus datos. */
+edgeFunctionRoutes.post('/notificar-datos', async (c) => {
+  if (!(await verifyWebhookSecret(c.env, c.req.header('x-domix-secret')))) {
+    return c.json({ ok: false, error: 'no_autorizado' }, 401);
+  }
+  const body = (await c.req.json().catch(() => null)) as { id?: number } | null;
+  const id = Number(body?.id);
+  if (!Number.isInteger(id)) return c.json({ ok: false, error: 'falta_id' }, 400);
+  const [s] = await dbSelect<{ codigo: string; tipo: string; verificado: boolean }>(
+    c.env,
+    'datos_solicitudes',
+    `id=eq.${id}&select=codigo,tipo,verificado&limit=1`,
+  );
+  if (!s) return c.json({ ok: false, error: 'no_existe' }, 404);
+  const r = await sendResendEmail(c.env, {
+    to: c.env.EMAIL_OPERACIONES || 'domixmensajeriasas@gmail.com',
+    subject: `Datos personales: ${s.tipo} (${s.codigo})`,
+    text: `Llegó una solicitud de datos personales.\n\nCódigo: ${s.codigo}\nPide: ${s.tipo}\nCelular confirmado: ${s.verificado ? 'sí' : 'no'}\n\nRespóndela en máximo 15 días hábiles desde el panel: https://panel.domixmensajeria.com/datos`,
+  });
+  return c.json({ ok: r.ok }, r.ok ? 200 : 502);
 });

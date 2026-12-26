@@ -5,7 +5,6 @@ import { ArrowDownUp, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { BarraFlotante } from '../lib/BarraFlotante';
-import { PedidoActivo } from '../lib/pedidoActivo';
 import styles from './WebInicio.module.css';
 
 const SERVICIOS = [
@@ -23,7 +22,7 @@ const SERVICIOS = [
     ruta: '/pedir?tipo=mandado',
     precio: '$5.000',
   },
-  { id: 'cali', nombre: 'Viajes a Cali', img: ico_viajes, ruta: '/cali', precio: '$70.000' },
+  { id: 'cali', nombre: 'Viajes a Cali', img: ico_viajes, ruta: '/cali', precio: '$60.000' },
   {
     id: 'masiva',
     nombre: 'Distribución',
@@ -36,21 +35,21 @@ const SERVICIOS = [
 const MAS = [
   {
     a: '/cali/encomienda',
-    titulo: 'Encomiendas a Cali',
-    texto: 'Cajas por medidas y peso, desde $26.000',
-    foto: '/banners/banner-cali-corredor.jpg',
+    titulo: 'Paquetes a Cali',
+    texto: 'Desde $26.000, sale todos los días',
+    foto: '/intro/van.webp',
   },
   {
     a: '/logistica',
     titulo: 'Bodega y logística',
-    texto: '3 niveles B2B · desde $1.000 por unidad',
-    foto: '/banners/banner-bodega-b2b.jpg',
+    texto: 'Desde $1.000 por unidad al mes',
+    foto: '/banners/banner-bodega-b2b.webp',
   },
   {
     a: '/pedidos',
     titulo: 'Sigue tu pedido',
-    texto: 'Mapa en vivo, avisos y PIN de entrega',
-    foto: '/banners/banner-domicilios.jpg',
+    texto: 'Mapa en vivo y PIN de entrega',
+    foto: '/banners/banner-domicilios.webp',
   },
 ];
 
@@ -110,7 +109,7 @@ export function WebInicio() {
                 <span>Recogemos en</span>
                 <input
                   type="text"
-                  placeholder="Centro, Cra. 3 #2-10"
+                  placeholder="Barrio, calle o lugar"
                   value={recoger}
                   onChange={(e) => setRecoger(e.target.value)}
                 />
@@ -161,29 +160,12 @@ export function WebInicio() {
 
           <button type="button" className={styles.cta} onClick={continuar}>
             <span>
-              Pedir {actual.nombre} · desde {actual.precio}
+              {actual.nombre} desde {actual.precio}
             </span>
             <ArrowRight size={18} aria-hidden="true" />
           </button>
-
-          <div className={styles.resumen}>
-            <div className={styles.resumenFila}>
-              <span>Servicio seleccionado</span>
-              <b>{actual.nombre}</b>
-            </div>
-            <div className={styles.resumenFila}>
-              <span>Puntos Domix</span>
-              <b className={styles.lime}>+1% cashback</b>
-            </div>
-            <div className={styles.resumenFila}>
-              <span>Tarifa base</span>
-              <b>{actual.precio}</b>
-            </div>
-          </div>
         </div>
       </section>
-
-      <PedidoActivo />
 
       <div className={styles.mas}>
         {MAS.map((m) => (
@@ -195,7 +177,7 @@ export function WebInicio() {
         ))}
       </div>
 
-      <BarraFlotante />
+      <BarraFlotante lado />
     </main>
   );
 }

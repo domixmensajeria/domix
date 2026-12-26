@@ -1,242 +1,133 @@
-.carousel {
+.banner {
   position: relative;
-  border-radius: 26px;
+  flex: none;
   overflow: hidden;
-  background: #0e2238;
-  box-shadow:
-    0 0 0 1px rgba(14, 34, 56, 0.08),
-    0 18px 34px -16px rgba(14, 34, 56, 0.35);
+  border-radius: 28px;
+  background: #111112;
+  box-shadow: 0 22px 36px -28px rgba(11, 11, 12, 0.6);
 }
-
-.controls {
-  position: absolute;
-  inset-inline: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-.controlBtn {
-  pointer-events: auto;
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(14, 34, 56, 0.58);
-  backdrop-filter: blur(8px);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  touch-action: manipulation;
-  padding: 0;
-  transition:
-    transform 0.15s ease,
-    background-color 0.15s ease;
-}
-
-.controlBtn:hover {
-  background: rgba(14, 34, 56, 0.82);
-}
-
-.controlBtn:focus-visible {
-  outline: 2px solid #b5ce9e;
-  outline-offset: 2px;
-}
-
-.track {
+.carril {
   display: flex;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
-  touch-action: manipulation;
   scrollbar-width: none;
 }
-
-.track::-webkit-scrollbar {
+.carril::-webkit-scrollbar {
   display: none;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .track {
-    scroll-behavior: smooth;
-  }
-}
-
-.slide {
-  flex: 0 0 100%;
-  width: 100%;
-  box-sizing: border-box;
-  scroll-snap-align: center;
-  padding: 26px 48px 44px 48px;
-  min-height: 238px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  color: #ffffff;
-  text-decoration: none;
+.foto {
   position: relative;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  height: clamp(210px, 32dvh, 268px);
+  padding: 20px;
   overflow: hidden;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 12px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  scroll-snap-align: center;
+  cursor: pointer;
 }
-
-.slideVisual {
-  background-color: #0b0b0b;
-}
-
-.bgImg {
+.fondo {
   position: absolute;
+  z-index: -2;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
-  z-index: 0;
-  pointer-events: none;
-  filter: contrast(1.08) saturate(1.16) brightness(0.96);
 }
-
-.scrim {
+.foto[data-actual] .fondo {
+  animation: acerca 9s ease-out both;
+}
+.foto::after {
+  content: '';
   position: absolute;
+  z-index: -1;
   inset: 0;
-  z-index: 1;
   background: linear-gradient(
-    92deg,
-    rgba(10, 10, 10, 0.94) 0%,
-    rgba(12, 12, 12, 0.82) 38%,
-    rgba(12, 12, 12, 0.2) 72%,
-    rgba(12, 12, 12, 0) 100%
+    75deg,
+    rgba(11, 11, 12, 0.78),
+    rgba(11, 11, 12, 0.25) 55%,
+    transparent
   );
-  pointer-events: none;
 }
-
-.content {
-  position: relative;
-  z-index: 2;
-  max-width: 72%;
+.foto b {
+  max-width: 9.5em;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
-
-.slide > span {
-  position: relative;
-  z-index: 2;
-}
-
-@media (min-width: 720px) {
-  .slide {
-    min-height: 300px;
-    padding: 34px 62px 50px 62px;
-  }
-
-  .content {
-    max-width: 56%;
-  }
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-}
-
-.title {
-  margin: 12px 0 6px;
-  font-size: clamp(22px, 3cqw, 32px);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  color: #ffffff;
-}
-
-.subtitle {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.86);
-}
-
-.meta {
-  margin-top: 14px;
-  font-size: 12.5px;
-  font-weight: 800;
-  color: #0b0b0b;
-  background: #b5ce9e;
-  padding: 8px 16px;
-  border-radius: 999px;
-  align-self: flex-start;
-  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.65);
+.foto > span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 15px;
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  font-size: 13px;
+  font-weight: 700;
 }
-
-.markers {
+.foto svg {
+  width: 15px;
+  height: 15px;
+}
+.puntos {
   position: absolute;
-  bottom: 8px;
-  inset-inline: 0;
-  z-index: 3;
+  right: 14px;
+  bottom: 22px;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 2px;
 }
-
-.markerBtn {
-  background: transparent;
-  border: 0;
-  padding: 8px 5px;
-  min-width: 24px;
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.markerBtn:focus-visible {
-  outline: 2px solid #b5ce9e;
-  outline-offset: 1px;
-  border-radius: 999px;
-}
-
-.markerDot {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.38);
-  transition:
-    width 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.markerBtn[aria-current='true'] .markerDot {
-  width: 20px;
-  background: #b5ce9e;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+.puntos button {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 24px;
   padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
   border: 0;
+  background: none;
+  cursor: pointer;
+}
+.puntos button::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.5);
+  transition: width 0.3s;
+}
+.puntos button[aria-current] {
+  width: 24px;
+}
+.puntos button[aria-current]::before {
+  width: 18px;
+  background: #fff;
+}
+@media (min-width: 720px) {
+  .foto {
+    height: 260px;
+    padding: 30px;
+  }
+  .foto b {
+    font-size: 32px;
+  }
+}
+@keyframes acerca {
+  from {
+    transform: scale(1.07);
+  }
 }

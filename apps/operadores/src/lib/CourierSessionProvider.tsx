@@ -11,6 +11,7 @@ import {
 } from '@domix/api/rpcs';
 import { getSession, setSession, type DomixSession } from '@domix/api/storage';
 import { wompiFlow } from '@domix/core';
+import { Arranque } from '@domix/ui';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 
@@ -26,6 +27,8 @@ export interface CourierSessionContextValue {
   verifyDeliveryPin: (requestId: string, pin: string) => Promise<boolean>;
   /** Devuelve null si entró, o el motivo del rechazo. */
   login: (usuario: string, clave: string) => Promise<string | null>;
+  /** Ya se sabe si trabaja en moto o en carro. */
+  vehiculoListo: boolean;
   avisoGoogle: string | null;
   logout: () => void;
 }
@@ -37,11 +40,18 @@ const DIRECTO: DomixSession | null =
     ? { token: 'local', role: 'courier', firstName: 'Local' }
     : null;
 
+const VEHICULO = 'domix_vehiculo';
+const vehiculoGuardado = () => localStorage.getItem(VEHICULO) as CourierVehicleRole | null;
+
 const CourierSessionContext = createContext<CourierSessionContextValue | null>(null);
 
 export function CourierSessionProvider({ children }: { children: ReactNode }) {
   const [session, setSessionState] = useState<DomixSession | null>(() => getSession() ?? DIRECTO);
-  const [vehicleRole, setVehicleRole] = useState<CourierVehicleRole>('repartidor');
+  const [vehicleRole, setVehicleRole] = useState<CourierVehicleRole>(
+    () => vehiculoGuardado() ?? 'repartidor',
+  );
+  // Sin saber si es moto o carro no se pinta ninguna de las dos: así no cambia de golpe.
+  const [vehiculoListo, setVehiculoListo] = useState(() => vehiculoGuardado() !== null);
   const [bonosNoLeidos, setBonos] = useState<Array<{ id: string; monto: number; motivo: string }>>(
     [],
   );
@@ -66,6 +76,7 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session?.token || session === DIRECTO || !isSupabaseConfigured()) return;
     let active = true;
+    const tope = window.setTimeout(() => setVehiculoListo(true), 5000);
 
     (async () => {
       const { data } = await validarSesion(session.token);
@@ -91,8 +102,10 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
         vType = (veh.data as { vehicle_type?: string } | null)?.vehicle_type;
       }
       if (!active) return;
-      if (vType === 'placa_blanca') setVehicleRole('placa_blanca');
-      else setVehicleRole('repartidor');
+      const rol: CourierVehicleRole = vType === 'placa_blanca' ? 'placa_blanca' : 'repartidor';
+      localStorage.setItem(VEHICULO, rol);
+      setVehicleRole(rol);
+      setVehiculoListo(true);
 
       if (courierId) {
         const bonos = await courierBonosNoLeidos(courierId);
@@ -104,6 +117,7 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      window.clearTimeout(tope);
     };
   }, [session]);
 
@@ -153,6 +167,8 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     void cancelarPush();
+    localStorage.removeItem(VEHICULO);
+    setVehiculoListo(false);
     setSession(null);
     setSessionState(null);
   }, []);
@@ -187,6 +203,7 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
       value={{
         session,
         vehicleRole,
+        vehiculoListo,
         bonosNoLeidos,
         wompiStatus,
         markBonusesRead,
@@ -204,13 +221,15 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
 
 /** Redirige automáticamente a `placa_blanca` hacia `/cali` si está autenticado y entra a `/home`. */
 export function PlacaBlancaGate({ children }: { children: ReactNode }) {
-  const { session, vehicleRole } = useCourierSession();
+  const { session, vehicleRole, vehiculoListo } = useCourierSession();
   const { pathname } = useLocation();
   if (session?.token && pathname === '/') return <Navigate to="/home" replace />;
   // Sin sesión solo se ven el acceso y el registro.
   if (!session?.token && pathname !== '/' && pathname !== '/registro') {
     return <Navigate to="/" replace />;
   }
+  if (session?.token && session !== DIRECTO && !vehiculoListo && isSupabaseConfigured())
+    return <Arranque />;
   if (session?.token && vehicleRole === 'placa_blanca' && pathname.startsWith('/home')) {
     return <Navigate to="/cali" replace />;
   }

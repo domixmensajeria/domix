@@ -3,7 +3,9 @@ export {
   type BuscadorDireccionProps,
   type SugerenciaDireccion,
 } from './BuscadorDireccion';
-export { MapaDomix, type MapaDomixProps, type MapaPunto } from './MapaDomix';
+export { MapaDomix, precargarMapa } from './MapaPerezoso';
+export type { MapaDomixProps, MapaPunto } from './MapaDomix';
+export { Arranque } from './Arranque';
 export { BannerCarousel, type BannerSlide } from './BannerCarousel';
 export {
   DomixFeedbackProvider,
@@ -14,11 +16,19 @@ export {
   type ToastTone,
 } from './Feedback';
 export { AccesoDividido } from './AccesoDividido';
-export { InstalarPwa, type InstalarPwaProps } from './InstalarPwa';
 export { Bandera } from './Banderas';
 export { CampoCelular } from './CampoCelular';
-export { Carro } from './Carro';
-export { CarroDemo, Onboarding, type PaginaOnboarding } from './Onboarding';
+export {
+  Cabina,
+  Carro,
+  CARRO,
+  imagenCarro,
+  lugarPuesto,
+  precargarCabina,
+  Puestos,
+  type DatosPuestos,
+} from './Cabina';
+export { CabinaDemo, Onboarding, type PaginaOnboarding } from './Onboarding';
 export { PhoneViewport } from './PhoneViewport';
 export { ScreenRouter, type AppScreenRoute } from './ScreenRouter';
 export {
@@ -33,4 +43,9 @@ export {
   type AttributionParams,
   type TrackEventOptions,
 } from './telemetry';
-export { VideoAmbiente } from './VideoAmbiente';
+export { useTrasCarga, VideoAmbiente } from './VideoAmbiente';
+export { activarSonido, sonar, sonidoActivo, type Sonido } from './sonidos';
+export { AvisoCookies } from './AvisoCookies';
+export { useAutorizaciones, type DocAutoriza } from './Autorizaciones';
+export { decidirMedicion, permisoMedicion } from './telemetry';
+export { montarCon, perezosa, type Pantalla } from './perezosa';

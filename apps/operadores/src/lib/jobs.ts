@@ -2,6 +2,7 @@ import { suscribirPush } from '@domix/api/push';
 import { getSupabaseClient } from '@domix/api/client';
 import { porcentajesConductor } from '@domix/api/rpcs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { sonar } from '@domix/ui';
 import { useCourierSession } from './CourierSessionProvider';
 
 export interface Job {
@@ -12,6 +13,8 @@ export interface Job {
   turbo: boolean | null;
   price: number;
   description: string | null;
+  /** Quién recibe, paradas y señas de la casa. */
+  instrucciones_detalladas: string | null;
   pickup_address: string;
   dropoff_address: string;
   pickup_lat: number | null;
@@ -24,7 +27,15 @@ export interface Job {
   contact_phone: string | null;
   payment_method: string | null;
   courier_id: string | null;
+  price_breakdown?: {
+    paradas?: Array<Posicion & { label: string }>;
+    compra_estimada?: number;
+  } | null;
 }
+
+/** Paradas que el cliente agregó entre la recogida y la entrega. */
+export const paradasDe = (j: Pick<Job, 'price_breakdown'> | null | undefined) =>
+  (j?.price_breakdown?.paradas ?? []).filter((p) => p?.lat != null && p?.lon != null);
 
 export const NOMBRE_SERVICIO: Record<string, string> = {
   domicilio: 'Domicilio',
@@ -39,7 +50,13 @@ export interface Posicion {
 }
 
 const COLUMNAS =
-  'id,tracking_code,service_type,status,turbo,price,description,pickup_address,dropoff_address,pickup_lat,pickup_lon,dropoff_lat,dropoff_lon,distance_km,eta_minutes,contact_name,contact_phone,payment_method,courier_id';
+  'id,tracking_code,service_type,status,turbo,price,description,instrucciones_detalladas,pickup_address,dropoff_address,pickup_lat,pickup_lon,dropoff_lat,dropoff_lon,distance_km,eta_minutes,contact_name,contact_phone,payment_method,courier_id,price_breakdown';
+
+/** Antes de aceptar no se piden los datos de contacto: solo los ve quien toma el servicio. */
+const COLUMNAS_OFERTA = COLUMNAS.replace('instrucciones_detalladas,', '').replace(
+  'contact_name,contact_phone,',
+  '',
+);
 
 export function haversineKm(a: Posicion, b: Posicion): number {
   const r = (g: number) => (g * Math.PI) / 180;
@@ -112,6 +129,7 @@ function avisarOfertas(ofertas: Job[], vistas: { current: Set<string> | null }) 
   const antes = vistas.current;
   vistas.current = new Set(ofertas.map((o) => o.id));
   const nueva = antes && ofertas.find((o) => !antes.has(o.id));
+  if (nueva) sonar('oferta');
   if (!nueva || !('Notification' in window) || Notification.permission !== 'granted') return;
   const opciones = { body: `${nueva.pickup_address} → ${nueva.dropoff_address}`, tag: nueva.id };
   void navigator.serviceWorker?.getRegistration().then((reg) => {
@@ -165,13 +183,13 @@ export function useTrabajos(buscarOfertas: boolean): EstadoTrabajos & { refresca
     if (buscarOfertas) {
       const o = await sb
         .from('service_requests')
-        .select(COLUMNAS)
+        .select(COLUMNAS_OFERTA)
         .eq('status', 'requested')
         .is('courier_id', null)
         .order('created_at', { ascending: true })
         .limit(20);
       error = error || Boolean(o.error);
-      ofertas = ((o.data ?? []) as Job[]).map((j) => ({ ...j, price: Number(j.price) }));
+      ofertas = ((o.data ?? []) as unknown as Job[]).map((j) => ({ ...j, price: Number(j.price) }));
     }
     const activo = ((enCurso.data ?? [])[0] as Job | undefined) ?? null;
     if (buscarOfertas && !error) avisarOfertas(ofertas, vistas);

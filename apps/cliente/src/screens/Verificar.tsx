@@ -5,9 +5,12 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useClientSession } from '../lib/ClientSessionProvider';
 import { useSmsDisponible } from '../lib/useSmsDisponible';
+import { Ajustes } from '../lib/Ajustes';
+import { useTema } from '../lib/tema';
 
 /** Código de seis dígitos: se confirma solo al completarlo. */
 export function Verificar() {
+  const tema = useTema();
   const navigate = useNavigate();
   const session = useClientSession();
   const haySms = useSmsDisponible();
@@ -68,6 +71,8 @@ export function Verificar() {
       imagen="/intro/entrega-puerta.webp"
       logo={domix_logo_blanco}
       aviso="Tu código de acceso ya salió"
+      claro={tema === 'claro'}
+      ajustes={<Ajustes />}
     >
       {() => (
         <form

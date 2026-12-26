@@ -395,7 +395,7 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
       title: `Tiquete #${code} confirmado`,
       summary: `Ruta ${route} · Salida ${schedule} · ${seat}. Presenta este código al conductor al momento de abordar.`,
       ctaLabel: 'Ver mi tiquete',
-      ctaUrl: `https://domixmensajeria.com/viajes-cali?ticket=${encodeURIComponent(code ?? '')}`,
+      ctaUrl: `https://domixmensajeria.com/cali/ticket?codigo=${encodeURIComponent(code ?? '')}`,
     }),
   },
 
@@ -448,7 +448,7 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
       title: `Tiquete #${ticket}`,
       summary: `Hola ${name}, actualización de tu viaje ${routeSchedule} · Punto/referencia: ${point}.`,
       ctaLabel: 'Ver detalles del viaje',
-      ctaUrl: `https://domixmensajeria.com/viajes-cali?ticket=${encodeURIComponent(ticket ?? '')}`,
+      ctaUrl: `https://domixmensajeria.com/cali/ticket?codigo=${encodeURIComponent(ticket ?? '')}`,
     }),
   },
 

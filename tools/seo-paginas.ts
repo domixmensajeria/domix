@@ -1,6 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { etiquetasPantalla, type Paquete } from './fuentes';
+
 interface Pagina {
   titulo: string;
   descripcion: string;
@@ -13,7 +15,11 @@ const esc = (s: string) =>
  * Publica un HTML propio por página (título, descripción, canónico y texto sin JavaScript) y el
  * sitemap. Así Google indexa cada servicio y WhatsApp muestra la vista previa correcta.
  */
-export function seoPaginas(sitio: string, paginas: Record<string, Pagina>) {
+export function seoPaginas(
+  sitio: string,
+  paginas: Record<string, Pagina>,
+  pantallas: Record<string, [string, (string | RegExp)?]> = {},
+) {
   let salida = 'dist';
   return {
     name: 'domix-seo-paginas',
@@ -21,7 +27,7 @@ export function seoPaginas(sitio: string, paginas: Record<string, Pagina>) {
     configResolved: (c: { root: string; build: { outDir: string } }) => {
       salida = join(c.root, c.build.outDir);
     },
-    writeBundle() {
+    writeBundle(_opciones: unknown, paquete: Paquete) {
       const base = readFileSync(join(salida, 'index.html'), 'utf8');
       const enlaces = Object.entries(paginas)
         .map(([r, p]) => `<li><a href="${r}">${esc(p.titulo)}</a></li>`)
@@ -38,9 +44,14 @@ export function seoPaginas(sitio: string, paginas: Record<string, Pagina>) {
         h = poner(h, /(<meta\s+property="og:title"\s+content=")[^"]*(")/, p.titulo);
         h = poner(h, /(<meta\s+property="og:description"\s+content=")[^"]*(")/, p.descripcion);
         h = h.replace(
-          /<div id="root"><\/div>/,
-          `<div id="root"></div><noscript><h1>${esc(p.titulo)}</h1><p>${esc(p.descripcion)}</p><ul>${enlaces}</ul></noscript>`,
+          /(<div id="root">[\s\S]*?<\/div>\s*<\/div>)/,
+          `$1<noscript><h1>${esc(p.titulo)}</h1><p>${esc(p.descripcion)}</p><ul>${enlaces}</ul></noscript>`,
         );
+        const antes = h;
+        const pantalla = pantallas[ruta];
+        if (pantalla)
+          h = h.replace('</title>', `</title>${etiquetasPantalla(paquete, ...pantalla).join('')}`);
+        if (pantalla && h === antes) throw new Error(`Precarga: no aparece ${pantalla[0]}`);
         const archivo = join(salida, ruta === '/' ? 'index.html' : `${ruta.slice(1)}.html`);
         mkdirSync(dirname(archivo), { recursive: true });
         writeFileSync(archivo, h);

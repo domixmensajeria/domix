@@ -12,3 +12,9 @@
 
 /sw-actualiza.js
   Cache-Control: no-cache, no-store, must-revalidate
+
+/fotos/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/video/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

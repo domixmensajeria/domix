@@ -1,38 +1,73 @@
 import { domix_logo_blanco } from '@domix/assets';
-import { ArrowLeft, Box, BusFront, CalendarPlus, House, Package, User, Wallet } from 'lucide-react';
+import { sonar } from '@domix/ui';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Box,
+  CalendarClock,
+  CarFront,
+  House,
+  Package,
+  User,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useCourierSession } from './CourierSessionProvider';
 import { Guia } from './Guia';
 import s from './app.module.css';
 
-const REPARTIDOR = [
+interface Opcion {
+  a: string;
+  n: string;
+  I: LucideIcon;
+  /** Solo en la barra lateral de pantallas grandes: en el celular van tres íconos. */
+  grande?: boolean;
+}
+const REPARTIDOR: Opcion[] = [
   { a: '/home', n: 'Inicio', I: House },
-  { a: '/home/entrega', n: 'Servicio', I: Package },
+  { a: '/home/entrega', n: 'Servicio', I: Package, grande: true },
   { a: '/ganancias', n: 'Ganancias', I: Wallet },
   { a: '/cuenta', n: 'Cuenta', I: User },
 ];
-const PLACA = [
-  { a: '/cali', n: 'Mi viaje', I: BusFront },
-  { a: '/cali/programar', n: 'Programar', I: CalendarPlus },
-  { a: '/cali/encomienda', n: 'Carga', I: Box },
+const PLACA: Opcion[] = [
+  { a: '/cali', n: 'Mi viaje', I: CarFront },
+  { a: '/cali/programar', n: 'Turnos', I: CalendarClock, grande: true },
+  { a: '/cali/encomienda', n: 'Carga', I: Box, grande: true },
   { a: '/cali/liquidacion', n: 'Pagos', I: Wallet },
   { a: '/cuenta', n: 'Cuenta', I: User },
 ];
 
-/** Marco de la app: menú flotante en celular, barra lateral en pantallas grandes y guía la primera vez. */
+export interface AccionMarco {
+  texto: string;
+  onClick: () => void;
+  disabled?: boolean;
+  I?: LucideIcon;
+  /** Apagar, retirar… va sin color para no competir. */
+  suave?: boolean;
+}
+
+/** Marco de la app: tres íconos y el botón de lo que toca hacer; barra lateral en pantallas grandes. */
 export function Marco({
   children,
   menu = true,
-  aviso,
+  accion,
 }: {
   children: ReactNode;
   menu?: boolean;
-  aviso?: string;
+  accion?: AccionMarco | null;
 }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { session, vehicleRole } = useCourierSession();
   const placa = pathname.startsWith('/cali') || vehicleRole === 'placa_blanca';
+  const c: AccionMarco =
+    accion ??
+    (placa
+      ? { texto: 'Tomar turno', onClick: () => navigate('/cali/programar'), I: CalendarClock }
+      : { texto: 'Ver pedidos', onClick: () => navigate('/home'), I: Package });
+  const Icono = c.I ?? ArrowRight;
   return (
     <div className={s.app} data-menu={menu || undefined}>
       {children}
@@ -44,13 +79,31 @@ export function Marco({
             width="900"
             height="616"
           />
-          {(placa ? PLACA : REPARTIDOR).map(({ a, n, I }) => (
-            <Link key={a} to={a} aria-label={n} aria-current={pathname === a ? 'page' : undefined}>
+          {(placa ? PLACA : REPARTIDOR).map(({ a, n, I, grande }) => (
+            <Link
+              key={a}
+              to={a}
+              aria-label={n}
+              data-grande={grande || undefined}
+              aria-current={pathname === a ? 'page' : undefined}
+            >
               <I size={21} strokeWidth={1.9} aria-hidden="true" />
               <span>{n}</span>
-              {aviso === a && pathname !== a ? <i aria-label="Pendiente" /> : null}
             </Link>
           ))}
+          <button
+            type="button"
+            className={s.accion}
+            disabled={c.disabled}
+            data-suave={c.suave || undefined}
+            onClick={() => {
+              sonar('toque');
+              c.onClick();
+            }}
+          >
+            <span>{c.texto}</span>
+            <Icono size={18} strokeWidth={2.2} aria-hidden="true" />
+          </button>
           <div className={s.yo}>
             <div>
               <b>{session?.firstName ?? 'Conductor'}</b>

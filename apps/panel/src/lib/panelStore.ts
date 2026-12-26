@@ -504,7 +504,7 @@ async function cargarSalidasCali(): Promise<PanelCaliDeparture[] | null> {
   const { data, error } = await getSupabaseClient()
     .from('cali_salidas')
     .select(
-      'id,origen,destino,hora_programada,puestos_totales,placa,estado,precio_por_puesto,conductor_id,liquidacion_conductor_pagada,cali_reservas(estado,abono_pagado)',
+      'id,origen,destino,hora_programada,puestos_totales,placa,estado,precio_por_puesto,conductor_id,liquidacion_conductor_pagada,cali_reservas(estado,abono_pagado,precio)',
     )
     .neq('estado', 'cancelada')
     .gt('hora_programada', desde)
@@ -523,13 +523,18 @@ async function cargarSalidasCali(): Promise<PanelCaliDeparture[] | null> {
       precio_por_puesto: number;
       conductor_id: string | null;
       liquidacion_conductor_pagada: boolean | null;
-      cali_reservas: Array<{ estado: string; abono_pagado: number | null }> | null;
+      cali_reservas: Array<{
+        estado: string;
+        abono_pagado: number | null;
+        precio: number | null;
+      }> | null;
     }>
   ).map((x) => {
     const activas = (x.cali_reservas ?? []).filter(
       (r) => r.estado === 'confirmada' || r.estado === 'abordado',
     );
-    const venta = activas.length * Number(x.precio_por_puesto);
+    // Cada puesto se vendió al precio de su momento.
+    const venta = activas.reduce((t, r) => t + Number(r.precio ?? x.precio_por_puesto), 0);
     const abono = activas.reduce((acc, r) => acc + Number(r.abono_pagado ?? 0), 0);
     const pbPct = state.commissions.find((c) => c.serviceType === 'placa_blanca')?.courierPct ?? 90;
     const comision = Math.round((venta * (100 - pbPct)) / 100);

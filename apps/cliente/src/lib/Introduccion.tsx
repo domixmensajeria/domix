@@ -1,6 +1,27 @@
-import { CarroDemo, Onboarding, type PaginaOnboarding } from '@domix/ui';
+import { CabinaDemo, Onboarding, type PaginaOnboarding } from '@domix/ui';
 import { useState } from 'react';
 import { useLocation } from 'react-router';
+import type { TicketCali } from './cali';
+import { PaseAbordar } from './PaseAbordar';
+
+/** Tiquete de ejemplo para la bienvenida. */
+const TIQUETE_MUESTRA: TicketCali = {
+  codigo: 'DX-EJEMPLO',
+  estado: 'confirmada',
+  puesto: 4,
+  pasajero: 'Tu nombre',
+  precio: 60000,
+  abono_sugerido: 18000,
+  abono_pagado: 18000,
+  saldo: 42000,
+  origen: 'Buenaventura',
+  destino: 'Cali',
+  hora: '2026-12-26T09:05:00-05:00',
+  placa: 'DMX 026',
+  conductor: 'Marta',
+  punto_encuentro: 'Muelle El Piñal',
+  pin: '2580',
+};
 
 interface Guia {
   paginas: PaginaOnboarding[];
@@ -8,6 +29,41 @@ interface Guia {
 }
 
 const INTRO: Record<string, Guia> = {
+  inicio: {
+    accion: 'Empezar',
+    paginas: [
+      {
+        foto: '/intro/pide-todo.webp',
+        foco: '50% 22%',
+        titulo: 'Pídelo desde donde estés',
+        texto: 'Comida, mercado, farmacia o un favor. Domix te lo lleva.',
+      },
+      {
+        foto: '/intro/entrega-sol.webp',
+        foco: '50% 30%',
+        titulo: 'Míralo llegar en vivo',
+        texto: 'Sigues la moto en el mapa y entregamos solo con tu PIN.',
+      },
+      {
+        foto: '/intro/camioneta-via.webp',
+        foco: '50% 78%',
+        titulo: 'A Cali cada 35 minutos',
+        texto: 'Escoge tu puesto y aparta con el 30%. El resto, al subir.',
+      },
+      {
+        foto: '/intro/negocio-abierto.webp',
+        foco: '50% 40%',
+        titulo: 'Tu negocio también crece',
+        texto: 'Guardamos, empacamos y repartimos tus ventas.',
+      },
+      {
+        foto: '/intro/paga-facil.webp',
+        foco: '50% 70%',
+        titulo: 'Paga como quieras',
+        texto: 'Tarjeta, Nequi, PSE, efectivo o tu saldo Domix.',
+      },
+    ],
+  },
   domicilio: {
     accion: 'Pedir mi domicilio',
     paginas: [
@@ -16,21 +72,20 @@ const INTRO: Record<string, Guia> = {
         foco: '55% 28%',
         dato: 'Desde $6.000',
         titulo: 'Tú pides. Domix llega.',
-        texto: 'Comida, farmacia o paquetes, a cualquier barrio de Buenaventura.',
+        texto: 'A cualquier barrio de Buenaventura y Cali.',
       },
       {
         foto: '/intro/en-casa.webp',
         foco: '50% 26%',
         dato: 'Precio antes de confirmar',
         titulo: 'Míralo venir en vivo',
-        texto: 'Marca los dos puntos y sigue la moto en el mapa, calle por calle.',
+        texto: 'Pon las dos direcciones y sigue la moto calle por calle.',
       },
       {
         foto: '/intro/entrega-puerta.webp',
         foco: '50% 26%',
         titulo: 'Solo tú tienes el PIN',
-        texto:
-          'Díctalo con tu pedido en la mano. Instala Domix en tu inicio para seguir todo en un toque.',
+        texto: 'Díctalo con tu pedido en la mano. Sin PIN no se entrega.',
       },
     ],
   },
@@ -60,20 +115,38 @@ const INTRO: Record<string, Guia> = {
       },
     ],
   },
+  mensajeria: {
+    accion: 'Enviar un sobre',
+    paginas: [
+      {
+        foto: '/intro/entrega-puerta.webp',
+        foco: '50% 26%',
+        dato: 'Desde $6.000',
+        titulo: 'Papeles que llegan a la mano',
+        texto: 'Sobres, contratos y firmas en Buenaventura y Cali.',
+      },
+      {
+        foto: '/intro/entrega-sol.webp',
+        foco: '50% 30%',
+        titulo: 'Sabes quién lo recibió',
+        texto: 'Sigues el recorrido en vivo y la entrega se cierra con PIN.',
+      },
+    ],
+  },
   cali: {
     accion: 'Elegir mi puesto',
     paginas: [
       {
         foto: '/intro/camioneta-via.webp',
         foco: '50% 66%',
-        dato: 'Puesto $70.000',
-        titulo: 'Buenaventura ⇄ Cali',
-        texto: 'Viaja en placa blanca por la cordillera, de ida o de regreso.',
+        dato: 'Desde $60.000',
+        titulo: 'Un carro cada 35 minutos',
+        texto: 'Sales hoy o mañana. Mientras antes escojas, menos pagas.',
       },
       {
-        escena: () => <CarroDemo />,
+        escena: () => <CabinaDemo />,
         titulo: 'Escoge tu asiento',
-        texto: 'Mira el carro desde arriba y toca el que más te guste. Se enciende y es tuyo.',
+        texto: 'Toca el que más te guste. Se enciende y es tuyo.',
       },
       {
         foto: '/intro/equipaje.webp',
@@ -83,12 +156,13 @@ const INTRO: Record<string, Guia> = {
         texto: 'Dinos qué llevas y el conductor te guarda el espacio.',
       },
       {
-        foto: '/intro/pasajera.webp',
-        foco: '50% 25%',
-        dato: 'Aparta con $21.000',
-        titulo: 'Paga y relájate',
-        texto:
-          'Abonas el 30% en línea, pagas el 70% al subir y viajas monitoreado desde nuestra torre de control.',
+        escena: () => (
+          <div style={{ width: 'min(330px, 90%)', margin: '0 auto', zoom: 0.66 }}>
+            <PaseAbordar ticket={TIQUETE_MUESTRA} muestra />
+          </div>
+        ),
+        titulo: 'Tu tiquete, con QR y PIN',
+        texto: 'Apartas con el 30%. Al subir muestras el QR y pagas el resto.',
       },
     ],
   },
@@ -168,18 +242,19 @@ const INTRO: Record<string, Guia> = {
 };
 
 export function servicioDeRuta(ruta: string, consulta: string): string | null {
+  if (ruta === '/') return 'inicio';
   if (ruta === '/cali') return 'cali';
   if (ruta === '/cali/encomienda') return 'encomienda';
   if (ruta === '/masiva') return 'masiva';
   if (ruta === '/logistica') return 'logistica';
   if (ruta === '/pedir') {
     const tipo = new URLSearchParams(consulta).get('tipo');
-    if (tipo === 'mandado' || tipo === 'domicilio') return tipo;
+    if (tipo === 'mandado' || tipo === 'domicilio' || tipo === 'mensajeria') return tipo;
   }
   return null;
 }
 
-const clave = (id: string) => `domix_intro2_${id}`;
+const clave = (id: string) => `domix_intro3_${id}`;
 const visto = (id: string) => {
   try {
     return localStorage.getItem(clave(id)) === '1';

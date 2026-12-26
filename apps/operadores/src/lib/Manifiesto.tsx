@@ -16,7 +16,8 @@ export function Manifiesto({
 }: {
   salida: SalidaConductor;
   resaltado: number | null;
-  onAbordar: (codigo: string) => void;
+  /** Pide el PIN y marca a la persona a bordo. */
+  onAbordar: () => void;
 }) {
   const [extra, setExtra] = useState<Extra>({});
   const codigos = salida.pasajeros.map((p) => p.codigo).join();
@@ -58,9 +59,7 @@ export function Manifiesto({
               <i>{p.puesto}</i>
               <div>
                 <b>{p.nombre}</b>
-                <span>
-                  {p.puesto === 1 ? 'Adelante' : 'Atrás'} · {p.codigo}
-                </span>
+                <span>{p.puesto === 1 ? 'Adelante' : 'Atrás'}</span>
               </div>
               <strong>{on ? 'A bordo' : copFormatter(Number(p.saldo ?? 0))}</strong>
             </header>
@@ -76,7 +75,7 @@ export function Manifiesto({
                 <em key={t}>{t}</em>
               ))}
               {p.metodo_pago ? (
-                <em>{p.metodo_pago === 'wompi' ? 'Abonó por Wompi' : `Paga: ${p.metodo_pago}`}</em>
+                <em>{p.metodo_pago === 'wompi' ? 'Ya abonó' : `Paga: ${p.metodo_pago}`}</em>
               ) : null}
             </p>
             {e?.nota ? <blockquote>{e.nota}</blockquote> : null}
@@ -92,8 +91,8 @@ export function Manifiesto({
               >
                 <MessageCircle size={20} aria-hidden="true" />
               </a>
-              <button type="button" disabled={on} onClick={() => onAbordar(p.codigo)}>
-                {on ? 'Validado' : 'Cobré y subió'}
+              <button type="button" disabled={on} onClick={onAbordar}>
+                {on ? 'A bordo' : 'Pedir PIN'}
               </button>
             </footer>
           </article>

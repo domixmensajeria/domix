@@ -5,6 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0B0B0C" />
     <meta name="robots" content="noindex, nofollow" />
+    <style>
+      html {
+        background: #0b0b0c;
+      }
+      .domix-arranque {
+        display: grid;
+        place-items: center;
+        min-height: 100dvh;
+      }
+      .domix-arranque i {
+        width: 34px;
+        height: 34px;
+        box-sizing: border-box;
+        border: 3px solid rgba(128, 128, 128, 0.22);
+        border-top-color: #7cc243;
+        border-radius: 50%;
+        opacity: 0;
+        animation:
+          domix-ve 0.2s 0.45s forwards,
+          domix-gira 0.8s linear infinite;
+      }
+      @keyframes domix-ve {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes domix-gira {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+    </style>
     <title>Domix · Panel de Operaciones</title>
     <meta
       name="description"
@@ -40,7 +72,9 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="domix-arranque" aria-hidden="true"><i></i></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

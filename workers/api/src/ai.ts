@@ -2,15 +2,7 @@ import { z } from 'zod';
 
 export const AiOrderDraftSchema = z.object({
   servicio: z
-    .enum([
-      'domicilio',
-      'mensajeria',
-      'mandado',
-      'encomienda',
-      'cali',
-      'masiva',
-      'consulta',
-    ])
+    .enum(['domicilio', 'mensajeria', 'mandado', 'encomienda', 'cali', 'masiva', 'consulta'])
     .default('consulta'),
   cliente_nombre: z.string().nullable().default(null),
   direccion_recogida: z.string().nullable().default(null),

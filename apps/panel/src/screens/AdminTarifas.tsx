@@ -399,10 +399,10 @@ export function AdminTarifas() {
                 </table>
               </div>
               <p className={styles.s32}>
-                Mandado oficial: Base 15 min ($5.000) + Km × $1.200 + min extra × $250 (reparto
-                60% conductor / 40% Domix). Placa blanca editable aquí para ajuste 2027 ($70.000
-                actual · 30% online / 70% al conductor · 90% conductor / 10% Domix). Puntos Domix:
-                1 pt por cada $2.000 · $20/pt (1% cashback) · vigencia 60 días.
+                Mandado oficial: Base 15 min ($5.000) + Km × $1.200 + min extra × $250 (reparto 60%
+                conductor / 40% Domix). Placa blanca editable aquí para ajuste 2027 ($55.000 actual
+                · 30% online / 70% al conductor · 90% conductor / 10% Domix). Puntos Domix: 1 pt por
+                cada $2.000 · $20/pt (1% cashback) · vigencia 60 días.
               </p>
             </section>
             <div className={styles.s33}>

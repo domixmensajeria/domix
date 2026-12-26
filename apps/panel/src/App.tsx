@@ -1,6 +1,7 @@
 import { ScreenRouter, type AppScreenRoute } from '@domix/ui';
 import { BrowserRouter } from 'react-router';
 import { AdminGuard, PanelAuthProvider } from './lib/PanelAuthProvider';
+import { GuiaPanel } from './lib/GuiaPanel';
 import {
   AdminEquipo,
   AdminInicio,
@@ -23,6 +24,7 @@ export function App() {
       <PanelAuthProvider>
         <AdminGuard>
           <ScreenRouter routes={routes} fallbackPath="/" />
+          <GuiaPanel />
         </AdminGuard>
       </PanelAuthProvider>
     </BrowserRouter>

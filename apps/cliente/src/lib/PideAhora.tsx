@@ -1,25 +1,24 @@
-import { ico_distribucion, ico_domicilios, ico_mandados, ico_viajes } from '@domix/assets';
+import { ico_domicilios, ico_viajes } from '@domix/assets';
+import { sonar } from '@domix/ui';
 import { Link } from 'react-router';
+import { IconoVivo } from './IconoVivo';
 import styles from './PideAhora.module.css';
 
 const ITEMS = [
   { a: '/pedir?tipo=domicilio', nombre: 'Domicilios', precio: '$6.000', img: ico_domicilios },
-  { a: '/pedir?tipo=mandado', nombre: 'Mandados', precio: '$5.000', img: ico_mandados },
-  { a: '/cali', nombre: 'Viajes a Cali', precio: '$70.000', img: ico_viajes },
-  { a: '/masiva', nombre: 'Distribución', precio: '$4.000', img: ico_distribucion },
-];
+  { a: '/pedir?tipo=mandado', nombre: 'Mandados', precio: '$5.000', vivo: 'mandados' },
+  { a: '/cali', nombre: 'Viajes a Cali', precio: '$60.000', img: ico_viajes },
+  { a: '/masiva', nombre: 'Distribución', precio: '$4.000', vivo: 'distribucion' },
+] as const;
 
-export function PideAhora({ ancha = false }: { ancha?: boolean }) {
+/** Los cuatro servicios en círculos; dos de ellos se arman solos al llegar. */
+export function PideAhora() {
   return (
-    <div
-      className={ancha ? `${styles.fila} ${styles.ancha}` : styles.fila}
-      role="navigation"
-      aria-label="Servicios principales"
-    >
+    <div className={styles.fila} role="navigation" aria-label="Servicios principales">
       {ITEMS.map((t) => (
-        <Link key={t.a} to={t.a} className={styles.item}>
+        <Link key={t.a} to={t.a} className={styles.item} onClick={() => sonar('toque')}>
           <span className={styles.icono}>
-            <img src={t.img} alt="" />
+            {'vivo' in t ? <IconoVivo cual={t.vivo} /> : <img src={t.img} alt="" />}
           </span>
           <b>{t.nombre}</b>
           <span className={styles.precio}>{t.precio}</span>

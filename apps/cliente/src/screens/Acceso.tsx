@@ -8,9 +8,14 @@ import { Link, useNavigate } from 'react-router';
 import { useClientSession } from '../lib/ClientSessionProvider';
 import { useGoogleDisponible } from '../lib/useGoogleDisponible';
 import { useSmsDisponible } from '../lib/useSmsDisponible';
+import { Ajustes } from '../lib/Ajustes';
+import { useTema } from '../lib/tema';
+import { useAutorizo } from '../legal/useAutorizo';
 
 /** Ingreso del cliente: Google o código al celular. */
 export function Acceso() {
+  const tema = useTema();
+  const autorizo = useAutorizo('acceso');
   const navigate = useNavigate();
   const session = useClientSession();
   const hayGoogle = useGoogleDisponible();
@@ -24,9 +29,12 @@ export function Acceso() {
       setError('Revisa el número. Si no es de Colombia, elige tu país.');
       return;
     }
+    const falta = autorizo.revisar();
+    if (falta) return setError(falta);
     setError(null);
     setEnviando(true);
     const limpio = normTel(celular);
+    autorizo.guardar({ telefono: limpio });
     sessionStorage.setItem('domix_cliente_phone', limpio);
     trackDomixEvent({
       eventName: 'CompleteRegistration',
@@ -47,6 +55,8 @@ export function Acceso() {
   };
 
   const conGoogle = () => {
+    const falta = autorizo.revisar();
+    if (falta) return setError(falta);
     trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { channel: 'Google' } });
     session
       .signInWithGoogle(`${window.location.origin}/permiso`)
@@ -59,6 +69,8 @@ export function Acceso() {
       imagen="/intro/entrega-puerta.webp"
       logo={domix_logo_blanco}
       aviso="Tu código de acceso ya salió"
+      claro={tema === 'claro'}
+      ajustes={<Ajustes />}
     >
       {(claro) => (
         <form
@@ -87,6 +99,7 @@ export function Acceso() {
             </>
           ) : null}
           <CampoCelular oscuro={!claro} etiqueta="Celular" value={celular} onChange={setCelular} />
+          {autorizo.nodo}
           {error ? (
             <p role="alert" className={s.error}>
               {error}

@@ -6,7 +6,9 @@ import { ArrowLeft, CircleCheck, Minus, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import f from '../lib/Cotizador.module.css';
+import { Ajustes } from '../lib/Ajustes';
 import { useMasivaLogic } from './Masiva.logic';
+import { useAutorizo } from '../legal/useAutorizo';
 
 const FRANJA = ['manana', 'tarde', 'todo_el_dia'] as const;
 const fecha = (sumar: number) => {
@@ -33,6 +35,7 @@ export function Masiva() {
     setD((x) => ({ ...x, [k]: e.target.value }));
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const autorizo = useAutorizo('masiva');
   const [listo, setListo] = useState<{ codigo: string; total: number } | null>(null);
 
   const agendar = async (e: FormEvent) => {
@@ -43,6 +46,9 @@ export function Masiva() {
     if (d.recogida.trim().length < 4) return setError('Escribe dónde recogemos.');
     if (d.detalle.trim().length < 3) return setError('Cuéntanos qué vamos a repartir.');
     setError(null);
+    const falta = autorizo.revisar();
+    if (falta) return setError(falta);
+    autorizo.guardar({ telefono: normTel(d.celular) });
     setEnviando(true);
     const r = await crearEntregaMasiva({
       nombre_comercio: d.negocio.trim(),
@@ -103,6 +109,7 @@ export function Masiva() {
         )}
         <h1>Distribución masiva</h1>
         <span>{m.pasoT}</span>
+        <Ajustes movil />
       </header>
 
       <div className={f.cuerpo}>
@@ -241,6 +248,7 @@ export function Masiva() {
         <strong>{m.total}</strong>
         <span className={f.ahorro}>{m.ahorro}</span>
         <p className={f.nota}>Pagas cuando recogemos.</p>
+        {m.p1 ? null : autorizo.nodo}
         {error ? (
           <p role="alert" className={f.error}>
             {error}

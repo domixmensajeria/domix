@@ -1,25 +1,30 @@
 .sitio {
   min-height: 100dvh;
-  background: #f7f5f1;
-  color: #0e2238;
+  background: var(--dx-fondo);
+  color: var(--dx-tinta);
   font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
 }
 .barra {
   position: sticky;
   top: 0;
   z-index: 1100;
-  background: #fff;
-  box-shadow: 0 1px 0 #e9e5dd;
+  background: var(--dx-vidrio);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 1px 0 var(--dx-borde);
 }
 .barra > div {
   max-width: 1180px;
   min-height: 76px;
   margin: 0 auto;
-  padding: 14px 24px;
+  padding: 12px 24px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 14px;
+}
+.logo {
+  margin-right: 14px;
 }
 .barra[data-lleno] > div {
   max-width: none;
@@ -37,11 +42,11 @@
   font-weight: 600;
 }
 .barra nav a {
-  color: #46556a;
+  color: var(--dx-suave);
   text-decoration: none;
 }
 .barra nav a[aria-current='page'] {
-  color: #0e2238;
+  color: var(--dx-tinta);
 }
 .barra .cuenta {
   display: flex;
@@ -50,8 +55,8 @@
   height: 46px;
   padding: 0 16px 0 6px;
   border-radius: 23px;
-  background: #f7f5f1;
-  color: #0e2238;
+  background: var(--dx-fondo);
+  color: var(--dx-tinta);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -62,7 +67,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #f3e9da;
+  background: var(--dx-crema);
   font-size: 12px;
 }
 .columna {
@@ -78,10 +83,6 @@
 .columna:not(.oscura) :global([data-domix-phone='1'] > :first-child) {
   background: transparent;
 }
-/* Sin menú arriba: la cuenta queda a la derecha y el menú flota abajo. */
-.cuenta {
-  margin-left: auto;
-}
 
 /* En pantalla grande las pantallas se funden con la página, sin marco de teléfono. */
 .sitio :global(.domix-desktop-shell) .columna > div,
@@ -91,6 +92,22 @@
   background: transparent;
 }
 .columna :global([data-domix-phone='1']) {
-  background: #f7f5f1;
+  background: var(--dx-fondo);
   box-shadow: none;
+}
+
+:global([data-tema='noche']) .logo img {
+  filter: brightness(0) invert(1);
+}
+@media (max-width: 899px) {
+  .barra nav {
+    gap: 16px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .barra .cuenta {
+    padding: 0 6px;
+    font-size: 0;
+    gap: 0;
+  }
 }

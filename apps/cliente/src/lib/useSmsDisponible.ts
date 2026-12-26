@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 export function useSmsDisponible(): boolean {
   const [activo, setActivo] = useState(false);
   useEffect(() => {
-    const base = (import.meta.env.VITE_API_URL as string | undefined) || 'https://api.domixmensajeria.com';
+    const base =
+      (import.meta.env.VITE_API_URL as string | undefined) || 'https://api.domixmensajeria.com';
     let vivo = true;
     fetch(`${base}/api/status`)
       .then((r) => r.text())

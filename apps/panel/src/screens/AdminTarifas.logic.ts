@@ -46,7 +46,7 @@ export function useAdminTarifasLogic(): Record<string, any> {
     const on = state[k];
     out[k] = on;
     out[`t_${k}`] = () => setState({ [k]: !on });
-    out[`c_${k}`] = on ? (k === 'turbo' ? '#E0A077' : '#0E2238') : '#D5CFC4';
+    out[`c_${k}`] = on ? (k === 'turbo' ? '#E0A077' : '#111112') : '#D5CFC4';
     out[`x_${k}`] = on ? '22px' : '2px';
   }
   return out;

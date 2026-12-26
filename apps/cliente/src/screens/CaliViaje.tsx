@@ -1,7 +1,14 @@
-import { caliAvisarme, caliGuardarEquipaje, caliReservar, iniciarPagoCaliWompi } from '@domix/api';
 import {
-  EQUIPAJE_CALI,
+  caliAvisarme,
+  caliGuardarEquipaje,
+  caliReservar,
+  iniciarPagoCaliWompi,
+  suscribirPush,
+} from '@domix/api';
+import {
   copFormatter,
+  diaColombia,
+  EQUIPAJE_CALI,
   liquidacionPuestoCali,
   normTel,
   tallaEquipaje,
@@ -9,169 +16,251 @@ import {
   textoEquipaje,
   type Equipaje,
 } from '@domix/core';
-import { PRECIO_PUESTO_REFERENCIA } from '@domix/core/pricing';
-import { CampoCelular, Carro, trackDomixEvent, useDomixFeedback } from '@domix/ui';
+import { CampoCelular, precargarCabina, sonar, trackDomixEvent, useDomixFeedback } from '@domix/ui';
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowRightLeft,
+  ArrowUpDown,
   BellRing,
   Check,
+  ChevronRight,
   Lock,
-  MapPin,
-  MessageCircle,
   Minus,
-  Plus,
+  Package,
   Ticket,
+  UserRound,
+  X,
 } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { Ajustes } from '../lib/Ajustes';
 import { BarraFlotante } from '../lib/BarraFlotante';
+import { Franjas, SubePrecio } from '../lib/Franjas';
 import {
-  claveDia,
   etiquetaDia,
+  faltan,
   guardarTicketCali,
   horaCorta,
-  useSalidasCali,
+  useAhora,
+  useBloques,
+  useDiaDeSalida,
+  type Bloque,
   type TicketCali,
 } from '../lib/cali';
 import { useClientSession } from '../lib/ClientSessionProvider';
-import { ActivarAvisos } from '../lib/pedidoActivo';
+import { EscenaCarro, type Toma } from '../lib/EscenaCarro';
+import { Maleta } from '../lib/Maleta';
 import styles from './CaliViaje.module.css';
+import { useAutorizo } from '../legal/useAutorizo';
 
-const FRANJAS = [
-  { id: 'cualquiera', nombre: 'A cualquier hora' },
-  { id: 'manana', nombre: 'En la mañana' },
-  { id: 'tarde', nombre: 'En la tarde' },
-] as const;
-
-const semana = () => {
-  const b = new Date();
-  return Array.from({ length: 7 }, (_, n) =>
-    new Date(b.getFullYear(), b.getMonth(), b.getDate() + n).toISOString(),
-  );
+const PASOS = ['Salida', 'Puesto', 'Datos', 'Equipaje', 'Pago'];
+const PUNTO: Record<string, string> = {
+  Buenaventura: 'Muelle El Piñal',
+  Cali: 'Terminal de Transportes',
 };
-const fechaIso = (iso: string) => {
-  const d = new Date(iso);
-  const dos = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+const correoValido = (c: string) => !c.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.trim());
+const TOMAS: Toma[] = ['salida', 'puesto', 'datos', 'equipaje', 'pago'];
+const BORRADOR = 'domix_cali_equipaje';
+/** Ejemplos para no pensar en kilos: se toca el que más se parece y listo. */
+const EJEMPLOS: Array<{ nombre: string; ejemplo: string; lleva: Equipaje }> = [
+  { nombre: 'Solo yo', ejemplo: 'Bolso o nada', lleva: {} },
+  { nombre: 'Ida y vuelta', ejemplo: 'Una mochila', lleva: { mochila: 1 } },
+  { nombre: 'Fin de semana', ejemplo: 'Mochila y maleta de mano', lleva: { mochila: 1, mano: 1 } },
+  { nombre: 'Varios días', ejemplo: 'Mochila y maleta grande', lleva: { mochila: 1, maleta: 1 } },
+];
+const mismoEquipaje = (a: Equipaje, b: Equipaje) =>
+  EQUIPAJE_CALI.every((x) => (a[x.id] ?? 0) === (b[x.id] ?? 0));
+const leerBorrador = (): Equipaje => {
+  try {
+    return JSON.parse(localStorage.getItem(BORRADOR) ?? '{}') as Equipaje;
+  } catch {
+    return {};
+  }
 };
-const fechaLarga = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+const clave = (b: Bloque) => (b.salida ? `s${b.salida.id}` : `h${b.hora}`);
+const iso = (ms: number) => new Date(ms).toISOString();
 
 /**
- * Viajes a Cali en tres pasos. Si ese día hay carro publicado: viaje y puesto, datos y pago.
- * Si todavía no hay: viaje y puesto, datos y aviso apenas se publique.
+ * Viajes Buenaventura ⇄ Cali. Un solo carro acompaña todo el recorrido:
+ * hora, puesto, datos, equipaje y abono en Wompi.
  */
 export function CaliViaje() {
   const session = useClientSession();
   const navigate = useNavigate();
+  const lugar = useLocation();
   const { toast } = useDomixFeedback();
-  const [ida, setIda] = useState(true);
-  const de = ida ? 'Buenaventura' : 'Cali';
-  const a = ida ? 'Cali' : 'Buenaventura';
-  const { salidas, error } = useSalidasCali(de);
-
-  const [base] = useState(semana);
+  const autorizo = useAutorizo('cali');
+  const ahora = useAhora();
+  useEffect(precargarCabina, []);
+  const [inicio] = useState(() => new URLSearchParams(window.location.search));
+  const [de, setDe] = useState(
+    () => inicio.get('de') ?? localStorage.getItem('domix_city') ?? 'Buenaventura',
+  );
+  const a = de === 'Cali' ? 'Buenaventura' : 'Cali';
   const [diaElegido, setDia] = useState<string | null>(null);
-  const [salidaId, setSalidaId] = useState<number | null>(null);
-  const [franja, setFranja] = useState<(typeof FRANJAS)[number]['id']>('cualquiera');
-  const [puestoElegido, setPuesto] = useState<number | null>(1);
-  const [paso, setPaso] = useState(0);
+  // El turno se elige aunque todavía no tenga carro: si un conductor lo toma, sigue ahí mismo.
+  const [turno, setTurno] = useState<{ hora: number; salida: number | null } | null>(null);
+  const [pideAviso, setPideAviso] = useState<number | null>(() => {
+    const h = Number(inicio.get('aviso'));
+    return h > Date.now() ? h : null;
+  });
+  const { dia, hoy, manana } = useDiaDeSalida(ahora, diaElegido);
+  const { bloques, tablero, cargando, error } = useBloques(de, dia, ahora);
+  const [puestoElegido, setPuesto] = useState<number | null>(null);
   const [nombre, setNombre] = useState(() => localStorage.getItem('domix_cliente_nombre') ?? '');
   const [celular, setCelular] = useState(() => localStorage.getItem('domix_cliente_phone') ?? '');
-  const [personas, setPersonas] = useState(1);
-  const [equipaje, setEquipaje] = useState<Equipaje>({});
+  const [correo, setCorreo] = useState(() => localStorage.getItem('domix_cliente_correo') ?? '');
+  const [equipaje, setEquipaje] = useState<Equipaje>(leerBorrador);
   const [nota, setNota] = useState('');
+  const [horaElegida, setHora] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  // La semana siempre se ve; las salidas publicadas más adelante agregan su día.
-  const dias = [
-    ...new Map([...base, ...(salidas ?? []).map((x) => x.hora)].map((i) => [claveDia(i), i])),
-  ].sort((x, y) => +new Date(x[1]) - +new Date(y[1]));
-  const conCarro = new Set((salidas ?? []).map((x) => claveDia(x.hora)));
-  const dia = diaElegido ?? dias.find(([k]) => conCarro.has(k))?.[0] ?? dias[1]![0];
-  const iso = dias.find(([k]) => k === dia)?.[1] ?? dias[1]![1];
-  const delDia = (salidas ?? []).filter((x) => claveDia(x.hora) === dia);
-  const salida = delDia.find((x) => x.id === salidaId) ?? delDia[0] ?? null;
+  // Una salida elegida desde el inicio entra directo a escoger puesto.
+  const pedida = Number(inicio.get('salida')) || null;
+  const [atendida, setAtendida] = useState(false);
+  const pedidaAqui = pedida ? bloques.find((b) => b.salida?.id === pedida) : undefined;
+  if (pedidaAqui && !atendida) {
+    setAtendida(true);
+    setTurno({ hora: pedidaAqui.hora, salida: pedidaAqui.salida!.id });
+    setPuesto(Number(inicio.get('puesto')) || null);
+  }
+  // El paso vive en el historial: el botón «atrás» del celular también devuelve un paso.
+  const enHistoria = (lugar.state as { paso?: number } | null)?.paso;
+  const paso = turno ? (enHistoria ?? (atendida ? 1 : 0)) : 0;
 
+  const bloque: Bloque | null =
+    (turno &&
+      (bloques.find((b) => turno.salida !== null && b.salida?.id === turno.salida) ??
+        (turno.salida === null ? bloques.find((b) => b.hora === turno.hora) : undefined))) ||
+    null;
+  const salida = bloque?.salida ?? null;
+  // El carro salió o se llenó mientras la persona llenaba sus datos.
+  const perdida = paso > 0 && !enviando && !pideAviso && bloques.length > 0 && !bloque;
   const ocupados = salida?.ocupados ?? [];
-  const puesto =
-    puestoElegido !== null &&
-    puestoElegido <= (salida?.puestos_totales ?? 4) &&
-    !ocupados.includes(puestoElegido)
-      ? puestoElegido
-      : null;
-  const libres = salida ? Math.max(0, salida.puestos_totales - ocupados.length) : 4;
-  const liq = liquidacionPuestoCali(salida?.precio ?? PRECIO_PUESTO_REFERENCIA);
+  const puesto = puestoElegido && !ocupados.includes(puestoElegido) ? puestoElegido : null;
+  const liq = liquidacionPuestoCali(bloque?.precio);
   const telefono = session.verified && session.phone ? session.phone : celular;
   const maletas = textoEquipaje(equipaje);
-  const pasos = ['Viaje', 'Tus datos', salida ? 'Pago' : 'Aviso'];
-  const titulo = aviso
-    ? 'Te avisamos'
-    : paso === 0
-      ? `Viaja a ${a}`
-      : paso === 1
-        ? '¿Quién viaja?'
-        : 'Confirma y paga';
+  const cuando = (ms: number) => `${etiquetaDia(iso(ms)).dia}, ${horaCorta(iso(ms))}`;
 
+  // Salida que se está mirando en el primer paso.
+  const mirada =
+    bloques.find((b) => clave(b) === horaElegida) ??
+    bloques.find((b) => b.libres > 0) ??
+    bloques[0] ??
+    null;
+
+  const ir = (n: number) => {
+    void navigate({ search: lugar.search }, { state: { paso: n } });
+    window.scrollTo({ top: 0 });
+  };
+  const volver = () => {
+    if (aviso || pideAviso) {
+      setAviso(null);
+      setPideAviso(null);
+    } else if (enHistoria) void navigate(-1);
+    else setTurno(null);
+    window.scrollTo({ top: 0 });
+  };
+  const cerrar = () => {
+    setAviso(null);
+    setPideAviso(null);
+    setTurno(null);
+    void navigate('/cali', { replace: true });
+    window.scrollTo({ top: 0 });
+  };
+  const empezar = () => {
+    if (!mirada) return setDia(manana);
+    if (mirada.salida && !mirada.libres) {
+      setPideAviso(mirada.hora);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    setTurno({ hora: mirada.hora, salida: mirada.salida?.id ?? null });
+    setPuesto(null);
+    ir(1);
+  };
+  // Tocar el puesto ya es la decisión: se enciende y sigue solo.
+  const tocarPuesto = (n: number | null) => {
+    setPuesto(n ?? puesto);
+    window.setTimeout(() => ir(2), 620);
+  };
   const recordar = () => {
     localStorage.setItem('domix_cliente_phone', normTel(telefono));
     localStorage.setItem('domix_cliente_nombre', nombre.trim());
+    if (correo.trim()) localStorage.setItem('domix_cliente_correo', correo.trim());
+  };
+  const datosBien = () => {
+    if (nombre.trim().length < 2) return void toast('Escribe tu nombre.', 'warn');
+    if (!telefonoValido(telefono)) return void toast('Revisa tu celular.', 'warn');
+    if (!correoValido(correo)) return void toast('Revisa tu correo.', 'warn');
+    const falta = autorizo.revisar();
+    if (falta) return void toast(falta, 'warn');
+    autorizo.guardar({ telefono: normTel(telefono), correo: correo.trim() || undefined });
+    recordar();
+    return true;
   };
 
-  const pedirAviso = async () => {
+  // Sin carro todavía: se guarda la hora y el puesto, sin cobrar nada.
+  const pedirTurno = async (hora: number) => {
+    if (!datosBien()) return;
     setEnviando(true);
-    recordar();
-    const { data, error: fallo } = await caliAvisarme({
+    const { data } = await caliAvisarme({
       origen: de,
-      fecha: fechaIso(iso),
-      franja,
+      fecha: diaColombia(hora),
+      hora: iso(hora),
       puesto,
-      personas,
+      franja: new Date(hora - 5 * 3600000).getUTCHours() < 12 ? 'manana' : 'tarde',
+      personas: 1,
       nombre: nombre.trim(),
       telefono: normTel(telefono),
     });
     setEnviando(false);
-    if (fallo || !data?.ok || !data.codigo) {
+    if (!data?.ok || !data.codigo) {
       toast(data?.error ?? 'No pudimos guardar tu aviso. Intenta de nuevo.', 'warn');
       return;
     }
     trackDomixEvent({ eventName: 'Lead', metadata: { service: 'cali_aviso' } });
-    setAviso(data.codigo);
+    sonar('listo');
+    localStorage.setItem(BORRADOR, JSON.stringify(equipaje));
+    const codigo = data.codigo;
+    setAviso(codigo);
+    window.scrollTo({ top: 0 });
+    if ('Notification' in window)
+      void Notification.requestPermission().then((p) =>
+        p === 'granted' ? suscribirPush([codigo]) : undefined,
+      );
   };
 
   const pagar = async () => {
-    if (!salida || !puesto) return;
-    recordar();
+    if (!salida || !puesto || enviando) return;
     setEnviando(true);
     const { data, error: fallo } = await caliReservar({
       salida_id: salida.id,
       nombre: nombre.trim(),
       telefono: normTel(telefono),
+      email: correo.trim(),
       puesto,
       equipaje: tallaEquipaje(equipaje),
       metodo_pago: 'wompi',
+      precio_visto: String(bloque!.precio),
       device_token: session.deviceToken,
     });
-    const r = data as (Partial<TicketCali> & { ok?: boolean; error?: string }) | null;
-    if (fallo || !r || r.ok === false || !r.codigo) {
+    const r = data as
+      (Partial<TicketCali> & { ok?: boolean; error?: string; motivo?: string }) | null;
+    if (fallo || !r?.codigo) {
       setEnviando(false);
-      toast(
-        r?.error ?? fallo?.message ?? 'No pudimos apartar el puesto. Intenta con otro.',
-        'warn',
-      );
-      setPaso(0);
+      toast(r?.error ?? fallo?.message ?? 'No pudimos apartar el puesto.', 'warn');
+      if (r?.motivo !== 'precio_cambio') ir(1);
       return;
     }
-    const detalle = await caliGuardarEquipaje({
+    await caliGuardarEquipaje({
       p_codigo: r.codigo,
       p_telefono: normTel(telefono),
       p_detalle: equipaje,
-      p_nota: nota,
+      p_nota: nota.trim(),
     });
-    if (detalle.error) toast('No guardamos el detalle del equipaje. Díselo al conductor.', 'warn');
     guardarTicketCali({ ...(r as TicketCali), equipaje_detalle: equipaje, nota: nota.trim() });
     trackDomixEvent({
       eventName: 'InitiateCheckout',
@@ -184,465 +273,492 @@ export function CaliViaje() {
       return;
     }
     setEnviando(false);
-    toast(
-      'Tu puesto está apartado 30 minutos, pero el pago no abrió. Inténtalo desde tu ticket.',
-      'warn',
-    );
+    toast('Tu puesto está apartado 30 minutos. Paga desde tu tiquete.', 'warn');
     navigate('/cali/ticket');
   };
 
   const seguir = () => {
     if (enviando) return;
-    if (paso === 0) {
-      if (!puesto) return void toast('Toca un asiento libre del carro.', 'warn');
-      setPaso(1);
-    } else if (paso === 1) {
-      if (nombre.trim().length < 2) return void toast('Escribe tu nombre.', 'warn');
-      if (!telefonoValido(telefono))
-        return void toast('Escribe un celular colombiano de 10 dígitos.', 'warn');
-      if (salida) setPaso(2);
-      else void pedirAviso();
-    } else void pagar();
+    if (pideAviso) return void pedirTurno(pideAviso);
+    if (perdida) return cerrar();
+    if (paso === 0) return empezar();
+    if (paso === 1) {
+      if (!puesto) return void toast('Toca un puesto libre.', 'warn');
+      ir(2);
+    } else if (paso === 2) {
+      if (datosBien()) ir(3);
+    } else if (paso === 3) ir(4);
+    else if (salida) void pagar();
+    else if (bloque) void pedirTurno(bloque.hora);
   };
 
-  const volver = () => {
-    if (aviso) {
-      setAviso(null);
-      setPaso(0);
-    } else setPaso(paso - 1);
+  const accion = {
+    texto: enviando
+      ? 'Un momento…'
+      : pideAviso
+        ? 'Avísame'
+        : perdida
+          ? 'Ver otras salidas'
+          : paso === 0
+            ? !mirada
+              ? 'Ver mañana'
+              : mirada.salida && !mirada.libres
+                ? 'Avísame'
+                : 'Elegir puesto'
+            : paso === 4
+              ? salida
+                ? `Pagar ${copFormatter(liq.abono30)}`
+                : 'Pedir mi puesto'
+              : 'Continuar',
+    onClick: seguir,
+    disabled: enviando || (paso === 1 && !puesto && !perdida),
+    Icono:
+      pideAviso || (paso === 0 && mirada?.salida && !mirada.libres)
+        ? BellRing
+        : paso === 4 && salida
+          ? Lock
+          : ArrowRight,
   };
-
-  const barraPasos = (
-    <ol
-      className={styles.pasos}
-      aria-label={`Paso ${aviso ? 3 : paso + 1} de 3: ${pasos[aviso ? 2 : paso]}`}
-    >
-      {pasos.map((t, i) => {
-        const n = aviso ? 2 : paso;
-        return (
-          <li key={t} data-hecho={i < n || Boolean(aviso)} data-ahora={i === n && !aviso}>
-            <i>{i < n || aviso ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : i + 1}</i>
-            {t}
-          </li>
-        );
-      })}
-    </ol>
-  );
+  const enPasos = (paso > 0 || Boolean(pideAviso)) && !aviso;
+  const toma: Toma = pideAviso || aviso || perdida ? 'pago' : TOMAS[paso]!;
+  const reloj = (ms: number) => {
+    const [h, ...resto] = horaCorta(iso(ms)).split(/\s/);
+    return { h: h!, m: resto.join('').replace(/\s/g, '') };
+  };
+  const poner = (id: keyof Equipaje, n: number) => {
+    sonar('toque');
+    setEquipaje((e) => ({ ...e, [id]: Math.min(3, Math.max(0, n)) }));
+  };
 
   return (
-    <div className={styles.pantalla} data-paso={aviso ? 'listo' : paso}>
-      <div className={styles.contenido}>
-        <section className={styles.escena} aria-label="Tu carro">
-          <header className={styles.cabeza}>
-            {paso > 0 || aviso ? (
-              <button type="button" aria-label="Volver al paso anterior" onClick={volver}>
-                <ArrowLeft size={20} />
-              </button>
-            ) : (
-              <Link to="/logistica" aria-label="Volver">
-                <ArrowLeft size={20} />
-              </Link>
-            )}
-            <Link to="/cali/ticket" className={styles.tickets}>
-              <Ticket size={18} aria-hidden="true" /> Mis tickets
-            </Link>
-          </header>
-          {aviso ? (
-            <img
-              src="/intro/camioneta-via.webp"
-              alt="Camioneta blanca en la vía a Cali"
-              className={styles.foto}
-            />
-          ) : paso > 0 ? (
-            <img
-              src="/intro/camioneta.webp"
-              alt="Camioneta blanca de placa blanca"
-              className={styles.foto}
-            />
-          ) : (
-            <>
-              <div className={styles.carro}>
-                <Carro
-                  recorte
-                  luces={false}
-                  total={salida?.puestos_totales ?? 4}
-                  ocupados={ocupados}
-                  elegido={puesto}
-                  onElegir={setPuesto}
+    <div className={styles.pantalla}>
+      <header className={styles.cabeza} data-pasos={enPasos || undefined}>
+        {enPasos || aviso ? (
+          <button type="button" aria-label="Volver al paso anterior" onClick={volver}>
+            <ArrowLeft size={19} />
+          </button>
+        ) : (
+          <Link to="/" aria-label="Volver">
+            <ArrowLeft size={19} />
+          </Link>
+        )}
+        {enPasos && !pideAviso ? (
+          <ol className={styles.pasos} aria-label={`Paso ${paso} de 4: ${PASOS[paso]}`}>
+            {PASOS.slice(1).map((t, i) => (
+              <li
+                key={t}
+                data-hecho={i + 1 < paso || undefined}
+                data-ahora={i + 1 === paso || undefined}
+              >
+                <button
+                  type="button"
+                  aria-label={`Ir a ${t}`}
+                  disabled={i + 1 >= paso}
+                  onClick={() => ir(i + 1)}
                 />
-              </div>
-              {ocupados.length ? (
-                <p className={styles.leyenda}>Los asientos oscuros ya están reservados</p>
-              ) : null}
-            </>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <span className={styles.aire} />
+        )}
+        <Ajustes movil />
+        {enPasos || aviso ? (
+          <button type="button" aria-label="Salir de la reserva" onClick={cerrar}>
+            <X size={19} />
+          </button>
+        ) : (
+          <Link to="/cali/ticket" aria-label="Mis tiquetes">
+            <Ticket size={18} />
+          </Link>
+        )}
+      </header>
+
+      <div className={styles.escena} data-toma={toma}>
+        <EscenaCarro
+          toma={toma}
+          puestos={{
+            total: salida?.puestos_totales ?? 4,
+            ocupados,
+            elegido: puesto,
+            nombres: puesto && paso === 2 ? { [puesto]: nombre } : {},
+            onElegir: tocarPuesto,
+          }}
+          carga={EQUIPAJE_CALI.flatMap((x) =>
+            Array.from({ length: equipaje[x.id] ?? 0 }, (_, i) => (
+              <Maleta key={`${x.id}${i}`} id={x.id} />
+            )),
           )}
-        </section>
-
-        <section className={styles.hoja}>
-          {barraPasos}
-
-          {aviso ? (
-            <div className={styles.cuerpo}>
-              <h1>Listo, {nombre.trim().split(' ')[0]}. Nosotros te avisamos</h1>
-              <p className={styles.suave}>
-                Quieres viajar de {de} a {a} el {fechaLarga(iso)}.
-              </p>
-              <ol className={styles.sigue}>
-                <li data-hecho="true">
-                  <b>Tu aviso quedó guardado</b>
-                  <span>Código {aviso}</span>
-                </li>
-                <li>
-                  <b>Un conductor publica la salida</b>
-                  <span>Te escribimos al WhatsApp {normTel(telefono)}</span>
-                </li>
-                <li>
-                  <b>Apartas el puesto con {copFormatter(liq.abono30)}</b>
-                  <span>Pago seguro en línea (30%)</span>
-                </li>
-                <li>
-                  <b>Subes, dictas tu PIN y viajas</b>
-                  <span>Le pagas {copFormatter(liq.saldo70)} al conductor · ruta monitoreada</span>
-                </li>
-              </ol>
-              <div className={styles.acciones}>
-                <ActivarAvisos
-                  codigo={aviso}
-                  className={styles.seguir}
-                  texto="Avisarme también en este celular"
-                />
-                <a
-                  className={styles.otro}
-                  href={`https://wa.me/573157924906?text=${encodeURIComponent(
-                    `Hola Domix, quiero viajar de ${de} a ${a} el ${fechaLarga(iso)}. Mi código es ${aviso}.`,
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
+        >
+          {toma === 'salida' ? (
+            <div className={styles.info} key={de}>
+              <div className={styles.ruta}>
+                <h1>
+                  {de}
+                  <span>a {a}</span>
+                </h1>
+                <button
+                  type="button"
+                  aria-label="Invertir sentido"
+                  onClick={() => {
+                    sonar('toque');
+                    setHora(null);
+                    setDe(a);
+                    localStorage.setItem('domix_city', a);
+                  }}
                 >
-                  <MessageCircle size={18} aria-hidden="true" /> Hablar con Domix
-                </a>
-                <button type="button" className={styles.otro} onClick={volver}>
-                  Elegir otro día
+                  <ArrowUpDown size={18} aria-hidden="true" />
                 </button>
               </div>
+              {mirada ? (
+                <dl key={clave(mirada)}>
+                  <div>
+                    <dt>Sale en</dt>
+                    <dd>{faltan(mirada.hora - ahora)}</dd>
+                  </div>
+                  <div>
+                    <dt>Libres</dt>
+                    <dd>
+                      {!mirada.salida
+                        ? '4 de 4'
+                        : mirada.libres
+                          ? `${mirada.libres} de ${mirada.salida.puestos_totales}`
+                          : 'Lleno'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Precio</dt>
+                    <dd>{copFormatter(mirada.precio)}</dd>
+                  </div>
+                </dl>
+              ) : null}
             </div>
-          ) : (
-            <form
-              className={styles.cuerpo}
-              onSubmit={(e) => {
-                e.preventDefault();
-                seguir();
-              }}
-            >
-              <h1>{titulo}</h1>
+          ) : toma === 'pago' && !aviso && !perdida ? (
+            <div className={styles.trayecto}>
+              <p>
+                <b>{de}</b>
+                <span>{PUNTO[de]}</span>
+              </p>
+              <p>
+                <b>{a}</b>
+                <span>{PUNTO[a]}</span>
+              </p>
+            </div>
+          ) : null}
+        </EscenaCarro>
+      </div>
 
-              {paso === 0 ? (
+      <div className={styles.lado}>
+        {paso > 0 && !aviso && !pideAviso && bloque?.salida ? (
+          <SubePrecio b={bloque} ahora={ahora} />
+        ) : null}
+        {aviso ? (
+          <section className={styles.cuerpo}>
+            <span className={styles.visto}>
+              <Check size={30} strokeWidth={2.6} aria-hidden="true" />
+            </span>
+            <h1>{puesto ? `Pediste el puesto ${puesto}` : 'Listo, te avisamos'}</h1>
+            <p className={styles.suave}>
+              Apenas un conductor tome el turno te escribimos al WhatsApp {normTel(telefono)} para
+              confirmar y pagar.
+            </p>
+            <p className={styles.codigo}>{aviso}</p>
+          </section>
+        ) : pideAviso ? (
+          <section className={styles.cuerpo}>
+            <h1>¿A dónde te avisamos?</h1>
+            <p className={styles.suave}>
+              {de} a {a}, {cuando(pideAviso).toLowerCase()}
+            </p>
+            {campos()}
+          </section>
+        ) : paso === 0 ? (
+          <section className={styles.cuerpo}>
+            <div role="group" aria-label="Día" className={styles.dias}>
+              {[
+                [hoy, 'Hoy'],
+                [manana, 'Mañana'],
+              ].map(([k, nombre]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={k === dia}
+                  onClick={() => {
+                    sonar('toque');
+                    setHora(null);
+                    setDia(k!);
+                  }}
+                >
+                  {nombre}
+                </button>
+              ))}
+            </div>
+            {cargando ? (
+              <div className={styles.horas} aria-label="Buscando salidas">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className={`cargando ${styles.hueco}`} />
+                ))}
+              </div>
+            ) : bloques.length ? (
+              <div role="group" aria-label="Hora de salida" className={styles.horas} key={de + dia}>
+                {bloques.map((b) => {
+                  const r = reloj(b.hora);
+                  return (
+                    <button
+                      key={clave(b)}
+                      type="button"
+                      aria-pressed={mirada !== null && clave(b) === clave(mirada)}
+                      data-carro={b.salida ? '1' : undefined}
+                      onClick={() => {
+                        sonar('toque');
+                        setHora(clave(b));
+                      }}
+                    >
+                      <b>{r.h}</b>
+                      <small>{r.m}</small>
+                      <em>
+                        {b.salida
+                          ? b.libres
+                            ? Array.from({ length: Math.min(b.libres, 7) }, (_, i) => <i key={i} />)
+                            : 'Lleno'
+                          : 'Abierto'}
+                      </em>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className={styles.suave}>Por hoy ya salieron todos. Mira las salidas de mañana.</p>
+            )}
+            {error ? (
+              <p className={styles.suave}>Sin conexión. Reintentamos en unos segundos.</p>
+            ) : null}
+            {mirada ? (
+              <Franjas b={mirada} tablero={tablero} ahora={ahora}>
+                {mirada.salida
+                  ? [mirada.salida.conductor, mirada.salida.modelo, mirada.salida.placa]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : 'Elige tu silla. Pagas cuando un conductor tome el turno'}
+              </Franjas>
+            ) : null}
+            <Link to="/cali/encomienda" className={styles.paquete}>
+              <Package size={18} aria-hidden="true" /> Enviar solo un paquete
+              <ChevronRight size={17} aria-hidden="true" />
+            </Link>
+          </section>
+        ) : perdida ? (
+          <section className={styles.cuerpo}>
+            <h1>Ese carro ya salió</h1>
+            <p className={styles.suave}>Cada 35 minutos sale otro. Elige el que te sirva.</p>
+          </section>
+        ) : paso === 1 ? (
+          <section className={styles.cuerpo} data-centro="1">
+            <h1>Toca tu puesto</h1>
+            <p className={styles.leyenda} aria-live="polite">
+              {puesto ? (
+                puesto === 1 ? (
+                  'Adelante, junto al conductor'
+                ) : (
+                  'Atrás'
+                )
+              ) : (
                 <>
-                  <div className={styles.ruta}>
-                    <div>
-                      <span>Sales de</span>
-                      <b>{de}</b>
-                    </div>
+                  <i data-libre="1" /> Libre <i /> Ocupado
+                </>
+              )}
+            </p>
+          </section>
+        ) : paso === 2 ? (
+          <section className={styles.cuerpo}>
+            <h1>¿Quién viaja?</h1>
+            {campos()}
+          </section>
+        ) : paso === 3 ? (
+          <section className={styles.cuerpo}>
+            <h1>¿Qué llevas?</h1>
+            <div className={styles.ejemplos} role="group" aria-label="Ejemplos de equipaje">
+              {EJEMPLOS.map((x) => (
+                <button
+                  key={x.nombre}
+                  type="button"
+                  aria-pressed={mismoEquipaje(equipaje, x.lleva)}
+                  onClick={() => {
+                    sonar('toque');
+                    setEquipaje(x.lleva);
+                  }}
+                >
+                  <span aria-hidden="true">
+                    {EQUIPAJE_CALI.filter((a) => x.lleva[a.id]).map((a) => (
+                      <Maleta key={a.id} id={a.id} />
+                    ))}
+                    {Object.keys(x.lleva).length ? null : <UserRound size={34} strokeWidth={1.5} />}
+                  </span>
+                  <b>{x.nombre}</b>
+                  <small>{x.ejemplo}</small>
+                </button>
+              ))}
+            </div>
+            <h2 className={styles.titulo}>¿Algo más?</h2>
+            <div className={styles.maletas}>
+              {EQUIPAJE_CALI.map((x) => {
+                const n = equipaje[x.id] ?? 0;
+                return (
+                  <div key={x.id} data-on={n > 0 || undefined}>
                     <button
                       type="button"
-                      onClick={() => {
-                        setIda(!ida);
-                        setDia(null);
-                        setSalidaId(null);
-                      }}
-                      aria-label="Invertir sentido"
+                      aria-label={`Agregar ${x.nombre}${n ? `, llevas ${n}` : ''}`}
+                      onClick={() => poner(x.id, n + 1)}
                     >
-                      <ArrowRightLeft size={18} aria-hidden="true" />
+                      <Maleta id={x.id} />
+                      {n ? <em>{n}</em> : null}
                     </button>
-                    <div>
-                      <span>Llegas a</span>
-                      <b>{a}</b>
-                    </div>
+                    <b>{x.nombre}</b>
+                    <small>{x.nota}</small>
+                    {n ? (
+                      <button
+                        type="button"
+                        className={styles.menos}
+                        aria-label={`Quitar ${x.nombre}`}
+                        onClick={() => poner(x.id, n - 1)}
+                      >
+                        <Minus size={14} />
+                      </button>
+                    ) : null}
                   </div>
-
-                  <h2>¿Qué día viajas?</h2>
-                  <div role="group" aria-label="Día" className={styles.dias}>
-                    {dias.map(([k, i]) => {
-                      const d = etiquetaDia(i);
-                      return (
-                        <button
-                          key={k}
-                          type="button"
-                          aria-pressed={k === dia}
-                          aria-label={`${fechaLarga(i)}${conCarro.has(k) ? ', hay carro' : ''}`}
-                          onClick={() => {
-                            setDia(k);
-                            setSalidaId(null);
-                          }}
-                        >
-                          <span>{d.dia}</span>
-                          <b>{d.num}</b>
-                          {conCarro.has(k) ? <i aria-hidden="true" /> : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <h2>¿A qué hora?</h2>
-                  {delDia.length ? (
-                    <div role="group" aria-label="Salidas" className={styles.horas}>
-                      {delDia.map((x) => {
-                        const n = Math.max(0, x.puestos_totales - x.ocupados.length);
-                        return (
-                          <button
-                            key={x.id}
-                            type="button"
-                            disabled={!n}
-                            aria-pressed={salida?.id === x.id}
-                            onClick={() => setSalidaId(x.id)}
-                          >
-                            <b>{horaCorta(x.hora)}</b>
-                            <span>
-                              {n === 1
-                                ? '¡Falta 1 puesto para salir!'
-                                : n > 1
-                                  ? `Faltan ${n} puestos`
-                                  : 'Carro lleno'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <>
-                      <div role="group" aria-label="Hora preferida" className={styles.horas}>
-                        {FRANJAS.map((f) => (
-                          <button
-                            key={f.id}
-                            type="button"
-                            aria-pressed={franja === f.id}
-                            onClick={() => setFranja(f.id)}
-                          >
-                            <b>{f.nombre}</b>
-                          </button>
-                        ))}
-                      </div>
-                      <p className={styles.nota} aria-live="polite">
-                        <BellRing size={18} aria-hidden="true" />
-                        {error
-                          ? 'No pudimos cargar las salidas. Déjanos tus datos y te avisamos.'
-                          : salidas === null
-                            ? 'Buscando carros para ese día…'
-                            : 'Todavía no hay carro publicado ese día. Déjanos tus datos y te escribimos apenas salga.'}
-                      </p>
-                    </>
-                  )}
-
-                  <div className={styles.eleccion} aria-live="polite">
-                    <div>
-                      <b>
-                        {puesto ? `Puesto ${puesto}` : libres ? 'Elige tu puesto' : 'Carro lleno'}
-                      </b>
-                      <span>
-                        {puesto === 1
-                          ? 'Adelante, junto al conductor'
-                          : puesto
-                            ? 'Atrás'
-                            : 'Toca un asiento del carro'}
-                      </span>
-                    </div>
-                    <strong>{copFormatter(liq.precio)}</strong>
-                  </div>
-                </>
-              ) : null}
-
-              {paso === 1 ? (
-                <>
-                  <p className={styles.suave}>
-                    {fechaLarga(iso)}
-                    {salida ? `, ${horaCorta(salida.hora)}` : ''} · {de} a {a} · Puesto {puesto}
-                  </p>
-                  <label className={styles.campo}>
-                    Nombre y apellido
-                    <input
-                      value={nombre}
-                      onChange={(e) => setNombre(e.target.value)}
-                      autoComplete="name"
-                    />
-                  </label>
-                  {session.verified ? null : (
-                    <CampoCelular
-                      etiqueta="Celular con WhatsApp"
-                      value={celular}
-                      onChange={setCelular}
-                    />
-                  )}
-                  {salida ? (
-                    <>
-                      <h2>¿Qué llevas?</h2>
-                      <ul className={styles.articulos}>
-                        {EQUIPAJE_CALI.map((x) => {
-                          const n = equipaje[x.id] ?? 0;
-                          const cambiar = (v: number) =>
-                            setEquipaje((e) => ({ ...e, [x.id]: Math.min(3, Math.max(0, v)) }));
-                          return (
-                            <li key={x.id}>
-                              <i aria-hidden="true">{x.icono}</i>
-                              <div>
-                                <b>{x.nombre}</b>
-                                <small>{x.nota}</small>
-                              </div>
-                              <Contador
-                                valor={n}
-                                min={0}
-                                max={3}
-                                nombre={x.nombre}
-                                cambiar={cambiar}
-                              />
-                            </li>
-                          );
-                        })}
-                      </ul>
-                      <label className={styles.campo}>
-                        Algo que el conductor deba saber (opcional)
-                        <input
-                          value={nota}
-                          maxLength={140}
-                          onChange={(e) => setNota(e.target.value)}
-                        />
-                      </label>
-                    </>
-                  ) : (
-                    <div className={styles.fila}>
-                      <div>
-                        <b>¿Cuántos viajan?</b>
-                        <span>{copFormatter(liq.precio * personas)} en total</span>
-                      </div>
-                      <Contador
-                        valor={personas}
-                        min={1}
-                        max={4}
-                        nombre="persona"
-                        cambiar={setPersonas}
-                      />
-                    </div>
-                  )}
-                </>
-              ) : null}
-
-              {paso === 2 && salida ? (
-                <>
-                  <dl className={styles.resumen}>
-                    <div>
-                      <dt>Sale</dt>
-                      <dd>
-                        {etiquetaDia(salida.hora).dia} {etiquetaDia(salida.hora).num},{' '}
-                        {horaCorta(salida.hora)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Puesto</dt>
-                      <dd>{puesto ?? '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>Pasajero</dt>
-                      <dd>{nombre.trim()}</dd>
-                    </div>
-                    <div>
-                      <dt>Vehículo</dt>
-                      <dd>{salida.placa ?? 'Por asignar'}</dd>
-                    </div>
-                  </dl>
-                  {maletas.length ? <p className={styles.suave}>{maletas.join('   ')}</p> : null}
-                  {salida.punto_encuentro ? (
-                    <a
-                      className={styles.punto}
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${salida.punto_encuentro}, ${salida.origen}`)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <MapPin size={16} aria-hidden="true" /> {salida.punto_encuentro}
-                    </a>
-                  ) : null}
-                  <ol className={styles.pagos}>
-                    <li data-hecho="true">
-                      <div>
-                        <b>Abono ahora</b>
-                        <span>Asegura tu puesto</span>
-                      </div>
-                      <strong>{copFormatter(liq.abono30)}</strong>
-                    </li>
-                    <li>
-                      <div>
-                        <b>Al subir</b>
-                        <span>Directo al conductor</span>
-                      </div>
-                      <strong>{copFormatter(liq.saldo70)}</strong>
-                    </li>
-                  </ol>
-                  <p className={styles.medios}>
-                    <Lock size={14} aria-hidden="true" /> Pasarela segura: tarjeta, PSE, Nequi,
-                    Daviplata o Bancolombia · Monitoreo en vivo en ruta
-                  </p>
-                </>
-              ) : null}
-
-              <div className={styles.pie}>
-                <button type="submit" className={styles.seguir} disabled={enviando || !libres}>
-                  {enviando
-                    ? salida
-                      ? 'Abriendo pago seguro…'
-                      : 'Guardando…'
-                    : paso === 0
-                      ? 'Continuar'
-                      : paso === 2
-                        ? `Pagar ${copFormatter(liq.abono30)}`
-                        : salida
-                          ? 'Ir al pago'
-                          : 'Avisarme cuando haya carro'}
-                  {enviando ? null : paso === 1 && !salida ? (
-                    <BellRing size={19} aria-hidden="true" />
-                  ) : (
-                    <ArrowRight size={19} aria-hidden="true" />
-                  )}
+                );
+              })}
+            </div>
+            <input
+              className={styles.nota}
+              value={nota}
+              maxLength={120}
+              placeholder="Nota para el conductor"
+              aria-label="Nota para el conductor (opcional)"
+              onChange={(e) => setNota(e.target.value)}
+            />
+          </section>
+        ) : (
+          <section className={styles.cuerpo}>
+            <h1>{salida ? 'Aparta tu puesto' : 'Pide tu puesto'}</h1>
+            <div className={styles.resumen}>
+              {(
+                [
+                  ['Sale', bloque ? cuando(bloque.hora) : '', 0],
+                  ['Puesto', puesto === 1 ? '1, adelante' : `${puesto}, atrás`, 1],
+                  ['Pasajero', nombre.trim(), 2],
+                  [
+                    'Equipaje',
+                    maletas.length
+                      ? maletas.map((m) => m.replace(/^\S+ /, '')).join(', ')
+                      : 'Sin equipaje',
+                    3,
+                  ],
+                ] as const
+              ).map(([t, v, n]) => (
+                <button key={t} type="button" onClick={() => (n ? ir(n) : cerrar())}>
+                  <span>{t}</span>
+                  <b>{v}</b>
+                  <ChevronRight size={16} aria-hidden="true" />
                 </button>
+              ))}
+            </div>
+            {salida ? (
+              <>
+                <div className={styles.cobro}>
+                  <div>
+                    <span>Ahora, el 30%</span>
+                    <b>{copFormatter(liq.abono30)}</b>
+                  </div>
+                  <div>
+                    <span>Al subir, en efectivo o Nequi</span>
+                    <b>{copFormatter(liq.saldo70)}</b>
+                  </div>
+                </div>
+                <p className={styles.seguro}>
+                  <Lock size={13} aria-hidden="true" /> Tarjeta, PSE, Nequi o Bancolombia
+                </p>
+              </>
+            ) : (
+              <div className={styles.cobro}>
+                <div>
+                  <span>Hoy no pagas nada</span>
+                  <b>{copFormatter(0)}</b>
+                </div>
+                <div>
+                  <span>Al confirmarse, desde</span>
+                  <b>{copFormatter(tablero.tramos[0]!.precio)}</b>
+                </div>
               </div>
-            </form>
-          )}
-        </section>
+            )}
+          </section>
+        )}
+        {aviso ? null : (
+          <button
+            type="button"
+            className={styles.principal}
+            disabled={accion.disabled}
+            onClick={seguir}
+          >
+            {accion.texto}
+          </button>
+        )}
+        {aviso ? (
+          <BarraFlotante lado accion={{ texto: 'Ver salidas', onClick: cerrar }} />
+        ) : (
+          <BarraFlotante
+            lado
+            accion={accion}
+            resumen={
+              pideAviso
+                ? { titulo: 'Gratis', texto: 'Sin compromiso' }
+                : paso > 0
+                  ? {
+                      titulo: copFormatter(liq.precio),
+                      texto: bloque
+                        ? `${cuando(bloque.hora)}${puesto ? ` · Puesto ${puesto}` : ''}`
+                        : 'Por puesto',
+                    }
+                  : undefined
+            }
+          />
+        )}
       </div>
-      {paso === 0 && !aviso ? <BarraFlotante /> : null}
     </div>
   );
-}
 
-function Contador({
-  valor,
-  min,
-  max,
-  nombre,
-  cambiar,
-}: {
-  valor: number;
-  min: number;
-  max: number;
-  nombre: string;
-  cambiar: (n: number) => void;
-}) {
-  return (
-    <div className={styles.contador}>
-      <button
-        type="button"
-        onClick={() => cambiar(valor - 1)}
-        disabled={valor <= min}
-        aria-label={`Quitar ${nombre}`}
+  function campos() {
+    return (
+      <form
+        className={styles.campos}
+        onSubmit={(e) => {
+          e.preventDefault();
+          seguir();
+        }}
       >
-        <Minus size={17} />
-      </button>
-      <output>{valor}</output>
-      <button
-        type="button"
-        onClick={() => cambiar(valor + 1)}
-        disabled={valor >= max}
-        aria-label={`Agregar ${nombre}`}
-      >
-        <Plus size={17} />
-      </button>
-    </div>
-  );
+        <label>
+          Nombre y apellido
+          <input value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" />
+        </label>
+        {session.verified ? null : (
+          <CampoCelular etiqueta="Celular con WhatsApp" value={celular} onChange={setCelular} />
+        )}
+        {pideAviso ? null : (
+          <label>
+            Correo para tu tiquete <small>opcional</small>
+            <input
+              type="email"
+              inputMode="email"
+              value={correo}
+              placeholder="tucorreo@gmail.com"
+              onChange={(e) => setCorreo(e.target.value)}
+              autoComplete="email"
+            />
+          </label>
+        )}
+        {autorizo.nodo}
+        <button type="submit" hidden />
+      </form>
+    );
+  }
 }

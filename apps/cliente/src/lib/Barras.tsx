@@ -13,7 +13,7 @@ export function Barras({ codigo }: { codigo: string }) {
         height: 54,
         width: 2,
         background: 'transparent',
-        lineColor: '#0e2238',
+        lineColor: '#111112',
       });
     }
   }, [codigo]);

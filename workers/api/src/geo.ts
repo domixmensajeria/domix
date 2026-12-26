@@ -1,8 +1,14 @@
 import { Hono } from 'hono';
+import { buscarLugares, direccionCercana, plano, type Lugar } from './lugares';
 
 /** Cobertura: Buenaventura y Cali (oeste, sur, este, norte). */
 const CIUDADES = {
-  buenaventura: { nombre: 'Buenaventura', lat: 3.8801, lon: -77.0267, bbox: [-77.2, 3.78, -76.88, 3.98] },
+  buenaventura: {
+    nombre: 'Buenaventura',
+    lat: 3.8801,
+    lon: -77.0267,
+    bbox: [-77.2, 3.78, -76.88, 3.98],
+  },
   cali: { nombre: 'Cali', lat: 3.4372, lon: -76.5225, bbox: [-76.62, 3.3, -76.45, 3.56] },
 } as const;
 type Ciudad = keyof typeof CIUDADES;
@@ -19,7 +25,9 @@ export function normalizarDireccion(q: string): { completa: string; via: string 
   let completa = q;
   for (const [re, v] of VIAS) completa = completa.replace(re, v);
   completa = completa.replace(/\s+/g, ' ').trim();
-  const m = completa.match(/^((?:Calle|Carrera|Avenida|Diagonal|Transversal)\s+\d+\s?[a-z]?)\s*(?:#|No\.?\s|n[°º])/i);
+  const m = completa.match(
+    /^((?:Calle|Carrera|Avenida|Diagonal|Transversal)\s+\d+\s?[a-z]?)\s*(?:#|No\.?\s|n[°º])/i,
+  );
   return { completa, via: m?.[1]?.trim() ?? null };
 }
 
@@ -126,13 +134,41 @@ export type GeoFeature = {
     district?: string;
     city?: string;
     source: string;
+    /** barrio, lugar, direccion o via: la app escoge el ícono. */
+    tipo?: string;
+    aproximada?: boolean;
   };
 };
+
+const CIUDAD_NOMBRE = { buenaventura: 'Buenaventura', cali: 'Cali' } as const;
+function propia(l: Lugar, ciudad: Ciudad): GeoFeature {
+  return {
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [l.lon, l.lat] },
+    properties: {
+      name: l.nombre,
+      label: [l.nombre, l.zona && l.zona !== l.nombre ? l.zona : '', CIUDAD_NOMBRE[ciudad]]
+        .filter(Boolean)
+        .join(', '),
+      district: l.zona,
+      city: CIUDAD_NOMBRE[ciudad],
+      source: 'domix',
+      tipo: l.tipo,
+      ...(l.aproximada ? { aproximada: true } : {}),
+    },
+  };
+}
 
 /** OSM a veces junta nombres con `;`: se queda con el primero. */
 const limpio = (t?: string) => t?.split(';')[0]?.trim();
 
-function label(p: { name?: string; street?: string; housenumber?: string; district?: string; city?: string }) {
+function label(p: {
+  name?: string;
+  street?: string;
+  housenumber?: string;
+  district?: string;
+  city?: string;
+}) {
   const via = [p.street, p.housenumber].filter(Boolean).join(' ');
   const nombre = limpio(p.name);
   return [nombre && nombre !== via ? nombre : '', via, p.district, p.city]
@@ -222,7 +258,18 @@ async function consultar(texto: string, ciudad: Ciudad, env: GeoEnv): Promise<Ge
   );
 }
 
+/** Primero el buscador propio (al instante); la red solo completa cuando faltan opciones. */
 async function buscarDirecciones(q: string, ciudad: Ciudad, env: GeoEnv): Promise<GeoFeature[]> {
+  const propias = buscarLugares(q, ciudad).map((l) => propia(l, ciudad));
+  if (propias.length >= 3 || q.trim().length < 4) return propias;
+  const vistas = new Set(propias.map((f) => plano(f.properties.name)));
+  const otras = (await buscarFuera(q, ciudad, env)).filter(
+    (f) => !vistas.has(plano(f.properties.name)),
+  );
+  return [...propias, ...otras].slice(0, 7);
+}
+
+async function buscarFuera(q: string, ciudad: Ciudad, env: GeoEnv): Promise<GeoFeature[]> {
   const { completa, via } = normalizarDireccion(q);
   const exactas = await consultar(completa, ciudad, env);
   if (exactas.length || !via) return exactas;
@@ -231,12 +278,16 @@ async function buscarDirecciones(q: string, ciudad: Ciudad, env: GeoEnv): Promis
     ...f,
     properties: {
       ...f.properties,
-      label: [completa, f.properties.district, CIUDADES[ciudad].nombre, 'aproximada'].filter(Boolean).join(', '),
+      label: [completa, f.properties.district, CIUDADES[ciudad].nombre, 'aproximada']
+        .filter(Boolean)
+        .join(', '),
     },
   }));
 }
 
 async function direccionDesde(lat: number, lon: number, env: GeoEnv): Promise<GeoFeature | null> {
+  const cerca = lon < -76.75 ? direccionCercana(lat, lon) : null;
+  if (cerca) return propia(cerca, 'buenaventura');
   const photonBase = env.GEOCODER_URL?.replace(/\/$/, '') ?? 'https://photon.komoot.io';
   const p = fromPhoton(await fetchJson(`${photonBase}/reverse?lat=${lat}&lon=${lon}&limit=1`));
   if (p[0]) return p[0];
@@ -252,16 +303,18 @@ export const geoRoutes = new Hono<{ Bindings: GeoEnv }>();
 
 geoRoutes.get('/geocode', async (c) => {
   const q = (c.req.query('q') ?? '').trim().slice(0, 120);
-  if (q.length < 2) return c.json({ features: [] });
+  if (!q) return c.json({ features: [] });
 
   const ciudad: Ciudad =
     c.req.query('ciudad') === 'cali' || /\bcali\b/i.test(q) ? 'cali' : 'buenaventura';
-  const key = `https://cache.domixmensajeria.com/geocode?c=${ciudad}&q=${encodeURIComponent(q.toLowerCase())}`;
+  const key = `https://cache.domixmensajeria.com/geocode4?c=${ciudad}&q=${encodeURIComponent(q.toLowerCase())}`;
   return withEdgeCache(c, key, 86_400, async () => {
     const features = await buscarDirecciones(q, ciudad, c.env ?? {});
     // Sin resultados NO se cachea (status 404 lógico) para reintentar pronto.
     if (!features.length) {
-      return c.json({ features: [], aviso: 'sin_resultados' }, 200, { 'Cache-Control': 'no-store' });
+      return c.json({ features: [], aviso: 'sin_resultados' }, 200, {
+        'Cache-Control': 'no-store',
+      });
     }
     return c.json({ type: 'FeatureCollection', features });
   });
@@ -270,7 +323,7 @@ geoRoutes.get('/geocode', async (c) => {
 geoRoutes.get('/geocode/reverse', async (c) => {
   const p = parseCoords(`${c.req.query('lat')},${c.req.query('lon')}`);
   if (!p) return c.json({ error: 'Coordenadas fuera de cobertura o inválidas' }, 400);
-  const key = `https://cache.domixmensajeria.com/reverse?p=${p[0]},${p[1]}`;
+  const key = `https://cache.domixmensajeria.com/reverse4?p=${p[0]},${p[1]}`;
   return withEdgeCache(c, key, 86_400, async () => {
     const f = await direccionDesde(p[0], p[1], c.env ?? {});
     if (!f) return c.json({ features: [] }, 200, { 'Cache-Control': 'no-store' });
@@ -292,18 +345,23 @@ geoRoutes.get('/ruta', async (c) => {
   const b = parseCoords(c.req.query('b'));
   if (!a || !b) return c.json({ error: 'Coordenadas fuera de cobertura o inválidas' }, 400);
 
-  const key = `https://cache.domixmensajeria.com/ruta?a=${a[0]},${a[1]}&b=${b[0]},${b[1]}`;
+  // Paradas del camino, en orden: v=lat,lon|lat,lon (máximo dos).
+  const paradas = (c.req.query('v') ?? '').split('|').filter(Boolean).slice(0, 2).map(parseCoords);
+  if (paradas.some((p) => !p)) return c.json({ error: 'Parada fuera de cobertura' }, 400);
+  const puntos = [a, ...(paradas as [number, number][]), b];
+
+  const key = `https://cache.domixmensajeria.com/ruta2?p=${puntos.map((p) => p.join(',')).join('|')}`;
   return withEdgeCache(c, key, 86_400, async () => {
     const base = c.env?.OSRM_URL?.replace(/\/$/, '') ?? 'https://router.project-osrm.org';
     const json = (await fetchJson(
-      `${base}/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`,
+      `${base}/route/v1/driving/${puntos.map((p) => `${p[1]},${p[0]}`).join(';')}?overview=full&geometries=geojson`,
     )) as OsrmRes | null;
     const r = json?.code === 'Ok' ? json.routes?.[0] : undefined;
     if (r) return c.json(json);
 
     // Plan B: sin ruteador disponible se estima en línea recta × 1.3 (calle real ≈ 30 % más),
     // marcado `aproximada` para que la app lo muestre y NO bloquee el pedido.
-    const km = haversineKm(a, b) * 1.3;
+    const km = puntos.slice(1).reduce((t, p, i) => t + haversineKm(puntos[i]!, p), 0) * 1.3;
     const fallback: OsrmRes & { aproximada: true } = {
       code: 'Ok',
       aproximada: true,
@@ -313,10 +371,7 @@ geoRoutes.get('/ruta', async (c) => {
           duration: Math.round((km / 22) * 3600), // ~22 km/h promedio urbano en moto
           geometry: {
             type: 'LineString',
-            coordinates: [
-              [a[1], a[0]],
-              [b[1], b[0]],
-            ],
+            coordinates: puntos.map((p) => [p[1], p[0]] as [number, number]),
           },
         },
       ],

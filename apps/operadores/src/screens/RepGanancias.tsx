@@ -124,7 +124,7 @@ export function RepGanancias() {
   const elegido = dias[sel];
 
   return (
-    <Marco>
+    <Marco accion={{ texto: 'Retirar', onClick: retirar, I: ArrowDownToLine }}>
       <div role="main" className={s.hoja}>
         <h1 className={s.titulo}>Ganancias</h1>
         {wompiStatus ? (

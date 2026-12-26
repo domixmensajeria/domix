@@ -27,8 +27,8 @@ interface Env {
   WHATSAPP_APP_SECRET?: string;
   INALAMBRIA_API_KEY?: string;
   OTP_CANAL?: string;
-    VAPID_PUBLIC_KEY?: string;
-    VAPID_PRIVATE_KEY?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
   WOMPI_PRIVATE_KEY?: string;
   WOMPI_INTEGRITY_SECRET?: string;
   WOMPI_EVENTS_SECRET?: string;

@@ -1,0 +1,99 @@
+.vivo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.vivo[data-lista] {
+  opacity: 1;
+}
+.vivo img {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Las cajas caen una a una sobre la estiba. */
+  .vivo[data-cual='distribucion'][data-lista] img:not(.frente) {
+    animation: cae 0.62s calc(0.15s + var(--i) * 0.3s) cubic-bezier(0.3, 0.9, 0.4, 1) both;
+  }
+  .vivo[data-cual='distribucion'][data-lista] .frente {
+    animation: recibe 2.4s 0.15s ease-out both;
+  }
+  /* El mercado salta de la canasta y se acomoda. */
+  .vivo[data-cual='mandados'][data-lista] img:not(.frente) {
+    animation: salta 0.8s calc(0.2s + var(--i) * 0.24s) cubic-bezier(0.3, 1.2, 0.5, 1) both;
+  }
+  .vivo[data-cual='mandados'][data-lista] {
+    transform-origin: 50% 88%;
+    animation: mece-canasta 2.6s ease-in-out both;
+  }
+}
+@keyframes cae {
+  0% {
+    opacity: 0;
+    transform: translateY(-58%);
+  }
+  25% {
+    opacity: 1;
+  }
+  62% {
+    transform: translateY(0);
+  }
+  78% {
+    transform: translateY(-4%);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes recibe {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  45%,
+  70% {
+    transform: translateY(1.2%);
+  }
+  32%,
+  58%,
+  84% {
+    transform: none;
+  }
+}
+@keyframes salta {
+  0% {
+    transform: translateY(34%) scale(0.8);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(-17%) rotate(5deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes mece-canasta {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+  75% {
+    transform: rotate(-1.2deg);
+  }
+}

@@ -1,7 +1,7 @@
 import { getSupabaseClient } from '@domix/api/client';
 import { suscribirPush } from '@domix/api/push';
 import { guardarCuentaRetiro, guardarPreferencias, guardarVehiculo } from '@domix/api/rpcs';
-import { useDomixFeedback } from '@domix/ui';
+import { activarSonido, sonar, sonidoActivo, useDomixFeedback } from '@domix/ui';
 import {
   Bell,
   ChevronRight,
@@ -11,6 +11,7 @@ import {
   LogOut,
   MapPin,
   Star,
+  Volume2,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -35,6 +36,7 @@ const WHATSAPP =
   'https://wa.me/573157924906?text=Hola%20Domix%2C%20quiero%20actualizar%20mis%20documentos%20de%20conductor';
 
 export function RepCuenta() {
+  const [suena, setSuena] = useState(sonidoActivo);
   const { openModal, toast } = useDomixFeedback();
   const { session, logout, vehicleRole } = useCourierSession();
   const navigate = useNavigate();
@@ -261,6 +263,16 @@ export function RepCuenta() {
                 'Avisos en este celular',
                 avisos === 'granted' ? 'Activados' : 'Tocar para activar',
                 () => void activarAvisos(),
+              )}
+              {fila(
+                <Volume2 size={20} aria-hidden="true" />,
+                'Sonidos',
+                suena ? 'Encendidos' : 'Apagados',
+                () => {
+                  activarSonido(!suena);
+                  setSuena(!suena);
+                  if (!suena) sonar('oferta');
+                },
               )}
               <a href={WHATSAPP} target="_blank" rel="noreferrer" className={s.item}>
                 <i>

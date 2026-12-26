@@ -6,8 +6,14 @@ import { normTel, telefonoValido } from '@domix/core';
 import { useDomixFeedback } from '@domix/ui';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { AVISO_NECESIDAD, faltaNecesidad } from './necesita';
 import { useClientSession } from './ClientSessionProvider';
-import { reiniciarDraft, type CotizacionPedido, type PedidoDraft } from './pedidoDraft';
+import {
+  paradasListas,
+  reiniciarDraft,
+  type CotizacionPedido,
+  type PedidoDraft,
+} from './pedidoDraft';
 
 export interface DatosPedido {
   nombre: string;
@@ -29,6 +35,11 @@ export function useConfirmarPedido(draft: PedidoDraft, cot: CotizacionPedido) {
     if (!cot.listo || !draft.pickup || !draft.dropoff) {
       toast('Faltan las direcciones del pedido.', 'warn');
       navigate('/pedir');
+      return;
+    }
+    if (faltaNecesidad(draft)) {
+      toast(AVISO_NECESIDAD, 'warn');
+      navigate('/pedir/paquete');
       return;
     }
     const telefono = session.verified && session.phone ? session.phone : celular;
@@ -62,12 +73,15 @@ export function useConfirmarPedido(draft: PedidoDraft, cot: CotizacionPedido) {
     const recibe = draft.receiverName
       ? `Recibe: ${draft.receiverName} (${draft.receiverPhone.startsWith('+') ? draft.receiverPhone : normTel(draft.receiverPhone)}). `
       : '';
+    const camino = paradasListas(draft)
+      .map((p, i) => `Parada ${i + 1}: ${p.label}. `)
+      .join('');
     const { data, error } = await crearSolicitud({
       service_type: cot.serviceType,
       contact_name: nombre.trim(),
       contact_phone: normTel(telefono),
-      description: detalle.trim() || 'Paquete',
-      instrucciones_detalladas: `${recibe}${detalle} ${draft.notes}`.trim(),
+      description: [detalle.trim(), draft.necesita.trim()].filter(Boolean).join(': '),
+      instrucciones_detalladas: `${camino}${recibe}${draft.notes}`.trim(),
       pickup_address: draft.pickup.label,
       dropoff_address: draft.dropoff.label,
       pickup_lat: draft.pickup.lat,

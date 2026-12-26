@@ -1,0 +1,65 @@
+.pagina {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 32px max(20px, calc(50vw - 400px));
+  background: #0b0b0c;
+  color: #f5f5f4;
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+}
+.pagina > a {
+  color: #a9d67e;
+  font-weight: 700;
+}
+.pagina h1 {
+  margin: 22px 0 6px;
+  font-size: 32px;
+  letter-spacing: -0.04em;
+}
+.pagina p {
+  margin: 0 0 20px;
+  color: #a3a3a6;
+}
+.pagina ul {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #161618;
+  list-style: none;
+}
+.pagina li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 17px 20px;
+}
+.pagina li + li {
+  border-top: 1px solid #2c2c30;
+}
+.pagina li[data-cerrada] {
+  opacity: 0.6;
+}
+.pagina li div {
+  flex: 1;
+  min-width: 0;
+}
+.pagina span,
+.pagina small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13.5px;
+  color: #b9b9bd;
+  overflow-wrap: anywhere;
+}
+.pagina button {
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 21px;
+  background: #2c2c30;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}

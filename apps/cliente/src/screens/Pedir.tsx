@@ -11,39 +11,39 @@ import {
   type PuntoMapa,
 } from '@domix/api';
 import { copFormatter, type ServiceType } from '@domix/core';
-import { MapaDomix, useDomixFeedback, type MapaPunto } from '@domix/ui';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { MapaDomix, sonar, useDomixFeedback, type MapaPunto } from '@domix/ui';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
-import { ArrowLeft, ArrowUpDown, Clock, LocateFixed, MapPin, Star, Zap } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUpDown,
+  Clock,
+  House,
+  Landmark,
+  LocateFixed,
+  MapPin,
+  MapPinned,
+  Plus,
+  Route,
+  Search,
+  X,
+  Zap,
+} from 'lucide-react';
 import { ico_envios, ico_mandados, ico_mensajeria, ico_domicilios } from '@domix/assets';
 import { BarraFlotante } from '../lib/BarraFlotante';
-import { PedidoActivo } from '../lib/pedidoActivo';
-import { cotizarDraft, usePedidoDraft } from '../lib/pedidoDraft';
+import { cotizarDraft, paradasListas, PRECIO_PARADA, usePedidoDraft } from '../lib/pedidoDraft';
+import { Ajustes } from '../lib/Ajustes';
 import styles from './Pedir.module.css';
 
-type Extremo = 'pickup' | 'dropoff';
+/** Recogida, entrega o el número de la parada. */
+type Extremo = 'pickup' | 'dropoff' | 0 | 1;
 
-const SERVICIOS: Array<{ id: ServiceType; nombre: string; detalle: string; img: string }> = [
-  {
-    id: 'domicilio',
-    nombre: 'Domicilio',
-    detalle: 'Comidas, farmacia y paquetes cortos',
-    img: ico_domicilios,
-  },
-  {
-    id: 'mensajeria',
-    nombre: 'Mensajería',
-    detalle: 'Sobres, firmas y diligencias',
-    img: ico_mensajeria,
-  },
-  { id: 'mandado', nombre: 'Mandado', detalle: 'Compramos o hacemos la fila', img: ico_mandados },
-  { id: 'encomienda', nombre: 'Paquete', detalle: 'Cajas medianas', img: ico_envios },
+const SERVICIOS: Array<{ id: ServiceType; nombre: string; img: string }> = [
+  { id: 'domicilio', nombre: 'Domicilio', img: ico_domicilios },
+  { id: 'mensajeria', nombre: 'Mensajería', img: ico_mensajeria },
+  { id: 'mandado', nombre: 'Mandado', img: ico_mandados },
+  { id: 'encomienda', nombre: 'Paquete', img: ico_envios },
 ];
-
-const DESTACADOS: Record<CiudadDomix, string[]> = {
-  buenaventura: ['Terminal de Transporte', 'Muelle Turístico', 'Hospital', 'Aeropuerto'],
-  cali: ['Terminal de Transportes', 'Unicentro', 'Chipichape', 'Universidad del Valle'],
-};
 
 const RECIENTES = 'domix_direcciones_recientes';
 const leerRecientes = (): PuntoMapa[] => {
@@ -54,17 +54,22 @@ const leerRecientes = (): PuntoMapa[] => {
   }
 };
 const nombreCiudad = (c: CiudadDomix) => (c === 'cali' ? 'Cali' : 'Buenaventura');
+const ICONO = { barrio: House, lugar: Landmark, direccion: MapPin, via: Route } as const;
 
-/** Pedido en pasos: 1) direcciones, 2) servicio y precio. Sigue en /pedir/paquete y /pedir/pago. */
 export function Pedir() {
   const { toast } = useDomixFeedback();
   const navigate = useNavigate();
   const [draft, update] = usePedidoDraft();
-  const { pickup, dropoff, pickupText, dropoffText, waitMinutes, turbo } = draft;
+  const { pickup, dropoff, pickupText, dropoffText, paradas, paradasTexto, waitMinutes, turbo } =
+    draft;
   const [ciudad, setCiudad] = useState<CiudadDomix>(() =>
-    pickup ? ciudadDe(pickup) : 'buenaventura',
+    pickup
+      ? ciudadDe(pickup)
+      : localStorage.getItem('domix_city') === 'Cali'
+        ? 'cali'
+        : 'buenaventura',
   );
-  const [paso, setPaso] = useState<1 | 2>(pickup && dropoff ? 2 : 1);
+  const [paso, setPaso] = useState<1 | 2>(1);
   const [campo, setCampo] = useState<Extremo>(pickup ? 'dropoff' : 'pickup');
   const [hallazgos, setHallazgos] = useState<{ clave: string; items: PuntoMapa[] } | null>(null);
   const [marcando, setMarcando] = useState<Extremo | null>(null);
@@ -74,21 +79,32 @@ export function Pedir() {
   } | null>(null);
   const [recientes, setRecientes] = useState<PuntoMapa[]>(leerRecientes);
   const [editando, setEditando] = useState(() =>
-    new URLSearchParams(window.location.search).has('buscar'),
+    /[?&](buscar|from|to)=/.test(window.location.search),
   );
-  const cajaRecogida = useRef<HTMLInputElement | null>(null);
-  const cajaEntrega = useRef<HTMLInputElement | null>(null);
+  const cajas = useRef<Partial<Record<Extremo, HTMLInputElement | null>>>({});
   const cerrar = () => {
     setEditando(false);
     (document.activeElement as HTMLElement | null)?.blur();
     window.scrollTo({ top: 0 });
   };
 
-  const texto = (campo === 'pickup' ? pickupText : dropoffText).trim();
-  const elegido = campo === 'pickup' ? pickup : dropoff;
-  const buscando = !elegido && texto.length >= 3;
-  const claveBusqueda = `${ciudad}|${texto}`;
+  const textoDe = (e: Extremo) =>
+    e === 'pickup' ? pickupText : e === 'dropoff' ? dropoffText : (paradasTexto[e] ?? '');
+  const puntoDe = (e: Extremo) =>
+    e === 'pickup' ? pickup : e === 'dropoff' ? dropoff : (paradas[e] ?? null);
+  const cambiar = (e: Extremo, texto: string, punto: PuntoMapa | null) => {
+    if (e === 'pickup') update({ pickupText: texto, pickup: punto });
+    else if (e === 'dropoff') update({ dropoffText: texto, dropoff: punto });
+    else
+      update({
+        paradasTexto: paradasTexto.map((t, i) => (i === e ? texto : t)),
+        paradas: paradas.map((p, i) => (i === e ? punto : p)),
+      });
+  };
 
+  const texto = textoDe(campo).trim();
+  const buscando = !puntoDe(campo) && texto.length >= 1;
+  const claveBusqueda = `${ciudad}|${texto}`;
   useEffect(() => {
     if (!buscando) return;
     const control = new AbortController();
@@ -98,27 +114,27 @@ export function Pedir() {
         .then((items) => {
           if (!control.signal.aborted) setHallazgos({ clave: claveBusqueda, items });
         });
-    }, 300);
+    }, 160);
     return () => {
       window.clearTimeout(t);
       control.abort();
     };
   }, [buscando, texto, ciudad, claveBusqueda]);
+  // Mientras llega la respuesta nueva se dejan las anteriores: la lista no parpadea.
+  const resultados = buscando ? (hallazgos?.items ?? null) : null;
+  const alDia = hallazgos?.clave === claveBusqueda;
 
-  const poner = async (extremo: Extremo, p: MapaPunto, etiqueta?: string) => {
+  const poner = async (extremo: Extremo, p: MapaPunto & Partial<PuntoMapa>, etiqueta?: string) => {
     const [[sur, oeste], [norte, este]] = COBERTURA_BOUNDS;
     if (p.lat < sur || p.lat > norte || p.lon < oeste || p.lon > este) {
-      toast('Ese punto está fuera de nuestra cobertura (Buenaventura y Cali).', 'warn');
+      toast('Ese punto está fuera de Buenaventura y Cali.', 'warn');
       return;
     }
     const label =
-      etiqueta ?? (await direccionDesdePunto(p.lat, p.lon))?.label ?? 'Punto marcado en el mapa';
-    const punto = { label, lat: p.lat, lon: p.lon };
-    update(
-      extremo === 'pickup'
-        ? { pickup: punto, pickupText: label }
-        : { dropoff: punto, dropoffText: label },
-    );
+      etiqueta ?? (await direccionDesdePunto(p.lat, p.lon))?.label ?? 'Punto en el mapa';
+    const punto: PuntoMapa = { label, lat: p.lat, lon: p.lon };
+    sonar('toque');
+    cambiar(extremo, label, punto);
     setCiudad(ciudadDe(punto));
     const lista = [punto, ...leerRecientes().filter((r) => r.label !== label)].slice(0, 5);
     try {
@@ -127,49 +143,53 @@ export function Pedir() {
       /* sin almacenamiento */
     }
     setRecientes(lista);
-    // Si falta el otro punto, se sigue escribiendo; con los dos, se muestra el mapa.
-    const falta = extremo === 'pickup' ? !dropoff : !pickup;
-    if (falta) {
-      const otro = extremo === 'pickup' ? 'dropoff' : 'pickup';
-      setCampo(otro);
-      (otro === 'pickup' ? cajaRecogida : cajaEntrega).current?.focus();
-    } else cerrar();
+    if (p.aproximada) toast('Revisa el punto en el mapa: puedes tocar para moverlo.', 'info');
+    // Si falta otra dirección se sigue escribiendo; con todas, se muestra el mapa.
+    const orden: Extremo[] = ['pickup', ...(paradas.map((_, i) => i) as Extremo[]), 'dropoff'];
+    const falta = orden.find((e) => e !== extremo && !puntoDe(e));
+    if (falta !== undefined && !p.aproximada) {
+      setCampo(falta);
+      cajas.current[falta]?.focus();
+    } else {
+      cerrar();
+      if (p.aproximada) setMarcando(extremo);
+    }
   };
 
   const miUbicacion = () => {
-    if (!navigator.geolocation) {
-      toast('Tu navegador no permite ubicarte. Márcalo en el mapa.', 'info');
-      return;
-    }
+    if (!navigator.geolocation) return toast('Tu navegador no permite ubicarte.', 'info');
     navigator.geolocation.getCurrentPosition(
       (pos) => void poner(campo, { lat: pos.coords.latitude, lon: pos.coords.longitude }),
-      () =>
-        toast('No pudimos obtener tu ubicación. Revisa el permiso o márcala en el mapa.', 'info'),
+      () => toast('Activa el permiso de ubicación o marca el punto en el mapa.', 'info'),
       { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
-  // Lo que venga de Inicio (?from= / ?to=) entra como texto a buscar.
+  // Lo que venga de Inicio (?from= / ?to= / ?tipo=) entra listo para buscar.
   const precarga = useRef(false);
   useEffect(() => {
     if (precarga.current) return;
     precarga.current = true;
     const qs = new URLSearchParams(window.location.search);
+    const tipo = SERVICIOS.find((s) => s.id === qs.get('tipo'))?.id;
     const from = qs.get('from');
     const to = qs.get('to');
-    const tipo = SERVICIOS.find((s) => s.id === qs.get('tipo'))?.id;
-    if (tipo) update({ svc: tipo as typeof draft.svc });
-    if (from) update({ pickupText: from, pickup: null });
-    if (to) update({ dropoffText: to, dropoff: null });
+    update({
+      ...(tipo ? { svc: tipo as typeof draft.svc } : {}),
+      ...(from ? { pickupText: from, pickup: null } : {}),
+      ...(to ? { dropoffText: to, dropoff: null } : {}),
+    });
     // Solo al entrar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [update]);
 
   // La ruta real es la fuente de los km, el tiempo y la tarifa.
+  const camino = useMemo(() => paradasListas(draft), [draft]);
+  const claveParadas = camino.map((p) => `${p.lat},${p.lon}`).join('|');
   const cruzaCiudad = Boolean(pickup && dropoff && ciudadDe(pickup) !== ciudadDe(dropoff));
   const clave =
     pickup && dropoff && !cruzaCiudad
-      ? `${pickup.lat},${pickup.lon}|${dropoff.lat},${dropoff.lon}`
+      ? `${pickup.lat},${pickup.lon}|${claveParadas}|${dropoff.lat},${dropoff.lon}`
       : null;
   const calculando = clave !== null && linea?.clave !== clave;
   useEffect(() => {
@@ -178,11 +198,11 @@ export function Pedir() {
       return;
     }
     let vigente = true;
-    void calcularRuta(pickup, dropoff).then((r) => {
+    void calcularRuta(pickup, dropoff, camino).then((r) => {
       if (!vigente) return;
       setLinea({ clave, puntos: r?.linea ?? null });
       update({ ruta: r ? { km: r.km, minutos: r.minutos, aproximada: r.aproximada } : null });
-      if (!r) toast('No pudimos calcular la ruta. Revisa los puntos o intenta de nuevo.', 'warn');
+      if (!r) toast('No pudimos calcular la ruta. Intenta de nuevo.', 'warn');
     });
     return () => {
       vigente = false;
@@ -191,10 +211,11 @@ export function Pedir() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave]);
 
-  const resultados = buscando && hallazgos?.clave === claveBusqueda ? hallazgos.items : null;
   const actual = SERVICIOS.find((s) => s.id === draft.svc) ?? SERVICIOS[0]!;
   const precio = (svc: ServiceType) => cotizarDraft({ ...draft, svc: svc as typeof draft.svc });
   const listo = Boolean(draft.ruta) && !calculando && !cruzaCiudad;
+  const cot = precio(actual.id);
+  const completas = Boolean(pickup && dropoff) && paradas.every(Boolean) && !cruzaCiudad;
 
   const fila = (p: PuntoMapa, icono: ReactNode) => {
     const [titulo, ...resto] = p.label.split(',');
@@ -205,7 +226,7 @@ export function Pedir() {
         className={styles.fila}
         onClick={() => void poner(campo, p, p.label)}
       >
-        {icono}
+        <i>{icono}</i>
         <span>
           <b>{titulo}</b>
           <small>{resto.join(',').trim() || nombreCiudad(ciudadDe(p))}</small>
@@ -214,32 +235,88 @@ export function Pedir() {
     );
   };
 
-  const entrada = (extremo: Extremo, etiqueta: string, ejemplo: string) => (
-    <label className={styles.campo}>
-      <span>{etiqueta}</span>
+  const entrada = (extremo: Extremo, etiqueta: string) => (
+    <label
+      key={extremo}
+      className={styles.campo}
+      data-activo={(editando && campo === extremo) || undefined}
+    >
+      <i data-tipo={typeof extremo === 'number' ? 'parada' : extremo} aria-hidden="true" />
       <input
-        ref={extremo === 'pickup' ? cajaRecogida : cajaEntrega}
-        value={extremo === 'pickup' ? pickupText : dropoffText}
-        placeholder={ejemplo}
+        ref={(n) => {
+          cajas.current[extremo] = n;
+        }}
+        value={textoDe(extremo)}
+        placeholder={etiqueta}
+        aria-label={etiqueta}
         autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="search"
         onFocus={(e) => {
           setCampo(extremo);
           setEditando(true);
           e.target.select();
         }}
-        onChange={(e) =>
-          update(
-            extremo === 'pickup'
-              ? { pickupText: e.target.value, pickup: null }
-              : { dropoffText: e.target.value, dropoff: null },
-          )
-        }
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && resultados?.[0]) {
+            e.preventDefault();
+            void poner(extremo, resultados[0], resultados[0].label);
+          }
+        }}
+        onChange={(e) => cambiar(extremo, e.target.value, null)}
       />
+      {typeof extremo === 'number' ? (
+        <button
+          type="button"
+          aria-label="Quitar parada"
+          onClick={() =>
+            update({
+              paradas: paradas.filter((_, i) => i !== extremo),
+              paradasTexto: paradasTexto.filter((_, i) => i !== extremo),
+            })
+          }
+        >
+          <X size={16} />
+        </button>
+      ) : textoDe(extremo) && editando && campo === extremo ? (
+        <button
+          type="button"
+          aria-label="Borrar"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            cambiar(extremo, '', null);
+          }}
+        >
+          <X size={16} />
+        </button>
+      ) : null}
     </label>
   );
 
+  const seguir = () => {
+    if (paso === 2) return void navigate('/pedir/paquete');
+    if (!completas) {
+      const falta = !pickup ? 'pickup' : !dropoff ? 'dropoff' : (paradas.indexOf(null) as 0 | 1);
+      setCampo(falta);
+      setEditando(true);
+      cajas.current[falta]?.focus();
+      return;
+    }
+    cerrar();
+    setPaso(2);
+  };
+  const accion =
+    paso === 1
+      ? {
+          texto: completas ? 'Ver precios' : 'Buscar dirección',
+          onClick: seguir,
+          Icono: completas ? undefined : Search,
+        }
+      : { texto: listo ? 'Continuar' : 'Calculando…', onClick: seguir, disabled: !listo };
+
   return (
-    <div className={styles.pantalla} data-paso={paso}>
+    <div className={styles.pantalla} data-paso={paso} data-editando={editando || undefined}>
       <div className={styles.mapa}>
         <MapaDomix
           tileUrl={TILE_URL}
@@ -248,9 +325,10 @@ export function Pedir() {
           bounds={COBERTURA_BOUNDS}
           origen={pickup}
           destino={dropoff}
+          paradas={camino}
           ruta={clave !== null && linea?.clave === clave ? linea.puntos : null}
           onTocar={
-            marcando
+            marcando !== null
               ? (p) => {
                   const extremo = marcando;
                   setMarcando(null);
@@ -259,11 +337,30 @@ export function Pedir() {
               : undefined
           }
         />
+        {marcando !== null ? (
+          <p className={styles.marcar} role="status">
+            Toca el mapa en el punto exacto
+            <button type="button" onClick={() => setMarcando(null)}>
+              Así está bien
+            </button>
+          </p>
+        ) : null}
       </div>
       {paso === 1 ? (
-        <RouterLink to="/" aria-label="Volver" className={styles.volver}>
-          <ArrowLeft size={20} />
-        </RouterLink>
+        editando ? (
+          <button
+            type="button"
+            aria-label="Volver al mapa"
+            className={styles.volver}
+            onClick={cerrar}
+          >
+            <ArrowLeft size={19} />
+          </button>
+        ) : (
+          <RouterLink to="/" aria-label="Volver" className={styles.volver}>
+            <ArrowLeft size={19} />
+          </RouterLink>
+        )
       ) : (
         <button
           type="button"
@@ -271,227 +368,235 @@ export function Pedir() {
           className={styles.volver}
           onClick={() => setPaso(1)}
         >
-          <ArrowLeft size={20} />
+          <ArrowLeft size={19} />
         </button>
       )}
 
-      <section className={`${styles.hoja} ${paso === 1 && editando ? styles.expandida : ''}`}>
-        <ol className={styles.pasos} aria-label={`Paso ${paso} de 4`}>
-          {['Ruta', 'Servicio', 'Detalles', 'Pago'].map((n, k) => (
-            <li key={n} data-hecho={k + 1 < paso} data-ahora={k + 1 === paso}>
-              {n}
-            </li>
-          ))}
-        </ol>
-
+      <Ajustes movil esquina />
+      <section className={styles.hoja}>
         {paso === 1 ? (
           <>
             <div className={styles.cabeza}>
-              <h1>¿A dónde lo llevamos?</h1>
-              {editando ? (
-                <button type="button" onClick={cerrar}>
-                  Ver mapa
-                </button>
-              ) : null}
-            </div>
-            <PedidoActivo />
-            <div className={styles.ciudades} role="group" aria-label="Ciudad">
-              {(['buenaventura', 'cali'] as const).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={ciudad === c}
-                  onClick={() => setCiudad(c)}
-                >
-                  {nombreCiudad(c)}
-                </button>
-              ))}
-            </div>
-            <div className={styles.direcciones}>
-              <div className={styles.linea}>
-                <i />
-                <s />
-                <b />
-              </div>
-              <div className={styles.campos}>
-                {entrada('pickup', 'Recogemos en', 'Barrio, calle o lugar')}
-                {entrada('dropoff', 'Entregamos en', '¿A dónde?')}
-              </div>
+              <h1>{draft.svc === 'mandado' ? '¿Dónde es la vuelta?' : '¿A dónde lo llevamos?'}</h1>
               <button
                 type="button"
-                aria-label="Invertir direcciones"
-                className={styles.invertir}
-                onClick={() =>
-                  update({
-                    pickup: dropoff,
-                    dropoff: pickup,
-                    pickupText: dropoffText,
-                    dropoffText: pickupText,
-                  })
-                }
+                className={styles.ciudad}
+                aria-label={`Buscar en ${ciudad === 'cali' ? 'Buenaventura' : 'Cali'}`}
+                onClick={() => {
+                  const c = ciudad === 'cali' ? 'buenaventura' : 'cali';
+                  setCiudad(c);
+                  localStorage.setItem('domix_city', nombreCiudad(c));
+                }}
               >
-                <ArrowUpDown size={17} />
+                <MapPin size={13} aria-hidden="true" /> {nombreCiudad(ciudad)}
               </button>
+            </div>
+            <div className={styles.vidrio}>
+              <div className={styles.campos}>
+                {entrada('pickup', draft.svc === 'mandado' ? 'Vamos a' : 'Recogemos en')}
+                {paradas.map((_, i) => entrada(i as 0 | 1, 'Parada en el camino'))}
+                {entrada(
+                  'dropoff',
+                  draft.svc === 'mandado' ? 'Y te lo llevamos a' : 'Entregamos en',
+                )}
+              </div>
+              <div className={styles.lateral}>
+                <button
+                  type="button"
+                  aria-label="Invertir direcciones"
+                  onClick={() => {
+                    sonar('toque');
+                    update({
+                      pickup: dropoff,
+                      dropoff: pickup,
+                      pickupText: dropoffText,
+                      dropoffText: pickupText,
+                      paradas: [...paradas].reverse(),
+                      paradasTexto: [...paradasTexto].reverse(),
+                    });
+                  }}
+                >
+                  <ArrowUpDown size={16} />
+                </button>
+                {paradas.length < 2 ? (
+                  <button
+                    type="button"
+                    aria-label="Agregar una parada"
+                    onClick={() => {
+                      sonar('toque');
+                      const i = paradas.length as 0 | 1;
+                      update({ paradas: [...paradas, null], paradasTexto: [...paradasTexto, ''] });
+                      setCampo(i);
+                      setEditando(true);
+                      window.setTimeout(() => cajas.current[i]?.focus(), 60);
+                    }}
+                  >
+                    <Plus size={17} />
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             {cruzaCiudad ? (
               <p className={styles.aviso}>
-                Entre Buenaventura y Cali el envío va en nuestro servicio intermunicipal.{' '}
-                <RouterLink to="/cali/encomienda">Enviar encomienda</RouterLink>
+                Entre Buenaventura y Cali va en nuestro carro diario.{' '}
+                <RouterLink to="/cali/encomienda">Enviar paquete</RouterLink>
               </p>
             ) : null}
 
             <div className={styles.lista}>
-              {buscando ? (
-                resultados === null ? (
-                  <p className={styles.nota}>Buscando…</p>
-                ) : resultados.length === 0 ? (
-                  <p className={styles.nota}>
-                    No la encontramos. Escribe el barrio o márcala en el mapa.
-                  </p>
-                ) : (
-                  resultados.map((p) => fila(p, <MapPin size={20} />))
-                )
+              {resultados?.map((p) => {
+                const I = ICONO[p.tipo ?? 'direccion'];
+                return fila(p, <I size={18} />);
+              })}
+              {buscando && alDia && resultados?.length === 0 ? (
+                <p className={styles.nota}>
+                  No aparece. Prueba con el barrio o márcalo en el mapa.
+                </p>
               ) : null}
-              <button type="button" className={styles.fila} onClick={miUbicacion}>
-                <LocateFixed size={20} />
-                <span>
-                  <b>Usar mi ubicación</b>
-                </span>
-              </button>
-              <button
-                type="button"
-                className={styles.fila}
-                onClick={() => {
-                  setMarcando(campo);
-                  cerrar();
-                  toast('Toca el mapa para marcar el punto.', 'info');
-                }}
-              >
-                <MapPin size={20} />
-                <span>
-                  <b>{marcando ? 'Toca el mapa…' : 'Marcar en el mapa'}</b>
-                </span>
-              </button>
-              {buscando ? null : (
+              {editando || !completas ? (
                 <>
-                  {recientes
-                    .filter((r) => ciudadDe(r) === ciudad)
-                    .map((r) => fila(r, <Clock size={20} />))}
-                  {DESTACADOS[ciudad].map((nombre) => (
-                    <button
-                      key={nombre}
-                      type="button"
-                      className={styles.fila}
-                      onClick={() =>
-                        update(
-                          campo === 'pickup'
-                            ? { pickupText: nombre, pickup: null }
-                            : { dropoffText: nombre, dropoff: null },
-                        )
-                      }
-                    >
-                      <Star size={20} />
-                      <span>
-                        <b>{nombre}</b>
-                        <small>{nombreCiudad(ciudad)}</small>
-                      </span>
-                    </button>
-                  ))}
+                  <button type="button" className={styles.fila} onClick={miUbicacion}>
+                    <i>
+                      <LocateFixed size={18} />
+                    </i>
+                    <span>
+                      <b>Mi ubicación</b>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.fila}
+                    onClick={() => {
+                      setMarcando(campo);
+                      cerrar();
+                    }}
+                  >
+                    <i>
+                      <MapPinned size={18} />
+                    </i>
+                    <span>
+                      <b>Marcar en el mapa</b>
+                    </span>
+                  </button>
+                  {buscando
+                    ? null
+                    : recientes
+                        .filter((r) => ciudadDe(r) === ciudad)
+                        .slice(0, editando ? 5 : 2)
+                        .map((r) => fila(r, <Clock size={18} />))}
                 </>
-              )}
+              ) : null}
             </div>
-            <button
-              type="button"
-              className={styles.principal}
-              disabled={!pickup || !dropoff || cruzaCiudad}
-              onClick={() => setPaso(2)}
-            >
-              {pickup && dropoff ? 'Ver precios' : 'Elige las dos direcciones'}
-            </button>
           </>
         ) : (
           <>
-            <h1>Elige el servicio</h1>
-            <p className={styles.nota}>
-              {calculando
-                ? 'Calculando ruta…'
-                : draft.ruta
-                  ? `${draft.ruta.km.toFixed(1).replace('.', ',')} km${draft.ruta.aproximada ? ' (aprox.)' : ''}`
-                  : 'Sin ruta'}
-            </p>
-            <div className={styles.lista}>
+            <div className={styles.cabeza}>
+              <h1>Elige el servicio</h1>
+              <span className={styles.km}>
+                {calculando || !draft.ruta
+                  ? '…'
+                  : `${draft.ruta.km.toFixed(1).replace('.', ',')} km`}
+              </span>
+            </div>
+            <div className={styles.servicios} role="radiogroup" aria-label="Servicio">
               {SERVICIOS.map((s) => {
                 const q = precio(s.id);
                 return (
                   <button
                     key={s.id}
                     type="button"
-                    aria-pressed={draft.svc === s.id}
-                    className={styles.servicio}
-                    onClick={() => update({ svc: s.id as typeof draft.svc })}
+                    role="radio"
+                    aria-checked={draft.svc === s.id}
+                    onClick={() => {
+                      sonar('toque');
+                      update({ svc: s.id as typeof draft.svc });
+                    }}
                   >
                     <img src={s.img} alt="" />
                     <span>
                       <b>{s.nombre}</b>
-                      <small>{listo ? `${q.etaMin} min · ${s.detalle}` : s.detalle}</small>
+                      <small>{listo ? `${q.etaMin} min` : 'Calculando…'}</small>
                     </span>
-                    <strong>{listo ? copFormatter(q.total) : '—'}</strong>
+                    <strong>{listo ? copFormatter(q.total) : ''}</strong>
                   </button>
                 );
               })}
-              {draft.svc === 'mandado' ? (
-                <div className={styles.espera}>
-                  <span>
-                    <b>Espera / compra</b>
-                    <small>15 min incluidos, luego $250/min</small>
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Restar 5 minutos"
-                    onClick={() => update({ waitMinutes: Math.max(0, waitMinutes - 5) })}
-                  >
-                    −
-                  </button>
-                  <em>{waitMinutes} min</em>
-                  <button
-                    type="button"
-                    aria-label="Sumar 5 minutos"
-                    onClick={() => update({ waitMinutes: Math.min(90, waitMinutes + 5) })}
-                  >
-                    +
-                  </button>
-                </div>
-              ) : null}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={turbo}
-                className={styles.turbo}
-                onClick={() => update({ turbo: !turbo })}
-              >
-                <Zap size={18} />
-                <span>
-                  <b>Turbo, lo necesito ya</b>
-                  <small>$3.500 más</small>
-                </span>
-                <i data-on={turbo} />
-              </button>
             </div>
+            {draft.svc === 'mandado' ? (
+              <div className={styles.extra}>
+                <Clock size={18} aria-hidden="true" />
+                <span>
+                  <b>Tiempo de espera</b>
+                  <small>15 min incluidos</small>
+                </span>
+                <button
+                  type="button"
+                  aria-label="Restar 5 minutos"
+                  onClick={() => update({ waitMinutes: Math.max(0, waitMinutes - 5) })}
+                >
+                  −
+                </button>
+                <em>{waitMinutes} min</em>
+                <button
+                  type="button"
+                  aria-label="Sumar 5 minutos"
+                  onClick={() => update({ waitMinutes: Math.min(90, waitMinutes + 5) })}
+                >
+                  +
+                </button>
+              </div>
+            ) : null}
             <button
               type="button"
-              className={styles.principal}
-              disabled={!listo}
-              onClick={() => navigate('/pedir/paquete')}
+              role="switch"
+              aria-checked={turbo}
+              className={styles.extra}
+              onClick={() => {
+                sonar('toque');
+                update({ turbo: !turbo });
+              }}
             >
-              {listo
-                ? `Elegir ${actual.nombre} · ${copFormatter(precio(actual.id).total)}`
-                : 'Calculando…'}
+              <Zap size={18} aria-hidden="true" />
+              <span>
+                <b>Turbo</b>
+                <small>Sale de primero por $3.500</small>
+              </span>
+              <i data-on={turbo || undefined} />
             </button>
+            {camino.length ? (
+              <p className={styles.nota}>
+                {camino.length === 1 ? 'Una parada' : 'Dos paradas'}:{' '}
+                {copFormatter(camino.length * PRECIO_PARADA)}
+              </p>
+            ) : null}
           </>
         )}
+        <button
+          type="button"
+          className={styles.principal}
+          disabled={paso === 1 ? !completas : !listo}
+          onClick={seguir}
+        >
+          {paso === 1
+            ? 'Ver precios'
+            : listo
+              ? `Continuar, ${copFormatter(cot.total)}`
+              : 'Calculando…'}
+        </button>
       </section>
-      {paso === 1 && !editando ? <BarraFlotante /> : null}
+      {editando ? null : paso === 1 ? (
+        <BarraFlotante lado accion={accion} />
+      ) : (
+        <BarraFlotante
+          lado
+          accion={accion}
+          resumen={{
+            titulo: listo ? copFormatter(cot.total) : '…',
+            texto: listo ? `${actual.nombre}, ${cot.etaMin} min` : actual.nombre,
+          }}
+        />
+      )}
     </div>
   );
 }

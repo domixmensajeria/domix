@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CampoCelular } from './CampoCelular';
+import { VideoAmbiente } from './VideoAmbiente';
 import styles from './AccesoDividido.module.css';
 
 export { styles as estilosAcceso };
@@ -25,6 +26,8 @@ export const LogoGoogle = () => (
 interface Vitrina {
   titular: string;
   imagen: string;
+  /** Video de fondo; `imagen` queda como portada y como respaldo si no carga. */
+  video?: string;
   logo: string;
   aviso: string;
 }
@@ -33,19 +36,34 @@ interface Vitrina {
 export function MarcoAcceso({
   titular,
   imagen,
+  video,
   logo,
   aviso,
+  claro: claroApp,
+  ajustes,
   children,
-}: Vitrina & { children: (claro: boolean) => ReactNode }) {
-  const [claro, setClaro] = useState(() => localStorage.getItem('domix_acceso_claro') === '1');
+}: Vitrina & {
+  /** Si la app ya tiene tema, manda el de la app y sus propios botones van en `ajustes`. */
+  claro?: boolean;
+  ajustes?: ReactNode;
+  children: (claro: boolean) => ReactNode;
+}) {
+  const [claroPropio, setClaro] = useState(
+    () => localStorage.getItem('domix_acceso_claro') === '1',
+  );
+  const claro = claroApp ?? claroPropio;
   const cambiarTema = () => {
     localStorage.setItem('domix_acceso_claro', claro ? '0' : '1');
     setClaro(!claro);
   };
   return (
     <main className={`${styles.pagina} ${claro ? styles.claro : ''}`}>
-      <section className={styles.vitrina}>
-        <img src={imagen} alt="" className={styles.fondo} />
+      <section className={styles.vitrina} data-video={video ? '1' : undefined}>
+        {video ? (
+          <VideoAmbiente src={video} foto={imagen} className={styles.fondo} />
+        ) : (
+          <img src={imagen} alt="" className={styles.fondo} />
+        )}
         <div className={styles.vitrinaTop}>
           <img
             src={logo}
@@ -102,40 +120,44 @@ export function MarcoAcceso({
               <span>para conductores</span>
             </div>
             <div>
-              <b>24/7</b>
-              <span>en línea</span>
+              <b>35 min</b>
+              <span>entre salidas a Cali</span>
             </div>
           </div>
         </div>
       </section>
       <section className={styles.panel}>
-        <button
-          type="button"
-          className={styles.tema}
-          onClick={cambiarTema}
-          aria-label="Cambiar entre claro y oscuro"
-        >
-          <svg
-            width="19"
-            height="19"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        {ajustes ? (
+          <div className={styles.ajustes}>{ajustes}</div>
+        ) : (
+          <button
+            type="button"
+            className={styles.tema}
+            onClick={cambiarTema}
+            aria-label="Cambiar entre claro y oscuro"
           >
-            {claro ? (
-              <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z" />
-            ) : (
-              <>
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-              </>
-            )}
-          </svg>
-        </button>
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {claro ? (
+                <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z" />
+              ) : (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                </>
+              )}
+            </svg>
+          </button>
+        )}
         {children(claro)}
         <footer>
           Domix Mensajería y Logística ·{' '}

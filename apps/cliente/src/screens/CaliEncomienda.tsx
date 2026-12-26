@@ -5,7 +5,9 @@ import { ArrowLeft, ArrowUpDown, CircleCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import f from '../lib/Cotizador.module.css';
+import { Ajustes } from '../lib/Ajustes';
 import { useCaliEncomiendaLogic } from './CaliEncomienda.logic';
+import { useAutorizo } from '../legal/useAutorizo';
 
 const TAMANOS = [
   { n: 'Sobre', d: '2 kg', m: ['25', '20', '10', '2'] },
@@ -32,6 +34,7 @@ export function CaliEncomienda() {
     setD((x) => ({ ...x, [k]: e.target.value }));
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const autorizo = useAutorizo('encomienda');
   const [listo, setListo] = useState<{ guia: string; codigo: string; tarifa: number } | null>(null);
   const medir = (m: readonly string[]) =>
     [v.set_l, v.set_a, v.set_n, v.set_kg].forEach((set, i) => set({ target: { value: m[i] } }));
@@ -50,6 +53,9 @@ export function CaliEncomienda() {
       return setError('Escribe las dos direcciones completas.');
     if (d.contenido.trim().length < 4) return setError('Describe qué envías.');
     setError(null);
+    const falta = autorizo.revisar();
+    if (falta) return setError(falta);
+    autorizo.guardar({ telefono: normTel(d.celEnvia) });
     setEnviando(true);
     const r = await caliCrearEncomienda({
       tipo_ruta: aCali ? 'enviar_a_cali' : 'traer_de_cali',
@@ -126,6 +132,7 @@ export function CaliEncomienda() {
         )}
         <h1>Paquete a {destino}</h1>
         <span>{paso} de 2</span>
+        <Ajustes movil />
       </header>
 
       <div className={f.cuerpo}>
@@ -147,7 +154,7 @@ export function CaliEncomienda() {
                     <stop offset="1" stopColor="#A37C51" />
                   </linearGradient>
                 </defs>
-                <path d={v.som} fill="#050D17" opacity=".35" />
+                <path d={v.som} fill="#050506" opacity=".35" />
                 <path d={v.izq} fill="url(#t2)" />
                 <path d={v.der} fill="url(#t3)" />
                 <path d={v.top} fill="url(#t1)" />
@@ -261,13 +268,14 @@ export function CaliEncomienda() {
             <dd>{v.vol}</dd>
           </div>
           <div>
-            <dt>Seguro</dt>
+            <dt>Respaldo del valor (1%)</dt>
             <dd>{v.seg}</dd>
           </div>
         </dl>
         <p>Total</p>
         <strong>{v.total}</strong>
         <p className={f.nota}>Pagas al entregar el paquete.</p>
+        {paso === 2 ? autorizo.nodo : null}
         {error ? (
           <p role="alert" className={f.error}>
             {error}

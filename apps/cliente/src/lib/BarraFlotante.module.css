@@ -2,52 +2,127 @@
   position: fixed;
   z-index: 600;
   left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(430px, calc(100% - 28px));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  height: 64px;
-  padding: 6px;
-  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-radius: 32px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(22px);
+  gap: 2px;
+  width: min(372px, calc(100% - 28px));
+  height: 58px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 29px;
+  background: var(--dx-vidrio);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
   box-shadow:
-    0 0 0 1px rgba(14, 34, 56, 0.06),
-    0 18px 36px -14px rgba(14, 34, 56, 0.38);
+    inset 0 0 0 1px var(--dx-canto),
+    0 18px 36px -16px rgba(11, 11, 12, 0.42);
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+  color: var(--dx-tinta);
 }
 .barra a {
-  height: 52px;
-  min-width: 52px;
-  padding: 0 14px;
-  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 46px;
+  border-radius: 23px;
+  color: var(--dx-suave);
+  text-decoration: none;
+}
+.barra a[aria-current] {
+  color: var(--dx-tinta);
+}
+.barra a[aria-current]::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--dx-lima);
+}
+.barra a i {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7cc243;
+  box-shadow: 0 0 0 2px var(--dx-sup);
+  animation: pulso 1.8s ease-in-out infinite;
+}
+.accion {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 26px;
-  color: #0e2238;
-  font:
-    700 12px Manrope,
-    'Segoe UI',
-    system-ui,
-    sans-serif;
+  height: 46px;
+  margin-left: 8px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--dx-boton);
+  color: var(--dx-boton-texto);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   white-space: nowrap;
-  text-decoration: none;
+  cursor: pointer;
 }
-.barra a[aria-current='page'] {
-  background: #0e2238;
-  color: #fff;
+.accion span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
-.barra svg {
+.accion svg {
   flex: none;
 }
-@media (max-width: 379px) {
-  .barra a {
-    min-width: 44px;
-    padding: 0 11px;
+.accion:disabled {
+  background: var(--dx-sup2);
+  color: var(--dx-suave);
+  cursor: default;
+}
+.resumen {
+  min-width: 0;
+  padding: 0 4px 0 16px;
+  line-height: 1.2;
+}
+.resumen b,
+.resumen span {
+  display: block;
+  white-space: nowrap;
+}
+.resumen b {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.resumen span {
+  font-size: 11.5px;
+  color: var(--dx-suave);
+}
+.espacio {
+  flex: none;
+  height: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+}
+
+/* En tablet y computador manda la barra de arriba. */
+@media (min-width: 768px) and (min-height: 500px) {
+  .barra {
+    display: none;
+  }
+  .espacio {
+    height: 40px;
+  }
+}
+@keyframes pulso {
+  50% {
+    opacity: 0.45;
   }
 }

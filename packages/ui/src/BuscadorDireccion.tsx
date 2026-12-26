@@ -157,7 +157,7 @@ export function BuscadorDireccion({
             listStyle: 'none',
             background: 'var(--dx-sup, #fff)',
             borderRadius: 16,
-            boxShadow: '0 14px 34px -10px rgba(14,34,56,.35), 0 0 0 1px rgba(14,34,56,.06)',
+            boxShadow: '0 14px 34px -10px rgba(11,11,12,.35), 0 0 0 1px rgba(11,11,12,.06)',
             maxHeight: 260,
             overflowY: 'auto',
           }}
@@ -187,7 +187,7 @@ export function BuscadorDireccion({
                 fontSize: 14,
                 cursor: 'pointer',
                 background: i === activo ? 'var(--dx-sup2, #F2EEE6)' : 'transparent',
-                color: 'var(--dx-tinta, #0E2238)',
+                color: 'var(--dx-tinta, #111112)',
               }}
             >
               {s.label}

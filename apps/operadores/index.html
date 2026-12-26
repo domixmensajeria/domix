@@ -4,6 +4,89 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0B0B0C" />
+    <script>
+      /* Si un archivo llega dañado (por ejemplo, en plena publicación), se vuelve a pedir sin
+         usar el guardado y se recarga una vez. Evita que alguien se quede en pantalla negra. */
+      (function () {
+        var clave = 'domix_repara';
+        function repara() {
+          try {
+            if (Date.now() - Number(sessionStorage.getItem(clave) || 0) < 20000) return;
+            sessionStorage.setItem(clave, String(Date.now()));
+          } catch (e) {
+            return;
+          }
+          var vistos = {};
+          performance.getEntriesByType('resource').forEach(function (r) {
+            if (/\/assets\/.*\.(js|css)$/.test(r.name)) vistos[r.name] = 1;
+          });
+          document.querySelectorAll('script[src], link[href]').forEach(function (n) {
+            var u = n.src || n.href;
+            if (/\/assets\/.*\.(js|css)$/.test(u)) vistos[u] = 1;
+          });
+          var pedir = Object.keys(vistos).map(function (u) {
+            return fetch(u, { cache: 'reload' }).catch(function () {});
+          });
+          setTimeout(function () {
+            Promise.all(pedir).then(function () {
+              location.reload();
+            });
+          }, 2500);
+        }
+        addEventListener(
+          'error',
+          function (e) {
+            var n = e.target;
+            if (n && /^(SCRIPT|LINK)$/.test(n.tagName) && /\/assets\//.test(n.src || n.href))
+              repara();
+          },
+          true,
+        );
+        addEventListener('vite:preloadError', repara);
+      })();
+    </script>
+    <style>
+      html {
+        background: #0b0b0c;
+      }
+      .domix-arranque {
+        display: grid;
+        place-items: center;
+        min-height: 100dvh;
+      }
+      .domix-arranque i {
+        width: 34px;
+        height: 34px;
+        box-sizing: border-box;
+        border: 3px solid rgba(128, 128, 128, 0.22);
+        border-top-color: #7cc243;
+        border-radius: 50%;
+        opacity: 0;
+        animation:
+          domix-ve 0.2s 0.45s forwards,
+          domix-gira 0.8s linear infinite;
+      }
+      @keyframes domix-ve {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes domix-gira {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+    </style>
+    <script>
+      /* Avisa que esta página es la versión al día (ver sw-actualiza.js). */
+      if (navigator.serviceWorker) {
+        navigator.serviceWorker.addEventListener('message', function (e) {
+          if (e.data === 'domix-version' && e.ports[0]) e.ports[0].postMessage(1);
+        });
+        navigator.serviceWorker.startMessages();
+      }
+    </script>
+    <link rel="preconnect" href="https://api.domixmensajeria.com" crossorigin />
     <title>Domix Conductores · Repartidores en Moto y Placa Blanca Cali</title>
     <meta
       name="description"
@@ -27,10 +110,7 @@
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="Conductor de Domix sonriendo en moto en Buenaventura"
-    />
+    <meta property="og:image:alt" content="Conductor de Domix sonriendo en moto en Buenaventura" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Domix Conductores · Moto y Placa Blanca" />
     <meta
@@ -40,7 +120,9 @@
     <meta name="twitter:image" content="https://app.domixmensajeria.com/og-v2.jpg" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="domix-arranque" aria-hidden="true"><i></i></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

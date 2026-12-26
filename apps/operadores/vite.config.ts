@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { precargarFuentes } from '../../tools/fuentes';
 import { VitePWA } from 'vite-plugin-pwa';
 import { seoPaginas } from '../../tools/seo-paginas';
 import { PAGINAS, SITIO } from './src/paginas';
@@ -8,9 +9,14 @@ export default defineConfig({
   envDir: '../..',
   plugins: [
     react(),
-    seoPaginas(SITIO, PAGINAS),
+    precargarFuentes(),
+    seoPaginas(SITIO, PAGINAS, {
+      '/': ['RepAcceso', '/video/conductor.webp'],
+      '/registro': ['RepRegistro'],
+    }),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: 'script-defer',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Domix Conductores',
@@ -51,13 +57,25 @@ export default defineConfig({
       },
       workbox: {
         sourcemap: false,
+        globPatterns: ['**/*.{js,css}'],
+        globIgnores: ['**/mapaVector-*'],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
         importScripts: ['sw-actualiza.js', 'sw-push.js'],
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallback: null,
         runtimeCaching: [
+          {
+            // La página siempre se pide al servidor: así nadie abre primero la versión vieja.
+            // La copia guardada solo se usa sin internet o si la red tarda más de 3 segundos.
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'domix-pagina',
+              networkTimeoutSeconds: 3,
+              plugins: [{ cacheKeyWillBeUsed: async () => self.location.origin + '/__pagina' }],
+            },
+          },
           {
             // Las teselas se guardan en el teléfono: el mapa abre al instante la segunda vez.
             urlPattern: /\/api\/tiles\//i,
@@ -89,5 +107,23 @@ export default defineConfig({
     }),
   ],
   server: { port: 3002 },
-  build: { target: 'es2022', sourcemap: true },
+  build: {
+    target: 'es2022',
+    sourcemap: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react',
+              test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+            },
+            { name: 'iconos', test: /node_modules[\\/]lucide-react[\\/]/ },
+            { name: 'comun', test: /packages[\\/](core|api)[\\/]/ },
+            { name: 'datos', test: /node_modules[\\/]@supabase[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 });

@@ -1,9 +1,9 @@
 /** Artículos que un pasajero puede declarar en un viaje a Cali. */
 export const EQUIPAJE_CALI = [
-  { id: 'mochila', icono: '🎒', nombre: 'Mochila', nota: 'Va contigo' },
-  { id: 'mano', icono: '💼', nombre: 'Maleta de mano', nota: 'Hasta 10 kg' },
-  { id: 'maleta', icono: '🧳', nombre: 'Maleta grande', nota: 'Al baúl' },
-  { id: 'caja', icono: '📦', nombre: 'Caja', nota: 'Al baúl' },
+  { id: 'mochila', icono: '🎒', nombre: 'Mochila', nota: 'Portátil, ropa' },
+  { id: 'mano', icono: '💼', nombre: 'Maleta de mano', nota: 'La del avión' },
+  { id: 'maleta', icono: '🧳', nombre: 'Maleta grande', nota: 'Para varios días' },
+  { id: 'caja', icono: '📦', nombre: 'Caja', nota: 'Mercado, regalos' },
   { id: 'mascota', icono: '🐾', nombre: 'Mascota', nota: 'En guacal' },
 ] as const;
 

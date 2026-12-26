@@ -151,6 +151,24 @@ export const chatContexto = (params: Record<string, unknown>) => callRpc('chat_c
 export const caliSalidasPublicas = (p_origen?: string) =>
   callRpc('cali_salidas_publicas', p_origen ? { p_origen } : undefined);
 
+/** Horario, cada cuánto sale un carro y los tres precios. */
+export const caliConfig = () => callRpc('cali_config');
+export const caliGuardarConfig = (p: Record<string, unknown>) =>
+  callRpc('cali_guardar_config', { p });
+/** El conductor toma el siguiente turno libre (sin hora) o el que elija. */
+export const caliPonermeDisponible = (p_origen: string, p_hora: string | null, p_puestos: number) =>
+  callRpc<{ ok?: boolean; id?: number; hora?: string }>('cali_ponerme_disponible', {
+    p_origen,
+    p_hora,
+    p_puestos,
+  });
+export const caliRetirarMiSalida = (p_id: number) => callRpc('cali_retirar_mi_salida', { p_id });
+export const caliAbordarPin = (p_salida: number, p_pin: string) =>
+  callRpc<{ ok?: boolean; error?: string; pasajero?: string; puesto?: number; saldo?: number }>(
+    'cali_abordar_pin',
+    { p_salida, p_pin },
+  );
+
 export const caliReservar = (p: Record<string, unknown>) => callRpc('cali_reservar', { p });
 
 export const caliTicket = (p_codigo: string, p_telefono: string) =>
@@ -353,3 +371,25 @@ export const caliWompiCrearPago = (p_codigo: string, p_telefono: string) =>
 
 export const caliEquipajesSalida = (p_salida: number) =>
   callRpc('cali_equipajes_salida', { p_salida });
+
+// ───────────── Datos personales (Ley 1581 de 2012) ─────────────
+
+export const datosAutorizar = (p: {
+  telefono?: string;
+  correo?: string;
+  tipo: 'datos' | 'promociones';
+  version: string;
+  origen: string;
+  acepta: boolean;
+}) => callRpc<{ ok?: boolean }>('datos_autorizar', { p });
+
+export const datosSolicitar = (p: {
+  tipo: 'copia' | 'corregir' | 'eliminar';
+  nombre: string;
+  telefono: string;
+  detalle?: string;
+  device_token?: string | null;
+}) => callRpc<{ ok?: boolean; codigo?: string; error?: string }>('datos_solicitar', { p });
+
+export const datosSolicitudesLista = () => callRpc('datos_solicitudes_lista');
+export const datosResolver = (p_codigo: string) => callRpc('datos_resolver', { p_codigo });

@@ -13,7 +13,7 @@ const SERVICIO: Record<string, { nombre: string; icono: string }> = {
   mandado: { nombre: 'Mandado', icono: ico_mandados },
   encomienda: { nombre: 'Encomienda', icono: ico_envios },
   masiva: { nombre: 'Distribución', icono: ico_distribucion },
-  placa_blanca: { nombre: 'Placa blanca', icono: ico_viajes },
+  placa_blanca: { nombre: 'Viaje a Cali', icono: ico_viajes },
 };
 
 /** Nombre e icono de un servicio, iguales en todas las pantallas. */
@@ -40,3 +40,13 @@ export const rutaDeCodigo = (codigo: string) => {
   if (/^DX-/i.test(c)) return `/cali/ticket?codigo=${encodeURIComponent(c.toUpperCase())}`;
   return `/seguimiento/${encodeURIComponent(/^[0-9a-f]{8}$/i.test(c) ? c.toLowerCase() : c)}`;
 };
+
+/** Movimiento del dibujo 3D según lo que lleva y si va en camino. */
+export const movimiento = (tipo: string, activo = true) =>
+  !activo
+    ? undefined
+    : tipo === 'placa_blanca'
+      ? 'en-carro'
+      : tipo === 'mensajeria'
+        ? 'en-moto'
+        : 'en-bolsa';

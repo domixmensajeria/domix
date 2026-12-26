@@ -4,8 +4,8 @@
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  color: #0e2238;
-  background: #ffffff;
+  color: var(--dx-tinta);
+  background: var(--dx-fondo);
   font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -48,16 +48,16 @@
   position: absolute;
   left: 20px;
   right: 20px;
-  background: #ffffff;
+  background: var(--dx-sup);
   border-radius: 24px;
   padding: 14px;
   display: flex;
   align-items: center;
   gap: 12px;
   box-shadow:
-    0 0 0 1px rgba(14, 34, 56, 0.06),
-    0 2px 6px rgba(14, 34, 56, 0.06),
-    0 24px 48px -20px rgba(14, 34, 56, 0.32);
+    0 0 0 1px rgba(11, 11, 12, 0.06),
+    0 2px 6px rgba(11, 11, 12, 0.06),
+    0 24px 48px -20px rgba(11, 11, 12, 0.32);
   top: 420px;
   animation: entra 0.7s ease-out 1;
 }
@@ -94,7 +94,7 @@
 .s11 {
   font-size: 13px;
   font-weight: 500;
-  color: #616e80;
+  color: var(--dx-suave);
   margin-top: 2px;
 }
 
@@ -109,8 +109,8 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  background: #ebf1e3;
-  color: #436527;
+  background: var(--dx-verde);
+  color: var(--dx-acento);
 }
 
 .s13 {
@@ -118,7 +118,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: #ffffff;
+  background: var(--dx-fondo);
   padding-left: 24px;
   padding-right: 24px;
   padding-bottom: 28px;
@@ -152,7 +152,7 @@
   margin: 0;
   font-size: 16px;
   font-weight: 500;
-  color: #46556a;
+  color: var(--dx-suave);
   line-height: 1.5;
   margin-bottom: 8px;
 }
@@ -164,12 +164,12 @@
   gap: 10px;
   height: 56px;
   border-radius: 28px;
-  background: #0e2238;
-  color: #ffffff;
+  background: var(--dx-boton);
+  color: var(--dx-boton-texto);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 1px 2px rgba(14, 34, 56, 0.24),
-    0 14px 26px -14px rgba(14, 34, 56, 0.6);
+    0 1px 2px rgba(11, 11, 12, 0.24),
+    0 14px 26px -14px rgba(11, 11, 12, 0.6);
   font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
@@ -183,7 +183,7 @@
   justify-content: center;
   font-size: 15px;
   font-weight: 600;
-  color: #46556a;
+  color: var(--dx-suave);
   text-decoration: none;
 }
 
@@ -220,4 +220,9 @@
   .s15 {
     font-size: clamp(30px, 3.4vw, 46px);
   }
+}
+
+/* Bandera y luna debajo de las barritas de la historia. */
+.s1 > [data-esquina] {
+  top: max(34px, env(safe-area-inset-top));
 }

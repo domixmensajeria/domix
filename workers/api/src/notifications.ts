@@ -8,7 +8,8 @@ import {
   sendResendEmail,
   toE164,
   verifyStaffToken,
-  verifyWebhookSecret, tokenMeta,
+  verifyWebhookSecret,
+  tokenMeta,
 } from './supabaseRest';
 import {
   buildMetaTemplateCreatePayload,

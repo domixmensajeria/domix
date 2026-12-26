@@ -1,106 +1,188 @@
 import { copFormatter, textoEquipaje } from '@domix/core';
-import { pide_carro } from '@domix/assets';
-import qrcode from 'qrcode-generator';
-import { useMemo } from 'react';
-import { Barras } from './Barras';
-import { horaCorta, type TicketCali } from './cali';
+import { Carro, sonar, useDomixFeedback } from '@domix/ui';
+import { Car, Download, Maximize2, Share2, X } from 'lucide-react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { faltan, horaCorta, useAhora, type TicketCali } from './cali';
 import styles from './PaseAbordar.module.css';
+import { compartirPase, guardarPase, SIGLA, trazos } from './paseImagen';
 
-const SIGLA: Record<string, string> = { Buenaventura: 'BUN', Cali: 'CLO' };
-const ESTADO: Record<string, string> = {
-  por_verificar: 'Por verificar',
-  confirmada: 'Confirmado',
-  abordado: 'A bordo',
-  cancelada: 'Cancelado',
-};
+/** Qué tanto del camino va recorrido, según el estado real del viaje. */
+function avance(t: TicketCali, ahora: number): number {
+  if (t.estado_salida === 'completada') return 1;
+  if (t.estado_salida === 'en_ruta') return 0.62;
+  if (t.estado === 'abordado') return 0.34;
+  const horas = (new Date(t.hora).getTime() - ahora) / 3600000;
+  return Math.max(0.06, 0.28 - Math.max(0, horas) * 0.02);
+}
 
-/** Pase de abordar: el QR y las barras llevan el código que valida el conductor. */
-export function PaseAbordar({ ticket }: { ticket: TicketCali }) {
-  const qr = useMemo(() => {
-    const q = qrcode(0, 'M');
-    q.addData(ticket.codigo);
-    q.make();
-    return q.createDataURL(6, 0);
-  }, [ticket.codigo]);
-
-  const faltaAbono = ticket.estado === 'por_verificar' && ticket.metodo_pago === 'wompi';
-  const salida = new Date(ticket.hora);
-  const abordaje = new Date(salida.getTime() - 15 * 60000).toISOString();
+/** Tiquete vertical: ruta, abordaje y colilla con QR. El conductor lee el QR o pide el PIN. */
+export function PaseAbordar({
+  ticket,
+  muestra = false,
+}: {
+  ticket: TicketCali;
+  muestra?: boolean;
+}) {
+  const ahora = useAhora(muestra ? 60000 : 1000);
+  const { toast } = useDomixFeedback();
+  const qr = useMemo(() => trazos(ticket.codigo), [ticket.codigo]);
+  const grande = useRef<HTMLDialogElement | null>(null);
+  const [ocupado, setOcupado] = useState(false);
   const abonado = Number(ticket.abono_pagado ?? 0);
-  const equipaje = textoEquipaje(ticket.equipaje_detalle);
+  const pago = ticket.estado === 'confirmada' || ticket.estado === 'abordado';
+  const equipaje = textoEquipaje(ticket.equipaje_detalle).map((t) => t.replace(/^\S+ /, ''));
+  const hora = new Date(ticket.hora);
+  const resta = hora.getTime() - ahora;
+  const lleva = avance(ticket, ahora);
+  const estado = muestra
+    ? 'Confirmado'
+    : ticket.estado_salida === 'completada'
+      ? 'Llegaste'
+      : ticket.estado_salida === 'en_ruta'
+        ? 'En ruta'
+        : resta > 0 && resta < 86400000
+          ? `Sale en ${faltan(resta)}`
+          : pago
+            ? 'Confirmado'
+            : 'Falta tu abono';
   const dato = (etiqueta: string, valor: string | number) => (
     <div>
       <span>{etiqueta}</span>
       <b>{valor}</b>
     </div>
   );
+  const qrGrafico = (
+    <svg
+      viewBox={`-1 -1 ${qr.n + 2} ${qr.n + 2}`}
+      role="img"
+      aria-label={`Código QR ${ticket.codigo}`}
+    >
+      <path d={qr.d} fill="#0b0b0c" />
+    </svg>
+  );
+  const sacar = async (hacer: (t: TicketCali) => Promise<unknown>) => {
+    if (ocupado) return;
+    setOcupado(true);
+    sonar('toque');
+    try {
+      await hacer(ticket);
+    } catch {
+      toast('No pudimos crear la imagen. Toma una captura de pantalla.', 'warn');
+    }
+    setOcupado(false);
+  };
 
   return (
-    <article className={styles.pase} aria-label={`Pase de abordar ${ticket.codigo}`}>
-      <header>
-        <strong>Domix · Pase de abordar</strong>
-        <em data-estado={ticket.estado}>
-          {faltaAbono ? 'Falta el abono' : (ESTADO[ticket.estado] ?? ticket.estado)}
-        </em>
-      </header>
-      <div className={styles.ruta}>
-        <div>
-          <h2>{SIGLA[ticket.origen] ?? ticket.origen}</h2>
-          <span>{ticket.origen}</span>
+    <article
+      className={styles.pase}
+      data-muestra={muestra || undefined}
+      aria-label={`Tiquete ${ticket.codigo}`}
+    >
+      <section className={styles.ruta}>
+        <header>
+          <div>
+            <span>Desde</span>
+            <b translate="no">{SIGLA[ticket.origen] ?? ticket.origen}</b>
+            <small>{ticket.origen}</small>
+          </div>
+          <em data-pago={pago || undefined}>{estado}</em>
+          <div>
+            <span>Hacia</span>
+            <b translate="no">{SIGLA[ticket.destino] ?? ticket.destino}</b>
+            <small>{ticket.destino}</small>
+          </div>
+        </header>
+        <div className={styles.carro} aria-hidden="true">
+          <div>
+            <Carro />
+          </div>
         </div>
-        <img src={pide_carro} alt="" />
-        <div>
-          <h2>{SIGLA[ticket.destino] ?? ticket.destino}</h2>
-          <span>{ticket.destino}</span>
+        <div className={styles.barra} style={{ '--va': `${lleva * 100}%` } as CSSProperties}>
+          <i>
+            <Car size={13} strokeWidth={2.4} aria-hidden="true" />
+          </i>
         </div>
-      </div>
-      <div className={styles.rejilla}>
-        {dato(
-          'Fecha',
-          salida.toLocaleDateString('es-CO', { weekday: 'short', day: '2-digit', month: 'short' }),
-        )}
-        {dato('Abordaje', horaCorta(abordaje))}
-        {dato('Sale', horaCorta(ticket.hora))}
-        {dato('Puesto', ticket.puesto)}
-        {dato('Placa', ticket.placa ?? 'Por asignar')}
-        {dato('Vehículo', ticket.modelo || 'Placa blanca')}
-      </div>
-      <div className={styles.fila}>
-        {dato('Pasajero', ticket.pasajero ?? '—')}
-        {dato('Conductor', ticket.conductor || 'Por asignar')}
-      </div>
-      <div className={styles.fila}>
-        {dato('Punto de encuentro', ticket.punto_encuentro ?? 'Por confirmar')}
-      </div>
-      <div className={styles.equipaje}>
-        <span>Equipaje</span>
-        <div>
-          {equipaje.length ? (
-            equipaje.map((t) => <i key={t}>{t}</i>)
-          ) : (
-            <i>
-              {ticket.equipaje === 'ninguno' || !ticket.equipaje
-                ? 'Sin equipaje'
-                : `Equipaje ${ticket.equipaje}`}
-            </i>
-          )}
+        <div className={styles.datos}>
+          {dato('Puesto', ticket.puesto)}
+          {dato('Placa', ticket.placa ?? 'Por asignar')}
+          {dato('Conductor', ticket.conductor?.split(' ')[0] || 'Por asignar')}
         </div>
-        {ticket.nota ? <p>“{ticket.nota}”</p> : null}
-      </div>
-      <div className={styles.fila}>
-        {dato('Abonado', copFormatter(abonado))}
-        {dato('Pagas al subir', copFormatter(Number(ticket.saldo ?? ticket.precio - abonado)))}
-        {dato('Medio', ticket.metodo_pago ?? 'efectivo')}
-      </div>
-      <div className={styles.corte} aria-hidden="true" />
-      <div className={styles.talon}>
-        <img src={qr} alt={`Código QR ${ticket.codigo}`} />
+      </section>
+
+      <section className={styles.salida}>
         <div>
-          <Barras codigo={ticket.codigo} />
-          <b>{ticket.codigo}</b>
-          <span>Muéstralo al subir</span>
+          <span>
+            {hora.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' })}
+          </span>
+          <b>{horaCorta(ticket.hora)}</b>
         </div>
-      </div>
+        <div>
+          <span>Pasajero</span>
+          <b>{ticket.pasajero?.split(' ').slice(0, 2).join(' ') ?? ''}</b>
+        </div>
+        <p>
+          {ticket.punto_encuentro}
+          {equipaje.length ? ` · ${equipaje.join(', ')}` : ''}
+        </p>
+      </section>
+
+      <section className={styles.colilla} data-pago={pago || undefined}>
+        <span className={styles.admite}>Admite 1</span>
+        <i className={styles.sello} aria-hidden="true">
+          <b>DOMIX</b>
+        </i>
+        <button
+          type="button"
+          className={styles.qr}
+          disabled={!pago || muestra}
+          aria-label="Ver el código QR en grande"
+          onClick={() => grande.current?.showModal()}
+        >
+          {qrGrafico}
+          {pago && !muestra ? <Maximize2 size={14} aria-hidden="true" /> : null}
+        </button>
+        <b className={styles.codigo} translate="no">
+          {ticket.codigo}
+        </b>
+        {pago && ticket.pin ? (
+          <p className={styles.pin} translate="no" aria-label={`PIN ${ticket.pin}`}>
+            {[...ticket.pin].map((n, i) => (
+              <b key={i}>{n}</b>
+            ))}
+          </p>
+        ) : null}
+        <small>
+          {pago ? 'Muestra el QR o dicta el PIN al subir' : 'Tu PIN aparece al pagar el abono'}
+        </small>
+        <footer>
+          <span>{ticket.estado === 'abordado' ? 'Pagaste al subir' : 'Pagas al subir'}</span>
+          <b>{copFormatter(Number(ticket.saldo ?? ticket.precio - abonado))}</b>
+        </footer>
+      </section>
+
+      {muestra ? null : (
+        <div className={styles.acciones}>
+          <button type="button" disabled={ocupado} onClick={() => void sacar(guardarPase)}>
+            <Download size={17} aria-hidden="true" /> Guardar
+          </button>
+          <button type="button" disabled={ocupado} onClick={() => void sacar(compartirPase)}>
+            <Share2 size={17} aria-hidden="true" /> Compartir
+          </button>
+        </div>
+      )}
+      <dialog
+        ref={grande}
+        className={styles.grande}
+        aria-label="Código QR para el conductor"
+        onClick={() => grande.current?.close()}
+      >
+        <button type="button" aria-label="Cerrar">
+          <X size={20} />
+        </button>
+        {qrGrafico}
+        <b translate="no">{ticket.pin}</b>
+        <p>Muéstralo al conductor</p>
+      </dialog>
     </article>
   );
 }

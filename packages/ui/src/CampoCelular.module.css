@@ -4,8 +4,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  --texto: #0e2238;
-  --suave: #46556a;
+  --texto: #111112;
+  --suave: #5b5b60;
   --borde: #e4dfd5;
   --fondo: #fff;
   --lado: #f7f5f1;
@@ -98,4 +98,13 @@
 }
 .lista span {
   flex: 1;
+}
+
+/* Noche del cliente: mismos colores que el resto de la app. */
+:global([data-tema='noche']) .campo {
+  --texto: var(--dx-tinta);
+  --suave: var(--dx-suave);
+  --borde: var(--dx-borde);
+  --fondo: var(--dx-sup);
+  --lado: var(--dx-sup2);
 }

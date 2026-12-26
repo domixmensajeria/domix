@@ -15,6 +15,7 @@ export const COORDINATOR_BLOCKED_ROUTES = new Set([
   '/equipo',
   '/sedes',
   '/api-docs',
+  '/datos',
 ]);
 
 export function canAccessPanelRoute(role: PanelRole | undefined, pathname: string): boolean {

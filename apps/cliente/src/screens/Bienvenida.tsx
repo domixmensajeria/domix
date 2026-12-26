@@ -2,12 +2,14 @@ import { Link as RouterLink } from 'react-router';
 import { img_5899e530, img_c43c287c } from '@domix/assets';
 import { VideoAmbiente } from '@domix/ui';
 import { esNavidad } from '../lib/navidad';
+import { Ajustes } from '../lib/Ajustes';
 import styles from './Bienvenida.module.css';
 
 export function Bienvenida() {
   return (
     <>
       <div className={styles.s1}>
+        <Ajustes movil esquina />
         {esNavidad() ? (
           <VideoAmbiente
             src="/video/navidad.mp4"

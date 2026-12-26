@@ -1,7 +1,8 @@
 import { registroConductor } from '@domix/api';
-import { normTel, telefonoValido } from '@domix/core';
+import { datosAutorizar } from '@domix/api/rpcs';
+import { normTel, telefonoValido, VERSION_LEGAL } from '@domix/core';
 import { domix_logo_blanco } from '@domix/assets';
-import { CampoCelular, useDomixFeedback } from '@domix/ui';
+import { CampoCelular, useAutorizaciones, useDomixFeedback } from '@domix/ui';
 import { ArrowLeft, Copy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -36,7 +37,7 @@ const OFICIOS: Record<
   placa_blanca: {
     foto: 'equipaje',
     foco: '50% 22%',
-    dato: '$63.000 por pasajero',
+    dato: 'Hasta $67.500 por pasajero',
     nombre: 'Conduzco placa blanca',
     texto: 'Viajes y encomiendas entre Buenaventura y Cali.',
   },
@@ -51,6 +52,7 @@ export function RepRegistro() {
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [ticket, setTicket] = useState('');
+  const autorizo = useAutorizaciones('conductor', VERSION_LEGAL, datosAutorizar);
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
@@ -59,8 +61,11 @@ export function RepRegistro() {
     if (nombre.trim().length < 3) return setError(ERRORES.nombre_invalido!);
     if (!telefonoValido(celular)) return setError(ERRORES.celular_invalido!);
     if (clave.length < 6) return setError(ERRORES.clave_corta!);
+    const falta = autorizo.revisar();
+    if (falta) return setError(falta);
     setError('');
     setEnviando(true);
+    autorizo.guardar({ telefono: tel });
     const { data, error: fallo } = await registroConductor('iniciar_rapido', {
       tipo,
       nombre: nombre.trim(),
@@ -206,6 +211,7 @@ export function RepRegistro() {
                 />
               </span>
             </label>
+            {autorizo.nodo}
             {error ? (
               <p role="alert" className={s.error}>
                 {error}
@@ -216,10 +222,6 @@ export function RepRegistro() {
             </button>
             <p className={`${s.suave} ${c.legal}`}>
               ¿Ya tienes cuenta? <Link to="/">Inicia sesión</Link>
-            </p>
-            <p className={`${s.suave} ${c.legal}`}>
-              Al inscribirte aceptas los <a href="https://domixmensajeria.com/terminos">Términos</a>{' '}
-              y la <a href="https://domixmensajeria.com/privacidad">Privacidad</a>.
             </p>
           </form>
         )}

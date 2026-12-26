@@ -1,10 +1,14 @@
-import { normTel } from '@domix/core';
+import { copFormatter, telefonoValido } from '@domix/core';
 import { useDomixFeedback } from '@domix/ui';
-import { Fragment } from 'react';
+import { Fragment, useRef } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { ArrowLeft, Minus, NotebookPen, Plus, User } from 'lucide-react';
 import { img_49809b3d } from '@domix/assets';
+import { BarraFlotante } from '../lib/BarraFlotante';
+import { AVISO_NECESIDAD, faltaNecesidad, MAXIMO, PREGUNTA } from '../lib/necesita';
+import { FOTO_SERVICIO } from '../lib/resumenPedido';
 import styles from './Paquete.module.css';
+import { Ajustes } from '../lib/Ajustes';
 import { usePaqueteLogic } from './Paquete.logic';
 
 export function Paquete() {
@@ -15,6 +19,9 @@ export function Paquete() {
   const setReceiver = (v: string) => update({ receiverName: v });
   const setReceiverPhone = (v: string) => update({ receiverPhone: v });
   const setNotes = (v: string) => update({ notes: v });
+  const mandado = draft.svc === 'mandado';
+  const pregunta = PREGUNTA[draft.svc];
+  const caja = useRef<HTMLTextAreaElement | null>(null);
 
   const continuar = () => {
     if (!cot.listo) {
@@ -22,12 +29,17 @@ export function Paquete() {
       navigate('/pedir');
       return;
     }
+    if (faltaNecesidad(draft)) {
+      toast(AVISO_NECESIDAD, 'warn');
+      caja.current?.focus();
+      return;
+    }
     if (receiver.trim().length < 2) {
       toast('Escribe el nombre de quien recibe.', 'warn');
       return;
     }
-    if (normTel(receiverPhone).length !== 10) {
-      toast('El celular de quien recibe debe tener 10 dígitos.', 'warn');
+    if (!telefonoValido(receiverPhone)) {
+      toast('Revisa el celular de quien recibe.', 'warn');
       return;
     }
     navigate('/pedir/pago');
@@ -45,99 +57,149 @@ export function Paquete() {
                 style={{ flexShrink: '0' }}
               />
             </RouterLink>
-            <h1 className={styles.s5}>Cuéntanos qué es</h1>
-            <span className={styles.s6}>3 de 4</span>
+            <h1 className={styles.s5}>{pregunta.titulo}</h1>
+            <Ajustes movil />
           </div>
-          <div role="group" aria-label="Qué envías" className={styles.s7}>
-            {(ques as any[]).map((q: any, _i: number) => (
-              <Fragment key={_i}>
-                <button
-                  type="button"
-                  onClick={q.p}
-                  aria-pressed={q.on}
-                  style={{
-                    border: '0',
-                    font: 'inherit',
-                    cursor: 'pointer',
-                    textDecoration: 'none',
-                    boxSizing: 'border-box',
-                    height: '44px',
-                    paddingLeft: '16px',
-                    paddingRight: '16px',
-                    borderRadius: '22px',
-                    fontSize: '14px',
-                    fontWeight: '600',
-                    background: `${q.bg}`,
-                    color: `${q.fg}`,
-                    boxShadow: '0 0 0 1px rgba(14,34,56,.06)',
-                  }}
-                >
-                  {q.n}
-                </button>
-              </Fragment>
+          <section className={styles.necesita}>
+            <img src={FOTO_SERVICIO[draft.svc]} alt="" />
+            <textarea
+              ref={caja}
+              rows={4}
+              maxLength={MAXIMO}
+              aria-label={pregunta.titulo}
+              aria-required="true"
+              placeholder={pregunta.ejemplo}
+              value={draft.necesita}
+              onChange={(e) => update({ necesita: e.target.value })}
+            />
+          </section>
+          <div className={styles.atajos}>
+            {pregunta.atajos.map((x) => (
+              <button
+                key={x}
+                type="button"
+                onClick={() => {
+                  const antes = draft.necesita.trim();
+                  if (!antes.includes(x))
+                    update({ necesita: `${antes ? `${antes}, ` : ''}${x}: `.slice(0, MAXIMO) });
+                  caja.current?.focus();
+                }}
+              >
+                {x}
+              </button>
             ))}
           </div>
-          <div role="group" aria-label="Tamaño" className={styles.s8}>
-            {(tams as any[]).map((t: any, _i: number) => (
-              <Fragment key={_i}>
-                <button
-                  type="button"
-                  onClick={t.p}
-                  aria-pressed={t.on}
-                  style={{
-                    border: '0',
-                    font: 'inherit',
-                    cursor: 'pointer',
-                    textDecoration: 'none',
-                    boxSizing: 'border-box',
-                    background: '#FFFFFF',
-                    borderRadius: '22px',
-                    boxShadow:
-                      '0 0 0 1px rgba(14,34,56,.05),0 1px 2px rgba(14,34,56,.04),0 10px 24px -12px rgba(14,34,56,.14)',
-                    padding: '12px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'flex-end',
-                    color: '#0E2238',
-                    textAlign: 'center',
-                    height: '142px',
-                    outline: `2px solid ${t.b}`,
-                    outlineOffset: '-2px',
-                  }}
-                >
-                  <img
-                    src={img_49809b3d}
-                    alt=""
-                    style={{
-                      height: `${t.h}`,
-                      width: 'auto',
-                      display: 'block',
-                      marginBottom: '8px',
-                    }}
-                  />
-                  <span className={styles.s9}>{t.n}</span>
-                  <span className={styles.s10}>{t.d}</span>
-                </button>
-              </Fragment>
-            ))}
-          </div>
+          {mandado ? (
+            <label className={styles.compra}>
+              <span>
+                <b>¿Hay que comprar algo?</b>
+                <small>Valor aproximado. Va aparte del servicio.</small>
+              </span>
+              <input
+                inputMode="numeric"
+                aria-label="Valor aproximado de la compra"
+                placeholder="$0"
+                value={draft.compra ? copFormatter(draft.compra) : ''}
+                onChange={(e) =>
+                  update({
+                    compra: Math.min(2_000_000, Number(e.target.value.replace(/\D/g, '')) || 0),
+                  })
+                }
+              />
+            </label>
+          ) : (
+            <>
+              <div role="group" aria-label="Qué envías" className={styles.s7}>
+                {(ques as any[]).map((q: any, _i: number) => (
+                  <Fragment key={_i}>
+                    <button
+                      type="button"
+                      onClick={q.p}
+                      aria-pressed={q.on}
+                      style={{
+                        border: '0',
+                        font: 'inherit',
+                        cursor: 'pointer',
+                        textDecoration: 'none',
+                        boxSizing: 'border-box',
+                        height: '36px',
+                        paddingLeft: '14px',
+                        paddingRight: '14px',
+                        borderRadius: '18px',
+                        fontSize: '13.5px',
+                        fontWeight: '600',
+                        background: `${q.bg}`,
+                        color: `${q.fg}`,
+                        boxShadow: '0 0 0 1px rgba(11,11,12,.06)',
+                      }}
+                    >
+                      {q.n}
+                    </button>
+                  </Fragment>
+                ))}
+              </div>
+              <div role="group" aria-label="Tamaño" className={styles.s8}>
+                {(tams as any[]).map((t: any, _i: number) => (
+                  <Fragment key={_i}>
+                    <button
+                      type="button"
+                      onClick={t.p}
+                      aria-pressed={t.on}
+                      style={{
+                        border: '0',
+                        font: 'inherit',
+                        cursor: 'pointer',
+                        textDecoration: 'none',
+                        boxSizing: 'border-box',
+                        background: 'var(--dx-sup)',
+                        borderRadius: '22px',
+                        boxShadow:
+                          '0 0 0 1px rgba(11,11,12,.05),0 1px 2px rgba(11,11,12,.04),0 10px 24px -12px rgba(11,11,12,.14)',
+                        padding: '12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'flex-end',
+                        color: 'var(--dx-tinta)',
+                        textAlign: 'center',
+                        height: '124px',
+                        outline: `2px solid ${t.b}`,
+                        outlineOffset: '-2px',
+                      }}
+                    >
+                      <img
+                        src={img_49809b3d}
+                        alt=""
+                        style={{
+                          height: `${t.h}`,
+                          width: 'auto',
+                          display: 'block',
+                          marginBottom: '8px',
+                        }}
+                      />
+                      <span className={styles.s9}>{t.n}</span>
+                      <span className={styles.s10}>{t.d}</span>
+                    </button>
+                  </Fragment>
+                ))}
+              </div>
+            </>
+          )}
           <div className={styles.s11}>
             <label className={styles.s12}>
               <User
                 size={19}
                 strokeWidth={1.7}
                 aria-hidden="true"
-                style={{ flexShrink: '0', color: '#616E80' }}
+                style={{ flexShrink: '0', color: 'var(--dx-suave)' }}
               />
               <input
                 value={receiver}
                 onChange={(e) => setReceiver(e.target.value)}
                 aria-label="Quién recibe"
-                placeholder="Nombre de quien recibe"
+                placeholder="¿Quién recibe?"
                 className={styles.s13}
               />
-              <span className={styles.s6}>Recibe</span>
             </label>
             <label className={styles.s12}>
               <svg
@@ -158,7 +220,7 @@ export function Paquete() {
                 value={receiverPhone}
                 onChange={(e) => setReceiverPhone(e.target.value)}
                 aria-label="Celular de quien recibe"
-                placeholder="Celular de 10 dígitos"
+                placeholder="Su celular"
                 inputMode="tel"
                 className={styles.s15}
               />
@@ -168,12 +230,12 @@ export function Paquete() {
                 size={19}
                 strokeWidth={1.7}
                 aria-hidden="true"
-                style={{ flexShrink: '0', color: '#616E80', marginTop: '2px' }}
+                style={{ flexShrink: '0', color: 'var(--dx-suave)', marginTop: '2px' }}
               />
               <textarea
                 rows={2}
                 aria-label="Indicaciones"
-                placeholder="Referencias para encontrar la dirección"
+                placeholder="Apartamento, color de la casa…"
                 className={styles.s17}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -194,16 +256,10 @@ export function Paquete() {
             </button>
           </div>
         </div>
-        <div className={styles.s29}>
-          <button
-            type="button"
-            onClick={continuar}
-            className={styles.s30}
-            style={{ border: 0, font: 'inherit', cursor: 'pointer', width: '100%' }}
-          >
-            <span>Ir a pagar</span>
-          </button>
-        </div>
+        <BarraFlotante
+          accion={{ texto: 'Ir a pagar', onClick: continuar }}
+          resumen={{ titulo: String(total), texto: cot.listo ? `Llega en ${cot.etaMin} min` : '' }}
+        />
       </div>
     </>
   );

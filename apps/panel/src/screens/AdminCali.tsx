@@ -1,4 +1,6 @@
-import { copFormatter } from '@domix/core';
+import { caliConfig, caliGuardarConfig } from '@domix/api/rpcs';
+import { bloquesDelDia, copFormatter, TABLERO_BASE, type TableroCali } from '@domix/core';
+import { useEffect, useState } from 'react';
 import { useDomixFeedback } from '@domix/ui';
 import { Link as RouterLink } from 'react-router';
 import { Banknote, BusFront, LayoutDashboard, Plus } from 'lucide-react';
@@ -68,11 +70,81 @@ export function AdminCali() {
     });
   };
 
+  const [tablero, setTablero] = useState<TableroCali>(TABLERO_BASE);
+  useEffect(() => {
+    let vivo = true;
+    void caliConfig().then(({ data }) => {
+      const t = data as TableroCali | null;
+      if (vivo && t?.tramos?.length) setTablero(t);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const hora12 = (h: string) =>
+    new Date(`2026-01-01T${h}:00`).toLocaleTimeString('es-CO', {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+
+  const openPreciosModal = () => {
+    openModal({
+      badge: 'Viajes a Cali',
+      title: 'Precios y horario',
+      subtitle: 'El precio sube a medida que se acerca la salida. Aplica al instante en la app.',
+      fields: [
+        ...tablero.tramos.map((t, i) => ({
+          name: `p${i}`,
+          label: ['Preventa', 'Precio normal', 'Último momento'][i] ?? 'Precio',
+          type: 'number' as const,
+          defaultValue: String(t.precio),
+          required: true,
+        })),
+        {
+          name: 'd0',
+          label: 'La preventa termina (minutos antes)',
+          type: 'number' as const,
+          defaultValue: String(tablero.tramos[0]?.desde ?? 30),
+        },
+        {
+          name: 'd1',
+          label: 'El último momento empieza (minutos antes)',
+          type: 'number' as const,
+          defaultValue: String(tablero.tramos[1]?.desde ?? 15),
+        },
+        { name: 'inicio', label: 'Primera salida (HH:MM)', defaultValue: tablero.inicio },
+        { name: 'fin', label: 'Última salida (HH:MM)', defaultValue: tablero.fin },
+        {
+          name: 'cada',
+          label: 'Un carro cada (minutos)',
+          type: 'number' as const,
+          defaultValue: String(tablero.cada),
+        },
+      ],
+      confirmLabel: 'Guardar',
+      onConfirm: async (v) => {
+        const { data, error } = await caliGuardarConfig({
+          inicio: (v.inicio ?? '').trim(),
+          fin: (v.fin ?? '').trim(),
+          cada: Number(v.cada),
+          tramos: [
+            { desde: Number(v.d0), precio: Number(v.p0) },
+            { desde: Number(v.d1), precio: Number(v.p1) },
+            { desde: 0, precio: Number(v.p2) },
+          ],
+        });
+        if (error || !data) throw new Error(error?.message ?? 'No se pudo guardar.');
+        setTablero(data as TableroCali);
+        toast('Precios y horario actualizados.', 'success');
+      },
+    });
+  };
+
   const openProgramarSalidaModal = () => {
     openModal({
       badge: 'Corredor Buenaventura ↔ Cali',
       title: 'Programar salida placa blanca',
-      subtitle: 'Se habilita de inmediato para venta por puesto ($70.000) en Domix.',
+      subtitle: 'Se habilita de inmediato para venta por puesto (desde $60.000) en Domix.',
       fields: [
         {
           name: 'dia',
@@ -89,14 +161,11 @@ export function AdminCali() {
           name: 'hora',
           label: 'Hora de salida',
           type: 'select',
-          defaultValue: '05:30',
-          options: [
-            { value: '05:30', label: '5:30 a. m.' },
-            { value: '09:00', label: '9:00 a. m.' },
-            { value: '14:00', label: '2:00 p. m.' },
-            { value: '17:00', label: '5:00 p. m.' },
-            { value: '19:30', label: '7:30 p. m.' },
-          ],
+          defaultValue: tablero.inicio,
+          options: bloquesDelDia(tablero, '2026-01-01').map((ms) => {
+            const h = new Date(ms - 5 * 3600000).toISOString().slice(11, 16);
+            return { value: h, label: hora12(h) };
+          }),
         },
         {
           name: 'ruta',
@@ -356,6 +425,9 @@ export function AdminCali() {
                   <path d="m7.5 4.27 9 5.15"></path>
                 </svg>
                 <span>Registrar encomienda</span>
+              </button>
+              <button type="button" onClick={openPreciosModal} className={styles.s22}>
+                <span>Precios y horario</span>
               </button>
               <button type="button" onClick={openProgramarSalidaModal} className={styles.s22}>
                 <Plus size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />

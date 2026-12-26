@@ -1,239 +1,243 @@
-import { caliProgramarMiSalida } from '@domix/api';
-import { caliDemanda } from '@domix/api/rpcs';
+import {
+  caliConfig,
+  caliDemanda,
+  caliPonermeDisponible,
+  caliSalidasPublicas,
+} from '@domix/api/rpcs';
+import { bloquesDelDia, diasDeVenta, TABLERO_BASE, type TableroCali } from '@domix/core';
 import { copFormatter } from '@domix/core/format';
-import { liquidacionPuestoCali, PRECIO_PUESTO_REFERENCIA } from '@domix/core/pricing';
-import { Carro, useDomixFeedback } from '@domix/ui';
-import { Minus, Plus } from 'lucide-react';
+import { liquidacionPuestoCali } from '@domix/core/pricing';
+import { sonar, useDomixFeedback } from '@domix/ui';
+import { ArrowLeftRight, Minus, Plus, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import s from '../lib/app.module.css';
 import { Marco } from '../lib/Marco';
-import { cuandoSale, horaLarga } from '../lib/placa';
+import { horaLarga } from '../lib/placa';
 import c from './PlacaProgramar.module.css';
 
-const NETO_PUESTO = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA).conductorNeto;
-/** Tope que acepta el servidor por salida. */
-const MAX_PUESTOS = 8;
-const HORAS = ['05:30', '07:00', '09:00', '11:00', '14:00', '17:00'];
-const ESPERAS = [15, 30, 45, 60];
-
-const proximos = () => {
-  const b = new Date();
-  return Array.from(
-    { length: 7 },
-    (_, n) => new Date(b.getFullYear(), b.getMonth(), b.getDate() + n),
-  );
-};
-const nombreDia = (d: Date, n: number) => {
-  const t =
-    n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : d.toLocaleDateString('es-CO', { weekday: 'long' });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-};
-const unir = (d: Date, hora: string) => {
-  const [h = 0, m = 0] = hora.split(':').map(Number);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
-};
-
+/** Tablero de turnos: un carro cada 35 minutos. Se toma el siguiente en un toque o se elige otro. */
 export function PlacaProgramar() {
   const { toast } = useDomixFeedback();
   const navigate = useNavigate();
-  const [dias] = useState(proximos);
-  const [ahora] = useState(() => Date.now());
-  const [alCali, setAlCali] = useState(true);
-  const [dia, setDia] = useState(1);
-  const [hora, setHora] = useState('09:00');
-  const [otra, setOtra] = useState(false);
-  const [espera, setEspera] = useState(30);
+  const [ahora, setAhora] = useState(() => Date.now());
+  const [origen, setOrigen] = useState(
+    () => localStorage.getItem('domix_placa_origen') ?? 'Buenaventura',
+  );
+  const destino = origen === 'Cali' ? 'Buenaventura' : 'Cali';
+  const [diaElegido, setDia] = useState<string | null>(null);
+  const [hora, setHora] = useState<number | null>(null);
   const [puestos, setPuestos] = useState(4);
-  const [publicando, setPublicando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [tablero, setTablero] = useState<TableroCali>(TABLERO_BASE);
+  const [tomados, setTomados] = useState<Record<number, string>>({});
   const [demanda, setDemanda] = useState<
-    Array<{ origen: string; fecha: string; personas: number }>
+    Array<{ origen: string; fecha: string; hora?: string | null; personas: number }>
   >([]);
 
   useEffect(() => {
     let vivo = true;
-    void caliDemanda().then(({ data }) => {
-      if (vivo && Array.isArray(data)) setDemanda(data as typeof demanda);
+    void caliConfig().then(({ data }) => {
+      const t = data as TableroCali | null;
+      if (vivo && t?.tramos?.length) setTablero(t);
     });
     return () => {
       vivo = false;
     };
   }, []);
-  const esperan = (d: Date) =>
-    Number(
-      demanda.find(
-        (x) =>
-          x.origen === (alCali ? 'Buenaventura' : 'Cali') &&
-          x.fecha === d.toLocaleDateString('sv-SE'),
-      )?.personas ?? 0,
+  useEffect(() => {
+    let vivo = true;
+    const cargar = () => {
+      void caliDemanda().then(({ data }) => {
+        if (vivo && Array.isArray(data)) setDemanda(data as typeof demanda);
+      });
+      void caliSalidasPublicas(origen).then(({ data }) => {
+        if (!vivo) return;
+        setAhora(Date.now());
+        const lista = (Array.isArray(data) ? data : []) as Array<{
+          hora: string;
+          conductor: string | null;
+        }>;
+        setTomados(
+          Object.fromEntries(
+            lista.map((x) => [new Date(x.hora).getTime(), x.conductor ?? 'Ocupado']),
+          ),
+        );
+      });
+    };
+    cargar();
+    const t = window.setInterval(cargar, 20000);
+    return () => {
+      vivo = false;
+      window.clearInterval(t);
+    };
+  }, [origen]);
+
+  // Se trabaja en el día: solo hoy y mañana.
+  const dias = diasDeVenta(ahora);
+  const quedan = (d: string) => bloquesDelDia(tablero, d).filter((h) => h > ahora);
+  const dia = diaElegido ?? (quedan(dias[0]).length ? dias[0] : dias[1]);
+  const bloques = quedan(dia);
+  const siguiente = dias.flatMap(quedan).find((h) => !tomados[h] && h > ahora + 10 * 60000) ?? null;
+  const esperan = (h: number) =>
+    demanda.reduce(
+      (t, x) =>
+        x.origen === origen && x.hora && new Date(x.hora).getTime() === h
+          ? t + Number(x.personas)
+          : t,
+      0,
     );
+  const esperanDia = (d: string) =>
+    demanda.reduce(
+      (t, x) => (x.origen === origen && x.fecha === d ? t + Number(x.personas) : t),
+      0,
+    );
+  const elegida = hora && hora > ahora ? hora : null;
+  const gana = (n: number) =>
+    tablero.tramos
+      .reduce((t, x) => [Math.min(t[0]!, x.precio), Math.max(t[1]!, x.precio)], [Infinity, 0])
+      .map((p) => copFormatter(n * liquidacionPuestoCali(p).conductorNeto));
+  const [desde, hasta] = gana(puestos);
 
-  const inicio = unir(dias[dia]!, hora);
-  const pasada = Number.isNaN(inicio.getTime()) || inicio.getTime() < ahora;
-  const neto = copFormatter(puestos * NETO_PUESTO);
-
-  const publicar = async () => {
-    if (pasada || publicando) return;
-    setPublicando(true);
-    const { data, error } = await caliProgramarMiSalida({
-      p_origen: alCali ? 'Buenaventura' : 'Cali',
-      p_destino: alCali ? 'Cali' : 'Buenaventura',
-      p_hora_inicio: inicio.toISOString(),
-      p_hora_fin: new Date(inicio.getTime() + espera * 60000).toISOString(),
-      p_puestos: puestos,
-    });
-    setPublicando(false);
-    if (error || !data) {
-      toast(error?.message.replace(/^.*?:\s*/, '') || 'No pudimos publicar la salida.', 'warn');
+  const tomar = async () => {
+    if (enviando) return;
+    setEnviando(true);
+    const { data, error } = await caliPonermeDisponible(
+      origen,
+      elegida ? new Date(elegida).toISOString() : null,
+      puestos,
+    );
+    setEnviando(false);
+    if (error || !data?.hora) {
+      toast(
+        (/could not find/i.test(error?.message ?? '') ? '' : error?.message) ||
+          'No pudimos darte el turno. Intenta en unos minutos.',
+        'warn',
+      );
       return;
     }
-    toast('Salida publicada. Los pasajeros ya pueden reservar.', 'success');
+    localStorage.setItem('domix_placa_origen', origen);
+    sonar('listo');
+    toast(`Turno de las ${horaLarga(data.hora)}. Ya te ven los pasajeros.`, 'success');
     navigate('/cali');
   };
 
   return (
-    <Marco>
+    <Marco
+      accion={{
+        texto: enviando
+          ? 'Un momento…'
+          : elegida
+            ? `Salir a las ${horaLarga(new Date(elegida).toISOString()).replace(/\s.*/, '')}`
+            : 'Tomar el próximo',
+        onClick: () => void tomar(),
+        disabled: enviando,
+        I: Zap,
+      }}
+    >
       <div role="main" className={`${s.hoja} ${c.pagina}`}>
-        <div className={s.col}>
-          <section className={`${s.foto} ${s.portada} ${c.tope}`}>
-            <img src="/fotos/camioneta-via.webp" alt="" style={{ objectPosition: '50% 64%' }} />
-            <h1 className={s.titulo}>¿Cuándo sales?</h1>
-          </section>
-
-          <div className={s.grupo} role="group" aria-label="Hacia dónde vas">
-            {[true, false].map((v) => (
-              <button
-                key={String(v)}
-                type="button"
-                aria-pressed={alCali === v}
-                onClick={() => setAlCali(v)}
-                className={s.opcion}
-              >
-                {v ? 'A Cali' : 'A Buenaventura'}
-              </button>
-            ))}
-          </div>
-
-          <div>
-            <h2 className={c.rotulo}>Día</h2>
-            <div className={s.opciones}>
-              {dias.map((d, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-pressed={dia === i}
-                  onClick={() => setDia(i)}
-                  className={s.opcion}
-                >
-                  {nombreDia(d, i)}
-                  <small>{d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}</small>
-                  {esperan(d) ? <em>{esperan(d)} esperan</em> : null}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h2 className={c.rotulo}>Hora</h2>
-            <div className={c.horas}>
-              {HORAS.map((h) => (
-                <button
-                  key={h}
-                  type="button"
-                  disabled={unir(dias[dia]!, h).getTime() < ahora}
-                  aria-pressed={!otra && hora === h}
-                  onClick={() => {
-                    setOtra(false);
-                    setHora(h);
-                  }}
-                  className={s.opcion}
-                >
-                  {horaLarga(unir(dias[dia]!, h).toISOString())}
-                </button>
-              ))}
-            </div>
-            <label className={c.otra} data-on={otra || undefined}>
-              Otra hora
-              <input
-                type="time"
-                value={hora}
-                onChange={(e) => {
-                  if (!e.target.value) return;
-                  setOtra(true);
-                  setHora(e.target.value);
-                }}
-              />
-            </label>
-          </div>
-
-          <div>
-            <h2 className={c.rotulo}>¿Cuánto esperas a que se llene?</h2>
-            <div className={s.grupo}>
-              {ESPERAS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={espera === m}
-                  onClick={() => setEspera(m)}
-                  className={`${s.opcion} ${c.igual}`}
-                >
-                  {m} min
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className={c.resumen}>
-          <div className={s.fila}>
-            <h2 className={s.h2}>Puestos para vender</h2>
-            <div className={c.contador}>
-              <button
-                type="button"
-                aria-label="Un puesto menos"
-                disabled={puestos === 1}
-                onClick={() => setPuestos((n) => n - 1)}
-                className={s.redondo}
-              >
-                <Minus size={20} aria-hidden="true" />
-              </button>
-              <b aria-live="polite">{puestos}</b>
-              <button
-                type="button"
-                aria-label="Un puesto más"
-                disabled={puestos === MAX_PUESTOS}
-                onClick={() => setPuestos((n) => n + 1)}
-                className={s.redondo}
-              >
-                <Plus size={20} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-          <div className={c.carro}>
-            <Carro key={puestos} total={puestos} luces={false} />
-          </div>
-          <div>
-            <span className={s.suave}>Si se llena, te quedan</span>
-            <div className={s.cifra}>{neto}</div>
-            <p className={s.suave}>
-              {copFormatter(NETO_PUESTO)} por puesto, el 90% de{' '}
-              {copFormatter(PRECIO_PUESTO_REFERENCIA)}
-            </p>
-          </div>
+        <header className={c.tope}>
+          <h1 className={s.titulo}>
+            {origen}
+            <br />a {destino}
+          </h1>
           <button
             type="button"
-            onClick={() => void publicar()}
-            disabled={pasada || publicando}
-            className={s.boton}
+            className={s.redondo}
+            aria-label={`Salir desde ${destino}`}
+            onClick={() => {
+              sonar('toque');
+              setOrigen(destino);
+              setHora(null);
+            }}
           >
-            {publicando ? 'Publicando…' : pasada ? 'Esa hora ya pasó' : 'Publicar salida'}
+            <ArrowLeftRight size={20} aria-hidden="true" />
           </button>
-          {pasada ? null : (
-            <p className={`${s.suave} ${c.frase}`}>
-              {nombreDia(dias[dia]!, dia)} a las {horaLarga(inicio.toISOString())},{' '}
-              {cuandoSale(inicio.toISOString()).toLowerCase()}
+        </header>
+
+        <section className={c.proximo}>
+          <img src="/fotos/camioneta-via.webp" alt="" />
+          <div>
+            <span>Próximo turno libre</span>
+            <b>{siguiente ? horaLarga(new Date(siguiente).toISOString()) : 'Sin turnos'}</b>
+            <p>
+              Lleno te deja entre {desde} y {hasta}
             </p>
-          )}
+          </div>
+          <div className={c.contador}>
+            <button
+              type="button"
+              aria-label="Un puesto menos"
+              disabled={puestos === 1}
+              onClick={() => setPuestos((n) => n - 1)}
+            >
+              <Minus size={17} aria-hidden="true" />
+            </button>
+            <em aria-live="polite">
+              {puestos} <small>puestos</small>
+            </em>
+            <button
+              type="button"
+              aria-label="Un puesto más"
+              disabled={puestos === 8}
+              onClick={() => setPuestos((n) => n + 1)}
+            >
+              <Plus size={17} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+
+        <div className={c.dias} role="group" aria-label="Día">
+          {dias.map((k, n) => {
+            const e = esperanDia(k);
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={dia === k}
+                onClick={() => {
+                  setDia(k);
+                  setHora(null);
+                }}
+              >
+                {n ? 'Mañana' : 'Hoy'}
+                {e ? <i aria-label={`${e} personas esperan carro`}>{e}</i> : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={c.turnos}>
+          {bloques.map((h) => {
+            const quien = tomados[h];
+            const [t, ...resto] = horaLarga(new Date(h).toISOString()).split(/\s/);
+            const m = resto.join(' ');
+            const gente = quien ? 0 : esperan(h);
+            return (
+              <button
+                key={h}
+                type="button"
+                disabled={Boolean(quien)}
+                aria-pressed={elegida === h}
+                data-gente={gente || undefined}
+                onClick={() => {
+                  sonar('toque');
+                  setHora(elegida === h ? null : h);
+                }}
+              >
+                <b>{t}</b>
+                <small>
+                  {quien ??
+                    (gente
+                      ? `${gente} ${gente === 1 ? 'espera' : 'esperan'}`
+                      : h === siguiente
+                        ? 'Próximo'
+                        : m)}
+                </small>
+              </button>
+            );
+          })}
+          {!bloques.length ? <p className={s.suave}>Por hoy no quedan turnos.</p> : null}
         </div>
       </div>
     </Marco>

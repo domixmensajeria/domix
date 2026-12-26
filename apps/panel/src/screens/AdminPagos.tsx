@@ -31,8 +31,7 @@ export function AdminPagos() {
 
   const bolsaProvisiones = store.orders.reduce(
     (acc, o) => {
-      const pct =
-        store.commissions.find((c) => c.serviceType === o.service)?.courierPct ?? 60;
+      const pct = store.commissions.find((c) => c.serviceType === o.service)?.courierPct ?? 60;
       const d = desgloseFinancieroServicio({
         totalCliente: o.totalCop,
         courierPct: pct,
@@ -599,7 +598,14 @@ export function AdminPagos() {
                     gap: 12,
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      flexWrap: 'wrap',
+                    }}
+                  >
                     <div>
                       <b style={{ fontSize: 15, color: '#F5F5F4' }}>
                         Ingreso bruto Domix y provisiones por servicio
@@ -662,7 +668,15 @@ export function AdminPagos() {
                         fontWeight: 700,
                       }}
                     />
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: '#D6DBE0' }}>
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: 12.5,
+                        color: '#D6DBE0',
+                      }}
+                    >
                       <input
                         type="checkbox"
                         checked={simPasarela}
@@ -670,7 +684,15 @@ export function AdminPagos() {
                       />
                       Pasarela (3,65% + $700)
                     </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: '#D6DBE0' }}>
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: 12.5,
+                        color: '#D6DBE0',
+                      }}
+                    >
                       <input
                         type="checkbox"
                         checked={simIva}
@@ -688,12 +710,36 @@ export function AdminPagos() {
                     }}
                   >
                     {[
-                      { k: `Conductor (${simDesglose.courierPct}%)`, v: copFormatter(simDesglose.pagoConductor), c: '#F5F5F4' },
-                      { k: `Ingreso bruto Domix (${simDesglose.domixBrutoPct}%)`, v: copFormatter(simDesglose.ingresoBrutoDomix), c: '#EBD9BC' },
-                      { k: 'Comisión Wompi', v: `-${copFormatter(simDesglose.comisionWompi)}`, c: '#FF8A75' },
-                      { k: '4×1000 (0,4%)', v: `-${copFormatter(simDesglose.gmf4x1000)}`, c: '#FF8A75' },
-                      { k: 'Reserva IVA (19%)', v: `-${copFormatter(simDesglose.reservaIva)}`, c: '#F2C97D' },
-                      { k: 'Utilidad neta real', v: copFormatter(simDesglose.utilidadNetaDomix), c: '#9BE061' },
+                      {
+                        k: `Conductor (${simDesglose.courierPct}%)`,
+                        v: copFormatter(simDesglose.pagoConductor),
+                        c: '#F5F5F4',
+                      },
+                      {
+                        k: `Ingreso bruto Domix (${simDesglose.domixBrutoPct}%)`,
+                        v: copFormatter(simDesglose.ingresoBrutoDomix),
+                        c: '#EBD9BC',
+                      },
+                      {
+                        k: 'Comisión Wompi',
+                        v: `-${copFormatter(simDesglose.comisionWompi)}`,
+                        c: '#FF8A75',
+                      },
+                      {
+                        k: '4×1000 (0,4%)',
+                        v: `-${copFormatter(simDesglose.gmf4x1000)}`,
+                        c: '#FF8A75',
+                      },
+                      {
+                        k: 'Reserva IVA (19%)',
+                        v: `-${copFormatter(simDesglose.reservaIva)}`,
+                        c: '#F2C97D',
+                      },
+                      {
+                        k: 'Utilidad neta real',
+                        v: copFormatter(simDesglose.utilidadNetaDomix),
+                        c: '#9BE061',
+                      },
                     ].map((it) => (
                       <div
                         key={it.k}
@@ -723,8 +769,9 @@ export function AdminPagos() {
                     Bolsa acumulada (pedidos cargados en panel): Ingreso bruto{' '}
                     <b style={{ color: '#EBD9BC' }}>{copFormatter(bolsaProvisiones.bruto)}</b> ·
                     Wompi <b style={{ color: '#FF8A75' }}>{copFormatter(bolsaProvisiones.wompi)}</b>{' '}
-                    · 4×1000 <b style={{ color: '#FF8A75' }}>{copFormatter(bolsaProvisiones.gmf)}</b>{' '}
-                    · Reserva IVA{' '}
+                    · 4×1000{' '}
+                    <b style={{ color: '#FF8A75' }}>{copFormatter(bolsaProvisiones.gmf)}</b> ·
+                    Reserva IVA{' '}
                     <b style={{ color: '#F2C97D' }}>{copFormatter(bolsaProvisiones.iva)}</b> · Neto
                     real <b style={{ color: '#9BE061' }}>{copFormatter(bolsaProvisiones.neto)}</b>
                   </div>

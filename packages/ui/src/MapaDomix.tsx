@@ -16,6 +16,8 @@ export interface MapaDomixProps {
   bounds?: [[number, number], [number, number]];
   origen?: MapaPunto | null;
   destino?: MapaPunto | null;
+  /** Paradas intermedias, en orden. */
+  paradas?: MapaPunto[] | null;
   /** Posiciones [lat, lon] de la ruta. */
   ruta?: Array<[number, number]> | null;
   /** Marcadores sueltos (p. ej. todos los pedidos abiertos en el panel). */
@@ -32,17 +34,18 @@ export interface MapaDomixProps {
   ariaLabel?: string;
 }
 
-const negro = () => document.documentElement.dataset.tema === 'negro';
+const negro = () => ['negro', 'noche'].includes(document.documentElement.dataset.tema ?? '');
+const oscuro = negro;
 const pin = (color: string, letra: string, tinta = '#fff') =>
   L.divIcon({
     className: 'domix-pin',
-    html: `<span style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color};box-shadow:0 4px 10px rgba(14,34,56,.35);border:2px solid #fff"><b style="transform:rotate(45deg);color:${tinta};font:700 13px Manrope,system-ui,sans-serif">${letra}</b></span>`,
+    html: `<span style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color};box-shadow:0 4px 10px rgba(11,11,12,.35);border:2px solid #fff"><b style="transform:rotate(45deg);color:${tinta};font:700 13px Manrope,system-ui,sans-serif">${letra}</b></span>`,
     iconSize: [30, 30],
     iconAnchor: [15, 30],
   });
 
-const iconOrigen = () => (negro() ? pin('#F5F5F4', 'A', '#0B0B0C') : pin('#0E2238', 'A'));
-const iconDestino = () => (negro() ? pin('#7CC243', 'B', '#0B0B0C') : pin('#E0A077', 'B'));
+const iconOrigen = () => (negro() ? pin('#F5F5F4', 'A', '#0B0B0C') : pin('#111112', 'A'));
+const iconDestino = () => (negro() ? pin('#7CC243', 'B', '#0B0B0C') : pin('#D98B5F', 'B'));
 const SILUETA = {
   moto: '<circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M5 17l4-6h6l4 6M9 11l-1-3H6M15 11l-1-4h3"/>',
   carro:
@@ -52,7 +55,7 @@ const SILUETA = {
 const vehiculo = (tipo: 'moto' | 'carro') =>
   L.divIcon({
     className: 'domix-pin',
-    html: `<span style="position:relative;display:flex;align-items:center;justify-content:center;width:46px;height:46px"><span class="domix-pulso" style="position:absolute;inset:0;border-radius:50%;background:rgba(110,143,82,.35)"></span><span style="position:relative;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:${negro() ? '#0B0B0C' : '#0E2238'};border:3px solid ${negro() ? '#7CC243' : '#fff'};box-shadow:0 6px 14px rgba(14,34,56,.4)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SILUETA[tipo]}</svg></span></span><style>.domix-pulso{animation:domix-pulso 1.8s ease-out infinite}@keyframes domix-pulso{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:0}}@media (prefers-reduced-motion:reduce){.domix-pulso{animation:none}}</style>`,
+    html: `<span style="position:relative;display:flex;align-items:center;justify-content:center;width:46px;height:46px"><span class="domix-pulso" style="position:absolute;inset:0;border-radius:50%;background:rgba(110,143,82,.35)"></span><span style="position:relative;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:${negro() ? '#0B0B0C' : '#111112'};border:3px solid ${negro() ? '#7CC243' : '#fff'};box-shadow:0 6px 14px rgba(11,11,12,.4)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SILUETA[tipo]}</svg></span></span><style>.domix-pulso{animation:domix-pulso 1.8s ease-out infinite}@keyframes domix-pulso{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:0}}@media (prefers-reduced-motion:reduce){.domix-pulso{animation:none}}</style>`,
     iconSize: [46, 46],
     iconAnchor: [23, 23],
   });
@@ -68,6 +71,7 @@ export function MapaDomix({
   bounds,
   origen,
   destino,
+  paradas,
   ruta,
   puntos,
   vivo,
@@ -85,6 +89,7 @@ export function MapaDomix({
     v?: L.Marker;
     line?: L.LayerGroup;
     grupo?: L.LayerGroup;
+    paradas?: L.LayerGroup;
   }>({});
   const animacion = useRef(0);
   // El panel recarga cada 20 s: solo se vuelve a encuadrar si cambian las posiciones.
@@ -107,7 +112,7 @@ export function MapaDomix({
       minZoom: 11,
       maxZoom: 18,
     });
-    L.tileLayer(tileUrl, {
+    const teselas = L.tileLayer(tileUrl, {
       maxZoom: 18,
       attribution: '© OpenStreetMap',
       crossOrigin: true,
@@ -116,7 +121,26 @@ export function MapaDomix({
       keepBuffer: 4,
       className: 'domix-tiles',
     }).addTo(map);
-    L.control.zoom({ position: 'topright' }).addTo(map);
+    // En el celular se acerca con dos dedos; con ratón se muestran los botones.
+    if (window.matchMedia('(pointer: fine)').matches)
+      L.control.zoom({ position: 'topright' }).addTo(map);
+    // Primero las teselas (salen al instante); el mapa nítido entra encima cuando carga.
+    let sigue = true;
+    let vector: L.Layer | null = null;
+    const vestir = () =>
+      void import('./mapaVector')
+        .then((m) => {
+          if (!sigue) return;
+          const anterior = vector;
+          vector = m.capaVector(map, oscuro(), () => {
+            anterior?.remove();
+            teselas.remove();
+          });
+        })
+        .catch(() => undefined);
+    vestir();
+    const cambioTema = new MutationObserver(vestir);
+    cambioTema.observe(document.documentElement, { attributeFilter: ['data-tema'] });
     map.on('click', (e: L.LeafletMouseEvent) => {
       tocarRef.current?.({ lat: e.latlng.lat, lon: e.latlng.lng });
     });
@@ -126,8 +150,12 @@ export function MapaDomix({
     const ro = new ResizeObserver(() => map.invalidateSize());
     ro.observe(host.current);
     return () => {
+      sigue = false;
+      cambioTema.disconnect();
       window.clearTimeout(t);
       ro.disconnect();
+      // La capa nítida se suelta antes que el mapa: si no, intenta dibujar sobre uno que ya no existe.
+      vector?.remove();
       map.remove();
       mapRef.current = null;
       layers.current = {};
@@ -200,12 +228,21 @@ export function MapaDomix({
             radius: 9,
             color: negro() ? '#0B0B0C' : '#fff',
             weight: 3,
-            fillColor: p.color ?? (negro() ? '#F5F5F4' : '#0E2238'),
+            fillColor: p.color ?? (negro() ? '#F5F5F4' : '#111112'),
             fillOpacity: 1,
           }).bindTooltip(p.titulo ?? ''),
         ),
       ).addTo(map);
     }
+
+    l.paradas?.remove();
+    delete l.paradas;
+    if (paradas?.length)
+      l.paradas = L.layerGroup(
+        paradas.map((p, i) =>
+          L.marker([p.lat, p.lon], { icon: pin('#7FA85B', String(i + 1)), keyboard: false }),
+        ),
+      ).addTo(map);
 
     l.line?.remove();
     delete l.line;
@@ -213,14 +250,14 @@ export function MapaDomix({
       // Borde blanco debajo: la ruta se lee bien sobre cualquier calle.
       l.line = L.layerGroup([
         L.polyline(ruta, {
-          color: negro() ? '#0B0B0C' : '#fff',
-          weight: 10,
+          color: oscuro() ? '#0B0B0C' : '#fff',
+          weight: 9,
           opacity: 0.95,
           lineJoin: 'round',
         }),
         L.polyline(ruta, {
-          color: negro() ? '#7CC243' : '#0E2238',
-          weight: 5.5,
+          color: oscuro() ? '#7CC243' : '#111112',
+          weight: 4.5,
           lineJoin: 'round',
         }),
       ]).addTo(map);
@@ -230,6 +267,7 @@ export function MapaDomix({
     if (origen) pts.push([origen.lat, origen.lon]);
     if (destino) pts.push([destino.lat, destino.lon]);
     if (vivo) pts.push([vivo.lat, vivo.lon]);
+    for (const p of paradas ?? []) pts.push([p.lat, p.lon]);
     for (const p of puntos ?? []) pts.push([p.lat, p.lon]);
     // El movimiento del vehículo no reencuadra; solo se sigue si se sale de la vista.
     if (vivo && !map.getBounds().contains([vivo.lat, vivo.lon])) encuadreRef.current = '';
@@ -247,7 +285,7 @@ export function MapaDomix({
     else if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), opts);
     else if (pts.length === 1 && pts[0])
       map.setView(pts[0], Math.max(map.getZoom(), 15), { animate: true });
-  }, [origen, destino, ruta, puntos, vivo, vivoTipo, paddingInferior]);
+  }, [origen, destino, paradas, ruta, puntos, vivo, vivoTipo, paddingInferior]);
 
   return (
     <div

@@ -1,4 +1,4 @@
-import { CarroDemo, Onboarding, type PaginaOnboarding } from '@domix/ui';
+import { CabinaDemo, Onboarding, type PaginaOnboarding } from '@domix/ui';
 import { useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router';
 
@@ -43,19 +43,19 @@ const GUIAS: Record<Tipo, { accion: string; paginas: PaginaOnboarding[] }> = {
         foto: '/fotos/camioneta-via.webp',
         foco: '50% 66%',
         dato: 'El 90% del puesto es tuyo',
-        titulo: 'Publica y llena tu carro',
-        texto: 'Dinos el día y la hora. Los pasajeros reservan desde la app de Domix.',
+        titulo: 'Un turno cada 35 minutos',
+        texto: 'Toca Tomar turno y ya te ven los pasajeros de Buenaventura y Cali.',
       },
       {
-        escena: () => <CarroDemo reservando />,
+        escena: () => <CabinaDemo reservando />,
         titulo: 'Mira quién va en cada puesto',
-        texto: 'Los puestos reservados se encienden. Toca uno y ves pasajero, equipaje y saldo.',
+        texto: 'Los vendidos se encienden. Toca uno y ves quién es y qué lleva.',
       },
       {
         foto: '/fotos/equipaje.webp',
         foco: '50% 30%',
-        titulo: 'Escanea, cobra y arranca',
-        texto: 'Lee el pase con la cámara, cobra el saldo que sale en pantalla e inicia el viaje.',
+        titulo: 'Pide el PIN, cobra y arranca',
+        texto: 'Cada pasajero te dicta cuatro números. Cobras el saldo y sales.',
       },
       {
         foto: '/fotos/van.webp',
@@ -68,7 +68,7 @@ const GUIAS: Record<Tipo, { accion: string; paginas: PaginaOnboarding[] }> = {
   },
 };
 
-const CLAVE = 'domix_guia_';
+const CLAVE = 'domix_guia2_';
 const oyentes = new Set<() => void>();
 const avisar = () => oyentes.forEach((o) => o());
 

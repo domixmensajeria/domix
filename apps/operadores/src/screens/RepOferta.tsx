@@ -2,7 +2,7 @@ import { BUENAVENTURA, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { copFormatter } from '@domix/core/format';
 import { MapaDomix, useDomixFeedback } from '@domix/ui';
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
@@ -12,6 +12,7 @@ import {
   haversineKm,
   km1,
   NOMBRE_SERVICIO,
+  paradasDe,
   rechazadas,
   rechazar,
   useEnLinea,
@@ -20,6 +21,7 @@ import {
   usePunto,
   useTrabajos,
 } from '../lib/jobs';
+import { Encargo } from '../lib/Encargo';
 import { Marco, Portada, Volver } from '../lib/Marco';
 import c from './RepCabina.module.css';
 
@@ -81,6 +83,7 @@ export function RepOferta() {
 
   const a = usePunto(oferta?.pickup_lat, oferta?.pickup_lon);
   const b = usePunto(oferta?.dropoff_lat, oferta?.dropoff_lon);
+  const paradas = useMemo(() => paradasDe(oferta), [oferta]);
 
   if (activo || !oferta) {
     return (
@@ -126,6 +129,7 @@ export function RepOferta() {
             bounds={COBERTURA_BOUNDS}
             origen={a}
             destino={b}
+            paradas={paradas}
             vivo={pos}
             paddingInferior={30}
             ariaLabel="Recorrido del pedido"
@@ -161,6 +165,7 @@ export function RepOferta() {
               <b>{venceEn}</b>
             </div>
           </div>
+          <Encargo j={oferta} />
           <div className={`${s.caja} ${s.datos}`}>
             <div>
               <b>{hastaRecogida != null ? `${km1(hastaRecogida)} km` : '—'}</b>
@@ -181,6 +186,15 @@ export function RepOferta() {
               <b>{oferta.pickup_address}</b>
               <small>Recoges aquí</small>
             </div>
+            {paradas.map((p) => (
+              <Fragment key={p.label}>
+                <i />
+                <div>
+                  <b>{p.label}</b>
+                  <small>Parada</small>
+                </div>
+              </Fragment>
+            ))}
             <i />
             <div>
               <b>{oferta.dropoff_address}</b>

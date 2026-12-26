@@ -1,0 +1,67 @@
+.par {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.par[data-esquina] {
+  position: absolute;
+  z-index: 520;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+}
+.par[data-esquina] button {
+  background: var(--dx-sup);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+.par button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dx-sup);
+  /* Manda sobre la pantalla: en una foto con letra blanca la luna quedaba blanca sobre blanco. */
+  color: var(--dx-tinta) !important;
+  box-shadow: 0 0 0 1px var(--dx-borde);
+  cursor: pointer;
+}
+.par button {
+  position: relative;
+  transition: none;
+}
+/* Área de toque cómoda, sin agrandar el dibujo. El botón no se hunde ni cambia de brillo. */
+.par button::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.par button:active,
+.par button:hover {
+  transform: none !important;
+  filter: none !important;
+}
+.bandera {
+  display: block;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.bandera svg {
+  display: block;
+  width: 30px !important;
+  height: 20px !important;
+  margin-left: -5px;
+  border-radius: 0 !important;
+}
+.giro {
+  display: grid;
+}
+@media (min-width: 768px) and (min-height: 500px) {
+  .par[data-movil] {
+    display: none;
+  }
+}

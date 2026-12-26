@@ -3,26 +3,22 @@ import { liquidacionPuestoCali, PRECIO_PUESTO_REFERENCIA } from '@domix/core/pri
 import { Link } from 'react-router';
 import s from '../lib/app.module.css';
 import { Marco } from '../lib/Marco';
-import { type SalidaConductor, useMisSalidas } from '../lib/placa';
+import { cuentas, type SalidaConductor, useMisSalidas } from '../lib/placa';
 import c from './PlacaLiquidacion.module.css';
 
 const subieron = (x: SalidaConductor) => x.pasajeros.filter((p) => p.estado === 'abordado').length;
-const ganado = (x: SalidaConductor) => subieron(x) * Number(x.ganancia_por_pasajero ?? 0);
 
 export function PlacaLiquidacion() {
   const { datos } = useMisSalidas();
   const salidas = datos?.salidas ?? [];
-  const liq = liquidacionPuestoCali(
-    salidas.find((x) => x.precio > 0)?.precio ?? PRECIO_PUESTO_REFERENCIA,
-  );
+  const liq = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
   const envio = liq.abono30 - liq.comisionDomix;
-  // El saldo lo cobra el conductor al subir: Domix solo le envía el abono menos la comisión.
   const porEnviar = salidas
     .filter((x) => x.estado === 'completada' && !x.liquidacion_conductor_pagada)
-    .reduce((t, x) => t + subieron(x) * envio, 0);
+    .reduce((t, x) => t + cuentas(x).envio, 0);
   const partes = [
     { n: 'Te pagan al subir', v: liq.saldo70, k: 'a' },
-    { n: 'Te enviamos en 48 h', v: envio, k: 'b' },
+    { n: 'Te enviamos en 24 a 48 h', v: envio, k: 'b' },
     { n: 'Domix, 10%', v: liq.comisionDomix, k: 'c' },
   ];
 
@@ -36,7 +32,7 @@ export function PlacaLiquidacion() {
               <img src="/fotos/carretera.webp" alt="" style={{ objectPosition: '50% 42%' }} />
               <span>Domix te envía</span>
               <div className={s.cifra}>{datos ? copFormatter(porEnviar) : '—'}</div>
-              <p>a tu cuenta registrada, antes de 48 horas</p>
+              <p>a tu cuenta, entre 24 y 48 horas después del viaje</p>
             </section>
             <section className={`${s.caja} ${c.puesto}`}>
               <div className={s.fila}>
@@ -67,9 +63,9 @@ export function PlacaLiquidacion() {
               <div className={s.foto}>
                 <img src="/fotos/equipaje.webp" alt="" style={{ objectPosition: '50% 22%' }} />
                 <b>Todavía no tienes viajes</b>
-                <p>Publica una salida y aquí verás lo que ganas en cada una.</p>
+                <p>Toma un turno y aquí verás lo que ganas en cada viaje.</p>
                 <Link to="/cali/programar" className={s.boton} style={{ marginTop: 10 }}>
-                  Publicar una salida
+                  Tomar un turno
                 </Link>
               </div>
             ) : null}
@@ -94,7 +90,7 @@ export function PlacaLiquidacion() {
                       </small>
                     </div>
                     <div className={c.valor}>
-                      <b>{copFormatter(ganado(x))}</b>
+                      <b>{copFormatter(cuentas(x).ganado)}</b>
                       <small>
                         {x.liquidacion_conductor_pagada
                           ? 'Pagado'

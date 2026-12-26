@@ -1,9 +1,10 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { precargarFuentes } from '../../tools/fuentes';
 
 export default defineConfig({
   envDir: '../..',
-  plugins: [react()],
+  plugins: [react(), precargarFuentes('Landing', /assets\/5899e530.*webp$/)],
   server: { port: 3003 },
   build: {
     target: 'es2022',

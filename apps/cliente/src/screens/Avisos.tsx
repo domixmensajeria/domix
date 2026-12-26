@@ -10,6 +10,7 @@ import { horaCorta, leerTicketCali } from '../lib/cali';
 import { useClientSession } from '../lib/ClientSessionProvider';
 import { ESTADO_PEDIDO, servicio } from '../lib/servicio';
 import { Volver } from '../lib/Volver';
+import { Ajustes } from '../lib/Ajustes';
 import styles from './Avisos.module.css';
 
 interface Aviso {
@@ -113,6 +114,7 @@ export function Avisos() {
 
   return (
     <div className={styles.pantalla}>
+      <Ajustes movil esquina />
       <main className={styles.contenido}>
         <Volver />
         <h1>Avisos</h1>

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Star } from 'lucide-react';
 import { Volver } from '../lib/Volver';
+import { Ajustes } from '../lib/Ajustes';
 import styles from './Entregado.module.css';
 
 const TEXTO = [
@@ -47,6 +48,7 @@ export function Entregado() {
     <div className={styles.marco}>
       <div className={styles.pantalla}>
         <img src="/intro/entrega-puerta.webp" alt="" className={styles.fondo} />
+        <Ajustes movil esquina />
         <div className={styles.tope}>
           <Volver a={`/seguimiento/${encodeURIComponent(code)}`} />
         </div>

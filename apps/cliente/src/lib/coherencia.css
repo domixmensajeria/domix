@@ -1,20 +1,101 @@
+/* Colores de la app del cliente: blanco de día, negro mate de noche. */
+:root {
+  --dx-fondo: #f7f7f5;
+  --dx-sup: #ffffff;
+  --dx-sup2: #f1f1ee;
+  --dx-borde: #e6e6e2;
+  --dx-tinta: #111112;
+  --dx-suave: #5f5f63;
+  --dx-boton: #111112;
+  --dx-boton-texto: #ffffff;
+  --dx-acento: #3f6426;
+  --dx-lima: #a9d15f;
+  --dx-crema: #f1efe9;
+  --dx-verde: #e6f0da;
+  --dx-cielo: #ecece8;
+  --dx-rosa: #f3eeea;
+  --dx-vidrio: rgba(255, 255, 255, 0.74);
+  --dx-canto: rgba(255, 255, 255, 0.7);
+  --dx-marca: #111112;
+  --dx-marca2: #2a2a2d;
+}
+[data-tema='noche'] {
+  /* Negro mate, el mismo de la app de conductores. */
+  color-scheme: dark;
+  --dx-fondo: #0b0b0c;
+  --dx-sup: #161618;
+  --dx-sup2: #212124;
+  --dx-borde: #2c2c30;
+  --dx-tinta: #f5f5f4;
+  --dx-suave: #a3a3a6;
+  --dx-boton: #7cc243;
+  --dx-boton-texto: #0b0b0c;
+  --dx-acento: #9ddb63;
+  --dx-lima: #7cc243;
+  --dx-crema: #1a1a1c;
+  --dx-verde: #182012;
+  --dx-cielo: #1c1c1f;
+  --dx-rosa: #1e1a19;
+  --dx-marca: #161618;
+  --dx-marca2: #232326;
+  --dx-vidrio: rgba(34, 34, 38, 0.72);
+  --dx-canto: rgba(255, 255, 255, 0.09);
+  --dx-aviso: rgba(33, 33, 36, 0.97);
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+[data-tema='noche'] body {
+  background: var(--dx-fondo);
+  color: var(--dx-tinta);
+}
+:where([data-tema='noche']) :where(input, textarea, select) {
+  background-color: var(--dx-sup2);
+}
+[data-tema='noche'] .domix-tiles {
+  filter: invert(1) grayscale(1) brightness(0.86) contrast(0.92);
+}
+[data-tema='noche'] .leaflet-bar a,
+[data-tema='noche'] .leaflet-container .leaflet-control-attribution {
+  background: var(--dx-sup);
+  color: var(--dx-suave);
+  border-color: var(--dx-borde);
+}
+[data-tema='noche'] .leaflet-control-attribution a {
+  color: inherit;
+}
+
 /* Un solo botón de volver, igual en todas las pantallas y sobre cualquier fondo. */
-a[aria-label^='Volver'],
-button[aria-label^='Volver'] {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
+/* En inglés la etiqueta cambia: se reconocen las dos. */
+a:is([aria-label^='Volver'], [aria-label^='Back'], [aria-label^='Previous step']),
+button:is([aria-label^='Volver'], [aria-label^='Back'], [aria-label^='Previous step']) {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
   flex: none !important;
   display: grid !important;
   place-items: center !important;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 50% !important;
-  background: #fff !important;
-  color: #0e2238 !important;
+  background: var(--dx-vidrio) !important;
+  color: var(--dx-tinta) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
   box-shadow:
-    0 0 0 1px rgba(14, 34, 56, 0.06),
-    0 8px 18px -10px rgba(14, 34, 56, 0.4) !important;
+    inset 0 0 0 1px var(--dx-canto),
+    0 0 0 1px rgba(11, 11, 12, 0.05),
+    0 8px 18px -10px rgba(11, 11, 12, 0.4) !important;
+}
+
+/* El foco del teclado se marca suave; los campos lo muestran en su propia caja. */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--dx-lima);
+  outline-offset: 3px;
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
 }
 
 /* Texto para lectores de pantalla y buscadores. */
@@ -26,4 +107,108 @@ button[aria-label^='Volver'] {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Las pantallas entran con un movimiento corto: la app se siente viva sin distraer. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-domix-phone='1'] > :first-child {
+    animation: pantalla 0.32s cubic-bezier(0.2, 1, 0.3, 1);
+  }
+}
+@keyframes pantalla {
+  from {
+    translate: 0 8px;
+  }
+}
+/* Mientras carga una foto se ve un brillo, nunca un hueco. */
+.cargando {
+  background: linear-gradient(100deg, var(--dx-sup2) 40%, var(--dx-borde) 50%, var(--dx-sup2) 60%)
+    0 / 220% 100%;
+  animation: brilla 1.2s linear infinite;
+}
+@keyframes brilla {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+/* Botón dentro de la página: solo en pantalla grande; en celular manda la barra de abajo. */
+.boton-ancho {
+  display: none;
+}
+@media (min-width: 768px) and (min-height: 500px) {
+  .boton-ancho {
+    display: block;
+    width: calc(100% - 40px);
+    max-width: 380px;
+    height: 50px;
+    margin: 18px auto 24px;
+    border: 0;
+    border-radius: 25px;
+    background: var(--dx-boton);
+    color: var(--dx-boton-texto);
+    font:
+      700 15.5px Manrope,
+      'Segoe UI',
+      system-ui,
+      sans-serif;
+    cursor: pointer;
+  }
+  .boton-ancho:disabled {
+    background: var(--dx-sup2);
+    color: var(--dx-suave);
+  }
+}
+
+/* Los 3D se mueven mientras algo está en camino. */
+@media (prefers-reduced-motion: no-preference) {
+  .en-moto {
+    animation: anda 0.62s ease-in-out infinite;
+  }
+  .en-bolsa {
+    transform-origin: 50% 12%;
+    animation: balancea 1.9s ease-in-out infinite;
+  }
+  .en-carro {
+    animation: rueda 1.1s ease-in-out infinite;
+  }
+}
+@keyframes anda {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  30% {
+    transform: translate(2px, -3px) rotate(-1.6deg);
+  }
+  65% {
+    transform: translate(-1px, 1px) rotate(0.9deg);
+  }
+}
+@keyframes balancea {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg) translateY(-3px);
+  }
+}
+@keyframes rueda {
+  0%,
+  100% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(3px) translateY(-1.5px);
+  }
+}
+
+[data-cambiando] *,
+[data-cambiando] *::before,
+[data-cambiando] *::after {
+  transition: none !important;
 }

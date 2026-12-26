@@ -1,8 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { extraerBorradorConIA } from './ai';
-import { verifyStaffToken, tokenMeta,
-} from './supabaseRest';
+import { verifyStaffToken, tokenMeta } from './supabaseRest';
 import { sendWhatsAppConditionalReply } from './whatsappBot';
 import { META_GRAPH_VERSION as GRAPH_VERSION } from './whatsappTemplates';
 
@@ -128,7 +127,9 @@ whatsappRoutes.post('/whatsapp', async (c) => {
               {
                 method: 'PATCH',
                 body: JSON.stringify(
-                  motivo ? { status: st.status, body: `No entregado: ${motivo}` } : { status: st.status },
+                  motivo
+                    ? { status: st.status, body: `No entregado: ${motivo}` }
+                    : { status: st.status },
                 ),
               },
             );
@@ -147,10 +148,16 @@ whatsappRoutes.post('/whatsapp', async (c) => {
             let mediaUrl: string | null = null;
             if (msg.type === 'audio' && msg.audio?.id) {
               mediaType = 'Nota de voz';
-              mediaUrl = await obtenerUrlMediaMeta(msg.audio.id, tokenMeta(c.env.WHATSAPP_ACCESS_TOKEN));
+              mediaUrl = await obtenerUrlMediaMeta(
+                msg.audio.id,
+                tokenMeta(c.env.WHATSAPP_ACCESS_TOKEN),
+              );
             } else if (msg.type === 'image' && msg.image?.id) {
               mediaType = 'Foto';
-              mediaUrl = await obtenerUrlMediaMeta(msg.image.id, tokenMeta(c.env.WHATSAPP_ACCESS_TOKEN));
+              mediaUrl = await obtenerUrlMediaMeta(
+                msg.image.id,
+                tokenMeta(c.env.WHATSAPP_ACCESS_TOKEN),
+              );
             } else if (msg.type === 'location' && msg.location) {
               mediaType = 'Ubicación';
               textBody = `${msg.location.name ? msg.location.name + ' · ' : ''}${msg.location.latitude},${msg.location.longitude}`;

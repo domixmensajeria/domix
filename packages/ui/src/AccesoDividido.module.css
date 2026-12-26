@@ -40,8 +40,8 @@
   box-shadow: 0 28px 60px -28px rgba(0, 0, 0, 0.65);
 }
 .claro .vitrina {
-  border-color: rgba(14, 34, 56, 0.1);
-  box-shadow: 0 28px 60px -30px rgba(14, 34, 56, 0.35);
+  border-color: rgba(11, 11, 12, 0.1);
+  box-shadow: 0 28px 60px -30px rgba(11, 11, 12, 0.35);
 }
 .fondo {
   position: absolute;
@@ -212,6 +212,11 @@
   align-items: center;
   justify-content: center;
   padding: 44px 28px 54px;
+}
+.ajustes {
+  position: absolute;
+  top: 20px;
+  right: 22px;
 }
 .tema {
   position: absolute;
@@ -555,4 +560,15 @@
   .notificacion {
     animation: none;
   }
+}
+
+/* Con video, la persona se ve completa: sin avisos encima. */
+.vitrina[data-video] :is(.flotantes, .enLinea) {
+  display: none;
+}
+.vitrina[data-video] .fondo {
+  object-position: 50% 0;
+}
+.vitrina[data-video] .vitrinaPie {
+  margin-top: auto;
 }

@@ -84,10 +84,47 @@ export function sanitizePathForAnalytics(pathname: string): string {
 export function isMeasurementAllowed(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem('domix_medicion') !== 'no' && runtimeConfig.tracking_activo;
+    return window.localStorage.getItem('domix_medicion') === 'si' && runtimeConfig.tracking_activo;
   } catch {
-    return runtimeConfig.tracking_activo;
+    return false;
   }
+}
+
+/** `null` mientras la persona no haya decidido. */
+export function permisoMedicion(): 'si' | 'no' | null {
+  try {
+    const v = window.localStorage.getItem('domix_medicion');
+    return v === 'si' || v === 'no' ? v : null;
+  } catch {
+    return 'no';
+  }
+}
+
+/** Guarda la decisión de cookies. Al aceptar, la medición arranca en ese momento. */
+export function decidirMedicion(si: boolean | null): void {
+  try {
+    if (si === null) window.localStorage.removeItem('domix_medicion');
+    else window.localStorage.setItem('domix_medicion', si ? 'si' : 'no');
+  } catch {
+    /* sin almacenamiento no se mide */
+  }
+  if (si) {
+    cargarMedidores();
+    trackPageView(window.location.pathname);
+  } else {
+    for (const c of ['_fbp', '_fbc', '_ga'])
+      document.cookie = `${c}=; Max-Age=0; path=/; domain=.${window.location.hostname}`;
+    sessionStorage.removeItem('domix_utm_attr');
+  }
+  window.dispatchEvent(new Event('domix-cookies'));
+}
+
+function cargarMedidores(): void {
+  if (!isMeasurementAllowed()) return;
+  if (runtimeConfig.gtm_id) injectGtm(runtimeConfig.gtm_id);
+  if (runtimeConfig.ga4_measurement_id) injectGa4(runtimeConfig.ga4_measurement_id);
+  if (runtimeConfig.meta_pixel_id) injectMetaPixel(runtimeConfig.meta_pixel_id);
+  getPersistedAttribution();
 }
 
 export function buildFbc(fbclid: string, timestampMs = Date.now()): string {
@@ -461,11 +498,7 @@ export function initDomixTracking(): void {
     tracking_activo: true,
   };
 
-  if (runtimeConfig.gtm_id) injectGtm(runtimeConfig.gtm_id);
-  if (runtimeConfig.ga4_measurement_id) injectGa4(runtimeConfig.ga4_measurement_id);
-  if (runtimeConfig.meta_pixel_id) injectMetaPixel(runtimeConfig.meta_pixel_id);
-
-  getPersistedAttribution();
+  cargarMedidores();
   attachGlobalListeners();
 
   // Sincronización dinámica con Supabase / API (sin reconstruir frontends al cargar Pixel/GTM/GA4)
@@ -479,11 +512,7 @@ export function initDomixTracking(): void {
         ga4_measurement_id: cfg.ga4_measurement_id || runtimeConfig.ga4_measurement_id,
         tracking_activo: cfg.tracking_activo !== false,
       };
-      if (runtimeConfig.tracking_activo) {
-        if (runtimeConfig.gtm_id) injectGtm(runtimeConfig.gtm_id);
-        if (runtimeConfig.ga4_measurement_id) injectGa4(runtimeConfig.ga4_measurement_id);
-        if (runtimeConfig.meta_pixel_id) injectMetaPixel(runtimeConfig.meta_pixel_id);
-      }
+      cargarMedidores();
     })
     .catch(() => undefined);
 }

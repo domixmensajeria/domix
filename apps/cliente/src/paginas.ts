@@ -20,7 +20,7 @@ export const PAGINAS: Record<string, PaginaSeo> = {
       'Escribe dónde recogemos y dónde entregamos, mira el precio antes de pedir y sigue la moto en el mapa hasta tu puerta.',
   },
   '/cali': {
-    titulo: 'Viajes Buenaventura a Cali puerta a puerta, $70.000 | Domix',
+    titulo: 'Viajes Buenaventura a Cali desde $60.000 | Domix',
     descripcion:
       'Reserva tu puesto en carro de placa blanca entre Buenaventura y Cali. Elige la silla, abona el 30% en línea y paga el resto al conductor.',
   },
@@ -38,6 +38,11 @@ export const PAGINAS: Record<string, PaginaSeo> = {
     titulo: 'Bodega y logística en Buenaventura para negocios | Domix',
     descripcion:
       'Guarda tu inventario desde $1.000 por unidad al mes y despacha a tus clientes en Buenaventura y Cali sin tener bodega propia.',
+  },
+  '/legal': {
+    titulo: 'Legal, privacidad y devoluciones | Domix',
+    descripcion:
+      'Términos, tratamiento de datos, devoluciones, cookies y cómo eliminar tus datos en Domix, explicado en palabras sencillas.',
   },
   '/terminos': {
     titulo: 'Términos y condiciones | Domix',

@@ -1,5 +1,7 @@
 import { type ComponentType, type LazyExoticComponent, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
+import { Arranque } from './Arranque';
+import { AvisoCookies } from './AvisoCookies';
 import { DomixFeedbackProvider } from './Feedback';
 import { PhoneViewport } from './PhoneViewport';
 import { trackPageView, initDomixTracking } from './telemetry';
@@ -20,11 +22,14 @@ export function ScreenRouter({
   const { pathname } = useLocation();
 
   useEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     initDomixTracking();
   }, []);
 
   useEffect(() => {
     trackPageView(pathname);
+    // Cada pantalla abre desde arriba, también si la anterior quedó a medio bajar.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
 
   const fallback = routes.find((r) => r.path === fallbackPath) ?? routes[0];
@@ -45,7 +50,7 @@ export function ScreenRouter({
 
   return (
     <DomixFeedbackProvider>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Arranque />}>
         <Routes>
           {routes.map(({ path, Component, layout }) => (
             <Route key={path} path={path} element={renderLayout(layout, Component)} />
@@ -55,6 +60,7 @@ export function ScreenRouter({
           ) : null}
         </Routes>
       </Suspense>
+      <AvisoCookies ruta={pathname} />
     </DomixFeedbackProvider>
   );
 }

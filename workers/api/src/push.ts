@@ -143,7 +143,7 @@ pushRoutes.post('/push/suscribir', async (c) => {
       profile_id?: string;
     } | null;
     if (d && d.ok !== false && d.profile_id) {
-      referencias.push('conductores:reparto');
+      referencias.push('conductores:reparto', `conductor:${d.profile_id}`);
     }
   }
   if (!referencias.length) return c.json({ ok: false, error: 'sin_referencias' }, 400);

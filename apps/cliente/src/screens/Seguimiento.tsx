@@ -9,7 +9,7 @@ import { iniciarPagoServicioWompi, wompiReconciliarTransaccion } from '@domix/ap
 import { copFormatter } from '@domix/core';
 import { MapaDomix, useDomixFeedback } from '@domix/ui';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Link as RouterLink, useParams } from 'react-router';
+import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 import {
   ArrowLeft,
   Bike,
@@ -23,9 +23,10 @@ import {
   Star,
   UserCheck,
 } from 'lucide-react';
-import { Barras } from '../lib/Barras';
-import { ESTADO_PEDIDO, pasoPedido, servicio } from '../lib/servicio';
+import { BarraFlotante } from '../lib/BarraFlotante';
+import { ESTADO_PEDIDO, movimiento, pasoPedido, servicio } from '../lib/servicio';
 import { VerificarCuenta } from '../lib/VerificarCuenta';
+import { Ajustes } from '../lib/Ajustes';
 import styles from './Seguimiento.module.css';
 
 interface Pedido {
@@ -63,7 +64,7 @@ function titulo(p: Pedido): { h: string; sub: string } {
     case 'pending_verification':
       return { h: 'Verifica tu celular', sub: 'Confirma el código para que despachemos tu pedido' };
     case 'requested':
-      return { h: 'Buscando domiciliario', sub: 'Te avisamos apenas alguien tome tu orden' };
+      return { h: 'Buscando domiciliario', sub: 'Te avisamos apenas alguien lo tome' };
     case 'assigned':
       return {
         h: p.eta_minutes ? `Recoge en ${p.eta_minutes} min` : 'Va a recoger',
@@ -90,6 +91,7 @@ const punto = (lat?: number | null, lon?: number | null) =>
 export function Seguimiento() {
   const { openModal, toast } = useDomixFeedback();
   const { code = '' } = useParams();
+  const navigate = useNavigate();
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [estado, setEstado] = useState<'cargando' | 'ok' | 'no_existe'>('cargando');
   const [linea, setLinea] = useState<Array<[number, number]> | null>(null);
@@ -223,6 +225,17 @@ export function Seguimiento() {
       minute: '2-digit',
     });
 
+  const irA = (parte: string) => () =>
+    navigate(`/seguimiento/${encodeURIComponent(code)}/${parte}`);
+  const accion =
+    pedido?.status === 'pending_payment'
+      ? { texto: 'Pagar ahora', onClick: () => void pagar() }
+      : pedido?.status === 'delivered'
+        ? { texto: 'Calificar', onClick: irA('entregado'), Icono: Star }
+        : hayRepartidor && enCurso
+          ? { texto: 'Escribirle', onClick: irA('chat'), Icono: MessageCircle }
+          : null;
+
   return (
     <div className={styles.marco}>
       <div className={styles.pantalla}>
@@ -244,6 +257,7 @@ export function Seguimiento() {
               <ArrowLeft size={20} aria-hidden="true" />
             </RouterLink>
             {enCurso ? <span className={styles.vivo}>En vivo</span> : null}
+            <Ajustes movil />
             <button
               type="button"
               onClick={() => void handleShare()}
@@ -263,6 +277,13 @@ export function Seguimiento() {
                 </span>
                 <small>{code}</small>
               </div>
+            ) : null}
+            {pedido ? (
+              <img
+                src={tipo.icono}
+                alt=""
+                className={`${styles.vehiculo} ${movimiento(pedido.service_type, enCurso) ?? ''}`}
+              />
             ) : null}
             <h1>{t.h}</h1>
             <p>
@@ -318,12 +339,6 @@ export function Seguimiento() {
 
           {enCurso ? <VerificarCuenta volver={`/seguimiento/${code}`} /> : null}
 
-          {pedido?.status === 'pending_payment' ? (
-            <button type="button" className={styles.calificar} onClick={() => void pagar()}>
-              Pagar ahora
-            </button>
-          ) : null}
-
           {pedido?.delivery_pin && enCurso && pedido.status !== 'pending_payment' ? (
             <section className={styles.pin}>
               <div>
@@ -332,15 +347,6 @@ export function Seguimiento() {
               </div>
               <strong>{pedido.delivery_pin}</strong>
             </section>
-          ) : null}
-
-          {pedido?.status === 'delivered' ? (
-            <RouterLink
-              to={`/seguimiento/${encodeURIComponent(code)}/entregado`}
-              className={styles.calificar}
-            >
-              <Star size={19} aria-hidden="true" /> Calificar esta entrega
-            </RouterLink>
           ) : null}
 
           {pedido ? (
@@ -385,11 +391,6 @@ export function Seguimiento() {
                 </div>
               </dl>
               {pedido.description ? <p>{pedido.description}</p> : null}
-              <div className={styles.corte} aria-hidden="true" />
-              <footer>
-                <Barras codigo={code} />
-                <span>{code}</span>
-              </footer>
             </article>
           ) : null}
 
@@ -400,6 +401,7 @@ export function Seguimiento() {
             </section>
           ) : null}
         </div>
+        <BarraFlotante enPagina={!hayRepartidor} {...(accion ? { accion } : {})} />
       </div>
     </div>
   );

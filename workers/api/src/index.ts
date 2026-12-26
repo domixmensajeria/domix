@@ -1,3 +1,5 @@
+import { rpcPublica } from './borde';
+import { caliRoutes } from './caliAvisos';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { edgeFunctionRoutes } from './edgeFunctions';
@@ -41,6 +43,8 @@ const corsMiddlewareFactory = (allowedOrigins: string | undefined) => {
     credentials: true,
     allowHeaders: CORS_ALLOW_HEADERS,
     exposeHeaders: CORS_EXPOSE_HEADERS,
+    // El navegador pregunta el permiso una vez al día y no antes de cada consulta.
+    maxAge: 86400,
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
   });
 };
@@ -132,8 +136,8 @@ app.get('/api/openapi.json', (c) =>
 
 // Límites por IP (mejor esfuerzo) en rutas públicas que consumen terceros o disparan envíos.
 app.use('/api/push/*', rateLimit('push', 30));
-app.use('/api/geocode', rateLimit('geocode', 40));
-app.use('/api/geocode/*', rateLimit('geocode', 40));
+app.use('/api/geocode', rateLimit('geocode', 150));
+app.use('/api/geocode/*', rateLimit('reverso', 40));
 app.use('/api/ruta', rateLimit('ruta', 40));
 app.use('/api/tiles/*', rateLimit('tiles', 900));
 app.use('/api/capi/evento', rateLimit('capi', 60));
@@ -149,6 +153,7 @@ app.use('/api/mandado/*', rateLimit('mandado', 60));
 app.use('/functions/v1/*', rateLimit('functions', 60));
 
 app.route('/api', geoRoutes);
+app.route('/api', caliRoutes);
 app.route('/api', integrationRoutes);
 app.route('/api', notificationRoutes);
 app.route('/', emailSequenceRoutes);
@@ -216,7 +221,10 @@ for (const path of [
   '/graphql/*',
   '/functions/*',
 ]) {
-  app.all(path, (c) => proxyToSupabase(c.req.raw, c.env));
+  app.all(path, async (c) => {
+    const pasar = (r: Request) => proxyToSupabase(r, c.env);
+    return (await rpcPublica(c.req.raw, c.executionCtx, pasar)) ?? pasar(c.req.raw);
+  });
 }
 
 export default {

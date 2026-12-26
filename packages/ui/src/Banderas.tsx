@@ -11,7 +11,15 @@ const franjasH = (colores: string[], pesos?: number[]) => {
   });
 };
 const franjasV = (colores: string[]) =>
-  colores.map((c, i) => <rect key={i} x={(i * 30) / colores.length} width={30 / colores.length + 0.05} height="20" fill={c} />);
+  colores.map((c, i) => (
+    <rect
+      key={i}
+      x={(i * 30) / colores.length}
+      width={30 / colores.length + 0.05}
+      height="20"
+      fill={c}
+    />
+  ));
 
 /* Banderas dibujadas: Windows no muestra los emojis de bandera. */
 const DIBUJOS: Record<string, ReactNode> = {
@@ -47,7 +55,13 @@ const DIBUJOS: Record<string, ReactNode> = {
   VE: (
     <>
       {franjasH(['#ffcc00', '#00247d', '#cf142b'])}
-      <path d="M9 11.5Q15 7 21 11.5" stroke="#fff" strokeWidth="1.2" strokeDasharray="1 1.4" fill="none" />
+      <path
+        d="M9 11.5Q15 7 21 11.5"
+        stroke="#fff"
+        strokeWidth="1.2"
+        strokeDasharray="1 1.4"
+        fill="none"
+      />
     </>
   ),
   PE: franjasV(['#d91023', '#fff', '#d91023']),
@@ -88,7 +102,13 @@ const DIBUJOS: Record<string, ReactNode> = {
 
 export function Bandera({ pais }: { pais: string }) {
   return (
-    <svg viewBox="0 0 30 20" width="24" height="16" aria-hidden="true" style={{ flexShrink: 0, borderRadius: 3, boxShadow: '0 0 0 1px rgba(0,0,0,.12)' }}>
+    <svg
+      viewBox="0 0 30 20"
+      width="24"
+      height="16"
+      aria-hidden="true"
+      style={{ flexShrink: 0, borderRadius: 3, boxShadow: '0 0 0 1px rgba(0,0,0,.12)' }}
+    >
       {DIBUJOS[pais]}
     </svg>
   );

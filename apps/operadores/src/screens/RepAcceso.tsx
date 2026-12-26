@@ -21,7 +21,8 @@ export function RepAcceso() {
     <AccesoDividido
       area="Repartidores y conductores"
       titular="Tu moto, tu carro, tu ingreso"
-      imagen="/acceso.webp"
+      imagen="/video/conductor.webp"
+      video="/video/conductor.mp4"
       logo={domix_logo_blanco}
       aviso="Tienes un servicio nuevo"
       onEntrar={async (usuario, clave) => {

@@ -26,7 +26,7 @@ const PUBLICOS = [
       'Domicilios y mandados con precio claro antes de confirmar',
       'Viajes a Cali: 30% online, 70% al subir y monitoreo en vivo',
       'Seguimiento desde nuestra torre de control y PIN de entrega',
-      'Instálala como app PWA en tu celular o computador',
+      'Abre en cualquier celular o computador, sin descargar nada',
     ],
     accion: 'Abrir la app',
     href: appUrl('cliente', '/'),
@@ -38,7 +38,7 @@ const PUBLICOS = [
     icono: img_c26a806b,
     puntos: [
       'Moto: te quedas con el 60% de cada servicio',
-      'Placa blanca: 90% para ti ($63.000 limpios por pasajero B/tura ⇄ Cali)',
+      'Placa blanca: 90% para ti (entre $54.000 y $67.500 por pasajero B/tura ⇄ Cali)',
       'Acceso al panel tras verificar WhatsApp con checklist de documentos',
       'Avisos de servicios nuevos y pagos cada 48 horas',
     ],

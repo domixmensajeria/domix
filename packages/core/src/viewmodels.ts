@@ -85,7 +85,7 @@ export function buildUrbanOrderViewModel(
   for (const k of URBAN_KEYS) {
     const on = state.svc === k;
     o[`s_${k}`] = on;
-    o[`b_${k}`] = on ? '#0E2238' : 'transparent';
+    o[`b_${k}`] = on ? 'var(--dx-tinta, #111112)' : 'transparent';
     o[`g_${k}`] = on ? '#FFFFFF' : '#F7F5F1';
     o[`p_${k}`] = () => setState({ svc: k });
   }
@@ -93,8 +93,8 @@ export function buildUrbanOrderViewModel(
   for (const k of PAYMENT_KEYS) {
     const on = state.pago === k;
     o[`m_${k}`] = on;
-    o[`mb_${k}`] = on ? '#0E2238' : 'transparent';
-    o[`mr_${k}`] = on ? '6px solid #0E2238' : '1.5px solid #C9C2B5';
+    o[`mb_${k}`] = on ? 'var(--dx-tinta, #111112)' : 'transparent';
+    o[`mr_${k}`] = on ? '6px solid var(--dx-tinta, #111112)' : '1.5px solid #C9C2B5';
     o[`mp_${k}`] = () => setState({ pago: k });
   }
 
@@ -104,14 +104,14 @@ export function buildUrbanOrderViewModel(
     d,
     h: `${h}px`,
     on: state.tam === i,
-    b: state.tam === i ? '#0E2238' : 'transparent',
+    b: state.tam === i ? 'var(--dx-tinta, #111112)' : 'transparent',
     p: () => setState({ tam: i }),
   }));
   o.ques = CATEGORIES.map((n, i) => ({
     n,
     on: state.que === i,
-    bg: state.que === i ? '#0E2238' : '#FFFFFF',
-    fg: state.que === i ? '#FFFFFF' : '#0E2238',
+    bg: state.que === i ? 'var(--dx-boton, #111112)' : 'var(--dx-sup, #FFFFFF)',
+    fg: state.que === i ? 'var(--dx-boton-texto, #FFFFFF)' : 'var(--dx-tinta, #111112)',
     p: () => setState({ que: i }),
   }));
 

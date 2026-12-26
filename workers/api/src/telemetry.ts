@@ -1,3 +1,4 @@
+import { conBorde } from './borde';
 import { normTel } from '@domix/core';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -277,8 +278,9 @@ export async function dispatchServerConversion(
 export const telemetryRoutes = new Hono<{ Bindings: Env }>();
 
 telemetryRoutes.get('/tracking/config', async (c) => {
-  const cfg = await resolvePublicTrackingConfig(c.env);
-  return c.json({ ok: true, ...cfg });
+  return conBorde('tracking-config', { fresco: 300, limite: 86400 }, c.executionCtx, async () =>
+    c.json({ ok: true, ...(await resolvePublicTrackingConfig(c.env)) }),
+  );
 });
 
 telemetryRoutes.post('/tracking/config', async (c) => {

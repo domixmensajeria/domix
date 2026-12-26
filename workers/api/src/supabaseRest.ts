@@ -249,8 +249,7 @@ export function renderDomixEmail(opts: {
   heroImageUrl?: string;
   highlight?: { label: string; value: string };
 }): string {
-  const heroImg =
-    opts.heroImageUrl ?? 'https://domixmensajeria.com/og-v2.jpg';
+  const heroImg = opts.heroImageUrl ?? 'https://domixmensajeria.com/og-v2.jpg';
   const highlightHtml = opts.highlight
     ? `<div style="margin:22px 0;padding:18px 20px;background:#F7F5F1;border-radius:16px;border:1px solid rgba(14,34,56,0.08);text-align:center">
         <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#616E80">${escapeHtml(opts.highlight.label)}</div>

@@ -1,0 +1,116 @@
+.escena {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  background:
+    radial-gradient(60% 70% at 18% 60%, rgba(169, 209, 95, 0.2), transparent 70%),
+    radial-gradient(60% 70% at 88% 45%, rgba(168, 200, 140, 0.24), transparent 70%), var(--dx-fondo);
+}
+:global([data-tema='noche']) .escena {
+  background:
+    radial-gradient(50% 60% at 15% 60%, rgba(124, 194, 67, 0.1), transparent 70%),
+    radial-gradient(50% 60% at 90% 45%, rgba(124, 194, 67, 0.07), transparent 70%), var(--dx-fondo);
+}
+/* Los botones de arriba siempre se leen, aunque pase el carro blanco por debajo. */
+.escena::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 104px;
+  background: linear-gradient(var(--dx-fondo) 38%, transparent);
+  pointer-events: none;
+}
+@media (min-width: 768px) and (min-height: 500px) {
+  .escena::before {
+    display: none;
+  }
+}
+.escena::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: 64px;
+  background: linear-gradient(transparent, var(--dx-fondo));
+  pointer-events: none;
+}
+.camara {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transition:
+    width 0.95s cubic-bezier(0.65, 0, 0.15, 1),
+    transform 0.95s cubic-bezier(0.65, 0, 0.15, 1);
+  animation: llega 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* Vía: solo cuando el carro va acostado (computador y pago). */
+.via {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.via i {
+  position: absolute;
+  top: 50%;
+  left: -120px;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--dx-tinta) 0 54px, transparent 54px 120px);
+  opacity: 0.13;
+  animation: rueda 1.5s linear infinite;
+}
+.escena[data-toma='pago'] .via {
+  opacity: 1;
+}
+@media (min-width: 768px) and (min-height: 500px) {
+  .escena[data-toma='salida'] .via {
+    opacity: 1;
+  }
+}
+.carga {
+  position: absolute;
+  left: 27%;
+  right: 27%;
+  top: 72.5%;
+  height: 11%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 1.4cqw;
+}
+.carga svg {
+  width: 9.4cqw;
+  height: 9.4cqw;
+  animation: cae 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes rueda {
+  to {
+    transform: translateX(120px);
+  }
+}
+@keyframes llega {
+  from {
+    opacity: 0;
+    margin-top: 60px;
+  }
+}
+@keyframes cae {
+  from {
+    opacity: 0;
+    transform: translateY(-40px) scale(1.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camara,
+  .carga svg,
+  .via i {
+    animation: none;
+    transition: none;
+  }
+}

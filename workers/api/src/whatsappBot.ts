@@ -1,3 +1,4 @@
+import { dbRpc } from './supabaseRest';
 import { tokenMeta } from './supabaseRest';
 import { DEFAULT_WHATSAPP_PHONE_NUMBER_ID, META_GRAPH_VERSION } from './whatsappTemplates';
 
@@ -106,7 +107,20 @@ export async function sendWhatsAppConditionalReply(
 
   let replyText: string;
   let imageUrl: string;
-  if (id === 'WA_DOMICILIO' || /\b(domicilio|domi|comida|moto)\b/.test(t)) {
+  if (/^(baja|stop|darme de baja|no m[aá]s mensajes)[.!]?$/.test(t)) {
+    await dbRpc(env, 'datos_autorizar', {
+      p: {
+        telefono: toWaId,
+        tipo: 'promociones',
+        version: 'whatsapp',
+        origen: 'whatsapp',
+        acepta: false,
+      },
+    });
+    imageUrl = 'https://domixmensajeria.com/og-v2.jpg';
+    replyText =
+      'Listo. No te enviaremos más promociones.\n\nLos avisos de tus pedidos y tiquetes siguen llegando mientras uses Domix.';
+  } else if (id === 'WA_DOMICILIO' || /\b(domicilio|domi|comida|moto)\b/.test(t)) {
     imageUrl = 'https://domixmensajeria.com/banners/banner-domicilios.jpg';
     replyText =
       '🛵💨 *Domicilios rápidos en Buenaventura*\n\nCon seguimiento GPS en vivo y *Puntos Domix*.\n👉 Pídelo en 1 minuto:\nhttps://domixmensajeria.com/pedir?tipo=domicilio';

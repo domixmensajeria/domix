@@ -32,11 +32,18 @@ export interface PedidoDraft extends UrbanOrderState {
   dropoffText: string;
   pickup: PuntoPedido | null;
   dropoff: PuntoPedido | null;
+  /** Paradas del camino (hasta dos). `null` = la caja está abierta y falta elegir. */
+  paradas: Array<PuntoPedido | null>;
+  paradasTexto: string[];
   ruta: RutaPedido | null;
   waitMinutes: number;
   receiverName: string;
   receiverPhone: string;
   notes: string;
+  /** Qué hay que hacer o llevar, en palabras de la persona. Obligatorio. */
+  necesita: string;
+  /** En un mandado con compra: cuánto cuesta más o menos lo que hay que comprar. */
+  compra: number;
   /** Resumen del último pedido confirmado (lo muestra PagoListo). */
   ultimo: { codigo: string; total: number; metodo: string; etaMin: number; id: string } | null;
 }
@@ -47,15 +54,19 @@ export const DRAFT_VACIO: PedidoDraft = {
   dropoffText: '',
   pickup: null,
   dropoff: null,
+  paradas: [],
+  paradasTexto: [],
   ruta: null,
   waitMinutes: 15,
   receiverName: '',
   receiverPhone: '',
   notes: '',
+  necesita: '',
+  compra: 0,
   ultimo: null,
 };
 
-const KEY = 'domix_pedido_draft_v1';
+const KEY = 'domix_pedido_draft_v2';
 
 function leer(): PedidoDraft {
   if (typeof window === 'undefined') return DRAFT_VACIO;
@@ -113,34 +124,48 @@ export interface CotizacionPedido {
   desglose: Record<string, unknown>;
 }
 
+/** Cada parada suma espera y maniobra. */
+export const PRECIO_PARADA = 2000;
+export const paradasListas = (d: PedidoDraft) =>
+  d.paradas.filter((p): p is PuntoPedido => p !== null);
+
 /** Cotización real: km de la ruta calculada, hora real (recargo nocturno) y fórmula oficial. */
 export function cotizarDraft(d: PedidoDraft, ahora: Date = new Date()): CotizacionPedido {
   const km = d.ruta?.km ?? 0;
+  const lugares = paradasListas(d);
+  const extra = lugares.length * PRECIO_PARADA;
+  const paradas = lugares.length ? { paradas: lugares, valor_paradas: extra } : {};
   const serviceType = d.svc as ServiceType;
   if (d.svc === 'mandado') {
     const m = cotizarMandado({ distanceKm: km, waitMinutes: d.waitMinutes });
     const turbo = d.turbo ? DEFAULT_RULES.turboFee : 0;
-    const total = totalConOferta(m.total + turbo, d.oferta);
+    const total = totalConOferta(m.total + turbo + extra, d.oferta);
     const base = quote({ distanceKm: km, serviceType, turbo: d.turbo, now: ahora });
     return {
       listo: Boolean(d.ruta),
       km,
-      etaMin: base.etaMinutes,
+      etaMin: base.etaMinutes + lugares.length * 5,
       total,
       mandado: m,
       serviceType,
-      desglose: { ...m, turbo, oferta: d.oferta },
+      desglose: {
+        ...m,
+        turbo,
+        oferta: d.oferta,
+        ...paradas,
+        ...(d.compra > 0 ? { compra_estimada: d.compra } : {}),
+      },
     };
   }
   const q = quote({ distanceKm: km, serviceType, turbo: d.turbo, now: ahora });
   return {
     listo: Boolean(d.ruta),
     km,
-    etaMin: q.etaMinutes,
-    total: totalConOferta(q.total, d.oferta),
+    etaMin: q.etaMinutes + lugares.length * 5,
+    total: totalConOferta(q.total + extra, d.oferta),
     mandado: null,
     serviceType,
-    desglose: { ...q, oferta: d.oferta },
+    desglose: { ...q, oferta: d.oferta, ...paradas },
   };
 }
 

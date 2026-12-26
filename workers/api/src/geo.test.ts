@@ -37,7 +37,7 @@ describe('geocodificador', () => {
         );
       }),
     );
-    const res = await get('/api/geocode?q=terminal');
+    const res = await get('/api/geocode?q=ferreteria zzq');
     const body = (await res.json()) as {
       features: Array<{ geometry: { coordinates: number[] }; properties: { label: string } }>;
     };
@@ -47,7 +47,10 @@ describe('geocodificador', () => {
   });
 
   it('responde 200 con lista vacía (no 502) si ningún proveedor responde', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 500 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('x', { status: 500 })),
+    );
     const res = await get('/api/geocode?q=zzzz');
     expect(res.status).toBe(200);
     expect(((await res.json()) as { features: unknown[] }).features).toEqual([]);
@@ -56,7 +59,10 @@ describe('geocodificador', () => {
 
 describe('ruta', () => {
   it('estima en línea recta × 1.3 si el ruteador falla', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 429 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('x', { status: 429 })),
+    );
     const res = await get('/api/ruta?a=3.8801,-77.0267&b=3.8900,-77.0100');
     const body = (await res.json()) as {
       aproximada?: boolean;
@@ -69,11 +75,27 @@ describe('ruta', () => {
   });
 });
 
+describe('ruta con parada', () => {
+  it('pasa por la parada y suma los dos tramos', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('x', { status: 429 })),
+    );
+    const res = await get('/api/ruta?a=3.8801,-77.0267&b=3.8900,-77.0100&v=3.8750,-77.0000');
+    const body = (await res.json()) as { routes: Array<{ geometry: { coordinates: number[][] } }> };
+    expect(body.routes[0]?.geometry.coordinates).toHaveLength(3);
+    expect((await get('/api/ruta?a=3.8801,-77.0267&b=3.8900,-77.0100&v=40,3')).status).toBe(400);
+  });
+});
+
 describe('límite de uso', () => {
   it('devuelve 429 al superar el máximo por IP, sin afectar a otra IP', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200 })),
+    );
     let last = 200;
-    for (let i = 0; i < 45; i++) last = (await get(`/api/geocode?q=ab${i}`)).status;
+    for (let i = 0; i < 155; i++) last = (await get(`/api/geocode?q=ab${i}`)).status;
     expect(last).toBe(429);
     expect((await get('/api/geocode?q=otro', '9.9.9.9')).status).toBe(200);
   });

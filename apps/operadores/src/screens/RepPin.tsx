@@ -1,5 +1,5 @@
 import { copFormatter } from '@domix/core/format';
-import { useDomixFeedback } from '@domix/ui';
+import { sonar, useDomixFeedback } from '@domix/ui';
 import { Delete } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -33,6 +33,7 @@ export function RepPin() {
       setPin('');
       return;
     }
+    sonar('llegada');
     setHecho(aTuFavor(activo, pct));
   };
 

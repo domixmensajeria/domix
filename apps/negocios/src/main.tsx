@@ -1,12 +1,16 @@
 import '@domix/ui/global.css';
+import { montarCon } from '@domix/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { screenRoutes } from './screen-routes';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root no encontrado');
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+montarCon(screenRoutes, location.pathname, () =>
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );

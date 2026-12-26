@@ -1,90 +1,63 @@
-/* Una sola fila de 4 tarjetas blancas con look & feel inicial en móvil, tablet, laptop y desktop. */
 .fila {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
-
 .item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  text-align: center;
   text-decoration: none;
-  color: #0e2238;
-  transition: transform 0.18s ease;
+  color: var(--dx-tinta);
 }
-
-.item:hover {
-  transform: translateY(-2px);
-}
-
 .icono {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  max-height: 82px;
-  border-radius: 22px;
-  background: #ffffff;
+  position: relative;
   display: grid;
   place-items: center;
-  padding: 8px;
+  width: 100%;
+  max-width: 84px;
+  aspect-ratio: 1;
   box-sizing: border-box;
+  margin-bottom: 8px;
+  padding: 13%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 22%, var(--dx-sup) 30%, var(--tono));
   box-shadow:
-    0 0 0 1px rgba(14, 34, 56, 0.05),
-    0 1px 2px rgba(14, 34, 56, 0.04),
-    0 10px 24px -12px rgba(14, 34, 56, 0.14);
-  transition: box-shadow 0.18s ease;
+    inset 0 0 0 1px var(--dx-canto),
+    0 0 0 1px rgba(11, 11, 12, 0.05),
+    0 14px 24px -16px rgba(11, 11, 12, 0.45);
 }
-
-.item:hover .icono {
-  box-shadow:
-    0 0 0 1px rgba(14, 34, 56, 0.08),
-    0 4px 10px rgba(14, 34, 56, 0.08),
-    0 14px 28px -12px rgba(14, 34, 56, 0.18);
+.item:nth-child(1) {
+  --tono: var(--dx-crema);
 }
-
-.icono img {
-  width: 68px;
-  height: 68px;
-  max-width: 100%;
-  max-height: 100%;
+.item:nth-child(2) {
+  --tono: var(--dx-verde);
+}
+.item:nth-child(3) {
+  --tono: var(--dx-cielo);
+}
+.item:nth-child(4) {
+  --tono: var(--dx-rosa);
+}
+.icono > img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
-
+.item:active .icono {
+  transform: scale(0.94);
+}
 .item b {
-  font-size: 13px;
-  line-height: 1.2;
+  font-size: 12.5px;
   font-weight: 600;
-  text-align: center;
-  letter-spacing: -0.01em;
-  color: #0e2238;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
-
 .precio {
-  font-size: 12px;
-  line-height: 1.15;
-  font-weight: 500;
-  color: #616e80;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--dx-suave);
   font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.ancha {
-  gap: 12px;
-}
-
-.ancha .icono {
-  max-height: 96px;
-  border-radius: 22px;
-  padding: 10px;
-}
-
-.ancha .icono img {
-  width: 66px;
-  height: 66px;
-}
-
-.ancha .item b {
-  font-size: 13px;
 }

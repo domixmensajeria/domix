@@ -1,31 +1,46 @@
-.publicar {
-  margin-top: 12px;
-  max-width: 340px;
-}
 .viaje {
   gap: 20px;
 }
 .escena {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 .escena header {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
 }
-.carro {
-  height: min(56dvh, 480px);
-  background: radial-gradient(52% 50% at 50% 50%, rgba(124, 194, 67, 0.16), transparent);
+.escena header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
 .leyenda {
   text-align: center;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 600;
 }
-.qr {
-  width: 60px;
-  height: 60px;
+.carga {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  text-decoration: none;
+}
+.carga > svg:first-child {
+  color: var(--dx-boton);
+}
+.carga span {
+  flex: 1;
+}
+.carga b,
+.carga small {
+  display: block;
+}
+.carga small {
+  font-size: 13px;
+  color: var(--dx-suave);
 }
 @media (min-width: 960px) {
   .viaje {
@@ -38,8 +53,16 @@
     position: sticky;
     top: 44px;
   }
-  .carro {
-    height: calc(100dvh - 340px);
-    min-height: 360px;
-  }
+}
+
+.precio {
+  align-self: center;
+  width: fit-content;
+  margin: 8px auto 0;
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: var(--dx-sup);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }

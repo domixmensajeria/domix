@@ -3,7 +3,7 @@ import { copFormatter } from '@domix/core';
 import { MapaDomix, useDomixFeedback } from '@domix/ui';
 import { useMemo } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Banknote, BusFront, ChevronRight, LayoutDashboard, Plus } from 'lucide-react';
+import { Banknote, BusFront, ChevronRight, LayoutDashboard, Plus, ShieldCheck } from 'lucide-react';
 import {
   img_25ed5b68,
   img_48eacd18,
@@ -215,6 +215,15 @@ export function AdminInicio() {
                       style={{ flexShrink: '0' }}
                     />
                     <span className={styles.s9}>Pagos y 48 h</span>
+                  </RouterLink>
+                  <RouterLink to="/datos" className={styles.s10}>
+                    <ShieldCheck
+                      size={18}
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                      style={{ flexShrink: '0' }}
+                    />
+                    <span className={styles.s9}>Datos personales</span>
                   </RouterLink>
                   <RouterLink to="/despacho" className={styles.s10}>
                     <svg

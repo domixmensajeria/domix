@@ -1,18 +1,10 @@
 import { misViajes, suscribirPush, trackServiceRequest } from '@domix/api';
-import {
-  ico_distribucion,
-  ico_domicilios,
-  ico_envios,
-  ico_mandados,
-  ico_viajes,
-} from '@domix/assets';
-import { useDomixFeedback } from '@domix/ui';
+import { sonar, type Sonido } from '@domix/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Link } from 'react-router';
-import { Bell, ChevronRight } from 'lucide-react';
-import { leerTicketCali } from './cali';
+import { Bell } from 'lucide-react';
+import { caliTicket } from '@domix/api/rpcs';
+import { guardarTicketCali, leerTicketCali, ticketVigente, type TicketCali } from './cali';
 import { useClientSession } from './ClientSessionProvider';
-import styles from './pedidoActivo.module.css';
 
 const CLAVE = 'domix_pedido_activo';
 
@@ -27,30 +19,6 @@ const TEXTO: Record<string, [string, string, number]> = {
   delivered: ['Entregado', '¡Pedido entregado!', 3],
   cancelled: ['Cancelado', 'Pedido cancelado', 0],
 };
-
-const SERVICIO_LABEL: Record<string, string> = {
-  domicilio: 'Domicilio',
-  mandado: 'Mandado',
-  cali: 'Viaje a Cali',
-  encomienda_cali: 'Encomienda',
-  distribucion_masiva: 'Distribución',
-};
-
-function vehiculoDe(tipo?: string | null): string {
-  switch (tipo) {
-    case 'cali':
-    case 'placa_blanca':
-      return ico_viajes;
-    case 'encomienda_cali':
-      return ico_envios;
-    case 'distribucion_masiva':
-      return ico_distribucion;
-    case 'mandado':
-      return ico_mandados;
-    default:
-      return ico_domicilios;
-  }
-}
 
 interface Activo {
   codigo: string;
@@ -71,9 +39,23 @@ const suscribir = (f: () => void) => {
   return () => void oyentes.delete(f);
 };
 
+const LOCALES = 'domix_pedidos_locales';
+/** Códigos pedidos desde este celular (los últimos seis). */
+export const pedidosLocales = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(LOCALES) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+};
+
 export const recordarPedido = (codigo: string) => {
   try {
     localStorage.setItem(CLAVE, codigo);
+    localStorage.setItem(
+      LOCALES,
+      JSON.stringify([codigo, ...pedidosLocales().filter((c) => c !== codigo)].slice(0, 6)),
+    );
   } catch {
     /* sin almacenamiento */
   }
@@ -92,9 +74,50 @@ async function avisar(a: Activo) {
   else new Notification(titulo, opciones);
 }
 
+const SUENA: Record<string, Sonido> = {
+  requested: 'listo',
+  assigned: 'aviso',
+  picked_up: 'camino',
+  in_progress: 'camino',
+  delivered: 'llegada',
+  cancelled: 'aviso',
+};
+
+/** Sigue el viaje a Cali comprado en este celular: confirmado, a bordo, en ruta y llegada. */
+function useVigilarViaje() {
+  useEffect(() => {
+    let antes: string | null = null;
+    const revisar = async () => {
+      const t = leerTicketCali();
+      const celular = localStorage.getItem('domix_cliente_phone');
+      if (!t || !celular || !ticketVigente() || document.hidden) return;
+      const { data } = await caliTicket(t.codigo, celular);
+      const r = data as Partial<TicketCali> | null;
+      if (!r?.codigo) return;
+      const ahora = `${r.estado}|${r.estado_salida}`;
+      if (antes && antes !== ahora) {
+        sonar(
+          r.estado_salida === 'completada'
+            ? 'llegada'
+            : r.estado === 'abordado' || r.estado_salida === 'en_ruta'
+              ? 'camino'
+              : 'listo',
+        );
+        window.dispatchEvent(new CustomEvent('domix-ticket', { detail: r }));
+      }
+      antes = ahora;
+      guardarTicketCali({ ...t, ...r } as TicketCali);
+    };
+    void revisar();
+    const i = window.setInterval(() => void revisar(), 20000);
+    return () => window.clearInterval(i);
+  }, []);
+}
+
 /** Sigue el pedido abierto desde cualquier pantalla y avisa en cada cambio de estado. */
 export function VigilarPedido() {
   const { phone, deviceToken, verified } = useClientSession();
+  useVigilarViaje();
   useEffect(() => {
     let vivo = true;
     let timer: number | undefined;
@@ -136,7 +159,10 @@ export function VigilarPedido() {
             servicio: f.service_type ?? null,
           };
           const cerrado = f.status === 'delivered' || f.status === 'cancelled';
-          if (!suscritas && anterior && anterior !== `${codigo}:${f.status}`) void avisar(a);
+          if (anterior && anterior !== `${codigo}:${f.status}`) {
+            sonar(SUENA[f.status] ?? 'aviso');
+            if (!suscritas) void avisar(a);
+          }
           anterior = `${codigo}:${f.status}`;
           if (cerrado) localStorage.removeItem(CLAVE);
           publicar(cerrado ? null : a);
@@ -183,72 +209,7 @@ export function ActivarAvisos({
   );
 }
 
-/** Tarjeta premium del pedido en curso con vehículo animado y etapas claras. */
-export function PedidoActivo() {
-  const a = useSyncExternalStore(suscribir, () => actual);
-  const { toast } = useDomixFeedback();
-  const [permiso, setPermiso] = useState(() =>
-    'Notification' in window ? Notification.permission : 'denied',
-  );
-  if (!a) return null;
-
-  const [badge, tituloBase, paso] = TEXTO[a.estado] ?? ['En curso', 'Tu pedido', 0];
-  const headline =
-    a.minutos && (a.estado === 'in_progress' || a.estado === 'picked_up' || a.estado === 'assigned')
-      ? `Llega en ${a.minutos} min`
-      : tituloBase;
-  const etiqueta = SERVICIO_LABEL[a.servicio ?? ''] ?? 'Pedido';
-  const subtitulo = a.destino ? `${etiqueta} a ${a.destino}` : `${etiqueta} · ${a.codigo}`;
-  const moviendo =
-    a.estado === 'assigned' || a.estado === 'picked_up' || a.estado === 'in_progress';
-  const progreso = `${Math.min(3, Math.max(0, paso)) * 33.333}%`;
-
-  return (
-    <div className={styles.tarjeta}>
-      <Link to={`/seguimiento/${encodeURIComponent(a.codigo)}`} className={styles.contenido}>
-        <div className={styles.izq}>
-          <span className={styles.badge}>{badge}</span>
-          <b className={styles.titulo}>{headline}</b>
-          <span className={styles.sub}>{subtitulo}</span>
-
-          <div className={styles.stepper} aria-hidden="true">
-            <span className={styles.lineaFondo} />
-            <span className={styles.lineaActiva} style={{ width: progreso }} />
-            {[0, 1, 2, 3].map((i) => (
-              <i key={i} className={styles.punto} data-on={i <= paso} data-actual={i === paso} />
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.der}>
-          <img
-            src={vehiculoDe(a.servicio)}
-            alt=""
-            className={moviendo ? `${styles.vehiculo} ${styles.enMovimiento}` : styles.vehiculo}
-          />
-          <span className={styles.flecha} aria-hidden="true">
-            <ChevronRight size={16} />
-          </span>
-        </div>
-      </Link>
-
-      {permiso === 'default' ? (
-        <button
-          type="button"
-          className={styles.avisoBtn}
-          onClick={() =>
-            void Notification.requestPermission().then((p) => {
-              setPermiso(p);
-              if (p === 'granted') {
-                void suscribirPush([a.codigo]);
-                toast('Te avisaremos cuando tu domiciliario vaya en camino.', 'success');
-              }
-            })
-          }
-        >
-          <Bell size={14} aria-hidden="true" /> Activar avisos en vivo
-        </button>
-      ) : null}
-    </div>
-  );
+/** Hay un pedido abierto o un viaje a Cali por hacer: enciende el punto de Actividad. */
+export function useHayActivo(): boolean {
+  return useSyncExternalStore(suscribir, () => Boolean(actual) || ticketVigente());
 }

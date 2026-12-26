@@ -2,7 +2,7 @@
   max-width: 1240px;
   margin: 0 auto;
   padding: 16px 28px 132px;
-  color: #0e2238;
+  color: var(--dx-tinta);
   font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -20,11 +20,11 @@
   min-height: max(560px, calc(100svh - 180px));
   border-radius: 30px;
   overflow: hidden;
-  border: 1px solid rgba(14, 34, 56, 0.07);
+  border: 1px solid rgba(11, 11, 12, 0.07);
   box-shadow:
-    0 2px 6px rgba(14, 34, 56, 0.04),
-    0 30px 60px -28px rgba(14, 34, 56, 0.28);
-  background: #e9eef3;
+    0 2px 6px rgba(11, 11, 12, 0.04),
+    0 30px 60px -28px rgba(11, 11, 12, 0.28);
+  background: var(--dx-cielo);
 }
 
 .mapaInfo {
@@ -37,9 +37,9 @@
   gap: 20px;
   padding: 12px 18px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--dx-vidrio);
   backdrop-filter: blur(10px);
-  box-shadow: 0 12px 26px -14px rgba(14, 34, 56, 0.3);
+  box-shadow: 0 12px 26px -14px rgba(11, 11, 12, 0.3);
 }
 
 .mapaInfo div {
@@ -51,13 +51,13 @@
 .mapaInfo span {
   font-size: 11px;
   font-weight: 600;
-  color: #616e80;
+  color: var(--dx-suave);
 }
 
 .mapaInfo b {
   font-size: 15px;
   font-weight: 800;
-  color: #0e2238;
+  color: var(--dx-tinta);
   font-variant-numeric: tabular-nums;
 }
 
@@ -74,7 +74,7 @@
   line-height: 1.06;
   letter-spacing: -0.03em;
   font-weight: 800;
-  color: #0e2238;
+  color: var(--dx-tinta);
 }
 
 .rutasCard {
@@ -83,11 +83,11 @@
   gap: 12px;
   padding: 14px 16px;
   border-radius: 22px;
-  background: #ffffff;
-  border: 1px solid rgba(14, 34, 56, 0.06);
+  background: var(--dx-sup);
+  border: 1px solid rgba(11, 11, 12, 0.06);
   box-shadow:
-    0 1px 2px rgba(14, 34, 56, 0.04),
-    0 12px 28px -16px rgba(14, 34, 56, 0.16);
+    0 1px 2px rgba(11, 11, 12, 0.04),
+    0 12px 28px -16px rgba(11, 11, 12, 0.16);
 }
 
 .rutasLineas {
@@ -102,14 +102,14 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  border: 2.5px solid #0e2238;
-  background: #fff;
+  border: 2.5px solid var(--dx-tinta);
+  background: var(--dx-sup);
 }
 
 .lineaPunteada {
   width: 2px;
   height: 28px;
-  border-left: 2px dotted rgba(14, 34, 56, 0.25);
+  border-left: 2px dotted rgba(11, 11, 12, 0.25);
 }
 
 .puntoDestino {
@@ -136,7 +136,7 @@
 .campo span {
   font-size: 11px;
   font-weight: 600;
-  color: #616e80;
+  color: var(--dx-suave);
 }
 
 .campo input {
@@ -146,18 +146,18 @@
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
-  color: #0e2238;
+  color: var(--dx-tinta);
   padding: 0;
 }
 
 .campo input::placeholder {
-  color: #94a3b8;
+  color: var(--dx-suave);
   font-weight: 500;
 }
 
 .divisor {
   height: 1px;
-  background: rgba(14, 34, 56, 0.08);
+  background: rgba(11, 11, 12, 0.08);
 }
 
 .swap {
@@ -166,8 +166,8 @@
   flex: 0 0 38px;
   border-radius: 50%;
   border: 0;
-  background: #f3f4f6;
-  color: #0e2238;
+  background: var(--dx-sup2);
+  color: var(--dx-tinta);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -175,7 +175,7 @@
 }
 
 .swap:hover {
-  background: #e5e7eb;
+  background: var(--dx-borde);
 }
 
 .serviciosWrap {
@@ -184,25 +184,25 @@
   gap: 10px;
   padding: 10px;
   border-radius: 22px;
-  background: #ffffff;
-  border: 1px solid rgba(14, 34, 56, 0.06);
+  background: var(--dx-sup);
+  border: 1px solid rgba(11, 11, 12, 0.06);
   box-shadow:
-    0 1px 2px rgba(14, 34, 56, 0.04),
-    0 12px 28px -16px rgba(14, 34, 56, 0.14);
+    0 1px 2px rgba(11, 11, 12, 0.04),
+    0 12px 28px -16px rgba(11, 11, 12, 0.14);
 }
 
 .srv {
   appearance: none;
   border: 1.5px solid transparent;
   border-radius: 16px;
-  background: #f7f5f1;
+  background: var(--dx-fondo);
   padding: 12px 6px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  color: #0e2238;
+  color: var(--dx-tinta);
   font-family: inherit;
   transition:
     border-color 0.16s ease,
@@ -215,16 +215,15 @@
 }
 
 .srvActivo {
-  background: #ffffff;
-  border-color: #0e2238;
-  box-shadow: 0 6px 16px -10px rgba(14, 34, 56, 0.25);
+  background: var(--dx-sup);
+  border-color: var(--dx-tinta);
+  box-shadow: 0 6px 16px -10px rgba(11, 11, 12, 0.25);
 }
 
 .srv img {
   width: 52px;
   height: 52px;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 
 .srv b {
@@ -237,8 +236,8 @@
 .resumen {
   padding: 14px 18px;
   border-radius: 20px;
-  background: #ffffff;
-  border: 1px solid rgba(14, 34, 56, 0.06);
+  background: var(--dx-sup);
+  border: 1px solid rgba(11, 11, 12, 0.06);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -249,17 +248,17 @@
   align-items: center;
   justify-content: space-between;
   font-size: 13.5px;
-  color: #616e80;
+  color: var(--dx-suave);
 }
 
 .resumenFila b {
-  color: #0e2238;
+  color: var(--dx-tinta);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .lime {
-  color: #4f8c1d !important;
+  color: var(--dx-acento) !important;
 }
 
 .cta {
@@ -267,8 +266,8 @@
   padding: 0 24px;
   border: 0;
   border-radius: 999px;
-  background: #0e2238;
-  color: #ffffff;
+  background: var(--dx-boton);
+  color: var(--dx-boton-texto);
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
@@ -277,7 +276,7 @@
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  box-shadow: 0 14px 28px -14px rgba(14, 34, 56, 0.55);
+  box-shadow: 0 14px 28px -14px rgba(11, 11, 12, 0.55);
   transition:
     transform 0.16s ease,
     background 0.16s ease;
@@ -285,7 +284,7 @@
 
 .cta:hover {
   transform: translateY(-1px);
-  background: #143150;
+  background: var(--dx-boton);
 }
 
 .mas {
@@ -305,7 +304,7 @@
   overflow: hidden;
   color: #ffffff;
   text-decoration: none;
-  box-shadow: 0 18px 34px -22px rgba(14, 34, 56, 0.45);
+  box-shadow: 0 18px 34px -22px rgba(11, 11, 12, 0.45);
 }
 
 .mas a::before {
@@ -313,7 +312,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(180deg, rgba(14, 34, 56, 0.08) 0%, rgba(14, 34, 56, 0.82) 100%);
+  background: linear-gradient(180deg, rgba(11, 11, 12, 0.08) 0%, rgba(11, 11, 12, 0.82) 100%);
 }
 
 .mas img {

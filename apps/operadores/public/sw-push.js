@@ -1,6 +1,12 @@
 // Avisos con la app cerrada.
 self.addEventListener('push', (event) => {
   const d = event.data ? event.data.json() : {};
+  // Con la app abierta también suena.
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window' })
+      .then((t) => t.forEach((c) => c.postMessage({ tipo: 'domix-aviso' }))),
+  );
   event.waitUntil(
     self.registration.showNotification(d.titulo || 'Domix', {
       body: d.cuerpo || '',

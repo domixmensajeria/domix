@@ -3,6 +3,7 @@ import { copFormatter } from '@domix/core';
 import { PhoneViewport } from '@domix/ui';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
+import { Ajustes } from './lib/Ajustes';
 import { useClientSession } from './lib/ClientSessionProvider';
 import styles from './escritorio.module.css';
 
@@ -26,9 +27,24 @@ export function MarcoEscritorio({ children }: { children: ReactNode }) {
           data-lleno={['/cali', '/pedir', '/web/pedir'].includes(pathname) || undefined}
         >
           <div>
-            <Link to="/">
+            <Link to="/" className={styles.logo}>
               <img src={img_d1b9d809} alt="Domix" />
             </Link>
+            <nav aria-label="Secciones">
+              {(
+                [
+                  ['/pedir', 'Pedir'],
+                  ['/cali', 'Viajes a Cali'],
+                  ['/logistica', 'Logística'],
+                  ['/pedidos', 'Actividad'],
+                ] as const
+              ).map(([a, n]) => (
+                <Link key={a} to={a} aria-current={pathname === a ? 'page' : undefined}>
+                  {n}
+                </Link>
+              ))}
+            </nav>
+            <Ajustes />
             <Link to="/cuenta" className={styles.cuenta}>
               <span>{iniciales || 'D'}</span>
               {verified && wallet ? copFormatter(wallet.saldo) : 'Mi cuenta'}

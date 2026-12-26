@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router';
 import { ArrowLeft, Send } from 'lucide-react';
 import { useClientSession } from '../lib/ClientSessionProvider';
+import { Ajustes } from '../lib/Ajustes';
 import styles from './Chat.module.css';
 
 interface Mensaje {
@@ -58,7 +59,10 @@ export function Chat() {
     setAbierto(r.abierto !== false);
     if (r.mensajes?.length) {
       ultimo.current = Math.max(ultimo.current, ...r.mensajes.map((m) => m.id));
-      setMensajes((prev) => [...prev, ...r.mensajes!.filter((m) => !prev.some((p) => p.id === m.id))]);
+      setMensajes((prev) => [
+        ...prev,
+        ...r.mensajes!.filter((m) => !prev.some((p) => p.id === m.id)),
+      ]);
     }
   }, [code, phone, deviceToken]);
 
@@ -71,8 +75,7 @@ export function Chat() {
   useEffect(() => {
     void trackServiceRequest(code).then(({ data }) => {
       const f = (Array.isArray(data) ? data[0] : data) as
-        | { courier_name?: string | null; courier_phone?: string | null }
-        | undefined;
+        { courier_name?: string | null; courier_phone?: string | null } | undefined;
       if (f) setConductor({ nombre: f.courier_name ?? null, tel: f.courier_phone ?? null });
     });
   }, [code]);
@@ -141,6 +144,7 @@ export function Chat() {
               {code}
             </div>
           </div>
+          <Ajustes movil />
           {conductor.tel ? (
             <button type="button" onClick={llamar} aria-label="Llamar" className={styles.s8}>
               <svg
@@ -164,12 +168,12 @@ export function Chat() {
         </header>
         <div className={styles.s10}>
           {!autorizado ? (
-            <p style={{ color: '#616E80', padding: 16 }}>
+            <p style={{ color: 'var(--dx-suave)', padding: 16 }}>
               No pudimos abrir el chat de este pedido. Verifica tu celular o revisa el código.
             </p>
           ) : null}
           {autorizado && mensajes.length === 0 ? (
-            <p style={{ color: '#616E80', padding: 16 }}>
+            <p style={{ color: 'var(--dx-suave)', padding: 16 }}>
               Aquí hablas con {nombre}. Cuéntale cómo llegar o si necesitas algo.
             </p>
           ) : null}
@@ -178,7 +182,8 @@ export function Chat() {
             return (
               <div key={m.id} className={mio ? styles.s14 : styles.s11}>
                 <div className={mio ? styles.s15 : styles.s12}>
-                  {m.texto ?? (m.audio ? '🎙️ Nota de voz (escúchala desde la app del domiciliario)' : '')}
+                  {m.texto ??
+                    (m.audio ? '🎙️ Nota de voz (escúchala desde la app del domiciliario)' : '')}
                   <div className={styles.s13}>{hora(m.creado_at)}</div>
                 </div>
               </div>
@@ -196,7 +201,7 @@ export function Chat() {
               ))}
             </div>
           ) : (
-            <p style={{ margin: '0 0 8px', fontSize: 13, color: '#616E80' }}>
+            <p style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--dx-suave)' }}>
               El chat se cerró porque el pedido terminó.
             </p>
           )}

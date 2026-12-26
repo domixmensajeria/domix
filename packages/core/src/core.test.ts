@@ -3,6 +3,8 @@ import { copFormatter, normTel, telefonoValido, telIntl } from './format';
 import { wompiFlow } from './links';
 import {
   autoSurgeFor,
+  bloquesDelDia,
+  diasDeVenta,
   buildEncomiendaViewModel,
   buildUrbanOrderViewModel,
   calcularPuntosDomix,
@@ -15,7 +17,9 @@ import {
   INITIAL_ENCOMIENDA_STATE,
   INITIAL_URBAN_ORDER_STATE,
   liquidacionPuestoCali,
+  precioSalida,
   quote,
+  TABLERO_BASE,
   valorarPuntosDomixWallet,
 } from './index';
 
@@ -230,5 +234,30 @@ describe('celulares de otros países', () => {
     expect(telefonoValido('31579249')).toBe(false);
     expect(telIntl('13855940372')).toBe('+13855940372');
     expect(telIntl('315 792 4906')).toBe('+573157924906');
+  });
+});
+
+describe('tablero de Viajes a Cali', () => {
+  const hora = Date.parse('2026-12-26T09:30:00-05:00');
+  const min = 60_000;
+  it('una salida cada 35 minutos entre 5:00 y 20:00', () => {
+    const b = bloquesDelDia(TABLERO_BASE, '2026-12-26');
+    expect(b).toHaveLength(26);
+    expect(b[1]! - b[0]!).toBe(35 * min);
+    expect(new Date(b[25]!).toISOString()).toBe('2026-12-27T00:35:00.000Z');
+  });
+  it('60 mil los primeros 15 minutos, 65 mil los 10 siguientes y 75 mil los últimos 10', () => {
+    const p = (m: number) => precioSalida(TABLERO_BASE, hora, hora - m * min);
+    expect([35, 20, 19, 10, 9, 0].map((m) => p(m).precio)).toEqual([
+      60000, 60000, 65000, 65000, 75000, 75000,
+    ]);
+    expect(p(30)).toEqual({ precio: 60000, tramo: 0, sube: 65000, cambia: hora - 20 * min });
+    expect(p(5).sube).toBeNull();
+  });
+  it('solo se vende hoy y mañana, con la fecha de Colombia', () => {
+    expect(diasDeVenta(Date.parse('2026-12-31T23:30:00-05:00'))).toEqual([
+      '2026-12-31',
+      '2027-01-01',
+    ]);
   });
 });

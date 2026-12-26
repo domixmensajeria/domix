@@ -1,0 +1,185 @@
+.carro {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.64 / 4.4;
+  container-type: inline-size;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.carro[data-listo] {
+  opacity: 1;
+}
+.carro > img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.sombra,
+.luz {
+  position: absolute;
+  inset: 9% 15% 6%;
+  border-radius: 24cqw;
+}
+.sombra {
+  background: rgba(11, 11, 12, 0.42);
+  filter: blur(5cqw);
+  transform: translateY(2.5%);
+}
+/* Verde a la izquierda y cielo a la derecha, como neón bajo el carro. */
+.luz {
+  inset: 26% 7% 24%;
+  background: linear-gradient(90deg, #8ee02f, transparent 34%, transparent 66%, #c9efa0);
+  filter: blur(6cqw);
+  opacity: 0.5;
+  animation: respira 5s ease-in-out infinite;
+}
+:global([data-tema='noche']) .luz,
+:global([data-tema='negro']) .luz {
+  opacity: 0.95;
+}
+:global([data-tema='noche']) .sombra,
+:global([data-tema='negro']) .sombra {
+  background: #000;
+}
+
+.conductor,
+.puesto {
+  position: absolute;
+  width: 15cqw;
+  aspect-ratio: 1 / 1.04;
+  margin: -7.8cqw 0 0 -7.5cqw;
+  padding: 0;
+  border: 0;
+  background: var(--ocupada) center / 113% 113% no-repeat;
+  color: #85878c;
+  font: inherit;
+}
+.conductor {
+  opacity: 0.8;
+}
+.puesto {
+  background-image: var(--libre);
+  color: #24272a;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+  animation: enciende 0.5s cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+/* El verde aparece encima, sin parpadeo. */
+.puesto::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--elegida) center / 113% 113% no-repeat;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+/* Halo del puesto elegido sobre el vidrio. */
+.puesto::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(142, 224, 47, 0.6), transparent);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.puesto[data-si]::before,
+.puesto[data-con]::before,
+.puesto[data-si]::after {
+  opacity: 1;
+}
+.puesto[data-si] {
+  z-index: 1;
+  transform: scale(1.08);
+}
+.puesto[data-no] {
+  background-image: var(--ocupada);
+}
+.puesto > span,
+.conductor > svg {
+  position: absolute;
+  left: 50%;
+  top: 41%;
+  transform: translate(-50%, -50%);
+}
+.puesto > span {
+  display: grid;
+  place-items: center;
+  font-size: max(15px, 4cqw);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.conductor > svg {
+  width: 32%;
+}
+.puesto[data-si],
+.puesto[data-con] {
+  color: #12240a;
+}
+.puesto svg {
+  width: 5cqw;
+  height: 5cqw;
+}
+.puesto:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  .puesto:not(:disabled, [data-si]):hover {
+    transform: translateY(-3px);
+  }
+}
+.puesto:not(:disabled):active {
+  transform: scale(0.94);
+}
+.puesto:focus-visible {
+  outline: 2px solid #7cc243;
+  outline-offset: 1px;
+  border-radius: 22%;
+}
+
+/* Recorte del techo: capó y baúl se desvanecen. */
+.ventana {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 380px, max(250px, 54dvh));
+  aspect-ratio: 1 / 1.06;
+  margin: 0 auto;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  animation: enciende 0.6s ease both;
+}
+.ventana > .carro {
+  position: absolute;
+  left: -7%;
+  top: -29%;
+  width: 114%;
+}
+
+@keyframes respira {
+  50% {
+    filter: blur(7.5cqw);
+    transform: scaleX(1.04);
+  }
+}
+@keyframes enciende {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .luz,
+  .puesto,
+  .ventana {
+    animation: none;
+  }
+  .puesto {
+    transition: none;
+  }
+}

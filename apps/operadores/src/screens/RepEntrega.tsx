@@ -1,13 +1,14 @@
 import { telIntl } from '@domix/core/format';
 import { BUENAVENTURA, calcularRuta, chatEnviar, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { copFormatter } from '@domix/core/format';
-import { MapaDomix, useDomixFeedback } from '@domix/ui';
+import { MapaDomix, sonar, useDomixFeedback } from '@domix/ui';
 import { MessageCircle, Navigation, Phone, Volume2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
-import { haversineKm, km1, marcarRecogido, usePosicion, useTrabajos } from '../lib/jobs';
+import { haversineKm, km1, marcarRecogido, paradasDe, usePosicion, useTrabajos } from '../lib/jobs';
+import { Encargo } from '../lib/Encargo';
 import { Marco, Portada, Volver } from '../lib/Marco';
 import c from './RepEntrega.module.css';
 
@@ -41,6 +42,8 @@ export function RepEntrega() {
     // La ruta solo depende del tramo: no se recalcula en cada ping de GPS.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave]);
+
+  const paradas = useMemo(() => paradasDe(activo), [activo]);
 
   if (!activo) {
     return (
@@ -119,6 +122,7 @@ export function RepEntrega() {
       toast('No pudimos marcar la recogida. Revisa tu conexión.', 'warn');
       return;
     }
+    sonar('camino');
     toast('Pedido recogido. Ahora ve al punto de entrega.', 'success');
     refrescar();
   };
@@ -138,6 +142,7 @@ export function RepEntrega() {
             bounds={COBERTURA_BOUNDS}
             {...(recogiendo ? { origen: destino } : { destino })}
             vivo={pos}
+            paradas={recogiendo ? null : paradas}
             ruta={linea?.clave === clave ? linea.puntos : null}
             paddingInferior={30}
             ariaLabel="Ruta del servicio"
@@ -169,8 +174,27 @@ export function RepEntrega() {
               {recogiendo ? 'Recoges en' : 'Entregas en'} · {activo.tracking_code}
             </p>
             <h1 className={c.direccion}>{direccion}</h1>
-            {activo.description ? <p className={s.suave}>{activo.description}</p> : null}
           </div>
+          <Encargo j={activo} />
+          {!recogiendo && paradasDe(activo).length ? (
+            <div className={s.lista}>
+              {paradasDe(activo).map((p, i) => (
+                <a
+                  key={p.label}
+                  className={s.item}
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <i>{i + 1}</i>
+                  <div>
+                    <b>{p.label}</b>
+                    <small>Parada antes de entregar</small>
+                  </div>
+                </a>
+              ))}
+            </div>
+          ) : null}
           <a href={abrirExterno} target="_blank" rel="noreferrer" className={s.boton2}>
             <Navigation size={19} aria-hidden="true" /> Abrir en Google Maps
           </a>

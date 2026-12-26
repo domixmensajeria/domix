@@ -1,12 +1,10 @@
 import { copFormatter } from '@domix/core';
-import { InstalarPwa, useDomixFeedback } from '@domix/ui';
-import { useState, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { useClientSession } from '../lib/ClientSessionProvider';
-import { useBeneficios } from '../lib/useBeneficios';
 import { usePedidoDraft } from '../lib/pedidoDraft';
 import { img_cec6e5b5 } from '@domix/assets';
 import styles from './PagoListo.module.css';
+import { Ajustes } from '../lib/Ajustes';
 import { VerificarCuenta } from '../lib/VerificarCuenta';
 
 export function PagoListo() {
@@ -16,23 +14,12 @@ export function PagoListo() {
     typeof window === 'undefined'
       ? ''
       : (localStorage.getItem('domix_cliente_nombre') ?? '').split(' ')[0];
-  const { toast } = useDomixFeedback();
-  const beneficios = useBeneficios();
-  const [doc, setDoc] = useState('');
-  const [cumple, setCumple] = useState('');
-  const [guardando, setGuardando] = useState(false);
-  const guardarDatosExtra = async (e: FormEvent) => {
-    e.preventDefault();
-    setGuardando(true);
-    const motivo = await beneficios.guardar(doc, cumple);
-    setGuardando(false);
-    toast(motivo ?? 'Guardamos tus datos.', motivo ? 'warn' : 'success');
-  };
   const quotedTotal = ultimo ? copFormatter(ultimo.total) : '—';
   return (
     <>
       <div className={styles.s1} data-ancho="1">
         <div className={styles.s2}></div>
+        <Ajustes movil esquina />
         <div className={styles.s3}>
           <span aria-hidden="true" className={styles.s4}></span>
           <span aria-hidden="true" className={styles.s5}></span>
@@ -96,67 +83,6 @@ export function PagoListo() {
             </div>
           </article>
           <VerificarCuenta volver={ultimo ? `/seguimiento/${ultimo.codigo}` : '/pedidos'} />
-          {beneficios.completo === false ? (
-            <form
-              onSubmit={(e) => void guardarDatosExtra(e)}
-              style={{
-                background: '#fff',
-                borderRadius: 18,
-                padding: 16,
-                border: '1px solid #E6E0D6',
-                display: 'grid',
-                gap: 10,
-                marginTop: 12,
-              }}
-            >
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0E2238' }}>
-                Desbloquea beneficios y regalos de cumpleaños (opcional)
-              </div>
-              <input
-                value={doc}
-                onChange={(e) => setDoc(e.target.value)}
-                placeholder="Tu cédula / documento"
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  border: '1px solid #D7D0C4',
-                  font: 'inherit',
-                  fontSize: 14,
-                }}
-              />
-              <input
-                type="date"
-                value={cumple}
-                onChange={(e) => setCumple(e.target.value)}
-                aria-label="Fecha de cumpleaños"
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  border: '1px solid #D7D0C4',
-                  font: 'inherit',
-                  fontSize: 14,
-                }}
-              />
-              <button
-                type="submit"
-                disabled={guardando}
-                style={{
-                  border: 0,
-                  borderRadius: 12,
-                  padding: '10px 14px',
-                  background: '#0E2238',
-                  color: '#fff',
-                  font: 'inherit',
-                  fontSize: 13.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                {guardando ? 'Guardando…' : 'Guardar'}
-              </button>
-            </form>
-          ) : null}
-          <InstalarPwa variante="banner" />
         </div>
         <div className={styles.s26}>
           <RouterLink

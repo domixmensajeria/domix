@@ -34,20 +34,21 @@
 }
 .curso b {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 .linea {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 52px;
-  padding: 0 18px;
+  height: 40px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 26px;
+  border-radius: 20px;
+  font-size: 14px;
   background: rgba(22, 22, 24, 0.94);
   color: var(--dx-tinta);
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.8);
 }
 .linea i,
@@ -78,7 +79,7 @@
 }
 .oferta > div:first-child > b {
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.04em;
 }
 .oferta span {
@@ -106,7 +107,7 @@
 }
 .reloj b {
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .no {
