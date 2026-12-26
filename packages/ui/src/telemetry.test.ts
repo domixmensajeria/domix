@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildFbc,
+  esPrivada,
   extractAttributionParams,
   sanitizePathForAnalytics,
   urlLimpia,
@@ -18,6 +19,19 @@ describe('telemetry', () => {
       urlLimpia('https://domixmensajeria.com/chat/R:abc123?k=clave&codigo=DX-9&utm_source=ig#x'),
     ).toBe('https://domixmensajeria.com/chat/[code]?utm_source=ig');
     expect(urlLimpia('')).toBe('');
+  });
+
+  it('Google no entra a pantallas con códigos, claves o pagos', () => {
+    const d = 'https://domixmensajeria.com';
+    for (const u of [
+      '/seguimiento/ab12',
+      '/chat/R:ab12?k=1',
+      '/cali/ticket?codigo=DX-1',
+      '/?pago=9',
+    ])
+      expect(esPrivada(d + u)).toBe(true);
+    for (const u of ['/', '/cali?de=Cali&salida=3', '/pedir?tipo=domicilio&utm_source=ig&gclid=1'])
+      expect(esPrivada(d + u)).toBe(false);
   });
 
   it('extrae UTM, gclid y fbclid construyendo _fbc válido para Meta CAPI', () => {

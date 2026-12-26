@@ -73,6 +73,23 @@ export function urlLimpia(href: string): string {
   }
 }
 
+/** Datos de la dirección que no dicen nada de nadie. */
+const INOFENSIVO = /^(de|tipo|nicho|salida|puesto|servicio|tema)$/;
+
+/**
+ * Pantallas con el código de un pedido, una clave o un pago en la dirección. El medidor de Google
+ * lee la dirección por su cuenta, así que ahí no se carga y, si ya estaba, se apaga.
+ */
+export function esPrivada(href: string): boolean {
+  try {
+    const u = new URL(href);
+    if (sanitizePathForAnalytics(u.pathname) !== u.pathname) return true;
+    return [...u.searchParams.keys()].some((k) => !DE_CAMPANA.test(k) && !INOFENSIVO.test(k));
+  } catch {
+    return true;
+  }
+}
+
 /** Google mide las páginas públicas; el panel interno y las pruebas locales quedan por fuera. */
 const sitioMedido = () =>
   /(^|\.)domixmensajeria\.com$/.test(location.hostname) && !location.hostname.startsWith('panel.');
@@ -101,6 +118,11 @@ let runtimeConfig: {
   ga4_measurement_id: '',
   tracking_activo: true,
 };
+
+/** Propiedad de Google Analytics a la que envía el contenedor. */
+const GA4 = 'G-37GYY1LHL3';
+/** Página en la que se cargó Google: esa primera visita la cuenta él solo. */
+let vistaDeGoogle: string | null = null;
 
 let initialized = false;
 let currentRoute = '/';
@@ -169,12 +191,15 @@ export function decidirMedicion(si: boolean | null): void {
 function cargarMedidores(): void {
   if (!isMeasurementAllowed()) return;
   // Una sola vía hacia Google: con las dos, cada evento se contaría doble.
-  if (sitioMedido()) {
+  const privada = esPrivada(window.location.href);
+  (window as unknown as Record<string, unknown>)[`ga-disable-${GA4}`] = privada;
+  if (sitioMedido() && !privada) {
     if (runtimeConfig.gtm_id) injectGtm(runtimeConfig.gtm_id);
     else if (runtimeConfig.ga4_measurement_id) injectGa4(runtimeConfig.ga4_measurement_id);
   }
   if (runtimeConfig.meta_pixel_id) injectMetaPixel(runtimeConfig.meta_pixel_id);
   getPersistedAttribution();
+  if (!privada) soltarCompras();
 }
 
 export function buildFbc(fbclid: string, timestampMs = Date.now()): string {
@@ -244,10 +269,8 @@ function injectGtm(gtmId: string): void {
   const w = window as unknown as { dataLayer?: Array<Record<string, unknown>> };
   w.dataLayer = w.dataLayer ?? [];
   // Al principio de la fila: la primera visita ya pudo quedar anotada antes de cargar.
-  w.dataLayer.unshift(
-    { page_location: urlLimpia(location.href), page_referrer: urlLimpia(document.referrer) },
-    { 'gtm.start': Date.now(), event: 'gtm.js' },
-  );
+  w.dataLayer.unshift({ 'gtm.start': Date.now(), event: 'gtm.js' });
+  vistaDeGoogle = location.pathname;
   const s = document.createElement('script');
   s.id = 'domix-gtm-js';
   s.async = true;
@@ -275,7 +298,8 @@ function injectGa4(ga4Id: string): void {
   s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`;
   document.head.appendChild(s);
   w.gtag('js', new Date());
-  w.gtag('config', ga4Id, { send_page_view: false });
+  w.gtag('config', ga4Id);
+  vistaDeGoogle = location.pathname;
 }
 
 function injectMetaPixel(pixelId: string): void {
@@ -370,22 +394,29 @@ export function trackDomixEvent(opts: TrackEventOptions): string {
   };
   const ga4 = opts.ga4 ?? GA4_NOMBRES[opts.eventName] ?? opts.eventName.toLowerCase();
 
+  // La visita con la que carga Google ya la cuenta él; las siguientes las cuenta la app.
+  const repetida =
+    opts.eventName === 'PageView' &&
+    (vistaDeGoogle === null || vistaDeGoogle === window.location.pathname);
+  if (opts.eventName === 'PageView' && vistaDeGoogle !== null && !repetida) vistaDeGoogle = '';
+  const paraGoogle = !repetida && !esPrivada(window.location.href);
   w.dataLayer = w.dataLayer ?? [];
-  w.dataLayer.push({
-    event: `domix_${opts.eventName.toLowerCase()}`,
-    domix_event_name: opts.eventName,
-    ga4_event: ga4,
-    event_id: eventId,
-    // Google descarta las compras sin identificador y une las repetidas.
-    transaction_id: opts.eventName === 'Purchase' ? eventId : undefined,
-    page_path: pagePath,
-    page_location: urlLimpia(window.location.href),
-    value: opts.value,
-    currency: typeof opts.value === 'number' ? opts.currency || 'COP' : undefined,
-    ...Object.fromEntries(PARAMETROS.map((k) => [k, opts.metadata?.[k]])),
-  });
+  if (paraGoogle)
+    w.dataLayer.push({
+      event: `domix_${opts.eventName.toLowerCase()}`,
+      domix_event_name: opts.eventName,
+      ga4_event: ga4,
+      event_id: eventId,
+      // Google descarta las compras sin identificador y une las repetidas.
+      transaction_id: opts.eventName === 'Purchase' ? eventId : undefined,
+      page_path: pagePath,
+      page_location: urlLimpia(window.location.href),
+      value: opts.value,
+      currency: typeof opts.value === 'number' ? opts.currency || 'COP' : undefined,
+      ...Object.fromEntries(PARAMETROS.map((k) => [k, opts.metadata?.[k]])),
+    });
 
-  if (typeof w.gtag === 'function') {
+  if (paraGoogle && typeof w.gtag === 'function') {
     w.gtag('event', ga4, {
       event_id: eventId,
       // GA4 descarta las compras sin identificador de transacción.
@@ -434,6 +465,7 @@ export function trackWhatsAppClick(details: {
 export function trackPageView(pathname: string): void {
   currentRoute = pathname || '/';
   scrollMilestonesFired.clear();
+  cargarMedidores();
   trackDomixEvent({
     eventName: 'PageView',
     metadata: { route: sanitizePathForAnalytics(pathname) },
@@ -577,20 +609,49 @@ export function initDomixTracking(): void {
     .catch(() => undefined);
 }
 
-/** Venta pagada en línea, una sola vez por pago aunque se vuelva a abrir la página. */
+const COMPRAS = 'domix_compras';
+type Compra = { referencia: string; valor: number; servicio: string; enviada?: boolean };
+const leerCompras = (): Compra[] => {
+  try {
+    return JSON.parse(window.localStorage.getItem(COMPRAS) ?? '[]') as Compra[];
+  } catch {
+    return [];
+  }
+};
+
+/** Cuenta las ventas que esperaban una página pública. */
+function soltarCompras(): void {
+  const lista = leerCompras();
+  if (!lista.some((c) => !c.enviada)) return;
+  window.localStorage.setItem(
+    COMPRAS,
+    JSON.stringify(lista.map((c) => ({ ...c, enviada: true })).slice(-20)),
+  );
+  for (const c of lista)
+    if (!c.enviada)
+      trackDomixEvent({
+        eventName: 'Purchase',
+        eventId: c.referencia,
+        value: c.valor,
+        metadata: { service: c.servicio, method: 'card' },
+      });
+}
+
+/**
+ * Venta pagada en línea, una sola vez por pago aunque se vuelva a abrir la página. Al volver del
+ * pago la dirección lleva el código: la venta se anota y sale en la siguiente página pública.
+ */
 export function medirCompra(referencia: string, valor: number, servicio: string): void {
   if (!isMeasurementAllowed()) return;
-  const clave = `domix_compra_${referencia}`;
+  const lista = leerCompras();
+  if (lista.some((c) => c.referencia === referencia)) return;
   try {
-    if (window.localStorage.getItem(clave)) return;
-    window.localStorage.setItem(clave, '1');
+    window.localStorage.setItem(
+      COMPRAS,
+      JSON.stringify([...lista, { referencia, valor, servicio }]),
+    );
   } catch {
     return;
   }
-  trackDomixEvent({
-    eventName: 'Purchase',
-    eventId: referencia,
-    value: valor,
-    metadata: { service: servicio, method: 'card' },
-  });
+  if (!esPrivada(window.location.href)) soltarCompras();
 }
