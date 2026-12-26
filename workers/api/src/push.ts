@@ -133,7 +133,7 @@ pushRoutes.post('/push/suscribir', async (c) => {
     return c.json({ ok: false, error: 'suscripcion_invalida' }, 400);
   }
   const referencias = (Array.isArray(b?.referencias) ? b.referencias : [])
-    .filter((r): r is string => typeof r === 'string' && /^[A-Z0-9-]{4,30}$/.test(r))
+    .filter((r): r is string => typeof r === 'string' && /^[A-Za-z0-9-]{4,30}$/.test(r))
     .slice(0, 5);
   // Los avisos de ofertas solo se entregan a un conductor con sesión válida.
   if (b?.token) {

@@ -84,7 +84,10 @@ export interface CasoTablero extends CasoMio {
   ultimo: string | null;
 }
 export const soporteCrear = (p: Record<string, unknown>) =>
-  callRpc<{ ok: boolean; codigo?: string; clave?: string; error?: string }>('soporte_crear', { p });
+  callRpc<{ ok: boolean; codigo?: string; clave?: string; error?: string }>('soporte_crear', {
+    // Un adjunto vacío no viaja: la base lo tomaría como un archivo sin tipo.
+    p: Object.fromEntries(Object.entries(p).filter(([, v]) => v !== null)),
+  });
 export const soporteMios = (k: Llave = {}) =>
   callRpc<CasoMio[]>('soporte_mios', { p_phone: k.telefono ?? null, p_token: k.token ?? null });
 export const soporteTablero = () => callRpc<CasoTablero[]>('soporte_tablero');
