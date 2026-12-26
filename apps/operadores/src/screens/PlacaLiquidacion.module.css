@@ -48,3 +48,9 @@
   flex: none !important;
   text-align: right;
 }
+
+@media (min-width: 960px) {
+  .saldo {
+    flex: 1;
+  }
+}

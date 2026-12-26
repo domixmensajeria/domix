@@ -1,0 +1,30 @@
+.ayuda {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.ayuda > div:first-child {
+  min-height: 0;
+  padding-bottom: 20px;
+}
+.escena {
+  flex: 1;
+  display: flex;
+  padding: 0 20px 100px;
+}
+@media (min-width: 960px) {
+  .ayuda {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .ayuda > div:first-child {
+    padding: 34px 34px 60px 44px;
+  }
+  .escena {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    box-sizing: border-box;
+    padding: 24px 24px 24px 0;
+  }
+}

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
 import { repetirGuia } from '../lib/Guia';
@@ -258,6 +259,7 @@ export function RepCuenta() {
                     editarZona,
                   )}
             </div>
+            <Escena de={placa ? 'viaje' : 'barrio'} grande />
           </div>
           <div className={s.col}>
             <div className={s.lista}>

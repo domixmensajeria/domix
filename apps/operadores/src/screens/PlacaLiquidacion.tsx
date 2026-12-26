@@ -1,6 +1,7 @@
 import { copFormatter } from '@domix/core/format';
 import { liquidacionPuestoCali, PRECIO_PUESTO_REFERENCIA } from '@domix/core/pricing';
 import { Link } from 'react-router';
+import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { Marco } from '../lib/Marco';
 import { cuentas, type SalidaConductor, useMisSalidas } from '../lib/placa';
@@ -60,14 +61,9 @@ export function PlacaLiquidacion() {
           <div className={s.col}>
             <h2 className={s.h2}>Tus viajes</h2>
             {datos && salidas.length === 0 ? (
-              <div className={s.foto}>
-                <img src="/fotos/equipaje.webp" alt="" style={{ objectPosition: '50% 22%' }} />
-                <b>Todavía no tienes viajes</b>
-                <p>Toma un turno y aquí verás lo que ganas en cada viaje.</p>
-                <Link to="/cali/programar" className={s.boton} style={{ marginTop: 10 }}>
-                  Tomar un turno
-                </Link>
-              </div>
+              <Link to="/cali/programar" className={s.boton}>
+                Tomar mi primer turno
+              </Link>
             ) : null}
             {salidas.length ? (
               <div className={s.lista}>
@@ -103,6 +99,7 @@ export function PlacaLiquidacion() {
                 ))}
               </div>
             ) : null}
+            <Escena de="viaje" />
           </div>
         </div>
       </div>

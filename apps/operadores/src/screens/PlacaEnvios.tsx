@@ -5,6 +5,7 @@ import { sonar, useDomixFeedback } from '@domix/ui';
 import { ArrowRight, ChevronRight, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { Avisos } from '../lib/Avisos';
 import { Encargo } from '../lib/Encargo';
@@ -167,6 +168,7 @@ export function PlacaEnvios() {
             ) : null}
           </div>
         )}
+        <Escena key={vista} de={vista === 'ciudad' ? 'ciudad' : 'carga'} />
       </div>
     </Marco>
   );

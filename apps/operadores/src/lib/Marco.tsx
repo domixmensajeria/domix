@@ -13,7 +13,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useCourierSession } from './CourierSessionProvider';
 import { Guia } from './Guia';
@@ -71,6 +71,8 @@ export function Marco({
       ? { texto: 'Tomar turno', onClick: () => navigate('/cali/programar'), I: CalendarClock }
       : { texto: 'Ver pedidos', onClick: () => navigate('/home'), I: Package });
   const Icono = c.I ?? ArrowRight;
+  // La foto solo se baja donde hay barra lateral.
+  const [ancho] = useState(() => window.matchMedia('(min-width: 960px)').matches);
   return (
     <div className={s.app} data-menu={menu || undefined}>
       {children}
@@ -112,6 +114,15 @@ export function Marco({
             <span>{c.texto}</span>
             <Icono size={18} strokeWidth={2.2} aria-hidden="true" />
           </button>
+          {ancho ? (
+            <div className={s.vista} aria-hidden="true">
+              <img
+                src={placa ? '/fotos/van.webp' : '/fotos/reparto.webp'}
+                alt=""
+                style={{ objectPosition: placa ? '50% 60%' : '50% 24%' }}
+              />
+            </div>
+          ) : null}
           <div className={s.yo}>
             <div>
               <b>{session?.firstName ?? 'Conductor'}</b>

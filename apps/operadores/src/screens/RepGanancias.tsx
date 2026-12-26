@@ -4,6 +4,7 @@ import { copFormatter } from '@domix/core';
 import { trackDomixEvent, useDomixFeedback } from '@domix/ui';
 import { ArrowDownToLine, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
 import { Marco } from '../lib/Marco';
@@ -136,7 +137,7 @@ export function RepGanancias() {
         <div className={s.dos}>
           <div className={s.col}>
             <section className={`${s.foto} ${c.saldo}`}>
-              <img src="/fotos/domi-moto.webp" alt="" style={{ objectPosition: '55% 24%' }} />
+              <img src="/fotos/paga-facil.webp" alt="" style={{ objectPosition: '50% 62%' }} />
               <span>Disponible para retirar</span>
               <div className={s.cifra}>{saldo ? copFormatter(saldo.disponible) : '—'}</div>
               <div className={c.acciones}>
@@ -206,9 +207,7 @@ export function RepGanancias() {
             <section className={s.col}>
               <h2 className={s.h2}>Tus servicios</h2>
               {resumen && resumen.recientes.length === 0 ? (
-                <p className={s.suave}>
-                  Aún no tienes servicios esta semana. Conéctate en Inicio para recibir pedidos.
-                </p>
+                <p className={s.suave}>Aquí verás cada entrega.</p>
               ) : null}
               {resumen?.recientes.length ? (
                 <div className={s.lista}>
@@ -239,6 +238,7 @@ export function RepGanancias() {
                 </div>
               ) : null}
             </section>
+            <Escena de="entregas" />
           </div>
         </div>
       </div>

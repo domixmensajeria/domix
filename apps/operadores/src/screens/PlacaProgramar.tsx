@@ -12,6 +12,7 @@ import { sonar, useDomixFeedback } from '@domix/ui';
 import { ArrowLeftRight, Minus, Plus, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { Marco } from '../lib/Marco';
 import { horaLarga } from '../lib/placa';
@@ -242,6 +243,7 @@ export function PlacaProgramar() {
           })}
           {!bloques.length ? <p className={s.suave}>Por hoy no quedan turnos.</p> : null}
         </div>
+        <Escena de="pasajeros" />
       </div>
     </Marco>
   );

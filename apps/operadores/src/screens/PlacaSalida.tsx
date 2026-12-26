@@ -4,6 +4,7 @@ import { Cabina, sonar, useDomixFeedback } from '@domix/ui';
 import { Box, CalendarClock, ChevronRight, Flag, KeyRound, QrCode, Route } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
 import { Avisos } from '../lib/Avisos';
@@ -121,6 +122,7 @@ export function PlacaSalida() {
           />
           <Avisos />
           {carga}
+          <Escena de="pasajeros" />
         </div>
       </Marco>
     );
@@ -242,11 +244,8 @@ export function PlacaSalida() {
             </>
           ) : (
             <>
-              <div className={s.foto}>
-                <img src="/fotos/pasajera.webp" alt="" style={{ objectPosition: '50% 25%' }} />
-                <b>Ya te ven los pasajeros</b>
-                <p>Aquí aparece cada persona que compre su puesto.</p>
-              </div>
+              <h2 className={s.h2}>Ya te ven los pasajeros</h2>
+              <Escena de="viaje" />
               <button type="button" className={s.enlace} onClick={retirar}>
                 Dejar este turno
               </button>

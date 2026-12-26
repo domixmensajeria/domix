@@ -6,6 +6,7 @@ import { MapaDomix, sonar, useDomixFeedback } from '@domix/ui';
 import { CheckCircle2, ChevronRight, Circle, Power, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
 import {
@@ -190,6 +191,7 @@ export function RepCabina() {
               {curso}
               {bonos}
               {resumen}
+              <Escena de="reparto" />
             </div>
           </div>
         </div>
@@ -272,13 +274,7 @@ export function RepCabina() {
               </Link>
             );
           })}
-          {!visibles.length ? (
-            <div className={s.foto}>
-              <img src="/fotos/reparto.webp" alt="" style={{ objectPosition: '50% 30%' }} />
-              <b>Esta pantalla se actualiza sola</b>
-              <p>Te avisamos apenas entre un pedido.</p>
-            </div>
-          ) : null}
+          {!visibles.length ? <Escena de="entregas" /> : null}
           {resumen}
         </div>
       </div>

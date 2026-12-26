@@ -83,9 +83,6 @@
 }
 .vacio {
   margin: 0;
-  padding: 44px 20px;
-  border-radius: 26px;
-  background: var(--dx-sup);
-  text-align: center;
+  padding: 4px 2px;
   color: var(--dx-suave);
 }

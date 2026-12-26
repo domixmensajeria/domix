@@ -1,0 +1,85 @@
+.escena {
+  flex: 1 0 230px;
+  display: flex;
+  min-height: 230px;
+  container-type: inline-size;
+}
+.escena > div {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 30px;
+  background: var(--dx-sup);
+}
+.escena span {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  animation: turno 18s linear infinite;
+}
+.escena span:first-child {
+  opacity: 1;
+}
+.escena span:nth-child(2) {
+  animation-delay: -12s;
+}
+.escena span:nth-child(3) {
+  animation-delay: -6s;
+}
+.escena img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: paneo 18s ease-in-out infinite alternate;
+}
+.escena span:nth-child(2) img {
+  animation-direction: alternate-reverse;
+}
+@container (min-width: 640px) {
+  .escena > div {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    background: none;
+    border-radius: 0;
+  }
+  .escena span,
+  .escena span:nth-child(n) {
+    position: relative;
+    border-radius: 30px;
+    opacity: 1;
+    animation: none;
+  }
+  .escena img {
+    position: absolute;
+    inset: 0;
+  }
+}
+@media (max-width: 959px) {
+  .escena[data-grande] {
+    display: none;
+  }
+}
+@keyframes turno {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  36%,
+  94% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes paneo {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.12) translate(-1.5%, -1.5%);
+  }
+}

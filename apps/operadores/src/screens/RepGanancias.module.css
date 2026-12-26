@@ -58,3 +58,9 @@
 .barras button[aria-pressed='true'] i {
   background: var(--dx-boton);
 }
+
+@media (min-width: 960px) {
+  .saldo {
+    flex: 1;
+  }
+}

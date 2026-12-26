@@ -9,6 +9,7 @@ import {
 import { useDomixFeedback } from '@domix/ui';
 import { Phone } from 'lucide-react';
 import { useState } from 'react';
+import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { Marco } from '../lib/Marco';
 import { type EncomiendaConductor, useMisSalidas } from '../lib/placa';
@@ -181,7 +182,7 @@ export function PlacaCarga() {
             </section>
             <h2 className={s.h2}>Tus envíos</h2>
             {envios.length === 0 ? (
-              <p className={s.suave}>{datos ? 'No tienes encomiendas pendientes.' : 'Cargando…'}</p>
+              <p className={s.suave}>{datos ? 'Ninguno por ahora.' : 'Cargando…'}</p>
             ) : null}
             {envios.map((e) => (
               <article key={e.id} className={`${s.caja} ${c.envio}`}>
@@ -226,6 +227,7 @@ export function PlacaCarga() {
                 </div>
               </article>
             ))}
+            <Escena de="paquetes" />
           </div>
         </div>
       </div>
