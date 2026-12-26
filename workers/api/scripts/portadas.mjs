@@ -138,6 +138,8 @@ if (!process.argv[2] || process.argv[2] === 'fotos') {
     `<body style="margin:0"><img src="${datos(resolve('packages/assets/src/d1b9d809a9ca6ab1ed6dfc8c3068bb76.svg'))}" width="328">`,
   );
   await p.screenshot({ path: `${SAL}/logo-negro.png`, omitBackground: true });
+  await p.addStyleTag({ content: 'img{filter:brightness(0) invert(1)}' });
+  await p.screenshot({ path: `${SAL}/logo-claro.png`, omitBackground: true });
 }
 await b.close();
 console.log('listo', roles.join(', '), pathToFileURL(SAL).href);

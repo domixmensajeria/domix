@@ -4,6 +4,7 @@ import { iniciarIdioma } from '@domix/ui/idioma';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { iniciarOndas } from './ondas';
 import { screenRoutes } from './screen-routes';
 
 const root = document.getElementById('root');
@@ -16,3 +17,4 @@ montarCon(screenRoutes, location.pathname, () =>
   ),
 );
 iniciarIdioma(() => import('./en'));
+iniciarOndas();

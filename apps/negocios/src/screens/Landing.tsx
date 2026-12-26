@@ -1,3 +1,4 @@
+import { Carrusel } from '../Carrusel';
 import {
   copFormatter,
   cotizarAlmacenamientoB2B,
@@ -98,9 +99,7 @@ const PASOS = [
   ['Tu cliente la sigue', 'Mapa en vivo, y se entrega con PIN.'],
 ];
 
-const PORTADA_BLOG = (['empresas', 'repartidores', 'conductores'] as const).map(
-  (t) => deTema(t)[0]!,
-);
+const PORTADA_BLOG = (['clientes', 'empresas', 'repartidores'] as const).map((t) => deTema(t)[0]!);
 
 const PREGUNTAS: Array<[string, string]> = [
   [
@@ -194,7 +193,7 @@ export function Landing() {
 
         <section className={`${s.seccion} ${s.servicios}`} aria-label="Servicios">
           {SERVICIOS.map((x) => (
-            <a key={x.nombre} href={ir(x.ruta)}>
+            <a key={x.nombre} href={ir(x.ruta)} data-onda>
               <span>
                 {'vivo' in x ? <IconoVivo cual={x.vivo} img={x.img} /> : <img src={x.img} alt="" />}
               </span>
@@ -208,10 +207,12 @@ export function Landing() {
 
         <section id="negocios" className={s.seccion}>
           <h2>Para cada tipo de negocio</h2>
-          <div className={s.negocios}>
+          <Carrusel nombre="Para cada tipo de negocio" cuadricula={2}>
             {NEGOCIOS.map((n) => (
               <a
                 key={n.titulo}
+                className={s.tipo}
+                data-onda
                 href={ir(n.ruta)}
                 data-track-event="ViewContent"
                 data-track-label={n.titulo}
@@ -231,7 +232,7 @@ export function Landing() {
                 </i>
               </a>
             ))}
-          </div>
+          </Carrusel>
         </section>
 
         <section id="precios" className={`${s.seccion} ${s.precios}`}>

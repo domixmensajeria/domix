@@ -111,6 +111,7 @@ export function Barra({
     const comun = {
       'aria-label': n,
       title: n,
+      'data-onda': true,
       'aria-current': actual ? ('true' as const) : undefined,
       children: (
         <>
@@ -129,7 +130,7 @@ export function Barra({
     <nav className={s.barra} aria-label="Menú">
       {opcion({ a: '#inicio', n: 'Inicio', I: House })}
       {enlaces.map(opcion)}
-      <a href={accion.href} className={s.principal} data-track-event="InitiateCheckout">
+      <a href={accion.href} className={s.principal} data-onda data-track-event="InitiateCheckout">
         <span key={accion.texto}>{accion.texto}</span>
         <accion.I size={18} aria-hidden="true" />
       </a>

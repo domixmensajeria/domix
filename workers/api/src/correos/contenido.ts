@@ -975,6 +975,20 @@ export const SECUENCIAS: Record<RolCorreo, Record<string, PasoCorreo>> = {
   },
 };
 
+/** Frase de Manuelle en los momentos que importan. En los demás consejos va solo su firma. */
+const DE_MANUELLE: Record<string, string> = {
+  'cliente-hola': 'Gracias por confiar en nosotros.',
+  'repartidor-hola': 'Qué bueno tenerte en el equipo.',
+  'placa_blanca-hola': 'Qué bueno tenerte en la ruta.',
+  'empresa-hola': 'Cuenta conmigo para hacer crecer tu negocio.',
+  'repartidor-dia1': 'Bienvenido. Hoy empieza lo bueno.',
+  'placa_blanca-dia1': 'Bienvenido. Buen viaje.',
+  'repartidor-terminar_2': 'Responde este correo y te ayudamos.',
+  'placa_blanca-terminar_2': 'Responde este correo y te ayudamos.',
+  'repartidor-dia30': 'Gracias por este primer mes.',
+  'placa_blanca-dia30': 'Gracias por este primer mes.',
+};
+
 export const nombrePortada = (rol: RolCorreo, paso: string) => `${rol}-${paso.replace('_', '-')}`;
 const API = 'https://api.domixmensajeria.com';
 
@@ -1005,6 +1019,7 @@ export function correoDe(
     texto: poner(p.texto),
     cta: p.cta,
     tono: r.tono,
+    firma: DE_MANUELLE[`${rol}-${paso}`] ?? true,
     bloques: p.bloques,
     blog: {
       titulo: 'Para leer',

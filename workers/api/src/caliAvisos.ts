@@ -28,7 +28,7 @@ export interface ViajeCali {
 const SITIO = 'https://domixmensajeria.com';
 const SIGLA: Record<string, string> = { Buenaventura: 'BUN', Cali: 'CLO' };
 const PUNTO: Record<string, string> = {
-  Buenaventura: 'Muelle El Piñal, Buenaventura',
+  Buenaventura: 'El Retén, Buenaventura',
   Cali: 'Terminal de Transportes, Cali',
 };
 const enColombia = (iso: string, o: Intl.DateTimeFormatOptions) =>

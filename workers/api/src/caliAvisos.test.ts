@@ -18,7 +18,7 @@ const V: ViajeCali = {
   hora: '2026-12-26T14:30:00Z',
   placa: 'WMK412',
   conductor: 'Marta',
-  punto: 'Muelle El Piñal, Buenaventura',
+  punto: 'El Retén, Buenaventura',
 };
 
 describe('correos del viaje', () => {

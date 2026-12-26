@@ -1,15 +1,38 @@
 import { FotoHd } from '@domix/ui/sitio';
 import { ArrowRight, BellRing, Headset, MapPinned, Plus, Star, Wallet } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { Link, useNavigate } from 'react-router';
+import { Carrusel } from './Carrusel';
+import m from './Material.module.css';
 import { deTema, TEMAS, type Articulo, type Tema } from '@domix/core/blog';
 import s from './screens/Landing.module.css';
 
 const TECNOLOGIA = [
-  { I: MapPinned, t: 'Mapa en vivo', x: 'Cada entrega y cada viaje, paso a paso.' },
-  { I: Wallet, t: 'Pagos en línea', x: 'Tarjeta, Nequi, PSE, Bancolombia y DaviPlata.' },
-  { I: BellRing, t: 'Avisos al instante', x: 'Suena el celular apenas pasa algo.' },
-  { I: Headset, t: 'Soporte de aquí', x: 'Chat, voz y llamada con gente de Buenaventura.' },
+  {
+    tono: 'clientes',
+    I: MapPinned,
+    t: 'Mapa en vivo',
+    x: 'Cada entrega y cada viaje, paso a paso.',
+  },
+  {
+    tono: 'repartidores',
+    I: Wallet,
+    t: 'Pagos en línea',
+    x: 'Tarjeta, Nequi, PSE, Bancolombia y DaviPlata.',
+  },
+  {
+    tono: 'conductores',
+    I: BellRing,
+    t: 'Avisos al instante',
+    x: 'Suena el celular apenas pasa algo.',
+  },
+  {
+    tono: 'empresas',
+    I: Headset,
+    t: 'Soporte de aquí',
+    x: 'Chat, voz y llamada con gente de Buenaventura.',
+  },
 ] as const;
 
 /** Lo que pone Domix además de clientes y trabajo. */
@@ -18,10 +41,12 @@ export function Tecnologia({ texto }: { texto: string }) {
     <section className={`${s.seccion} ${s.tecnologia}`}>
       <h2>Nosotros ponemos la tecnología</h2>
       <p>{texto}</p>
-      <ul>
-        {TECNOLOGIA.map(({ I, t, x }) => (
-          <li key={t}>
-            <I size={26} strokeWidth={1.7} aria-hidden="true" />
+      <ul className={m.pilares}>
+        {TECNOLOGIA.map(({ tono, I, t, x }) => (
+          <li key={t} data-tono={tono}>
+            <i>
+              <I size={26} strokeWidth={1.9} aria-hidden="true" />
+            </i>
             <b>{t}</b>
             <span>{x}</span>
           </li>
@@ -97,36 +122,64 @@ export function Opiniones() {
   );
 }
 
+/** La foto de la tarjeta se convierte en la portada del artículo, donde el navegador lo permite. */
+export function useAbrirNota(slug: string) {
+  const navegar = useNavigate();
+  return (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !('startViewTransition' in document)) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    const foto = e.currentTarget.querySelector('img');
+    if (foto) foto.style.viewTransitionName = 'nota-foto';
+    document.startViewTransition(() => {
+      if (foto) foto.style.viewTransitionName = '';
+      flushSync(() => void navegar(`/blog/${slug}`));
+    });
+  };
+}
+
 export function TarjetaBlog({ a }: { a: Articulo }) {
+  const abrir = useAbrirNota(a.slug);
   return (
-    <Link to={`/blog/${a.slug}`} className={s.nota}>
+    <Link
+      to={`/blog/${a.slug}`}
+      className={m.nota}
+      data-tono={a.tema}
+      data-onda
+      onClick={abrir}
+      draggable={false}
+    >
       <span>
-        <FotoHd foto={`/fotos/${a.foto}`} foco={a.foco} ancho="(min-width: 860px) 33vw, 100vw" />
+        <FotoHd foto={`/fotos/${a.foto}`} foco={a.foco} ancho="(min-width: 860px) 33vw, 90vw" />
       </span>
-      <small>
-        {TEMAS[a.tema].nombre}, {a.minutos} min
-      </small>
+      <em>{TEMAS[a.tema].nombre}</em>
       <b>{a.titulo}</b>
-      <p>{a.resumen}</p>
+      <div>
+        {a.minutos} min
+        <i>
+          <ArrowRight size={20} aria-hidden="true" />
+        </i>
+      </div>
     </Link>
   );
 }
 
 /** Tres notas del tema de cada página. */
 export function BlogDe({ tema, lista }: { tema?: Tema; lista?: readonly Articulo[] }) {
+  const titulo = tema ? TEMAS[tema].titulo : 'Del blog';
   return (
     <section className={s.seccion}>
       <div className={s.titulado}>
-        <h2>{tema ? TEMAS[tema].titulo : 'Del blog'}</h2>
-        <Link to={tema ? `/blog?tema=${tema}` : '/blog'}>
+        <h2>{titulo}</h2>
+        <Link to={tema ? `/blog?tema=${tema}` : '/blog'} data-onda>
           Ver el blog <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </div>
-      <div className={s.notas}>
+      <Carrusel nombre={titulo} cuadricula={3}>
         {(lista ?? deTema(tema!)).slice(0, 3).map((a) => (
           <TarjetaBlog key={a.slug} a={a} />
         ))}
-      </div>
+      </Carrusel>
     </section>
   );
 }
@@ -135,11 +188,14 @@ export function Preguntas({ lista }: { lista: ReadonlyArray<readonly [string, st
   return (
     <section className={`${s.seccion} ${s.preguntas}`}>
       <h2>Antes de empezar</h2>
-      <div>
+      <div className={m.preguntas}>
         {lista.map(([p, r]) => (
           <details key={p}>
-            <summary>
-              {p} <Plus size={20} aria-hidden="true" />
+            <summary data-onda>
+              {p}
+              <span>
+                <Plus size={20} aria-hidden="true" />
+              </span>
             </summary>
             <p>{r}</p>
           </details>
@@ -177,9 +233,9 @@ export function Caminos({ titulo, menos }: { titulo: string; menos?: string }) {
   return (
     <section className={s.seccion} id="caminos">
       <h2>{titulo}</h2>
-      <div className={s.caminos}>
+      <Carrusel nombre={titulo} cuadricula={menos ? 2 : 3}>
         {CAMINOS.filter((c) => c.a !== menos).map((c) => (
-          <Link key={c.a} to={c.a}>
+          <Link key={c.a} to={c.a} className={s.camino} data-onda>
             <FotoHd
               foto={`/fotos/${c.foto}`}
               foco={c.foco}
@@ -194,7 +250,7 @@ export function Caminos({ titulo, menos }: { titulo: string; menos?: string }) {
             </i>
           </Link>
         ))}
-      </div>
+      </Carrusel>
     </section>
   );
 }

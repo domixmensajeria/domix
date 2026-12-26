@@ -437,7 +437,7 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateName, WhatsAppTemplateDe
     exampleParams: [
       'Laura',
       'Buenaventura -> Cali (19 dic 06:00 a. m.)',
-      'Muelle El Pinal · Placa WMK412',
+      'El Retén · Placa WMK412',
       'DX-7192A',
     ],
     renderSms: ([name, routeSchedule, point, ticket]) =>

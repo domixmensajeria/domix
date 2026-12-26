@@ -234,7 +234,7 @@ export const totalConOferta = (total: number, oferta: number): number =>
 // ───────────── Cali: Placa Blanca por puesto ─────────────
 
 export const PUNTOS_CALI = {
-  Buenaventura: { nombre: 'Muelle El Piñal', lat: 3.8801, lon: -77.0267 },
+  Buenaventura: { nombre: 'El Retén', lat: 3.8801, lon: -77.0267 },
   Cali: { nombre: 'Terminal de Transportes', lat: 3.4568, lon: -76.5247 },
 } as const;
 

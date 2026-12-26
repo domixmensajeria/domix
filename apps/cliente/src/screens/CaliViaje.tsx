@@ -57,7 +57,7 @@ import { useAutorizo } from '../legal/useAutorizo';
 
 const PASOS = ['Salida', 'Puesto', 'Datos', 'Equipaje', 'Pago'];
 const PUNTO: Record<string, string> = {
-  Buenaventura: 'Muelle El Piñal',
+  Buenaventura: 'El Retén',
   Cali: 'Terminal de Transportes',
 };
 const correoValido = (c: string) => !c.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.trim());

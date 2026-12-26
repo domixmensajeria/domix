@@ -19,7 +19,7 @@ const TIQUETE_MUESTRA: TicketCali = {
   hora: '2026-12-26T09:05:00-05:00',
   placa: 'DMX 026',
   conductor: 'Marta',
-  punto_encuentro: 'Muelle El Piñal',
+  punto_encuentro: 'El Retén',
   pin: '2580',
 };
 

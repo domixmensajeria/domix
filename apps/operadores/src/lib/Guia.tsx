@@ -60,7 +60,7 @@ const GUIAS: Record<Tipo, { accion: string; paginas: PaginaOnboarding[] }> = {
       {
         foto: '/fotos/van.webp',
         foco: '50% 45%',
-        dato: 'El 60% del envío es tuyo',
+        dato: 'El 70% de cada paquete es tuyo',
         titulo: 'Mandados y paquetes, en Envíos',
         texto: 'Aparte de tus viajes: toma mandados en la ciudad y paquetes entre ciudades.',
       },
