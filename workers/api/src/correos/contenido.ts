@@ -487,7 +487,7 @@ export const SECUENCIAS: Record<RolCorreo, Record<string, PasoCorreo>> = {
         estilo: 'foto',
         fotos: ['domi-moto'],
         frase: 'Moto sana, *día completo*',
-        sello: '2 minutos',
+        sello: '2 min',
       },
       titulo: 'Cuida lo que te da de comer',
       texto:
