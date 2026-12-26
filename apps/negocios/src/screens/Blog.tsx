@@ -1,5 +1,5 @@
 import { BotonWhatsApp, FotoHd } from '@domix/ui/sitio';
-import { ArrowLeft, ArrowRight, Bike, Building2, CarFront } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bike, Building2 } from 'lucide-react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { ARTICULOS, deTema, TEMAS, type Tema } from '../blog';
 import { Barra, Pie, SITIO, Tope } from '../lib';
@@ -11,7 +11,6 @@ const barra = (texto: string, href: string) => (
     enlaces={[
       { a: '/empresas', n: 'Empresas', I: Building2 },
       { a: '/repartidores', n: 'Repartidores', I: Bike },
-      { a: '/conductores', n: 'Conductores', I: CarFront },
     ]}
     accion={{ texto, href, I: ArrowRight }}
   />

@@ -4,8 +4,8 @@ import { Bandera } from '@domix/ui';
 import { ponerIdioma, useIdioma } from '@domix/ui/idioma';
 import { LogoWhatsApp, PieDomix, whatsapp } from '@domix/ui/sitio';
 import { House, Moon, Sun, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import s from './screens/Landing.module.css';
 
 export const ir = (ruta: string) => appUrl('cliente', ruta);
@@ -60,33 +60,75 @@ export interface AccionBarra {
   href: string;
   I: LucideIcon;
 }
-/** El mismo menú flotante de la app en todos los tamaños; el botón cambia según la página. */
+export interface EnlaceBarra {
+  a: string;
+  n: string;
+  I: LucideIcon;
+}
+
+/** Parte de la página que se está leyendo: la última cuyo inicio ya pasó la mitad de la pantalla. */
+function useSeccion(anclas: string) {
+  const [aqui, setAqui] = useState('#inicio');
+  useEffect(() => {
+    let cuadro = 0;
+    const medir = () => {
+      cuadro = 0;
+      let actual = '#inicio';
+      for (const a of anclas.split(' ')) {
+        const c = a && document.querySelector(a)?.getBoundingClientRect();
+        if (c && c.top < innerHeight * 0.5 && c.bottom > innerHeight * 0.3) actual = a;
+      }
+      setAqui(actual);
+    };
+    const alMover = () => (cuadro ||= requestAnimationFrame(medir));
+    addEventListener('scroll', alMover, { passive: true });
+    alMover();
+    return () => {
+      removeEventListener('scroll', alMover);
+      cancelAnimationFrame(cuadro);
+    };
+  }, [anclas]);
+  return aqui;
+}
+
+/** El mismo menú flotante de la app en todos los tamaños: tres opciones y el botón de cada página. */
 export function Barra({
   enlaces,
   accion,
 }: {
-  enlaces: ReadonlyArray<{ a: string; n: string; I: LucideIcon }>;
+  enlaces: readonly [EnlaceBarra, EnlaceBarra];
   accion: AccionBarra;
 }) {
+  const aqui = useSeccion(
+    enlaces
+      .map((e) => e.a)
+      .filter((a) => a.startsWith('#'))
+      .join(' '),
+  );
+  const { pathname } = useLocation();
+  const opcion = ({ a, n, I }: EnlaceBarra) => {
+    const actual = a.startsWith('#') ? a === aqui : a === pathname;
+    const comun = {
+      'aria-label': n,
+      title: n,
+      'aria-current': actual ? ('true' as const) : undefined,
+      children: (
+        <>
+          <I size={21} strokeWidth={actual ? 2.2 : 1.8} aria-hidden="true" />
+          <span>{n}</span>
+        </>
+      ),
+    };
+    return a.startsWith('#') ? (
+      <a key={a} href={a} {...comun} />
+    ) : (
+      <Link key={a} to={a} {...comun} />
+    );
+  };
   return (
     <nav className={s.barra} aria-label="Menú">
-      <a href="#inicio" aria-label="Inicio">
-        <House size={21} strokeWidth={1.8} aria-hidden="true" />
-        <span>Inicio</span>
-      </a>
-      {enlaces.map(({ a, n, I }) =>
-        a.startsWith('#') ? (
-          <a key={a} href={a} aria-label={n}>
-            <I size={21} strokeWidth={1.8} aria-hidden="true" />
-            <span>{n}</span>
-          </a>
-        ) : (
-          <Link key={a} to={a} aria-label={n}>
-            <I size={21} strokeWidth={1.8} aria-hidden="true" />
-            <span>{n}</span>
-          </Link>
-        ),
-      )}
+      {opcion({ a: '#inicio', n: 'Inicio', I: House })}
+      {enlaces.map(opcion)}
       <a href={accion.href} className={s.principal} data-track-event="InitiateCheckout">
         <span key={accion.texto}>{accion.texto}</span>
         <accion.I size={18} aria-hidden="true" />

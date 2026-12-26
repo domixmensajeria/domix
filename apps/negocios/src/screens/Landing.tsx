@@ -12,16 +12,7 @@ import { trackDomixEvent, VideoAmbiente } from '@domix/ui';
 import { IconoVivo } from '@domix/ui/icono-vivo';
 import { LogosPago } from '@domix/ui/medios';
 import { BannerTrabaja, BotonWhatsApp, FotoHd, Triptico, type Toma } from '@domix/ui/sitio';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Bike,
-  Boxes,
-  Building2,
-  Calculator,
-  Newspaper,
-  Warehouse,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Boxes, Building2, Calculator, Warehouse } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import s from './Landing.module.css';
 import { deTema } from '../blog';
@@ -421,8 +412,6 @@ export function Landing() {
         enlaces={[
           { a: '#precios', n: 'Precios', I: Calculator },
           { a: '/empresas', n: 'Empresas', I: Building2 },
-          { a: '/repartidores', n: 'Trabaja', I: Bike },
-          { a: '/blog', n: 'Blog', I: Newspaper },
         ]}
         accion={{
           texto: modo === 'envios' ? 'Programar envíos' : 'Guardar inventario',

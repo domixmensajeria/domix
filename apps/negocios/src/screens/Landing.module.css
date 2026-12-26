@@ -625,6 +625,26 @@
   font-weight: 600;
   color: var(--suave);
 }
+.barra a:not(.principal) {
+  position: relative;
+}
+.barra a[aria-current] {
+  color: var(--tinta);
+}
+.barra a[aria-current]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 14px;
+  height: 3px;
+  margin-left: -7px;
+  border-radius: 2px;
+  background: #b9ee5c;
+}
+:global(html[data-tema='claro']) .barra a[aria-current]::after {
+  background: #5da329;
+}
 .barra a:not(.principal):hover {
   background: var(--sup2);
   color: var(--tinta);
@@ -1444,16 +1464,71 @@
   }
 }
 @media (max-width: 860px) {
-  /* Tres íconos y el botón, como en la app. */
-  .barra a:not(.principal):nth-child(n + 4) {
+  /* En el celular el botón de la página ya está siempre en el menú: no se repite en la portada. */
+  .hero .botones > .principal {
     display: none;
   }
-  /* El botón de WhatsApp no tapa la flecha de rastrear. */
-  .botones form {
-    margin-right: 58px;
+  .hero > div:last-child {
+    width: 100%;
+  }
+  /* WhatsApp flota a la derecha: lo de la portada le deja su espacio. */
+  .hero .botones {
+    padding-right: 66px;
+  }
+  .hero p {
+    margin: 16px 0 22px;
+  }
+  .cierre .botones > *,
+  .calculadora .principal {
+    flex: 1 1 100%;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  .vehiculo {
+    display: flex;
+    width: 100%;
+    max-width: 400px;
+    box-sizing: border-box;
+  }
+  .vehiculo a {
+    flex: 1 1 auto;
+    justify-content: center;
+    white-space: nowrap;
   }
   .precios svg[role='img'] {
     width: calc((100% - 36px) / 7);
     height: auto;
+  }
+}
+/* Tableta: el mismo menú, con las medidas de la app en pantalla grande. */
+@media (min-width: 600px) and (max-width: 860px) {
+  .barra {
+    width: auto;
+    height: 66px;
+    padding: 7px;
+    border-radius: 33px;
+  }
+  .barra a:not(.principal) {
+    width: 64px;
+    height: 52px;
+  }
+  .barra .principal {
+    min-width: 210px;
+    height: 52px;
+    padding: 0 24px;
+    font-size: 15.5px;
+  }
+}
+@media (max-width: 385px) {
+  .barra a:not(.principal) {
+    width: 46px;
+  }
+  .barra .principal svg {
+    display: none;
+  }
+  .vehiculo a {
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 13px;
   }
 }
