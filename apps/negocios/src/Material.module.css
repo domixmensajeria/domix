@@ -546,20 +546,7 @@
   font-size: 18px;
   color: var(--suave);
 }
-.soloGrande {
-  display: flex;
-}
-.soloChico {
-  display: block;
-}
-.soloGrandeBloque {
-  display: block;
-}
 @media (max-width: 860px) {
-  .portada.soloGrande,
-  .soloGrandeBloque {
-    display: none;
-  }
   .blog {
     padding: 88px 18px 40px;
   }
@@ -576,9 +563,6 @@
   }
 }
 @media (min-width: 861px) {
-  .soloChico {
-    display: none;
-  }
   .filtro {
     flex-direction: row;
     align-items: center;

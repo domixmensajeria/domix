@@ -10,7 +10,7 @@ import {
   Share2,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ARTICULOS, deTema, TEMAS, type Articulo, type Tema } from '@domix/core/blog';
 import { Carrusel } from '../Carrusel';
@@ -59,16 +59,22 @@ const MEZCLA = (() => {
   return [0, 1, 2, 3, 4, 5].flatMap((i) => temas.flatMap((t) => t[i] ?? []));
 })();
 
+/** Cada tamaño arma solo lo suyo: el celular no baja las fotos del diseño ancho. */
+const ANCHO = '(min-width: 861px)';
+const usePantallaAncha = () =>
+  useSyncExternalStore(
+    (f) => {
+      const m = matchMedia(ANCHO);
+      m.addEventListener('change', f);
+      return () => m.removeEventListener('change', f);
+    },
+    () => matchMedia(ANCHO).matches,
+  );
+
 function Portada({ a }: { a: Articulo }) {
   const abrir = useAbrirNota(a.slug);
   return (
-    <Link
-      to={`/blog/${a.slug}`}
-      className={`${m.portada} ${m.soloGrande}`}
-      data-tono={a.tema}
-      data-onda
-      onClick={abrir}
-    >
+    <Link to={`/blog/${a.slug}`} className={m.portada} data-tono={a.tema} data-onda onClick={abrir}>
       <span>
         <FotoHd foto={`/fotos/${a.foto}`} foco={a.foco} primera />
       </span>
@@ -90,6 +96,7 @@ export function Blog() {
   const base = tema ? deTema(tema) : MEZCLA;
   const lista = busca.trim() ? base.filter((a) => contiene(a, busca.trim())) : base;
   const [antes, resaltado] = TITULO[tema ?? 'todo'];
+  const ancha = usePantallaAncha();
   const destacar = !busca.trim() && lista.length > 3;
   return (
     <div className={s.web} id="inicio" data-tono={tema ?? undefined}>
@@ -143,21 +150,16 @@ export function Blog() {
 
         {lista.length ? (
           <>
-            {destacar ? <Portada a={lista[0]!} /> : null}
-            <div className={m.soloChico}>
-              <Carrusel key={`${tema}${busca}`} nombre="Artículos" grande>
-                {lista.map((a) => (
-                  <TarjetaBlog key={a.slug} a={a} />
-                ))}
-              </Carrusel>
-            </div>
-            <div className={m.soloGrandeBloque}>
-              <Carrusel nombre="Artículos" cuadricula={3}>
-                {(destacar ? lista.slice(1) : lista).map((a) => (
-                  <TarjetaBlog key={a.slug} a={a} />
-                ))}
-              </Carrusel>
-            </div>
+            {ancha && destacar ? <Portada a={lista[0]!} /> : null}
+            <Carrusel
+              key={`${tema}${busca}${ancha}`}
+              nombre="Artículos"
+              {...(ancha ? { cuadricula: 3 as const } : { grande: true })}
+            >
+              {(ancha && destacar ? lista.slice(1) : lista).map((a) => (
+                <TarjetaBlog key={a.slug} a={a} />
+              ))}
+            </Carrusel>
           </>
         ) : (
           <p className={m.nada} role="status">

@@ -86,7 +86,8 @@ export const PAGINAS: Record<string, PaginaSeo> = {
   },
   '/trabaja': {
     titulo: 'Trabaja con tu moto en Buenaventura | Domix',
-    descripcion: 'Gana con tu moto o tu carro de placa blanca en Buenaventura y Cali. Te registras en un minuto.',
+    descripcion:
+      'Gana con tu moto o tu carro de placa blanca en Buenaventura y Cali. Te registras en un minuto.',
     portada: { foto: 'domi-moto', frase: 'Trabaja *con Domix*', tono: 'sol' },
     canonica: '/repartidores',
   },
