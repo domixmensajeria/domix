@@ -32,7 +32,7 @@ interface Resumen {
 const LETRA = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const RECARGA: Record<string, string> = {
   aprobada: 'Recarga aprobada. Ya está en tu saldo.',
-  rechazada: 'Wompi rechazó la recarga. No se te cobró nada.',
+  rechazada: 'El pago fue rechazado. No se te cobró nada.',
 };
 
 export function RepGanancias() {
@@ -115,7 +115,7 @@ export function RepGanancias() {
           metadata: { wompi_flow: 'conductor_wallet' },
         });
         const url = await startTopupWompi(m);
-        if (!url) throw new Error('No pudimos abrir Wompi. Intenta de nuevo.');
+        if (!url) throw new Error('No pudimos abrir el pago. Intenta de nuevo.');
         window.location.href = url;
       },
     });
@@ -131,7 +131,7 @@ export function RepGanancias() {
         <h1 className={s.titulo}>Ganancias</h1>
         {wompiStatus ? (
           <p className={s.caja} role="status">
-            {RECARGA[wompiStatus] ?? 'Estamos confirmando tu recarga con Wompi…'}
+            {RECARGA[wompiStatus] ?? 'Estamos confirmando tu recarga…'}
           </p>
         ) : null}
         <div className={s.dos}>

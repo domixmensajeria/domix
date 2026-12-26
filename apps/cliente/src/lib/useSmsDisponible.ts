@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** El respaldo por SMS solo se ofrece cuando la API tiene configurada la cuenta de Inalambría. */
+/** El respaldo por SMS solo se ofrece cuando la API lo tiene configurado. */
 export function useSmsDisponible(): boolean {
   const [activo, setActivo] = useState(false);
   useEffect(() => {
@@ -9,7 +9,7 @@ export function useSmsDisponible(): boolean {
     let vivo = true;
     fetch(`${base}/api/status`)
       .then((r) => r.text())
-      .then((t) => vivo && setActivo(/"inalambria_sms"\s*:\s*true/.test(t)))
+      .then((t) => vivo && setActivo(/"sms"\s*:\s*true/.test(t)))
       .catch(() => undefined);
     return () => {
       vivo = false;

@@ -43,7 +43,7 @@ describe('Domix API Worker', () => {
       MOCK_CTX,
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, service: 'domix-api' });
+    expect(await res.json()).toEqual({ ok: true });
   });
 
   it('GET /api/whatsapp verifies matching token and rejects wrong token', async () => {

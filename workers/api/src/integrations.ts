@@ -3,7 +3,6 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { handleVerificarTelefono } from './edgeFunctions';
 import { dbRpc, sendResendEmail, verifyStaffToken } from './supabaseRest';
-import { WHATSAPP_TEMPLATE_LIST } from './whatsappTemplates';
 import {
   getWompiMerchantSummary,
   processWompiCheckout,
@@ -161,58 +160,7 @@ integrationRoutes.post('/auth/google', async (c) => {
   return c.json(rpcRes.data ?? { ok: false }, rpcRes.ok ? 200 : 500);
 });
 
-// ───────────── 6. Diagnóstico en vivo de integraciones (sin exponer secretos) ─────────────
-integrationRoutes.get('/status', async (c) => {
-  const t0 = Date.now();
-  let supabaseOk = false;
-  let mandadoFormulaOk = false;
-  if (c.env.SUPABASE_URL && c.env.SUPABASE_ANON_KEY) {
-    try {
-      const r = await fetch(`${c.env.SUPABASE_URL}/rest/v1/rpc/calcular_tarifa_mandado`, {
-        method: 'POST',
-        headers: {
-          apikey: c.env.SUPABASE_ANON_KEY,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ p_distance_km: 3, p_wait_minutes: 35 }),
-      });
-      supabaseOk = r.ok;
-      if (r.ok) {
-        const j = (await r.json()) as { total?: number };
-        mandadoFormulaOk = j?.total === 13600;
-      }
-    } catch {
-      supabaseOk = false;
-    }
-  }
-
-  return c.json({
-    ok: true,
-    gateway: 'api.domixmensajeria.com',
-    latency_ms: Date.now() - t0,
-    supabase: {
-      configured: Boolean(c.env.SUPABASE_URL && c.env.SUPABASE_ANON_KEY),
-      self_hosted_easypanel: String(c.env.SUPABASE_URL).includes('supabase.domixmensajeria.com'),
-      gateway_proxy: true,
-      reachable: supabaseOk,
-      mandado_formula_live: mandadoFormulaOk,
-    },
-    integrations: {
-      wompi_checkout: Boolean(c.env.WOMPI_PUBLIC_KEY),
-      wompi_private: Boolean(c.env.WOMPI_PRIVATE_KEY),
-      wompi_signed: Boolean(c.env.WOMPI_INTEGRITY_SECRET && c.env.WOMPI_EVENTS_SECRET),
-      capi_ready: Boolean(
-        c.env.META_PIXEL_ID && (c.env.META_CAPI_TOKEN || c.env.WHATSAPP_ACCESS_TOKEN),
-      ),
-      inalambria_sms: Boolean(c.env.INALAMBRIA_API_KEY),
-      resend_email: Boolean(c.env.RESEND_API_KEY),
-      whatsapp_cloud: Boolean(c.env.WHATSAPP_ACCESS_TOKEN && c.env.WHATSAPP_PHONE_NUMBER_ID),
-      whatsapp_waba_id: c.env.WHATSAPP_WABA_ID || '2748057355667871',
-      whatsapp_phone_number_id: c.env.WHATSAPP_PHONE_NUMBER_ID || '1423563494182012',
-      whatsapp_templates_total: WHATSAPP_TEMPLATE_LIST.length,
-      notification_cascade: true,
-      anthropic_ia: Boolean(c.env.ANTHROPIC_API_KEY),
-      google_auth: Boolean(c.env.GOOGLE_CLIENT_ID || c.env.SUPABASE_URL),
-    },
-  });
-});
+// ───────────── 6. Qué puede ofrecer la app (nunca con qué está hecha) ─────────────
+integrationRoutes.get('/status', (c) =>
+  c.json({ ok: true, sms: Boolean(c.env.INALAMBRIA_API_KEY) }),
+);

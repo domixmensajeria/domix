@@ -2,7 +2,7 @@
  * Textos legales de Domix. Única fuente: de aquí salen las páginas de la app, las ventanas
  * emergentes y los Google Docs. Al cambiar un texto hay que subir VERSION_LEGAL en @domix/core.
  */
-export const FECHA = '25 de diciembre de 2026';
+export const FECHA = '26 de diciembre de 2026';
 
 /** Datos del negocio. `nit` y `direccion` se muestran cuando estén completos. */
 export const EMPRESA = {
@@ -16,18 +16,7 @@ export const EMPRESA = {
 };
 
 export type IdLegal =
-  | 'terminos'
-  | 'privacidad'
-  | 'reembolsos'
-  | 'cookies'
-  | 'mis-datos'
-  | 'menores'
-  | 'publicidad'
-  | 'precios'
-  | 'accesibilidad'
-  | 'proveedores'
-  | 'imagenes'
-  | 'empresa';
+  'terminos' | 'privacidad' | 'reembolsos' | 'cookies' | 'mis-datos' | 'empresa';
 
 /** Un texto es un párrafo; una lista de textos se muestra con viñetas. */
 export type Bloque = string | string[];
@@ -128,7 +117,7 @@ export const DOCUMENTOS: DocumentoLegal[] = [
       {
         t: 'Pagos, Saldo Domix y puntos',
         c: [
-          'Los pagos en línea se hacen en Wompi. Domix no ve ni guarda los números completos de tu tarjeta.',
+          'Los pagos en línea se hacen en una pasarela de pagos segura. Domix no ve ni guarda los números completos de tu tarjeta.',
           'El Saldo Domix sirve para pagar servicios. Los bonos y los puntos son beneficios promocionales: no se cambian por efectivo y pueden tener fecha de vencimiento, que verás en la app.',
           'Ganas 1 punto por cada $2.000 en servicios entregados. Cada punto vale $20 al canjearlo y vence a los 60 días.',
         ],
@@ -137,8 +126,22 @@ export const DOCUMENTOS: DocumentoLegal[] = [
         t: 'Comprobantes y facturas',
         c: [
           'Cada pago deja un comprobante en la app. Si necesitas factura, pídela con tus datos de facturación por nuestros canales.',
-          'Si Wompi o tu banco demoran en confirmar, no pagues dos veces: el pedido se actualiza solo. Si aparece un cobro doble, te devolvemos el que sobra.',
+          'Si la pasarela o tu banco demoran en confirmar, no pagues dos veces: el pedido se actualiza solo. Si aparece un cobro doble, te devolvemos el que sobra.',
           'Si pagas en efectivo, ten el valor completo. El domiciliario puede no llevar cambio para billetes grandes.',
+        ],
+      },
+      {
+        t: 'Menores de edad',
+        c: [
+          'La cuenta es para mayores de 18 años. Un menor viaja con su padre, madre, representante legal o un adulto autorizado por escrito, con su documento y en su propio puesto.',
+          'Quien compra el puesto autoriza el uso de los datos del menor, solo para el viaje y respetando sus derechos.',
+          'Rechazamos la explotación y el abuso sexual de niñas, niños y adolescentes, y reportamos cualquier caso. En Colombia puedes llamar a la línea 141 del ICBF o al 123.',
+        ],
+      },
+      {
+        t: 'Marca e imágenes',
+        c: [
+          'El nombre, el logo y el diseño de Domix no pueden copiarse para ofrecer servicios similares. Las fotos son ilustrativas: las personas que aparecen no son clientes ni conductores reales, y el vehículo que llega puede ser distinto.',
         ],
       },
       {
@@ -209,7 +212,9 @@ export const DOCUMENTOS: DocumentoLegal[] = [
             'Datos de quien recibe: para completar la entrega. Compártelos solo si esa persona está de acuerdo.',
             'Equipaje y notas: para que el conductor prepare el espacio.',
             'Fecha de cumpleaños: solo si quieres recibir beneficios ese día. Es opcional.',
-            'Referencia y estado de tus pagos: para confirmar el servicio y las devoluciones. Los datos de la tarjeta los maneja Wompi.',
+            'Referencia y estado de tus pagos: para confirmar el servicio y las devoluciones. Los datos de la tarjeta los maneja la pasarela de pagos.',
+            'Mensajes, notas de voz, fotos y documentos que envías por el chat o por Soporte: para atenderte y resolver reclamos.',
+            'Empresas: además, NIT, inventario, facturas que adjuntes y datos de quien recibe cada envío.',
             'Conductores y domiciliarios: además, licencia, documentos del vehículo, foto y cuenta para pagarles.',
           ],
           'No pedimos datos sensibles, como salud, religión, orientación sexual o datos biométricos. Si en algún caso hicieran falta, te lo explicaremos y no estarás obligado a darlos.',
@@ -219,14 +224,14 @@ export const DOCUMENTOS: DocumentoLegal[] = [
         t: 'Tu autorización',
         c: [
           'Antes de guardar tus datos te pedimos que marques una casilla. Nunca aparece marcada de antemano. Guardamos la fecha y la versión de la política que aceptaste.',
-          'La autorización para recibir promociones es aparte. Puedes usar Domix sin darla.',
+          'La autorización para recibir promociones es aparte. Puedes usar Domix sin darla y retirarla gratis cuando quieras: en el correo toca "Darme de baja", en WhatsApp responde BAJA o entra a Cuenta, "Legal y mis datos".',
         ],
       },
       {
         t: 'Con quién los compartimos',
         c: [
           'El conductor o domiciliario ve solo lo necesario para prestar el servicio. Las demás personas no ven tu celular ni tu PIN.',
-          'Usamos proveedores que tratan datos por encargo nuestro: pagos, mensajes, correo, mapas y servidores. La lista completa está en "Proveedores y herramientas". Algunos están fuera de Colombia y deben proteger la información con niveles adecuados.',
+          'Usamos proveedores que tratan datos por encargo nuestro: pagos, mensajes, correo, mapas y alojamiento. Cada uno recibe solo lo que necesita. Algunos están fuera de Colombia y deben proteger la información con niveles adecuados.',
           'No vendemos tus datos. Los entregamos a una autoridad solo cuando la ley lo exige.',
         ],
       },
@@ -236,7 +241,7 @@ export const DOCUMENTOS: DocumentoLegal[] = [
           [
             'Códigos de acceso: 10 minutos.',
             'Pedidos, tiquetes y pagos: el tiempo que exigen las normas contables y comerciales, hasta 10 años.',
-            'Conversaciones con el conductor y ubicación del recorrido: mientras se presta el servicio y se atienden posibles reclamos.',
+            'Conversaciones, casos de Soporte y ubicación del recorrido: mientras se presta el servicio y se atienden posibles reclamos.',
             'Cuenta y preferencias: hasta que pidas eliminarlas.',
           ],
         ],
@@ -349,8 +354,8 @@ export const DOCUMENTOS: DocumentoLegal[] = [
         t: 'Medición y publicidad, solo con tu permiso',
         c: [
           [
-            'Google Analytics y Google Tag Manager: visitas y uso de las pantallas.',
-            'Meta (Facebook e Instagram): saber si un anuncio llevó a un pedido. Puede usar las cookies _fbp y _fbc.',
+            'Visitas y uso de las pantallas.',
+            'Saber si un anuncio en redes o buscadores llevó a un pedido. Lo hacen herramientas de esas plataformas, que pueden guardar sus propias cookies.',
             'De dónde llegaste: el anuncio o enlace que abriste.',
           ],
           'Si eliges "Solo lo necesario" no cargamos esas herramientas ni enviamos esos eventos.',
@@ -396,202 +401,6 @@ export const DOCUMENTOS: DocumentoLegal[] = [
         t: 'Plazo',
         c: [
           'Confirmamos tu solicitud con un número y la resolvemos en un máximo de 15 días hábiles. Podemos pedirte un código a tu celular para estar seguros de que eres tú.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'menores',
-    titulo: 'Menores de edad',
-    resumen: 'La cuenta es para mayores de 18. Así viajan y se protegen los menores.',
-    secciones: [
-      {
-        t: 'Uso de la app',
-        c: [
-          'Domix es para personas mayores de 18 años. No creamos cuentas a sabiendas para menores ni les enviamos publicidad.',
-        ],
-      },
-      {
-        t: 'Viajes',
-        c: [
-          'Un menor viaja acompañado por su padre, madre, representante legal o un adulto autorizado por escrito. Debe llevar su documento de identidad y ocupar su propio puesto.',
-          'El adulto que compra el puesto es quien autoriza el uso de los datos del menor, solo para el viaje.',
-        ],
-      },
-      {
-        t: 'Datos de menores',
-        c: [
-          'Los tratamos únicamente cuando el representante legal lo autoriza y respetando su interés superior y sus derechos, como ordenan la Ley 1581 de 2012 y sus decretos. Siempre que sea posible escuchamos la opinión del menor.',
-          `Si crees que un menor nos dio datos sin permiso, avísanos y los eliminamos. ${contacto}`,
-        ],
-      },
-      {
-        t: 'Protección',
-        c: [
-          'Rechazamos la explotación y el abuso sexual de niñas, niños y adolescentes. Reportamos cualquier caso a las autoridades. En Colombia puedes llamar a la línea 141 del ICBF o al 123.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'publicidad',
-    titulo: 'Promociones y cómo dejar de recibirlas',
-    resumen: 'Solo te escribimos si aceptas, y te sales con un toque.',
-    secciones: [
-      {
-        t: 'Dos tipos de mensajes',
-        c: [
-          'Mensajes del servicio: códigos, tiquetes, recibos, estado del pedido y avisos de tu viaje. Llegan mientras uses Domix, porque sin ellos no podríamos atenderte.',
-          'Promociones: descuentos, recordatorios y novedades. Llegan solo si las autorizaste.',
-        ],
-      },
-      {
-        t: 'Horario y frecuencia',
-        c: [
-          'Las promociones respetan los horarios y la frecuencia de la Ley 2300 de 2023: de lunes a viernes de 7:00 a. m. a 7:00 p. m. y los sábados de 8:00 a. m. a 3:00 p. m., nunca domingos ni festivos.',
-        ],
-      },
-      {
-        t: 'Cómo salir',
-        c: [
-          [
-            'Correo: toca "Darme de baja" al final del mensaje.',
-            'WhatsApp: responde BAJA.',
-            'Avisos del celular: desactívalos en Avisos o en los ajustes del equipo.',
-            'Desde la app: Cuenta, "Legal y mis datos", "Dejar de recibir promociones".',
-          ],
-          'La baja es gratis. No afecta tus pedidos ni tus tiquetes.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'precios',
-    titulo: 'Precios claros, opiniones reales',
-    resumen: 'Sin cobros ocultos, sin reseñas compradas y sin presiones.',
-    secciones: [
-      {
-        t: 'El total antes de pagar',
-        c: [
-          'Mostramos el precio completo antes de confirmar, en pesos colombianos. Si algo puede sumar, como la espera en un mandado o una parada, lo decimos con su valor.',
-          'Nunca agregamos servicios que no elegiste ni dejamos casillas marcadas.',
-        ],
-      },
-      {
-        t: 'Precios que cambian con la hora',
-        c: [
-          'En los viajes a Cali el puesto tiene tres precios según cuánto falta para salir. La cuenta regresiva es real: usa la hora del servidor y es igual para todos. No calculamos precios según quién eres ni qué celular usas.',
-        ],
-      },
-      {
-        t: 'Puestos disponibles',
-        c: [
-          'Los puestos libres salen de las reservas reales. No simulamos ventas ni personas mirando.',
-        ],
-      },
-      {
-        t: 'Opiniones y afirmaciones',
-        c: [
-          'Las calificaciones solo las hacen personas que recibieron el servicio. No compramos, inventamos ni borramos opiniones porque sean malas.',
-          'Lo que decimos en la publicidad debe poder demostrarse. Si ves algo que no corresponde, cuéntanos y lo corregimos.',
-        ],
-      },
-      {
-        t: 'Salir es tan fácil como entrar',
-        c: [
-          'Puedes cancelar, darte de baja o eliminar tu cuenta desde la misma app, sin llamadas ni pantallas para convencerte.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'accesibilidad',
-    titulo: 'Accesibilidad',
-    resumen: 'Trabajamos para que cualquier persona pueda usar Domix.',
-    secciones: [
-      {
-        t: 'Qué hacemos',
-        c: [
-          [
-            'Descripción de las imágenes para lectores de pantalla.',
-            'Contraste de texto revisado en modo claro y oscuro.',
-            'Uso completo con teclado y foco visible.',
-            'Botones grandes y formularios con su nombre.',
-            'Menos movimiento si así lo tienes configurado en tu equipo.',
-            'Español e inglés.',
-          ],
-          'Tomamos como guía las Pautas de Accesibilidad para el Contenido Web (WCAG) 2.1, nivel AA. Todavía hay detalles por mejorar, sobre todo en los mapas; por eso también puedes escribir la dirección.',
-        ],
-      },
-      {
-        t: 'Si algo no te funciona',
-        c: [
-          `Cuéntanos qué pantalla y qué equipo usas, y te ayudamos a completar tu pedido. ${contacto}`,
-        ],
-      },
-    ],
-  },
-  {
-    id: 'proveedores',
-    titulo: 'Proveedores y herramientas',
-    resumen: 'Quién más participa para que Domix funcione y qué recibe.',
-    secciones: [
-      {
-        t: 'Necesarios para el servicio',
-        c: [
-          [
-            'Wompi: pagos. Recibe el valor, la referencia y los datos que escribes en su página.',
-            'WhatsApp de Meta: códigos y avisos. Recibe tu celular y el mensaje.',
-            'Inalambria: códigos por SMS. Recibe tu celular y el mensaje.',
-            'Resend: correos. Recibe tu correo y el contenido del mensaje.',
-            'Google: solo si eliges entrar con Google. Nos entrega tu nombre y correo.',
-            'Cloudflare: publica la app y la protege. Procesa la conexión.',
-            'Supabase en servidor propio: base de datos de Domix.',
-            'OpenStreetMap, OpenFreeMap, Photon y OSRM: mapas, direcciones y rutas. Reciben el punto o el texto que buscas, sin tu nombre ni tu celular.',
-            'Apple, Google y Mozilla: entregan los avisos al celular si los activas.',
-          ],
-        ],
-      },
-      {
-        t: 'Solo con tu permiso',
-        c: [['Google Analytics y Google Tag Manager: medición.', 'Meta: medición de anuncios.']],
-      },
-      {
-        t: 'Cómo los revisamos',
-        c: [
-          'Antes de sumar una herramienta revisamos qué datos recibe, para qué y si hay una opción que use menos. Quitamos las que dejan de hacer falta y actualizamos esta lista.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'imagenes',
-    titulo: 'Imágenes, marcas y licencias',
-    resumen: 'De dónde salen las fotos, los íconos y los mapas.',
-    secciones: [
-      {
-        t: 'Material de Domix',
-        c: [
-          'El nombre, el logo, los textos y el diseño de la app pertenecen a Domix o se usan con autorización. No pueden copiarse para ofrecer servicios similares.',
-          'El carro y los puestos de Viajes a Cali son dibujos propios. Representan el servicio: el vehículo que llega puede ser distinto y su modelo y placa aparecen en tu tiquete.',
-        ],
-      },
-      {
-        t: 'Fotos ilustrativas',
-        c: [
-          'Varias fotos fueron creadas con herramientas de diseño para mostrar cómo es el servicio. Las personas que aparecen no son clientes ni conductores reales de Domix.',
-        ],
-      },
-      {
-        t: 'Material de otros',
-        c: [
-          [
-            'Mapas: © colaboradores de OpenStreetMap, con licencia ODbL. Diseño de OpenFreeMap y OpenMapTiles.',
-            'Íconos: Lucide, con licencia ISC.',
-            'Letra Manrope: licencia SIL Open Font.',
-            'Las marcas de Wompi, Google, Meta y las demás pertenecen a sus dueños.',
-          ],
-          `Si crees que usamos algo tuyo sin permiso, escríbenos y lo retiramos mientras lo revisamos. ${contacto}`,
         ],
       },
     ],

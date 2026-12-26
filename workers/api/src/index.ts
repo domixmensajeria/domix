@@ -70,75 +70,13 @@ app.onError((err, c) => {
   return c.json({ error: 'Internal server error' }, 500);
 });
 
-app.get('/', (c) =>
-  c.json({
-    ok: true,
-    service: 'domix-api',
-    gateway: 'api.domixmensajeria.com',
-    supabase_proxy: true,
-  }),
-);
+// Sin descripción pública de la API: nadie de afuera necesita saber con qué está hecha.
+app.get('/', (c) => c.json({ ok: true }));
+app.get('/api/health', (c) => c.json({ ok: true }));
 
-// Postgres Meta & Studio never get exposed through public api.domixmensajeria.com
+// La administración de la base nunca sale por aquí.
 app.all('/pg', (c) => c.json({ ok: false, error: 'forbidden' }, 403));
 app.all('/pg/*', (c) => c.json({ ok: false, error: 'forbidden' }, 403));
-
-app.get('/api/health', (c) => c.json({ ok: true, service: 'domix-api' }));
-app.get('/api/openapi.json', (c) =>
-  c.json({
-    openapi: '3.0.3',
-    info: { title: 'Domix API & Self-Hosted Supabase Gateway', version: '0.2.0' },
-    paths: {
-      '/api/health': { get: { summary: 'Health check' } },
-      '/api/geocode': { get: { summary: 'Photon geocode proxy (Buenaventura bbox)' } },
-      '/api/ruta': { get: { summary: 'OSRM route proxy (Suroccidente)' } },
-      '/api/tiles/{z}/{x}/{y}': { get: { summary: 'OSM tiles proxy (Colombia bounds)' } },
-      '/api/whatsapp': {
-        get: { summary: 'Meta Cloud webhook verification' },
-        post: { summary: 'Meta Cloud webhook receiver + AI draft extraction' },
-      },
-      '/api/leer-chat': { post: { summary: 'Re-run AI extraction on WhatsApp conversation' } },
-      '/api/responder': { post: { summary: 'Send WhatsApp reply via Meta Graph API v21.0' } },
-      '/api/notificaciones/plantillas': {
-        get: { summary: 'List official Meta WhatsApp UTILITY templates and channel status' },
-      },
-      '/api/notificaciones/enviar': {
-        post: {
-          summary:
-            'Send WhatsApp UTILITY template with automatic SMS (Inalambria) and Email (Resend) cascade',
-        },
-      },
-      '/api/mandado/cotizar': {
-        post: { summary: 'Official Mandado wait-time quote (15 min base + km + wait)' },
-      },
-      '/api/sms/enviar': { post: { summary: 'Send OTP SMS via Inalambria' } },
-      '/api/sms/verificar': { post: { summary: 'Verify OTP SMS and obtain annual device_token' } },
-      '/api/email/enviar': {
-        post: { summary: 'Send transactional email via Resend (staff only)' },
-      },
-      '/api/wompi/checkout': { post: { summary: 'Sign Wompi checkout URL (DX-, DXC-, DXS-)' } },
-      '/api/wompi/webhook': { post: { summary: 'Receive and triple-verify Wompi events' } },
-      '/api/wompi/merchant': { get: { summary: 'Fetch Wompi merchant acceptance tokens' } },
-      '/api/wompi/transaccion/{reference}': {
-        get: { summary: 'Reconcile live Wompi transaction by reference' },
-      },
-      '/api/tracking/config': {
-        get: { summary: 'Get active Meta Pixel / GTM / GA4 public IDs' },
-        post: { summary: 'Update Meta Pixel / GTM / GA4 IDs in Supabase (staff only)' },
-      },
-      '/api/capi/evento': {
-        post: { summary: 'Ingest web events to Supabase + Meta CAPI + GA4 Measurement Protocol' },
-      },
-      '/api/auth/google': { post: { summary: 'Verify Google Auth & link profile session' } },
-      '/api/status': { get: { summary: 'Live integration connectivity check' } },
-      '/rest/v1/{path}': { post: { summary: 'EasyPanel PostgREST gateway proxy' } },
-      '/auth/v1/{path}': { get: { summary: 'EasyPanel GoTrue gateway proxy' } },
-      '/storage/v1/{path}': { post: { summary: 'EasyPanel Storage gateway proxy' } },
-      '/realtime/v1/{path}': { get: { summary: 'EasyPanel Realtime WebSocket proxy' } },
-      '/functions/v1/{name}': { post: { summary: 'Domix Edge Functions gateway' } },
-    },
-  }),
-);
 
 // Límites por IP (mejor esfuerzo) en rutas públicas que consumen terceros o disparan envíos.
 app.use('/api/push/*', rateLimit('push', 30));
@@ -215,7 +153,8 @@ async function proxyToSupabase(rawReq: Request, env: Env): Promise<Response> {
 
   const resHeaders = new Headers(upstreamRes.headers);
   for (const h of Array.from(resHeaders.keys())) {
-    if (h.toLowerCase().startsWith('access-control-')) {
+    // Las cabeceras que delatan qué hay detrás tampoco salen.
+    if (/^(access-control-|x-kong|x-supabase|sb-|via$|server$|x-powered-by$)/i.test(h)) {
       resHeaders.delete(h);
     }
   }

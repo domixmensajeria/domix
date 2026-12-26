@@ -55,3 +55,20 @@ describe('Aviso al equipo', () => {
     expect(r.status).toBe(401);
   });
 });
+
+describe('Lo público no cuenta con qué está hecho', () => {
+  it('estado y raíz solo dicen lo necesario', async () => {
+    for (const ruta of ['/', '/api/health', '/api/status']) {
+      const texto = await (await pedir(ruta)).text();
+      expect(texto).not.toMatch(/supabase|kong|easypanel|inalambria|resend|wompi|anthropic|meta/i);
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(new Response('[]', { headers: { 'x-kong-request-id': 'x', via: 'kong' } })),
+      ),
+    );
+    const r = await pedir('/rest/v1/algo');
+    expect([...r.headers.keys()].filter((h) => /kong|^via$/.test(h))).toEqual([]);
+  });
+});

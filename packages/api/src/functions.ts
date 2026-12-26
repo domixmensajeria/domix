@@ -255,5 +255,3 @@ export const cotizarMandadoViaApi = (distanceKm: number, waitMinutes: number) =>
     method: 'POST',
     body: JSON.stringify({ distanceKm, waitMinutes }),
   });
-
-export const estadoServiciosApi = () => apiGatewayFetch('/api/status');

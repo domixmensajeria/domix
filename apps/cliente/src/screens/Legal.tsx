@@ -28,9 +28,13 @@ export function Legal() {
           <h1>{doc.titulo}</h1>
           <p className={styles.resumen}>{doc.resumen}</p>
           <p className={styles.fecha}>Vigente desde el {FECHA}</p>
-          {doc.id === 'mis-datos' ? <MisDatos /> : null}
+          {doc.id === 'mis-datos' ? (
+            <>
+              <MisDatos />
+              <Promociones />
+            </>
+          ) : null}
           {doc.id === 'cookies' ? <Cookies /> : null}
-          {doc.id === 'publicidad' ? <Promociones /> : null}
           <TextoLegal doc={doc} />
         </>
       ) : (
