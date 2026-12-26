@@ -97,7 +97,7 @@ Editar el paquete|Edit package
 Tiempo estimado|Estimated time
 Quién pide|Who is ordering
 Le sumas|You add
-¿Medimos la publicidad?|Can we measure ads?
+¿Vemos cómo usas la página, para mejorarla?|Can we see how you use the page, to improve it?
 No|No
 Sí|Yes
 Enviar un sobre|Send an envelope

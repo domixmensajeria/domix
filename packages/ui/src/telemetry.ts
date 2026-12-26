@@ -5,6 +5,8 @@
  * visibilidad de secciones y tiempo activo sin bloquear la navegación ni duplicar conversiones.
  */
 
+import { ajustarGrabacion, marcarGrabacion } from './clarity';
+
 export interface AttributionParams {
   utm_source?: string;
   utm_medium?: string;
@@ -41,6 +43,8 @@ const GA4_NOMBRES: Record<string, string> = {
   ScrollDepth: 'scroll',
   SectionView: 'section_view',
   EngagedTime: 'engaged_time',
+  Velocidad: 'web_vitals',
+  ErrorApp: 'error_app',
   OnboardingStart: 'tutorial_begin',
 };
 
@@ -55,6 +59,10 @@ const PARAMETROS = [
   'tipo',
   'percent_scrolled',
   'seconds',
+  'lcp_ms',
+  'inp_ms',
+  'cls_mil',
+  'error',
 ] as const;
 const DE_CAMPANA = /^(utm_\w+|gclid|gbraid|wbraid|fbclid)$/;
 
@@ -156,10 +164,15 @@ export function isMeasurementAllowed(): boolean {
   }
 }
 
+/** Lo que se acepta: 2 suma la grabación de pantallas. */
+const PERMISO = '2';
+
 /** `null` mientras la persona no haya decidido. */
 export function permisoMedicion(): 'si' | 'no' | null {
   try {
     const v = window.localStorage.getItem('domix_medicion');
+    // Quien aceptó antes de que se grabaran pantallas decide de nuevo.
+    if (v === 'si' && window.localStorage.getItem('domix_medicion_v') !== PERMISO) return null;
     return v === 'si' || v === 'no' ? v : null;
   } catch {
     return 'no';
@@ -170,7 +183,10 @@ export function permisoMedicion(): 'si' | 'no' | null {
 export function decidirMedicion(si: boolean | null): void {
   try {
     if (si === null) window.localStorage.removeItem('domix_medicion');
-    else window.localStorage.setItem('domix_medicion', si ? 'si' : 'no');
+    else {
+      window.localStorage.setItem('domix_medicion', si ? 'si' : 'no');
+      window.localStorage.setItem('domix_medicion_v', PERMISO);
+    }
   } catch {
     /* sin almacenamiento no se mide */
   }
@@ -180,10 +196,11 @@ export function decidirMedicion(si: boolean | null): void {
   } else {
     const raiz = window.location.hostname.split('.').slice(-2).join('.');
     for (const c of document.cookie.split(';').map((x) => x.split('=')[0]!.trim()))
-      if (/^_(ga|gcl|fb)/.test(c))
+      if (/^_(ga|gcl|fb|cl)/.test(c))
         for (const d of [window.location.hostname, raiz])
           document.cookie = `${c}=; Max-Age=0; path=/; domain=.${d}`;
     sessionStorage.removeItem('domix_utm_attr');
+    (window as unknown as { clarity?: (x: string) => void }).clarity?.('stop');
   }
   window.dispatchEvent(new Event('domix-cookies'));
 }
@@ -197,6 +214,8 @@ function cargarMedidores(): void {
     if (runtimeConfig.gtm_id) injectGtm(runtimeConfig.gtm_id);
     else if (runtimeConfig.ga4_measurement_id) injectGa4(runtimeConfig.ga4_measurement_id);
   }
+  if (sitioMedido() && permisoMedicion() === 'si')
+    ajustarGrabacion(window.location.href, esPrivada);
   if (runtimeConfig.meta_pixel_id) injectMetaPixel(runtimeConfig.meta_pixel_id);
   getPersistedAttribution();
   if (!privada) soltarCompras();
@@ -442,6 +461,7 @@ export function trackDomixEvent(opts: TrackEventOptions): string {
     w.fbq(fbMethod, fbEvent, fbPayload, { eventID: eventId });
   }
 
+  marcarGrabacion(ga4, opts.metadata?.service);
   sendCapiEvent(opts, eventId, pagePath);
   return eventId;
 }
@@ -469,6 +489,44 @@ export function trackPageView(pathname: string): void {
   trackDomixEvent({
     eventName: 'PageView',
     metadata: { route: sanitizePathForAnalytics(pathname) },
+  });
+}
+
+/** Velocidad que vivió la persona: cuándo vio la página, cuánto tardó en responder y si algo saltó. */
+function medirVelocidad(): void {
+  if (!('PerformanceObserver' in window)) return;
+  let lcp = 0;
+  let inp = 0;
+  let cls = 0;
+  const mirar = (type: string, f: (e: PerformanceEntry) => void) => {
+    try {
+      new PerformanceObserver((l) => l.getEntries().forEach(f)).observe({
+        type,
+        buffered: true,
+        ...(type === 'event' ? { durationThreshold: 40 } : {}),
+      } as PerformanceObserverInit);
+    } catch {
+      /* este navegador no lo mide */
+    }
+  };
+  mirar('largest-contentful-paint', (e) => (lcp = e.startTime));
+  mirar('event', (e) => (inp = Math.max(inp, e.duration)));
+  mirar('layout-shift', (e) => {
+    const x = e as PerformanceEntry & { value: number; hadRecentInput: boolean };
+    if (!x.hadRecentInput) cls += x.value;
+  });
+  let enviado = false;
+  document.addEventListener('visibilitychange', () => {
+    if (enviado || document.visibilityState !== 'hidden' || !lcp) return;
+    enviado = true;
+    trackDomixEvent({
+      eventName: 'Velocidad',
+      metadata: {
+        lcp_ms: Math.round(lcp),
+        inp_ms: Math.round(inp),
+        cls_mil: Math.round(cls * 1000),
+      },
+    });
   });
 }
 
@@ -565,6 +623,24 @@ function attachGlobalListeners(): void {
     scanSections();
     setTimeout(scanSections, 1200);
   }
+
+  medirVelocidad();
+  // Un error por tipo y visita, sin cifras: solo sirve para saber qué arreglar.
+  const vistos = new Set<string>();
+  const alFallar = (m: unknown) => {
+    const error = String(m ?? '')
+      .replace(/https?:\S+/g, '')
+      .replace(/\d+/g, '#')
+      .slice(0, 90)
+      .trim();
+    if (!error || error === 'Script error.' || vistos.has(error) || vistos.size > 4) return;
+    vistos.add(error);
+    trackDomixEvent({ eventName: 'ErrorApp', metadata: { error } });
+  };
+  window.addEventListener('error', (e) => alFallar(e.message));
+  window.addEventListener('unhandledrejection', (e) =>
+    alFallar(e.reason instanceof Error ? e.reason.message : ''),
+  );
 
   // 4. Tiempo comprometido en página (15s, 30s, 60s)
   for (const seconds of [15, 30, 60]) {

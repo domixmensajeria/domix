@@ -66,6 +66,11 @@ export function useConfirmarPedido(draft: PedidoDraft, cot: CotizacionPedido) {
     localStorage.setItem('domix_cliente_phone', normTel(telefono));
     ocupado.current = true;
     setEnviando(true);
+    trackDomixEvent({
+      eventName: 'InitiateCheckout',
+      value: cot.total,
+      metadata: { service: draft.svc, method: metodo },
+    });
     const soltar = () => {
       ocupado.current = false;
       setEnviando(false);

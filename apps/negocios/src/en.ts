@@ -83,6 +83,7 @@ Rinde más|Earn more
 en la moto|on your bike
 Llena tu carro|Fill your car
 a Cali|to Cali
+¿Vemos cómo usas la página, para mejorarla?|Can we see how you use the page, to improve it?
 Mapa en vivo|Live map
 Pagos en línea|Online payments
 Avisos al instante|Instant alerts

@@ -338,7 +338,7 @@ export const DOCUMENTOS: DocumentoLegal[] = [
       {
         t: 'Qué son',
         c: [
-          'Son datos pequeños que la app guarda en tu navegador o celular. Algunos hacen que funcione y otros nos ayudan a medir la publicidad. Los segundos solo se activan si los aceptas.',
+          'Son datos pequeños que la app guarda en tu navegador o celular. Algunos hacen que funcione y otros nos ayudan a mejorar la página y a medir la publicidad. Los segundos solo se activan si los aceptas.',
         ],
       },
       {
@@ -359,8 +359,10 @@ export const DOCUMENTOS: DocumentoLegal[] = [
             'Visitas y uso de las pantallas.',
             'Saber si un anuncio en redes o buscadores llevó a un pedido. Lo hacen herramientas de esas plataformas, que pueden guardar sus propias cookies.',
             'De dónde llegaste: el anuncio o enlace que abriste.',
+            'Grabación de la pantalla: por dónde bajas, qué tocas y dónde se traba. Lo que escribes va siempre tapado, y en la app también los textos. No grabamos tus pedidos, chats, tiquetes, pagos ni tu cuenta.',
           ],
-          'Si eliges "Solo lo necesario" no cargamos esas herramientas ni enviamos esos eventos.',
+          'Para esto usamos Google Analytics y Microsoft Clarity, que procesan estos datos por encargo de Domix y pueden guardarlos fuera de Colombia.',
+          'Si respondes "No", no cargamos esas herramientas ni enviamos esos eventos.',
         ],
       },
       {

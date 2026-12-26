@@ -7,9 +7,10 @@ const escuchar = (f: () => void) => {
   return () => window.removeEventListener('domix-cookies', f);
 };
 
-const ESPERA_MS = 60_000;
+const ESPERA_MS = 8_000;
 /** Solo en pantallas tranquilas: nunca mientras alguien pide, paga o entrega. */
 const CALMA = ['/', '/servicios', '/pedidos', '/cuenta', '/avisos', '/logistica', '/ganancias'];
+const LANDING = /^\/(empresas|repartidores|conductores|blog)(\/|$)/;
 const ocupado = () =>
   Boolean(
     document.querySelector('[role="dialog"],dialog[open]') ||
@@ -17,7 +18,7 @@ const ocupado = () =>
   );
 
 /**
- * Permiso de cookies. Sale después de un minuto de uso, en una línea sobre la barra. Los dos
+ * Permiso de cookies. Sale a los pocos segundos, en una línea sobre la barra. Los dos
  * botones pesan lo mismo y nada se mide antes de elegir.
  */
 export function AvisoCookies({ ruta }: { ruta: string }) {
@@ -34,13 +35,14 @@ export function AvisoCookies({ ruta }: { ruta: string }) {
     return () => window.clearInterval(t);
   }, [pendiente, listo]);
 
-  if (!pendiente || !listo || !CALMA.includes(ruta)) return null;
+  if (!pendiente || !listo || !(CALMA.includes(ruta) || LANDING.test(ruta))) return null;
   return (
     <>
       <div className={styles.espacio} aria-hidden="true" />
       <section className={styles.aviso} aria-label="Permiso de cookies">
         <p>
-          ¿Medimos la publicidad? <a href="https://domixmensajeria.com/legal/cookies">Cookies</a>
+          ¿Vemos cómo usas la página, para mejorarla?{' '}
+          <a href="https://domixmensajeria.com/legal/cookies">Cookies</a>
         </p>
         <button type="button" onClick={() => decidirMedicion(false)}>
           No
