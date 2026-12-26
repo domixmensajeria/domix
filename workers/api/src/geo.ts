@@ -39,7 +39,7 @@ const TILE_HOSTS = [
 ];
 
 /** Pone en 0 los nombres de variables opcionales: se pueden apuntar a servidores propios. */
-type GeoEnv = { GEOCODER_URL?: string; OSRM_URL?: string };
+type GeoEnv = { GEOCODER_URL?: string; OSRM_URL?: string; SUPABASE_SERVICE_ROLE_KEY?: string };
 
 function tileToBounds(z: number, x: number, y: number) {
   const n = 2 ** z;
@@ -82,10 +82,14 @@ export function haversineKm(a: [number, number], b: [number, number]): number {
 }
 
 /** fetch con tiempo límite y User-Agent identificable (los servidores públicos lo exigen). */
-async function fetchJson(url: string, timeoutMs = 6000): Promise<unknown | null> {
+async function fetchJson(
+  url: string,
+  timeoutMs = 6000,
+  extra: Record<string, string> = {},
+): Promise<unknown | null> {
   try {
     const res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': UA },
+      headers: { Accept: 'application/json', 'User-Agent': UA, ...extra },
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return null;
@@ -350,14 +354,20 @@ geoRoutes.get('/ruta', async (c) => {
   if (paradas.some((p) => !p)) return c.json({ error: 'Parada fuera de cobertura' }, 400);
   const puntos = [a, ...(paradas as [number, number][]), b];
 
-  const key = `https://cache.domixmensajeria.com/ruta2?p=${puntos.map((p) => p.join(',')).join('|')}`;
+  const key = `https://cache.domixmensajeria.com/ruta3?p=${puntos.map((p) => p.join(',')).join('|')}`;
   return withEdgeCache(c, key, 86_400, async () => {
-    const base = c.env?.OSRM_URL?.replace(/\/$/, '') ?? 'https://router.project-osrm.org';
-    const json = (await fetchJson(
-      `${base}/route/v1/driving/${puntos.map((p) => `${p[1]},${p[0]}`).join(';')}?overview=full&geometries=geojson`,
-    )) as OsrmRes | null;
-    const r = json?.code === 'Ok' ? json.routes?.[0] : undefined;
-    if (r) return c.json(json);
+    const consulta = `/route/v1/driving/${puntos.map((p) => `${p[1]},${p[0]}`).join(';')}?overview=full&geometries=geojson`;
+    const pedir = async (base: string, espera: number, extra?: Record<string, string>) => {
+      const j = (await fetchJson(base + consulta, espera, extra)) as OsrmRes | null;
+      return j?.code === 'Ok' && j.routes?.[0] ? j : null;
+    };
+    // Primero el servicio de Domix; si no responde, el público, para no frenar un pedido.
+    const propio = c.env?.OSRM_URL?.replace(/\/$/, '');
+    const llave = c.env?.SUPABASE_SERVICE_ROLE_KEY;
+    const json =
+      (propio ? await pedir(propio, 3500, llave ? { apikey: llave } : {}) : null) ??
+      (await pedir('https://router.project-osrm.org', 6000));
+    if (json) return c.json(json);
 
     // Plan B: sin ruteador disponible se estima en línea recta × 1.3 (calle real ≈ 30 % más),
     // marcado `aproximada` para que la app lo muestre y NO bloquee el pedido.

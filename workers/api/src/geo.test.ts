@@ -75,6 +75,39 @@ describe('ruta', () => {
   });
 });
 
+describe('ruta con el servicio propio', () => {
+  const bien = { code: 'Ok', routes: [{ distance: 10, duration: 5, geometry: {} }] };
+  const pedir = async (falla: boolean) => {
+    const vistos: Array<[string, string | null]> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (u: string, o?: RequestInit) => {
+        vistos.push([new URL(u).host, new Headers(o?.headers).get('apikey')]);
+        return falla && u.startsWith('https://propio.co')
+          ? new Response('x', { status: 503 })
+          : Response.json(bien);
+      }),
+    );
+    const res = await app.fetch(
+      new Request('https://api.domixmensajeria.com/api/ruta?a=3.8801,-77.0267&b=3.8900,-77.0100'),
+      { ...ENV, OSRM_URL: 'https://propio.co/rutas/', SUPABASE_SERVICE_ROLE_KEY: 'k' },
+      CTX,
+    );
+    return { vistos, cuerpo: await res.json() };
+  };
+  it('usa solo el de Domix, con su llave', async () => {
+    const { vistos, cuerpo } = await pedir(false);
+    expect(vistos).toEqual([['propio.co', 'k']]);
+    expect(cuerpo).toEqual(bien);
+  });
+  it('si se cae pasa al público, sin mandarle la llave', async () => {
+    expect((await pedir(true)).vistos).toEqual([
+      ['propio.co', 'k'],
+      ['router.project-osrm.org', null],
+    ]);
+  });
+});
+
 describe('ruta con parada', () => {
   it('pasa por la parada y suma los dos tramos', async () => {
     vi.stubGlobal(
