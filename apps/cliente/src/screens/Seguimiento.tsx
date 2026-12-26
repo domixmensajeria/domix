@@ -3,6 +3,7 @@ import {
   BUENAVENTURA,
   COBERTURA_BOUNDS,
   calcularRuta,
+  clienteCancelarPedido,
   TILE_URL,
   trackServiceRequest,
 } from '@domix/api';
@@ -27,6 +28,8 @@ import {
 } from 'lucide-react';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { ESTADO_PEDIDO, movimiento, pasoPedido, servicio } from '../lib/servicio';
+import { useClientSession } from '../lib/ClientSessionProvider';
+import { pedidosLocales } from '../lib/pedidoActivo';
 import { VerificarCuenta } from '../lib/VerificarCuenta';
 import { Ajustes } from '../lib/Ajustes';
 import styles from './Seguimiento.module.css';
@@ -92,7 +95,8 @@ const punto = (lat?: number | null, lon?: number | null) =>
   lat != null && lon != null ? { lat, lon } : null;
 
 export function Seguimiento() {
-  const { toast } = useDomixFeedback();
+  const { toast, openModal } = useDomixFeedback();
+  const sesion = useClientSession();
   const llamar = useLlamar();
   const { code = '' } = useParams();
   const navigate = useNavigate();
@@ -231,6 +235,37 @@ export function Seguimiento() {
     new Date(leidoEn + m * 60000).toLocaleTimeString('es-CO', {
       hour: 'numeric',
       minute: '2-digit',
+    });
+
+  // Solo quien lo pidió en este celular ve el botón; la base vuelve a comprobarlo.
+  const celular = sesion.phone ?? localStorage.getItem('domix_cliente_phone') ?? '';
+  const puedeCancelar =
+    Boolean(celular) &&
+    pedidosLocales().includes(code.toLowerCase()) &&
+    ['requested', 'pending_payment', 'pending_verification'].includes(pedido?.status ?? '');
+  const cancelar = () =>
+    openModal({
+      badge: `Pedido ${code}`,
+      title: '¿Cancelar el pedido?',
+      subtitle:
+        pedido?.status === 'pending_payment'
+          ? 'Todavía no has pagado. No se cobra nada.'
+          : 'Nadie lo ha aceptado todavía. Si ya pagaste, te devolvemos todo a tu Saldo Domix ahora mismo.',
+      danger: true,
+      confirmLabel: 'Sí, cancelar',
+      onConfirm: async () => {
+        const { data, error } = await clienteCancelarPedido(code, celular, sesion.deviceToken);
+        if (error || !data?.ok)
+          throw new Error(data?.error ?? 'No pudimos cancelar. Intenta de nuevo.');
+        setPedido((p) => (p ? { ...p, status: 'cancelled' } : p));
+        void sesion.refreshWallet();
+        toast(
+          data.devuelto
+            ? `Pedido cancelado. Tienes ${copFormatter(data.devuelto)} en tu Saldo Domix.`
+            : 'Pedido cancelado.',
+          'success',
+        );
+      },
     });
 
   const irA = (parte: string) => () =>
@@ -437,6 +472,12 @@ export function Seguimiento() {
               </dl>
               {pedido.description ? <p>{pedido.description}</p> : null}
             </article>
+          ) : null}
+
+          {puedeCancelar ? (
+            <button type="button" className={styles.cancelar} onClick={cancelar}>
+              Cancelar pedido
+            </button>
           ) : null}
 
           {estado === 'no_existe' ? (

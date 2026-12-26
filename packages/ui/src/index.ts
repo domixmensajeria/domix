@@ -4,6 +4,7 @@ export {
   type SugerenciaDireccion,
 } from './BuscadorDireccion';
 export { MapaDomix, precargarMapa } from './MapaPerezoso';
+export { cuandoHayaCalma } from './calma';
 export type { MapaDomixProps, MapaPunto } from './MapaDomix';
 export { useRutaViva } from './useRutaViva';
 export { Arranque } from './Arranque';

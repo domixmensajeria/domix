@@ -1,0 +1,15 @@
+{
+  // Cuadros del mapa (OpenStreetMap, ODbL) para Buenaventura y Cali: archivos fijos, sin servidor.
+  // Se generan con tools/mapa.py y se publican con `wrangler deploy` desde esta carpeta.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "domix-mapa",
+  "compatibility_date": "2026-12-17",
+  "assets": { "directory": "./dist", "not_found_handling": "none" },
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "domixmensajeria.com/mapa/*", "zone_name": "domixmensajeria.com" },
+    { "pattern": "app.domixmensajeria.com/mapa/*", "zone_name": "domixmensajeria.com" },
+    { "pattern": "panel.domixmensajeria.com/mapa/*", "zone_name": "domixmensajeria.com" },
+    { "pattern": "negocios.domixmensajeria.com/mapa/*", "zone_name": "domixmensajeria.com" },
+  ],
+}

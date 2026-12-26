@@ -13,6 +13,7 @@ import {
 } from '@domix/core/ruta';
 import { LocateFixed } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { previaDe, urlPrevia } from './mapaFuente';
 import s from './MapaDomix.module.css';
 
 export interface MapaPunto {
@@ -100,7 +101,7 @@ const terminaEn = (ruta: Array<[number, number]>, p?: MapaPunto | null) => {
 };
 
 /**
- * Mapa Leaflet de Domix: teselas OSM por el Worker, pines A/B, ruta, punto en vivo y modo
+ * Mapa de Domix: cuadros propios en el mismo dominio, pines A/B, ruta, punto en vivo y modo
  * "marcar en el mapa". Una sola instancia por montaje; las props solo actualizan capas.
  */
 export function MapaDomix({
@@ -166,32 +167,50 @@ export function MapaDomix({
     });
     // El crédito de los datos lo pide su licencia; la marca de la librería no hace falta.
     map.attributionControl.setPrefix(false);
-    const teselas = L.tileLayer(tileUrl, {
-      maxZoom: 18,
-      attribution: '© OpenStreetMap',
-      crossOrigin: true,
-      // Menos descargas mientras se arrastra o se hace zoom, y más margen ya cargado.
-      updateWhenZooming: false,
-      keepBuffer: 4,
-      className: 'domix-tiles',
-    }).addTo(map);
+    // La vista previa sale con la primera pintura y queda en su sitio exacto; el mapa nítido la releva.
+    let sigue = true;
+    const previa = previaDe(center.lon);
+    let previas: L.ImageOverlay[] = [
+      L.imageOverlay(urlPrevia(previa.id), previa.caja as never, {
+        className: 'domix-previa',
+        interactive: false,
+      }).addTo(map),
+    ];
+    // Las imágenes solo entran si el celular no puede dibujar el mapa nítido o si algo lo frena.
+    let teselas: L.TileLayer | null = null;
+    const respaldo = () => {
+      if (!sigue || teselas) return;
+      teselas = L.tileLayer(tileUrl, {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap',
+        crossOrigin: true,
+        updateWhenZooming: false,
+        keepBuffer: 2,
+        className: 'domix-tiles',
+      }).addTo(map);
+    };
+    const espera = window.setTimeout(respaldo, 9000);
     // En el celular se acerca con dos dedos; con ratón se muestran los botones.
     if (window.matchMedia('(pointer: fine)').matches)
       L.control.zoom({ position: 'topright' }).addTo(map);
-    // Primero las teselas (salen al instante); el mapa nítido entra encima cuando carga.
-    let sigue = true;
     let vector: L.Layer | null = null;
     const vestir = () =>
       void import('./mapaVector')
-        .then((m) => {
+        .then(async (m) => {
+          await m.preparado;
           if (!sigue) return;
           const anterior = vector;
           vector = m.capaVector(map, oscuro(), () => {
+            window.clearTimeout(espera);
+            window.dispatchEvent(new Event('domix-mapa-listo'));
             anterior?.remove();
-            teselas.remove();
+            teselas?.remove();
+            for (const p of previas) p.remove();
+            previas = [];
           });
+          if (!vector) respaldo();
         })
-        .catch(() => undefined);
+        .catch(respaldo);
     vestir();
     const cambioTema = new MutationObserver(vestir);
     cambioTema.observe(document.documentElement, { attributeFilter: ['data-tema'] });
@@ -209,6 +228,7 @@ export function MapaDomix({
       sigue = false;
       cambioTema.disconnect();
       window.clearTimeout(t);
+      window.clearTimeout(espera);
       ro.disconnect();
       // La capa nítida se suelta antes que el mapa: si no, intenta dibujar sobre uno que ya no existe.
       vector?.remove();
@@ -481,7 +501,7 @@ export function MapaDomix({
         height: '100%',
         position: 'relative',
         isolation: 'isolate',
-        background: 'var(--dx-sup, #E7EEF0)',
+        background: 'var(--dx-mapa, #f6f3ec)',
         cursor: onTocar ? 'crosshair' : undefined,
       }}
     />

@@ -362,3 +362,15 @@ a:hover {
   font-size: 9px;
   opacity: 0.6;
 }
+
+/* Fondo del mapa mientras llega: el mismo papel del mapa, sin destellos. */
+:root {
+  --dx-mapa: #f6f3ec;
+}
+[data-tema='negro'],
+[data-tema='noche'] {
+  --dx-mapa: #151517;
+}
+.domix-previa {
+  filter: blur(0.4px);
+}

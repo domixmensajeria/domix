@@ -699,6 +699,15 @@ Te cotiza por WhatsApp|Quotes you on WhatsApp
 Tu regalo llega hoy|Your gift arrives today
 Enviar|Send
 A tu puerta, en minutos|At your door in minutes
+Cancelar pedido|Cancel order
+¿Cancelar el pedido?|Cancel this order?
+Sí, cancelar|Yes, cancel
+Todavía no has pagado. No se cobra nada.|You have not paid yet. Nothing is charged.
+Nadie lo ha aceptado todavía. Si ya pagaste, te devolvemos todo a tu Saldo Domix ahora mismo.|Nobody has accepted it yet. If you already paid, everything goes back to your Domix balance right now.
+Pedido cancelado.|Order cancelled.
+Pedido cancelado. Tienes {} en tu Saldo Domix.|Order cancelled. You have {} in your Domix balance.
+Solo puede cancelar quien hizo el pedido.|Only the person who placed the order can cancel it.
+Ya lo aceptó un repartidor. Escríbenos y lo resolvemos.|A courier already accepted it. Write to us and we will sort it out.
 A Cali por {}|To Cali for {}
 Precio fijo|Fixed price
 Sales hoy o mañana, y el puesto vale lo mismo a cualquier hora.|Leave today or tomorrow; the seat costs the same at any time.

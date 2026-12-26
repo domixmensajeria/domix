@@ -29,7 +29,7 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'script-defer',
+      injectRegister: null,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Domix · Mensajería y Logística',
@@ -117,12 +117,21 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/tiles\.openfreemap\.org\//i,
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/mapa/'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'domix-mapa-nitido',
-              expiration: { maxEntries: 500, maxAgeSeconds: 1209600 },
+              cacheName: 'domix-mapa-propio',
+              expiration: { maxEntries: 700, maxAgeSeconds: 7776000 },
               cacheableResponse: { statuses: [200] },
+              // Solo se guarda un cuadro de verdad, nunca una página que llegue en su lugar.
+              plugins: [
+                {
+                  cacheWillUpdate: async ({ response }) =>
+                    /protobuf|webp/.test(response.headers.get('content-type') ?? '')
+                      ? response
+                      : null,
+                },
+              ],
             },
           },
           {

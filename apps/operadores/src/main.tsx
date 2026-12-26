@@ -1,5 +1,5 @@
 import '@domix/ui/global.css';
-import { montarCon, precargarMapa } from '@domix/ui';
+import { cuandoHayaCalma, montarCon, precargarMapa } from '@domix/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -26,9 +26,9 @@ montarCon(
 // Con la app ya abierta, trae las demás pantallas: al tocarlas aparecen sin espera ni parpadeo.
 const ahorra = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
   ?.saveData;
-if (!ahorra)
-  window.addEventListener('load', () =>
-    window.setTimeout(() => {
-      void Promise.allSettled(screenRoutes.map((r) => r.Component.traer?.())).then(precargarMapa);
-    }, 1500),
-  );
+cuandoHayaCalma(() => {
+  if ('serviceWorker' in navigator && import.meta.env.PROD)
+    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+  if (!ahorra)
+    void Promise.allSettled(screenRoutes.map((r) => r.Component.traer?.())).then(precargarMapa);
+});

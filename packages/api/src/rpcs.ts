@@ -220,6 +220,13 @@ export const caliTicket = (p_codigo: string, p_telefono: string) =>
 export const caliMisTickets = (p_phone: string, p_token?: string | null) =>
   callRpc('cali_mis_tickets', { p_phone, p_token: p_token ?? null });
 
+/** Mientras nadie haya aceptado; lo pagado vuelve de inmediato al Saldo Domix. */
+export const clienteCancelarPedido = (p_codigo: string, p_phone: string, p_token: string | null) =>
+  callRpc<{ ok: boolean; error?: string; devuelto?: number; soporte?: boolean }>(
+    'cliente_cancelar_pedido',
+    { p_codigo, p_phone, p_token },
+  );
+
 export const caliCancelar = (p_codigo: string, p_telefono: string) =>
   callRpc('cali_cancelar', { p_codigo, p_telefono });
 
