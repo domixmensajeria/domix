@@ -541,16 +541,13 @@ export function CaliViaje() {
               <p className={styles.suave}>Sin conexión. Reintentamos en unos segundos.</p>
             ) : null}
             {mirada ? (
-              <div className={styles.valor}>
-                <b>{copFormatter(mirada.precio)}</b>
-                <span>
-                  {mirada.salida
-                    ? [mirada.salida.conductor, mirada.salida.modelo, mirada.salida.placa]
-                        .filter(Boolean)
-                        .join(' · ')
-                    : 'Elige tu silla. Pagas cuando un conductor tome el turno'}
-                </span>
-              </div>
+              <p className={styles.valor}>
+                {mirada.salida
+                  ? [mirada.salida.conductor, mirada.salida.modelo, mirada.salida.placa]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : 'Elige tu silla. Pagas cuando un conductor tome el turno'}
+              </p>
             ) : null}
             <Link to="/cali/encomienda" className={styles.paquete}>
               <Package size={18} aria-hidden="true" /> Enviar solo un paquete

@@ -67,6 +67,22 @@ Empezar con alimentos|Start with food
 Empezar con cajas|Start with boxes
 Empezar con repuestos|Start with parts
 Empezar con salud|Start with health
+Anterior|Previous
+Siguiente|Next
+Buscar|Search
+Buscar en el blog|Search the blog
+Artículos|Articles
+Desliza|Swipe
+Ideas para|Ideas to
+moverte mejor|move better
+Pide y viaja|Order and travel
+sin afanes|without the rush
+Vende y envía|Sell and ship
+mejor|better
+Rinde más|Earn more
+en la moto|on your bike
+Llena tu carro|Fill your car
+a Cali|to Cali
 Mapa en vivo|Live map
 Pagos en línea|Online payments
 Avisos al instante|Instant alerts
