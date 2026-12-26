@@ -26,7 +26,7 @@ for app in ('cliente', 'negocios', 'operadores', 'panel'):
             ld = re.findall(r'<script type="application/ld\+json">(.*?)</script>', t, re.S)
             if len(ld) != 1: mal.append(f'{n}: {len(ld)} bloques de datos')
             else: json.loads(ld[0])
-            if '<noscript><main><h1>' not in t: mal.append(f'{n}: sin texto')
+            if '<noscript><main><h1>' not in t and not re.search(r'<div id="root"><div.*<h1', t, re.S): mal.append(f'{n}: sin texto')
 print(total, 'páginas,', len(mal), 'problemas')
 print('\n'.join(mal))
 sys.exit(bool(mal))
