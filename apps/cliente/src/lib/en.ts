@@ -1,3 +1,5 @@
+import { LEGAL_EN } from './en-legal';
+
 /* Diccionario inglés. Una línea por frase: «español|english». `{}` captura lo que cambie. */
 const FRASES = `
 Al tocar y al llegar un aviso|On tap and when an alert arrives
@@ -1010,7 +1012,7 @@ Quitar {}|Remove {}
 
 const EXACTAS = new Map<string, string>();
 const MOLDES: Array<{ re: RegExp; en: string }> = [];
-for (const linea of FRASES.split('\n')) {
+for (const linea of (FRASES + LEGAL_EN).split('\n')) {
   const i = linea.indexOf('|');
   if (i < 0) continue;
   const es = linea.slice(0, i);

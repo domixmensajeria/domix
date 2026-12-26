@@ -42,7 +42,7 @@ const OFICIOS: Record<'moto' | 'carro', Oficio> = {
     tomas: [
       { foto: '/fotos/domi-moto', foco: '50% 24%' },
       { foto: '/fotos/entrega-sol', foco: '50% 24%' },
-      { foto: '/fotos/reparto', foco: '50% 20%' },
+      { foto: '/video/entrega', video: '/video/entrega.mp4', foco: '50% 40%' },
     ],
     registro: 'Registrar mi moto',
     corto: 'Registrarme',
@@ -80,7 +80,7 @@ const OFICIOS: Record<'moto' | 'carro', Oficio> = {
     parteDe: 'de cada puesto es tuyo',
     tomas: [
       { foto: '/fotos/viajeros', foco: '50% 22%' },
-      { foto: '/fotos/camioneta-via', foco: '50% 62%' },
+      { foto: '/video/via', video: '/video/via.mp4', foco: '50% 50%' },
       { foto: '/fotos/equipaje', foco: '50% 16%' },
     ],
     registro: 'Registrar mi carro',

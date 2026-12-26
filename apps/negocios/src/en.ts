@@ -1,5 +1,9 @@
+import { BLOG_EN } from './en-blog';
+
 /* Diccionario inglés del sitio: «español|english». `{}` captura lo que cambie. */
 const FRASES = `
+Tú|You
+Clientes|Customers
 Domix para negocios|Domix for business
 Domix para empresas|Domix for companies
 Elige tu camino|Choose your path
@@ -276,7 +280,7 @@ Usar modo oscuro|Use dark mode
 `;
 const EXACTAS = new Map<string, string>();
 const MOLDES: Array<{ re: RegExp; en: string }> = [];
-for (const l of FRASES.split('\n')) {
+for (const l of (FRASES + BLOG_EN).split('\n')) {
   const i = l.indexOf('|');
   if (i < 0) continue;
   const es = l.slice(0, i);
