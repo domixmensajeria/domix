@@ -76,6 +76,8 @@ export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/', Component: Main, layout: 'phone' },
   { path: '/servicios', Component: Servicios, layout: 'phone' },
   { path: '/pedir', Component: Pedir, layout: 'phone' },
+  { path: '/mandados', Component: Pedir, layout: 'phone' },
+  { path: '/mensajeria', Component: Pedir, layout: 'phone' },
   { path: '/pedir/paquete', Component: Pasos, layout: 'phone' },
   { path: '/pedir/pago', Component: Pasos, layout: 'phone' },
   { path: '/pedir/tarjeta', Component: Tarjeta, layout: 'phone' },

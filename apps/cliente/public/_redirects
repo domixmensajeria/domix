@@ -1,0 +1,5 @@
+# Enlaces con código: muestran la ficha de su sección al compartirlos.
+/seguimiento/* /seguimiento 200
+/chat/* /chat 200
+/pedir/* /pedir 200
+/servicios/* /servicios 200

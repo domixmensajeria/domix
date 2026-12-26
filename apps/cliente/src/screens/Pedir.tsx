@@ -171,7 +171,10 @@ export function Pedir() {
     if (precarga.current) return;
     precarga.current = true;
     const qs = new URLSearchParams(window.location.search);
-    const tipo = SERVICIOS.find((s) => s.id === qs.get('tipo'))?.id;
+    const propio = { '/mandados': 'mandado', '/mensajeria': 'mensajeria' }[
+      window.location.pathname
+    ];
+    const tipo = SERVICIOS.find((s) => s.id === (qs.get('tipo') ?? propio))?.id;
     const from = qs.get('from');
     const to = qs.get('to');
     update({

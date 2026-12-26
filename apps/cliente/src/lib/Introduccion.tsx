@@ -247,6 +247,8 @@ export function servicioDeRuta(ruta: string, consulta: string): string | null {
   if (ruta === '/cali/encomienda') return 'encomienda';
   if (ruta === '/masiva') return 'masiva';
   if (ruta === '/logistica') return 'logistica';
+  if (ruta === '/mandados') return 'mandado';
+  if (ruta === '/mensajeria') return 'mensajeria';
   if (ruta === '/pedir') {
     const tipo = new URLSearchParams(consulta).get('tipo');
     if (tipo === 'mandado' || tipo === 'domicilio' || tipo === 'mensajeria') return tipo;

@@ -142,8 +142,8 @@ const COLUMNAS = [
   {
     titulo: 'Servicios',
     enlaces: [
-      ['Domicilios', ir('/pedir?tipo=domicilio')],
-      ['Mandados', ir('/pedir?tipo=mandado')],
+      ['Domicilios', ir('/pedir')],
+      ['Mandados', ir('/mandados')],
       ['Viajes a Cali', ir('/cali')],
       ['Paquetes a Cali', ir('/cali/encomienda')],
     ],

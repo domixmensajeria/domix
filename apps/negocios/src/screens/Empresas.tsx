@@ -18,6 +18,7 @@ import {
 import { useState } from 'react';
 import { Barra, BotonAsesor, Pie, SITIO, Tope } from '../lib';
 import { BlogDe, Caminos, Opiniones, Preguntas, Tecnologia } from '../secciones';
+import { PREGUNTAS_EMPRESA } from '../preguntas';
 import s from './Landing.module.css';
 
 const registro = (nicho?: string) =>
@@ -103,26 +104,6 @@ const PASOS = [
     t: 'Despachamos',
     x: 'Vendes, tocas «Crear envío» y nosotros empacamos y entregamos.',
   },
-] as const;
-
-const PREGUNTAS = [
-  ['¿Hay un mínimo?', 'No. Puedes empezar con una sola caja y despachar desde una venta.'],
-  [
-    '¿Cuánto cuesta?',
-    'Guardar cuesta desde $1.000 por unidad al mes, y cada envío desde $6.000. Si envías mucho, acordamos una tarifa.',
-  ],
-  [
-    '¿Domix hace mi factura electrónica?',
-    'No. Tú facturas ante la DIAN con el programa que ya usas. Domix guarda el número y el CUFE en cada envío, y tu programa puede enviarlos solo.',
-  ],
-  [
-    '¿Puedo conectar mi tienda en línea?',
-    'Sí, con nuestra API. Creas una llave en tu panel y quien maneja tu tienda la conecta. Hay ejemplos listos para copiar.',
-  ],
-  [
-    '¿Dónde están las bodegas?',
-    'En Buenaventura y en Cali. Escoges a cuál llegan tus cajas, y podemos recogerlas.',
-  ],
 ] as const;
 
 /** Página para empresas: bodega, empaque, envíos y conexión con su software. */
@@ -348,7 +329,7 @@ export function Empresas() {
         <Tecnologia texto="Clientes que piden, repartidores que entregan, bodega que guarda y un sistema que lo une todo. En una sola empresa, de Buenaventura." />
         <Opiniones />
         <BlogDe tema="empresas" />
-        <Preguntas lista={PREGUNTAS} />
+        <Preguntas lista={PREGUNTAS_EMPRESA} />
         <Caminos titulo="También puedes trabajar con nosotros" menos="/empresas" />
         <section className={`${s.seccion} ${s.cierre}`}>
           <h2>Tú vende. Del resto nos encargamos</h2>
@@ -366,7 +347,7 @@ export function Empresas() {
       <Barra
         enlaces={[
           { a: '#precios', n: 'Precios', I: Calculator },
-          { a: '/blog?tema=empresas', n: 'Blog', I: Newspaper },
+          { a: '/blog/empresas', n: 'Blog', I: Newspaper },
         ]}
         accion={{ texto: 'Crear mi cuenta', href: registro(), I: Building2 }}
       />

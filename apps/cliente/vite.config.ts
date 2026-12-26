@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import { precargarFuentes } from '../../tools/fuentes';
 import { VitePWA } from 'vite-plugin-pwa';
 import { seoPaginas } from '../../tools/seo-paginas';
+import { EXTRAS } from './seo-datos';
 import { PAGINAS, SITIO } from './src/paginas';
 
 export default defineConfig({
@@ -11,13 +12,20 @@ export default defineConfig({
     react(),
     precargarFuentes(),
     seoPaginas(SITIO, PAGINAS, {
-      '/': ['Main'],
-      '/servicios': ['Servicios', '/video/servicios.webp'],
-      '/pedir': ['Pedir'],
-      '/cali': ['CaliViaje', /assets\/carro-.*webp$/],
-      '/cali/encomienda': ['CaliEncomienda'],
-      '/logistica': ['Logistica', '/video/contenedor-inicio.webp'],
-      '/masiva': ['Masiva'],
+      fecha: new Date().toISOString().slice(0, 10),
+      extras: EXTRAS,
+      pantallas: {
+        '/': ['Main'],
+        '/servicios': ['Servicios', '/video/servicios.webp'],
+        '/pedir': ['Pedir'],
+        '/cali': ['CaliViaje', /assets\/carro-.*webp$/],
+        '/cali/encomienda': ['CaliEncomienda'],
+        '/logistica': ['Logistica', '/video/contenedor-inicio.webp'],
+        '/masiva': ['Masiva'],
+        '/mandados': ['Pedir'],
+        '/mensajeria': ['Pedir'],
+        '/seguimiento': ['Seguimiento'],
+      },
     }),
     VitePWA({
       registerType: 'autoUpdate',

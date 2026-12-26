@@ -11,8 +11,17 @@ export default defineConfig({
     react(),
     precargarFuentes(),
     seoPaginas(SITIO, PAGINAS, {
-      '/': ['RepAcceso', '/video/conductor.webp'],
-      '/registro': ['RepRegistro'],
+      fecha: new Date().toISOString().slice(0, 10),
+      extras: {
+        '/': { miga: 'Domix Conductores' },
+        '/registro': { miga: 'Trabaja con Domix' },
+        '/registro/empresa': { miga: 'Registrar mi empresa' },
+      },
+      pantallas: {
+        '/': ['RepAcceso', '/video/conductor.webp'],
+        '/registro': ['RepRegistro'],
+        '/registro/empresa': ['EmpresaRegistro'],
+      },
     }),
     VitePWA({
       registerType: 'autoUpdate',

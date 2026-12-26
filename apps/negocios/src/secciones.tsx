@@ -171,7 +171,7 @@ export function BlogDe({ tema, lista }: { tema?: Tema; lista?: readonly Articulo
     <section className={s.seccion}>
       <div className={s.titulado}>
         <h2>{titulo}</h2>
-        <Link to={tema ? `/blog?tema=${tema}` : '/blog'} data-onda>
+        <Link to={tema ? `/blog/${tema}` : '/blog'} data-onda>
           Ver el blog <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </div>

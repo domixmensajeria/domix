@@ -1,3 +1,4 @@
+import { PREGUNTAS } from '../preguntas';
 import { Carrusel } from '../Carrusel';
 import {
   copFormatter,
@@ -100,25 +101,6 @@ const PASOS = [
 ];
 
 const PORTADA_BLOG = (['clientes', 'empresas', 'repartidores'] as const).map((t) => deTema(t)[0]!);
-
-const PREGUNTAS: Array<[string, string]> = [
-  [
-    '¿Necesito crear una cuenta?',
-    'Solo tu celular. Te llega un código por WhatsApp o SMS, o entras con Google.',
-  ],
-  [
-    '¿Cómo pago?',
-    'En línea con tarjeta, Nequi, PSE, Bancolombia o DaviPlata, o con tu Saldo Domix. Los domicilios también se pueden pagar en efectivo.',
-  ],
-  [
-    '¿Dónde entregan?',
-    'En la Isla y el Continente, en Buenaventura, y en Cali. Entre las dos ciudades viajamos con placa blanca, ida y regreso.',
-  ],
-  [
-    '¿Qué pasa si algo sale mal?',
-    'Abres un caso en Soporte, con fotos o notas de voz, y ves cómo avanza hasta que queda resuelto.',
-  ],
-];
 
 const MARCAS = [
   { n: 1, t: '1' },

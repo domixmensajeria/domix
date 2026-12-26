@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ARTICULOS, deTema, TEMAS, type Articulo, type Tema } from '@domix/core/blog';
 import { Carrusel } from '../Carrusel';
 import { Barra, ir, Pie, SITIO, Tope } from '../lib';
@@ -80,9 +80,12 @@ function Portada({ a }: { a: Articulo }) {
 }
 
 export function Blog() {
-  const [q, setQ] = useSearchParams();
+  const [q] = useSearchParams();
+  const { slug } = useParams();
+  const navegar = useNavigate();
   const [busca, setBusca] = useState('');
-  const t = q.get('tema');
+  // Los correos viejos usan ?tema=; la dirección oficial es /blog/<tema>.
+  const t = slug ?? q.get('tema');
   const tema = t && t in TEMAS ? (t as Tema) : null;
   const base = tema ? deTema(tema) : MEZCLA;
   const lista = busca.trim() ? base.filter((a) => contiene(a, busca.trim())) : base;
@@ -120,7 +123,16 @@ export function Blog() {
                 data-onda
                 data-tono={k ?? undefined}
                 aria-pressed={tema === k}
-                onClick={() => setQ(k ? { tema: k } : {}, { replace: true })}
+                ref={
+                  tema === k
+                    ? (e) => {
+                        // El tema elegido siempre queda a la vista en la fila.
+                        const f = e?.parentElement;
+                        if (f) f.scrollLeft = e.offsetLeft - (f.clientWidth - e.offsetWidth) / 2;
+                      }
+                    : undefined
+                }
+                onClick={() => navegar(k ? `/blog/${k}` : '/blog', { replace: true })}
               >
                 {tema === k ? <Check size={18} strokeWidth={2.6} aria-hidden="true" /> : null}
                 {k ? TEMAS[k].nombre : 'Todo'}
@@ -160,8 +172,13 @@ export function Blog() {
   );
 }
 
+/** `/blog/repartidores` es un tema; lo demás, un artículo. */
 export function Nota() {
-  const { slug } = useParams();
+  const { slug = '' } = useParams();
+  return slug in TEMAS ? <Blog /> : <Lectura slug={slug} />;
+}
+
+function Lectura({ slug }: { slug: string }) {
   const [copiado, setCopiado] = useState(false);
   const a = ARTICULOS.find((x) => x.slug === slug);
   if (!a) return <Navigate to="/blog" replace />;
@@ -183,10 +200,10 @@ export function Nota() {
       <Tope />
       <article role="main" className={m.articulo}>
         <header>
-          <FotoHd key={a.slug} foto={`/fotos/${a.foto}`} foco={a.foco} primera />
+          <FotoHd key={a.slug} foto={`/fotos/${a.foto}`} foco={a.foco} alt={a.titulo} primera />
           <div>
             <div className={m.datos}>
-              <Link to={`/blog?tema=${a.tema}`} data-onda>
+              <Link to={`/blog/${a.tema}`} data-onda>
                 <ArrowLeft size={17} aria-hidden="true" /> {TEMAS[a.tema].nombre}
               </Link>
               <span>

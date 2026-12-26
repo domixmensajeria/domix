@@ -1,5 +1,7 @@
 import { ScreenRouter, type AppScreenRoute } from '@domix/ui';
-import { BrowserRouter } from 'react-router';
+import { useSeo } from '@domix/ui/seo';
+import { BrowserRouter, useLocation } from 'react-router';
+import { PAGINAS, SITIO } from './paginas';
 import { AdminGuard, PanelAuthProvider } from './lib/PanelAuthProvider';
 import { Llamadas } from './lib/Llamadas';
 import { MenuPanel } from './lib/MenuPanel';
@@ -21,9 +23,15 @@ const routes: readonly AppScreenRoute[] = [
   { path: '/api-docs', Component: AdminInicio, layout: 'desktop' },
 ];
 
+function Seo() {
+  useSeo(SITIO, PAGINAS, useLocation().pathname);
+  return null;
+}
+
 export function App() {
   return (
     <BrowserRouter>
+      <Seo />
       <PanelAuthProvider>
         <AdminGuard>
           <MenuPanel />

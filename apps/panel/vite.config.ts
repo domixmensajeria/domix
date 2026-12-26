@@ -1,10 +1,12 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { precargarFuentes } from '../../tools/fuentes';
+import { seoPaginas } from '../../tools/seo-paginas';
+import { PAGINAS, SITIO } from './src/paginas';
 
 export default defineConfig({
   envDir: '../..',
-  plugins: [react(), precargarFuentes()],
+  plugins: [react(), precargarFuentes(), seoPaginas(SITIO, PAGINAS)],
   server: { port: 3000 },
   build: {
     target: 'es2022',

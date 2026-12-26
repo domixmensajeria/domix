@@ -32,6 +32,8 @@ const AMPLIAS = [
 const ANCHAS = [
   '/cali',
   '/pedir',
+  '/mandados',
+  '/mensajeria',
   '/web/pedir',
   '/logistica',
   '/pedir/paquete',

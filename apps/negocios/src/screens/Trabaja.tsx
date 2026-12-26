@@ -1,3 +1,4 @@
+import { PREGUNTAS_CARRO, PREGUNTAS_MOTO } from '../preguntas';
 import {
   copFormatter as cop,
   DEFAULT_PER_SERVICE,
@@ -60,17 +61,7 @@ const OFICIOS: Record<'moto' | 'carro', Oficio> = {
     ],
     app: ['moto2', 'moto'],
     necesitas: ['Moto y celular con internet', 'Licencia de conducción', 'SOAT', 'Tecnomecánica'],
-    preguntas: [
-      ['¿Tengo horario?', 'No. Te conectas y te desconectas cuando quieras.'],
-      [
-        '¿Cuándo me pagan?',
-        'Lo que ganas aparece en tu saldo. Pides el retiro a Nequi, DaviPlata o Bancolombia.',
-      ],
-      [
-        '¿Cuánto tarda el registro?',
-        'Crear la cuenta toma un minuto. Empiezas a recibir pedidos cuando aprobamos tus documentos.',
-      ],
-    ],
+    preguntas: PREGUNTAS_MOTO,
   },
   carro: {
     boton: 'Tengo placa blanca',
@@ -99,17 +90,7 @@ const OFICIOS: Record<'moto' | 'carro', Oficio> = {
     ],
     app: ['placa2', 'placa'],
     necesitas: ['Vehículo de placa blanca', 'Licencia de conducción', 'SOAT', 'Tecnomecánica'],
-    preguntas: [
-      ['¿Y si no se llena?', 'Tú decides cuándo salir, y puedes completar con paquetes.'],
-      [
-        '¿Solo hago viajes?',
-        'No. También puedes tomar mandados en la ciudad y paquetes entre Buenaventura y Cali.',
-      ],
-      [
-        '¿Cuándo me pagan?',
-        'El 70% te lo paga el pasajero al subir. Domix te envía el resto entre 24 y 48 horas después.',
-      ],
-    ],
+    preguntas: PREGUNTAS_CARRO,
   },
 };
 
@@ -258,7 +239,7 @@ function Trabaja({ tipo }: { tipo: 'moto' | 'carro' }) {
         enlaces={[
           { a: '#gana', n: 'Cuánto gano', I: Calculator },
           {
-            a: `/blog?tema=${tipo === 'moto' ? 'repartidores' : 'conductores'}`,
+            a: `/blog/${tipo === 'moto' ? 'repartidores' : 'conductores'}`,
             n: 'Blog',
             I: Newspaper,
           },

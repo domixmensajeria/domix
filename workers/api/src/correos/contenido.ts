@@ -1023,7 +1023,7 @@ export function correoDe(
     bloques: p.bloques,
     blog: {
       titulo: 'Para leer',
-      url: `${NEGOCIOS}/blog?tema=${r.tema}`,
+      url: `${NEGOCIOS}/blog/${r.tema}`,
       articulos: p.blog.flatMap((slug) => {
         const a = ARTICULOS.find((x) => x.slug === slug);
         return a

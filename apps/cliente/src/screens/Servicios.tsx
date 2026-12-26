@@ -24,7 +24,7 @@ const LISTA = [
     img: ico_domicilios,
   },
   {
-    a: '/pedir?tipo=mandado',
+    a: '/mandados',
     n: 'Mandados',
     d: 'Filas, pagos y vueltas',
     p: '$5.000',
@@ -32,7 +32,7 @@ const LISTA = [
     vivo: 'mandados',
   },
   {
-    a: '/pedir?tipo=mensajeria',
+    a: '/mensajeria',
     n: 'Mensajería',
     d: 'Sobres y firmas',
     p: '$6.000',

@@ -19,6 +19,7 @@ export function FotoHd({
   foto,
   foco,
   ancho = '100vw',
+  alt = '',
   primera,
   className,
 }: {
@@ -26,6 +27,7 @@ export function FotoHd({
   foco?: string;
   /** Cuánto ocupa en pantalla, para bajar solo el tamaño que hace falta. */
   ancho?: string;
+  alt?: string;
   primera?: boolean;
   className?: string;
 }) {
@@ -35,7 +37,7 @@ export function FotoHd({
       src={`${foto}.webp`}
       srcSet={`${foto}.webp 731w, ${carpeta}/hd/${n}.webp 1080w`}
       sizes={ancho}
-      alt=""
+      alt={alt}
       className={className}
       loading={primera ? 'eager' : 'lazy'}
       fetchPriority={primera ? 'high' : 'auto'}
