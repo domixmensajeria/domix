@@ -108,7 +108,13 @@ export function useAutorizaciones(
           setDatos,
           <>Autorizo el {enlace('privacidad', 'tratamiento de mis datos')} (Ley 1581 de 2012)</>,
         )}
-        {casilla('p', promos, setPromos, 'Quiero recibir promociones (opcional)', false)}
+        {casilla(
+          'p',
+          promos,
+          setPromos,
+          'Quiero recibir consejos y promociones por correo (opcional)',
+          false,
+        )}
       </fieldset>
     ),
   };

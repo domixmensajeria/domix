@@ -1,6 +1,19 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useEffect, useRef } from 'react';
+import {
+  enMetro,
+  girar,
+  medirRuta,
+  metros,
+  restoDe,
+  rumbo,
+  ubicarEnRuta,
+  type LatLon,
+  type Medida,
+} from '@domix/core/ruta';
+import { LocateFixed } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import s from './MapaDomix.module.css';
 
 export interface MapaPunto {
   lat: number;
@@ -26,6 +39,12 @@ export interface MapaDomixProps {
   vivo?: MapaPunto | null;
   /** Vehículo que se dibuja en el punto en vivo. */
   vivoTipo?: 'moto' | 'carro';
+  /** Seguimiento: la cámara acompaña al vehículo y los puntos llevan ícono en vez de letra. */
+  seguir?: boolean;
+  /** Letrero sobre el punto al que va, por ejemplo «12 min». */
+  etiqueta?: string | null;
+  /** La última señal del GPS es vieja: el vehículo se ve apagado. */
+  sinSenal?: boolean;
   /** Si se pasa, tocar el mapa llama a esta función (modo "marcar en el mapa"). */
   onTocar?: (p: MapaPunto) => void;
   /** Espacio (px) que tapa una hoja flotante inferior, para encuadrar sin que quede debajo. */
@@ -46,19 +65,39 @@ const pin = (color: string, letra: string, tinta = '#fff') =>
 
 const iconOrigen = () => (negro() ? pin('#F5F5F4', 'A', '#0B0B0C') : pin('#111112', 'A'));
 const iconDestino = () => (negro() ? pin('#7CC243', 'B', '#0B0B0C') : pin('#D98B5F', 'B'));
-const SILUETA = {
-  moto: '<circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M5 17l4-6h6l4 6M9 11l-1-3H6M15 11l-1-4h3"/>',
-  carro:
-    '<path d="M3 16v-4l2-5h14l2 5v4z"/><path d="M5 16v2M19 16v2M3 12h18"/><circle cx="7.5" cy="14" r=".5"/><circle cx="16.5" cy="14" r=".5"/>',
+const TRAZO = {
+  recoger: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  entregar: '<path d="m3 11 9-8 9 8"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/>',
 };
-/** Vehículo en movimiento: pastilla oscura con pulso, al estilo de las apps de entrega. */
+/** Punto del seguimiento: ficha redonda con ícono y, si va hacia allá, el tiempo encima. */
+const ficha = (tipo: keyof typeof TRAZO, etiqueta?: string | null) =>
+  L.divIcon({
+    className: 'domix-pin',
+    html: `<span class="${s.ficha}" data-tipo="${tipo}">${etiqueta ? `<b>${etiqueta.replace(/[<>&]/g, '')}</b>` : ''}<i><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${TRAZO[tipo]}</svg></i></span>`,
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+  });
+/** Vistos desde arriba, apuntando al norte: así giran con la vía. */
+const DESDE_ARRIBA = {
+  carro:
+    '<svg width="34" height="58" viewBox="0 0 34 58"><rect x="3" y="2" width="28" height="54" rx="10" fill="#fff"/><rect x="3" y="2" width="28" height="54" rx="10" fill="none" stroke="#0b0b0c" stroke-opacity=".28"/><path d="M7 19c0-3 3-4.500 10-4.500S27 16 27 19l-1.500 6h-17z" fill="#17171a"/><path d="M8.500 43h17l1.200 5c0 2-3 3-9.700 3s-9.700-1-9.700-3z" fill="#17171a"/><path d="M6.500 27v13M27.500 27v13" stroke="#17171a" stroke-width="2.600" stroke-linecap="round"/><path d="M8 5.500h4M22 5.500h4" stroke="#b9ee5c" stroke-width="2.600" stroke-linecap="round"/><path d="M8 53.500h4M22 53.500h4" stroke="#ff5a4d" stroke-width="2.200" stroke-linecap="round"/><rect x=".5" y="17" width="4" height="4" rx="2" fill="#fff" stroke="#0b0b0c" stroke-opacity=".25"/><rect x="29.500" y="17" width="4" height="4" rx="2" fill="#fff" stroke="#0b0b0c" stroke-opacity=".25"/></svg>',
+  moto: '<svg width="38" height="60" viewBox="0 0 38 60"><rect x="15.500" y="1" width="7" height="15" rx="3.500" fill="#17171a"/><path d="M5 15.500c5-3.500 9-4 14-4s9 .5 14 4" fill="none" stroke="#17171a" stroke-width="3.600" stroke-linecap="round"/><path d="M13 14h12l2 22c0 5-3 8-8 8s-8-3-8-8z" fill="#f5f5f4" stroke="#0b0b0c" stroke-opacity=".3"/><path d="M12 22 6.500 17M26 22l5.500-5" stroke="#c9f27a" stroke-width="4.600" stroke-linecap="round"/><ellipse cx="19" cy="28" rx="10.500" ry="7" fill="#c9f27a"/><circle cx="19" cy="25.500" r="6.300" fill="#17171a"/><path d="M14.500 22.500a6.300 6.300 0 0 1 9 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.600" stroke-linecap="round"/><rect x="7.500" y="36" width="23" height="21" rx="5" fill="#17171a" stroke="#fff" stroke-width="1.800"/><path d="m14.500 43 9 7.500M23.500 43l-9 7.500" stroke="#7cc243" stroke-width="3" stroke-linecap="round"/></svg>',
+};
 const vehiculo = (tipo: 'moto' | 'carro') =>
   L.divIcon({
     className: 'domix-pin',
-    html: `<span style="position:relative;display:flex;align-items:center;justify-content:center;width:46px;height:46px"><span class="domix-pulso" style="position:absolute;inset:0;border-radius:50%;background:rgba(110,143,82,.35)"></span><span style="position:relative;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:${negro() ? '#0B0B0C' : '#111112'};border:3px solid ${negro() ? '#7CC243' : '#fff'};box-shadow:0 6px 14px rgba(11,11,12,.4)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SILUETA[tipo]}</svg></span></span><style>.domix-pulso{animation:domix-pulso 1.8s ease-out infinite}@keyframes domix-pulso{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:0}}@media (prefers-reduced-motion:reduce){.domix-pulso{animation:none}}</style>`,
-    iconSize: [46, 46],
-    iconAnchor: [23, 23],
+    html: `<span class="${s.vehiculo}"><u></u><i>${DESDE_ARRIBA[tipo]}</i></span>`,
+    iconSize: [64, 64],
+    iconAnchor: [32, 32],
   });
+/** Lejos de la ruta (en metros) deja de pegarse a ella: tomó otro camino. */
+const FUERA = 90;
+const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const terminaEn = (ruta: Array<[number, number]>, p?: MapaPunto | null) => {
+  const f = ruta.at(-1);
+  return Boolean(f && p && metros(f, [p.lat, p.lon]) < 250);
+};
 
 /**
  * Mapa Leaflet de Domix: teselas OSM por el Worker, pines A/B, ruta, punto en vivo y modo
@@ -76,6 +115,9 @@ export function MapaDomix({
   puntos,
   vivo,
   vivoTipo = 'moto',
+  seguir = false,
+  etiqueta,
+  sinSenal = false,
   onTocar,
   paddingInferior = 0,
   className,
@@ -88,10 +130,20 @@ export function MapaDomix({
     b?: L.Marker;
     v?: L.Marker;
     line?: L.LayerGroup;
+    falta?: L.Polyline[];
     grupo?: L.LayerGroup;
     paradas?: L.LayerGroup;
   }>({});
   const animacion = useRef(0);
+  const medida = useRef<Medida | null>(null);
+  // Última posición dibujada: metros dentro de la ruta (si va por ella) y hacia dónde mira.
+  const marcha = useRef<{ metro: number | null; rumbo: number }>({ metro: null, rumbo: 0 });
+  const ultimoFoco = useRef<L.LatLng | null>(null);
+  const [suelto, setSuelto] = useState(false);
+  const sueltoRef = useRef(false);
+  useEffect(() => {
+    sueltoRef.current = suelto;
+  }, [suelto]);
   // El panel recarga cada 20 s: solo se vuelve a encuadrar si cambian las posiciones.
   const encuadreRef = useRef('');
   const tocarRef = useRef(onTocar);
@@ -146,6 +198,8 @@ export function MapaDomix({
     map.on('click', (e: L.LeafletMouseEvent) => {
       tocarRef.current?.({ lat: e.latlng.lat, lon: e.latlng.lng });
     });
+    // Si la persona mueve el mapa, la cámara deja de seguir hasta que toque «Centrar».
+    map.on('dragstart', () => setSuelto(true));
     mapRef.current = map;
     // El contenedor puede tener tamaño 0 al montar dentro de animaciones/Suspense.
     const t = window.setTimeout(() => map.invalidateSize(), 120);
@@ -176,6 +230,7 @@ export function MapaDomix({
       mapRef.current?.setView([center.lat, center.lon], zoom, { animate: true });
   }, [center.lat, center.lon, zoom, origen, destino]);
 
+  const hayVivo = Boolean(vivo);
   // Sincronizar pines, ruta y encuadre
   useEffect(() => {
     const map = mapRef.current;
@@ -192,35 +247,18 @@ export function MapaDomix({
       if (cur) cur.setLatLng([p.lat, p.lon]);
       else l[key] = L.marker([p.lat, p.lon], { icon, keyboard: false }).addTo(map);
     };
-    sync('a', origen, iconOrigen());
-    sync('b', destino, iconDestino());
-    // El vehículo se desliza hasta la nueva posición en lugar de saltar.
-    cancelAnimationFrame(animacion.current);
-    if (!vivo) {
-      l.v?.remove();
-      delete l.v;
-    } else if (!l.v) {
-      l.v = L.marker([vivo.lat, vivo.lon], {
-        icon: vehiculo(vivoTipo),
-        keyboard: false,
-        zIndexOffset: 500,
-      }).addTo(map);
+    if (seguir) {
+      // El letrero va en el punto al que se dirige: la recogida o la entrega.
+      const haciaB = Boolean(destino);
+      sync('a', origen, ficha('recoger'));
+      sync('b', destino, ficha('entregar'));
+      l.a?.setIcon(ficha('recoger', haciaB && ruta && terminaEn(ruta, destino) ? null : etiqueta));
+      l.b?.setIcon(ficha('entregar', ruta && terminaEn(ruta, destino) ? etiqueta : null));
     } else {
-      const marca = l.v;
-      const desde = marca.getLatLng();
-      let inicio = 0;
-      const paso = (t: number) => {
-        inicio ||= t;
-        const k = Math.min(1, (t - inicio) / 3800);
-        marca.setLatLng([
-          desde.lat + (vivo.lat - desde.lat) * k,
-          desde.lng + (vivo.lon - desde.lng) * k,
-        ]);
-        if (k < 1) animacion.current = requestAnimationFrame(paso);
-      };
-      animacion.current = requestAnimationFrame(paso);
+      sync('a', origen, iconOrigen());
+      sync('b', destino, iconDestino());
     }
-
+    medida.current = ruta && ruta.length > 1 ? medirRuta(ruta as LatLon[]) : null;
     l.grupo?.remove();
     delete l.grupo;
     if (puntos?.length) {
@@ -248,20 +286,38 @@ export function MapaDomix({
 
     l.line?.remove();
     delete l.line;
+    delete l.falta;
     if (ruta && ruta.length > 1) {
       // Borde blanco debajo: la ruta se lee bien sobre cualquier calle.
+      const borde = {
+        color: oscuro() ? '#0B0B0C' : '#fff',
+        opacity: 0.95,
+        lineJoin: 'round',
+      } as const;
+      const via = { color: oscuro() ? '#7CC243' : '#111112', lineJoin: 'round' } as const;
+      const grueso = seguir ? 6 : 4.5;
+      const falta = [
+        L.polyline(ruta, { ...borde, weight: grueso + 5 }),
+        L.polyline(ruta, { ...via, weight: grueso }),
+      ];
+      if (seguir && vivo && !sinMovimiento())
+        // Destellos que corren hacia la llegada: en SVG para que los anime el navegador.
+        falta.push(
+          L.polyline(ruta, {
+            renderer: L.svg(),
+            className: s.flujo!,
+            color: oscuro() ? '#eaffc4' : '#b9ee5c',
+            weight: 2.6,
+            interactive: false,
+          }),
+        );
+      l.falta = falta;
       l.line = L.layerGroup([
-        L.polyline(ruta, {
-          color: oscuro() ? '#0B0B0C' : '#fff',
-          weight: 9,
-          opacity: 0.95,
-          lineJoin: 'round',
-        }),
-        L.polyline(ruta, {
-          color: oscuro() ? '#7CC243' : '#111112',
-          weight: 4.5,
-          lineJoin: 'round',
-        }),
+        // Lo ya recorrido queda como una huella tenue debajo.
+        ...(seguir && vivo
+          ? [L.polyline(ruta, { color: oscuro() ? '#5c5c61' : '#a9a9ad', weight: 4, opacity: 0.7 })]
+          : []),
+        ...falta,
       ]).addTo(map);
     }
 
@@ -271,8 +327,9 @@ export function MapaDomix({
     if (vivo) pts.push([vivo.lat, vivo.lon]);
     for (const p of paradas ?? []) pts.push([p.lat, p.lon]);
     for (const p of puntos ?? []) pts.push([p.lat, p.lon]);
-    // El movimiento del vehículo no reencuadra; solo se sigue si se sale de la vista.
-    if (vivo && !map.getBounds().contains([vivo.lat, vivo.lon])) encuadreRef.current = '';
+    // El movimiento del vehículo no reencuadra; al seguirlo, de eso se encarga el efecto de abajo.
+    if (!seguir && vivo && !map.getBounds().contains([vivo.lat, vivo.lon]))
+      encuadreRef.current = '';
     const fijos = pts.filter((_, i) => !(vivo && i === (origen ? 1 : 0) + (destino ? 1 : 0)));
     const firma = JSON.stringify([fijos, Boolean(vivo), paddingInferior]);
     if (firma === encuadreRef.current) return;
@@ -283,13 +340,137 @@ export function MapaDomix({
       maxZoom: 16,
       animate: true,
     };
+    if (seguir && vivo && sueltoRef.current) return;
+    if (vivo) ultimoFoco.current = L.latLng(vivo.lat, vivo.lon);
     if (ruta && ruta.length > 1) map.fitBounds(L.latLngBounds(ruta), opts);
     else if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), opts);
     else if (pts.length === 1 && pts[0])
       map.setView(pts[0], Math.max(map.getZoom(), 15), { animate: true });
-  }, [origen, destino, paradas, ruta, puntos, vivo, vivoTipo, paddingInferior]);
+    // La posición del vehículo tiene su propio efecto: aquí solo importa si hay uno.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    origen?.lat,
+    origen?.lon,
+    destino?.lat,
+    destino?.lon,
+    paradas,
+    ruta,
+    puntos,
+    hayVivo,
+    seguir,
+    etiqueta,
+    paddingInferior,
+  ]);
 
-  return (
+  // El vehículo avanza por la vía, gira con ella y va gastando la ruta.
+  const vLat = vivo?.lat;
+  const vLon = vivo?.lon;
+  useEffect(() => {
+    const map = mapRef.current;
+    const l = layers.current;
+    if (!map) return;
+    cancelAnimationFrame(animacion.current);
+    if (vLat == null || vLon == null) {
+      l.v?.remove();
+      delete l.v;
+      marcha.current = { metro: null, rumbo: 0 };
+      return;
+    }
+    const m = medida.current;
+    const cerca = m ? ubicarEnRuta(m, { lat: vLat, lon: vLon }) : null;
+    const meta = m && cerca && cerca.desvio < FUERA ? cerca.recorrido : null;
+    const fin: LatLon = m && meta != null ? enMetro(m, meta).punto : [vLat, vLon];
+    const nuevo = !l.v;
+    l.v ??= L.marker([fin[0], fin[1]], {
+      icon: vehiculo(vivoTipo),
+      keyboard: false,
+      zIndexOffset: 500,
+    }).addTo(map);
+    const marca = l.v;
+    const dibujo = () => marca.getElement()?.querySelector<HTMLElement>('i');
+    const poner = (p: LatLon, grados: number) => {
+      marca.setLatLng([p[0], p[1]]);
+      marcha.current.rumbo = grados;
+      const d = dibujo();
+      if (d) d.style.transform = `rotate(${grados}deg)`;
+    };
+    const gastar = (metro: number | null) => {
+      if (!m || metro == null) return;
+      const resto = restoDe(m, metro).map(([a, b]) => [a, b] as [number, number]);
+      for (const x of l.falta ?? []) x.setLatLngs(resto);
+    };
+
+    const p0 = marca.getLatLng();
+    const inicio: LatLon = [p0.lat, p0.lng];
+    const salto = metros(inicio, fin);
+    // El metro anterior sirve solo si la ruta es la misma; si cambió, se ubica de nuevo en ella.
+    const previo = m && meta != null ? ubicarEnRuta(m, { lat: p0.lat, lon: p0.lng }) : null;
+    const deMetro = previo && previo.desvio < FUERA ? previo.recorrido : null;
+    const porVia = m && meta != null && deMetro != null;
+    const giroFin =
+      m && meta != null
+        ? enMetro(m, meta).rumbo
+        : salto > 4
+          ? rumbo(inicio, fin)
+          : marcha.current.rumbo;
+    if (nuevo || salto < 2 || salto > 3000 || sinMovimiento()) {
+      poner(fin, girar(marcha.current.rumbo, giroFin));
+      gastar(meta);
+    } else {
+      let t0 = 0;
+      let pintado = 0;
+      const paso = (t: number) => {
+        t0 ||= t;
+        const k = Math.min(1, (t - t0) / 4600);
+        if (porVia) {
+          const metro = deMetro + (meta - deMetro) * k;
+          const e = enMetro(m, metro);
+          const g = girar(marcha.current.rumbo, e.rumbo);
+          poner(e.punto, marcha.current.rumbo + (g - marcha.current.rumbo) * 0.14);
+          // La línea se recorta unas diez veces por segundo: igual de fluido y mucho más liviano.
+          if (t - pintado > 100 || k === 1) {
+            pintado = t;
+            gastar(metro);
+          }
+        } else {
+          const g = girar(marcha.current.rumbo, giroFin);
+          poner(
+            [inicio[0] + (fin[0] - inicio[0]) * k, inicio[1] + (fin[1] - inicio[1]) * k],
+            marcha.current.rumbo + (g - marcha.current.rumbo) * 0.14,
+          );
+        }
+        if (k < 1) animacion.current = requestAnimationFrame(paso);
+      };
+      animacion.current = requestAnimationFrame(paso);
+    }
+
+    // La cámara acompaña solo cuando el vehículo se corrió bastante: menos movimiento y menos trabajo.
+    if (!seguir || sueltoRef.current) return;
+    const donde = L.latLng(fin[0], fin[1]);
+    const foco = ultimoFoco.current;
+    const lado = map.getSize();
+    const corrido = foco
+      ? map.latLngToContainerPoint(foco).distanceTo(map.latLngToContainerPoint(donde))
+      : Infinity;
+    if (corrido < Math.min(lado.x, lado.y) * 0.2 && map.getBounds().pad(-0.12).contains(donde))
+      return;
+    ultimoFoco.current = donde;
+    const llegada = m?.linea.at(-1);
+    if (llegada)
+      map.flyToBounds(L.latLngBounds([donde, [llegada[0], llegada[1]]]), {
+        paddingTopLeft: [54, 96],
+        paddingBottomRight: [54, 54 + paddingInferior],
+        maxZoom: 17,
+        duration: 1.1,
+      });
+    else map.panTo(donde, { animate: true });
+  }, [vLat, vLon, ruta, vivoTipo, seguir, suelto, paddingInferior]);
+
+  useEffect(() => {
+    layers.current.v?.getElement()?.toggleAttribute('data-viejo', sinSenal);
+  }, [sinSenal, vLat]);
+
+  const lienzo = (
     <div
       ref={host}
       role="application"
@@ -304,5 +485,25 @@ export function MapaDomix({
         cursor: onTocar ? 'crosshair' : undefined,
       }}
     />
+  );
+
+  if (!seguir) return lienzo;
+  return (
+    <div className={s.marco}>
+      {lienzo}
+      {vivo && suelto ? (
+        <button
+          type="button"
+          className={s.centrar}
+          style={{ bottom: paddingInferior + 14 }}
+          onClick={() => {
+            ultimoFoco.current = null;
+            setSuelto(false);
+          }}
+        >
+          <LocateFixed size={18} aria-hidden="true" /> Centrar
+        </button>
+      ) : null}
+    </div>
   );
 }

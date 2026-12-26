@@ -98,31 +98,68 @@ export function usePosicion(activo: boolean): Posicion | null {
 
   useEffect(() => {
     if (!activo || typeof navigator === 'undefined' || !navigator.geolocation) return;
+    let ultima: Posicion | null = null;
+    const publicar = () => {
+      if (!profileId || !ultima || Date.now() - ultimoEnvio.current < 4500) return;
+      ultimoEnvio.current = Date.now();
+      void getSupabaseClient()
+        .from('courier_profiles')
+        .update({
+          last_lat: ultima.lat,
+          last_lon: ultima.lon,
+          last_seen_at: new Date().toISOString(),
+        })
+        .eq('id', profileId)
+        .then(() => undefined);
+    };
     const id = navigator.geolocation.watchPosition(
       (p) => {
-        const nueva = { lat: p.coords.latitude, lon: p.coords.longitude };
-        setPos(nueva);
-        const ahora = Date.now();
-        if (profileId && ahora - ultimoEnvio.current > 5000) {
-          ultimoEnvio.current = ahora;
-          void getSupabaseClient()
-            .from('courier_profiles')
-            .update({
-              last_lat: nueva.lat,
-              last_lon: nueva.lon,
-              last_seen_at: new Date().toISOString(),
-            })
-            .eq('id', profileId)
-            .then(() => undefined);
-        }
+        // Una lectura muy imprecisa movería la moto de cuadra: sirve solo si no hay otra.
+        if (ultima && p.coords.accuracy > 90) return;
+        ultima = { lat: p.coords.latitude, lon: p.coords.longitude };
+        setPos(ultima);
+        publicar();
       },
       () => undefined,
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+      { enableHighAccuracy: true, maximumAge: 4000, timeout: 20000 },
     );
-    return () => navigator.geolocation.clearWatch(id);
+    // Quieto en un semáforo el GPS no avisa: se confirma cada tanto que sigue ahí.
+    const latido = window.setInterval(() => {
+      if (document.visibilityState === 'visible') publicar();
+    }, 25000);
+    return () => {
+      navigator.geolocation.clearWatch(id);
+      window.clearInterval(latido);
+    };
   }, [activo, profileId]);
 
   return pos;
+}
+
+/** Durante un servicio la pantalla no se apaga: si se bloquea, el cliente deja de ver el recorrido. */
+export function usePantallaDespierta(activo: boolean) {
+  useEffect(() => {
+    if (!activo || !('wakeLock' in navigator)) return;
+    let candado: WakeLockSentinel | null = null;
+    let vivo = true;
+    const pedir = () => {
+      if (document.visibilityState !== 'visible') return;
+      void navigator.wakeLock
+        .request('screen')
+        .then((c) => {
+          if (vivo) candado = c;
+          else void c.release();
+        })
+        .catch(() => undefined);
+    };
+    pedir();
+    document.addEventListener('visibilitychange', pedir);
+    return () => {
+      vivo = false;
+      document.removeEventListener('visibilitychange', pedir);
+      void candado?.release().catch(() => undefined);
+    };
+  }, [activo]);
 }
 
 /** Aviso del sistema cuando entra un servicio nuevo (con la app abierta o en segundo plano). */

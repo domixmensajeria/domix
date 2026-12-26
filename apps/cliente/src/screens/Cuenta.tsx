@@ -13,7 +13,8 @@ import {
   valorarPuntosDomixWallet,
 } from '@domix/core';
 import { activarSonido, sonar, sonidoActivo, useDomixFeedback } from '@domix/ui';
-import { useState } from 'react';
+import { clienteNovedades } from '@domix/api/rpcs';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   Bell,
@@ -23,6 +24,7 @@ import {
   Gift,
   LogIn,
   LogOut,
+  Mail,
   MessageCircle,
   Receipt,
   Star,
@@ -119,6 +121,41 @@ export function Cuenta() {
       if (ticket) void suscribirPush([ticket.codigo]);
       toast('Avisos activados en este dispositivo.', 'success');
     });
+
+  // Consejos y novedades por correo: solo con permiso, y se apagan aquí mismo.
+  const [novedades, setNovedades] = useState<{ correo: string; activo: boolean } | null>(null);
+  const telefono = session.verified ? session.phone : null;
+  useEffect(() => {
+    if (!telefono) return;
+    let vivo = true;
+    void clienteNovedades(telefono).then(({ data }) => {
+      if (vivo && data?.ok) setNovedades({ correo: data.correo ?? '', activo: !!data.activo });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [telefono]);
+  const cambiarNovedades = () => {
+    if (!telefono || !novedades) return;
+    const guardar = async (correo: string, activo: boolean) => {
+      const { data } = await clienteNovedades(telefono, correo, activo);
+      if (!data?.ok) throw new Error(data?.error ?? 'No pudimos guardarlo. Intenta de nuevo.');
+      setNovedades({ correo: data.correo ?? correo, activo: !!data.activo });
+      toast(activo ? 'Listo. Te escribimos pocas veces.' : 'No te enviaremos más.', 'success');
+    };
+    if (novedades.activo)
+      return void guardar(novedades.correo, false).catch((e: Error) => toast(e.message, 'warn'));
+    openModal({
+      badge: 'Opcional',
+      title: 'Consejos y novedades',
+      subtitle: 'Viajes, envíos y cómo ahorrar. Lo apagas cuando quieras.',
+      fields: [
+        { name: 'correo', label: 'Tu correo', type: 'email', defaultValue: novedades.correo },
+      ],
+      confirmLabel: 'Recibir correos',
+      onConfirm: (v) => guardar((v.correo ?? '').trim(), true),
+    });
+  };
 
   const flecha = <ChevronRight size={16} aria-hidden="true" />;
   const [suena, setSuena] = useState(sonidoActivo);
@@ -267,6 +304,26 @@ export function Cuenta() {
               </span>
               <s data-on={suena || undefined} />
             </button>
+            {novedades ? (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={novedades.activo}
+                className={styles.fila}
+                onClick={cambiarNovedades}
+              >
+                <i className="dx-icono-oro">
+                  <Mail size={18} />
+                </i>
+                <span>
+                  <b>Novedades por correo</b>
+                  <small>
+                    {novedades.activo ? novedades.correo : 'Consejos para viajar, enviar y ahorrar'}
+                  </small>
+                </span>
+                <s data-on={novedades.activo || undefined} />
+              </button>
+            ) : null}
           </div>
           <h2 className={styles.grupo}>Ayuda</h2>
           <div className={styles.lista}>

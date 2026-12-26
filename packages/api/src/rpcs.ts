@@ -149,6 +149,23 @@ export const opinionesPanel = () => callRpc<OpinionPanel[]>('opiniones_panel');
 export const opinionMostrar = (p_id: string, p_visible: boolean) =>
   callRpc<{ ok: boolean }>('opinion_mostrar', { p_id, p_visible });
 
+export const correosPanel = () =>
+  callRpc<{
+    bajas: number;
+    pasos: Array<{ rol: string; paso: string; enviados: number; esperan: number }>;
+  }>('correos_panel');
+/** Consejos y novedades por correo. Sin `acepta` solo consulta. */
+export const clienteNovedades = (p_phone: string, p_correo?: string, p_acepta?: boolean) =>
+  callRpc<{ ok: boolean; error?: string; correo?: string | null; activo?: boolean }>(
+    'cliente_novedades',
+    {
+      p_phone,
+      p_token: getDeviceToken()?.token ?? null,
+      p_correo: p_correo ?? null,
+      p_acepta: p_acepta ?? null,
+    },
+  );
+
 export const misPedidos = (p_phone: string) => callRpc('mis_pedidos', { p_phone });
 
 export const confirmDelivery = (p_request_id: string, p_pin: string) =>

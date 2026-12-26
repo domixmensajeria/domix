@@ -2,7 +2,7 @@ import { FotoHd } from '@domix/ui/sitio';
 import { ArrowRight, BellRing, Headset, MapPinned, Plus, Star, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { deTema, TEMAS, type Articulo, type Tema } from './blog';
+import { deTema, TEMAS, type Articulo, type Tema } from '@domix/core/blog';
 import s from './screens/Landing.module.css';
 
 const TECNOLOGIA = [

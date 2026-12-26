@@ -70,4 +70,19 @@
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
+  <url>
+    <loc>https://negocios.domixmensajeria.com/blog/que-llevar-en-tu-viaje-a-cali</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://negocios.domixmensajeria.com/blog/enviar-un-paquete-sin-sorpresas</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://negocios.domixmensajeria.com/blog/pedir-bien-un-domicilio</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
 </urlset>

@@ -15,7 +15,7 @@ import { BannerTrabaja, BotonWhatsApp, FotoHd, Triptico, type Toma } from '@domi
 import { ArrowRight, ArrowUpRight, Boxes, Building2, Calculator, Warehouse } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import s from './Landing.module.css';
-import { deTema } from '../blog';
+import { deTema } from '@domix/core/blog';
 import { BlogDe, Caminos, Opiniones, Preguntas, Tecnologia } from '../secciones';
 import { Barra, BotonAsesor, ir, Pie, SITIO, Tope } from '../lib';
 

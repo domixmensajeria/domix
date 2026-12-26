@@ -128,29 +128,29 @@ export function correoViaje(v: ViajeCali, evento: EventoViaje) {
   const t = { ...base, texto: base.texto.replace(/m\.\./g, 'm.') };
   const conTiquete = evento === 'confirmada' || evento === 'recordatorio';
   const dato = (a: string, b: string) =>
-    `<td valign="top" style="padding:0 8px 16px 0"><div style="font-size:12px;color:#66758A">${e(a)}</div><div style="font-size:16px;font-weight:700;color:#0E2238">${e(b)}</div></td>`;
+    `<td valign="top" style="padding:0 8px 16px 0"><div style="font-size:12px;color:#6b6b70">${e(a)}</div><div style="font-size:16px;font-weight:700;color:#111112">${e(b)}</div></td>`;
   const pin = (v.pin ?? '')
     .split('')
     .map(
       (x) =>
-        `<td style="padding-right:5px"><div style="width:36px;height:44px;line-height:44px;text-align:center;border-radius:12px;background:#E6F0DA;font-size:22px;font-weight:700;color:#0E2238">${e(x)}</div></td>`,
+        `<td style="padding-right:5px"><div style="width:36px;height:44px;line-height:44px;text-align:center;border-radius:12px;background:#E6F0DA;font-size:22px;font-weight:700;color:#111112">${e(x)}</div></td>`,
     )
     .join('');
   const tiquete = conTiquete
     ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:26px;border-radius:26px;background:#FFFDF9;border:1px solid #EFE8DA">
 <tr><td style="padding:22px 22px 4px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-<td style="font-size:32px;font-weight:800;letter-spacing:-.04em;color:#0E2238">${SIGLA[v.origen] ?? e(v.origen)}<div style="font-size:12px;font-weight:500;letter-spacing:0;color:#66758A">${e(v.origen)}</div></td>
+<td style="font-size:32px;font-weight:800;letter-spacing:-.04em;color:#111112">${SIGLA[v.origen] ?? e(v.origen)}<div style="font-size:12px;font-weight:500;letter-spacing:0;color:#6b6b70">${e(v.origen)}</div></td>
 <td align="center" style="font-size:18px;color:#7CB342">&#9679; - - - - - &#9679;</td>
-<td align="right" style="font-size:32px;font-weight:800;letter-spacing:-.04em;color:#0E2238">${SIGLA[v.destino] ?? e(v.destino)}<div style="font-size:12px;font-weight:500;letter-spacing:0;color:#66758A">${e(v.destino)}</div></td></tr></table></td></tr>
+<td align="right" style="font-size:32px;font-weight:800;letter-spacing:-.04em;color:#111112">${SIGLA[v.destino] ?? e(v.destino)}<div style="font-size:12px;font-weight:500;letter-spacing:0;color:#6b6b70">${e(v.destino)}</div></td></tr></table></td></tr>
 <tr><td style="padding:18px 22px 0"><table role="presentation" width="100%" cellspacing="0" cellpadding="0">
 <tr>${dato('Fecha', enColombia(v.hora, { weekday: 'short', day: 'numeric', month: 'short' }))}${dato('Sale', hora(v.hora))}${dato('Puesto', String(v.puesto))}</tr>
 <tr>${dato('Pasajero', v.nombre)}${dato('Conductor', v.conductor)}${dato('Placa', v.placa)}</tr></table>
-<div style="font-size:13px;color:#66758A">Te recogemos en ${e(v.punto)}</div></td></tr>
+<div style="font-size:13px;color:#6b6b70">Te recogemos en ${e(v.punto)}</div></td></tr>
 <tr><td style="padding:16px 22px 0"><div style="border-top:2px dashed #E2DCCF"></div></td></tr>
 <tr><td style="padding:18px 22px 20px"><table role="presentation" cellspacing="0" cellpadding="0"><tr>
 <td><img src="https://api.domixmensajeria.com/api/cali/qr/${encodeURIComponent(v.codigo)}.png" width="116" height="116" alt="Código QR ${e(v.codigo)}" style="display:block;border:0"></td>
-<td style="padding-left:20px">${pin ? `<div style="font-size:12px;color:#66758A;margin-bottom:7px">Tu PIN para subir</div><table role="presentation" cellspacing="0" cellpadding="0"><tr>${pin}</tr></table>` : ''}<div style="margin-top:9px;font-size:13px;font-weight:700;letter-spacing:.1em;color:#66758A">${e(v.codigo)}</div></td></tr></table></td></tr>
-<tr><td style="padding:14px 22px;background:#F6ECDD;border-radius:0 0 25px 25px"><table role="presentation" width="100%"><tr><td style="font-size:14px;color:#51617A">Pagas al subir</td><td align="right" style="font-size:19px;font-weight:800;color:#0E2238">${formatCop(v.saldo)}</td></tr></table></td></tr></table>`
+<td style="padding-left:20px">${pin ? `<div style="font-size:12px;color:#6b6b70;margin-bottom:7px">Tu PIN para subir</div><table role="presentation" cellspacing="0" cellpadding="0"><tr>${pin}</tr></table>` : ''}<div style="margin-top:9px;font-size:13px;font-weight:700;letter-spacing:.1em;color:#6b6b70">${e(v.codigo)}</div></td></tr></table></td></tr>
+<tr><td style="padding:14px 22px;background:#F6ECDD;border-radius:0 0 25px 25px"><table role="presentation" width="100%"><tr><td style="font-size:14px;color:#5c5c61">Pagas al subir</td><td align="right" style="font-size:19px;font-weight:800;color:#111112">${formatCop(v.saldo)}</td></tr></table></td></tr></table>`
     : '';
   const pasos =
     evento === 'confirmada'
@@ -161,7 +161,7 @@ export function correoViaje(v: ViajeCali, evento: EventoViaje) {
         ]
           .map(
             ([a, b, c]) =>
-              `<tr><td width="44" valign="top" style="padding:8px 0"><div style="width:32px;height:32px;line-height:32px;border-radius:50%;background:#DFEAF4;text-align:center;font-size:14px;font-weight:700;color:#0E2238">${a}</div></td><td style="padding:8px 0"><div style="font-size:15px;font-weight:700;color:#0E2238">${e(b!)}</div><div style="font-size:13.5px;color:#66758A">${e(c!)}</div></td></tr>`,
+              `<tr><td width="44" valign="top" style="padding:8px 0"><div style="width:32px;height:32px;line-height:32px;border-radius:50%;background:#b9ee5c;text-align:center;font-size:14px;font-weight:700;color:#111112">${a}</div></td><td style="padding:8px 0"><div style="font-size:15px;font-weight:700;color:#111112">${e(b!)}</div><div style="font-size:13.5px;color:#6b6b70">${e(c!)}</div></td></tr>`,
           )
           .join('')
       : '';
@@ -170,16 +170,16 @@ export function correoViaje(v: ViajeCali, evento: EventoViaje) {
       ? ['Ver salidas', `${SITIO}/cali?de=${encodeURIComponent(v.destino)}`]
       : ['Abrir mi tiquete', `${SITIO}/cali/ticket?codigo=${encodeURIComponent(v.codigo)}`];
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:22px 10px;background:#F1EDE5;font-family:Manrope,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#0E2238">
+<body style="margin:0;padding:22px 10px;background:#efede8;font-family:Manrope,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#111112">
 <div style="display:none;max-height:0;overflow:hidden">${e(t.texto)}</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:32px;overflow:hidden">
 <tr><td style="padding:22px 26px 18px;font-size:24px;font-weight:900;font-style:italic;letter-spacing:-.04em">Domi<span style="color:#5DA329">X</span></td></tr>
 <tr><td style="padding:0 14px"><img src="${SITIO}/intro/${t.foto}.jpg" width="532" alt="" style="display:block;width:100%;height:auto;border-radius:24px;border:0"></td></tr>
 <tr><td style="padding:26px 26px 30px"><h1 style="margin:0 0 8px;font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.04em">${e(t.titulo)}</h1>
-<p style="margin:0;font-size:15.5px;line-height:1.6;color:#51617A">${e(t.texto)}</p>${tiquete}
+<p style="margin:0;font-size:15.5px;line-height:1.6;color:#5c5c61">${e(t.texto)}</p>${tiquete}
 ${pasos ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:22px">${pasos}</table>` : ''}
-<p style="margin:26px 0 0;text-align:center"><a href="${e(boton[1]!)}" style="display:inline-block;padding:14px 30px;border-radius:26px;background:#0E2238;color:#FFFFFF;font-size:15px;font-weight:700;text-decoration:none">${boton[0]}</a></p></td></tr>
-<tr><td style="padding:18px 26px 24px;border-top:1px solid #EFE8DA;font-size:12px;line-height:1.6;color:#66758A;text-align:center">Domix Mensajería &amp; Logística S.A.S.<br>¿Necesitas ayuda? <a href="https://wa.me/573157924906" style="color:#0E2238;font-weight:700">Escríbenos por WhatsApp</a></td></tr></table></body></html>`;
+<p style="margin:26px 0 0;text-align:center"><a href="${e(boton[1]!)}" style="display:inline-block;padding:14px 30px;border-radius:26px;background:#111112;color:#FFFFFF;font-size:15px;font-weight:700;text-decoration:none">${boton[0]}</a></p></td></tr>
+<tr><td style="padding:18px 26px 24px;border-top:1px solid #EFE8DA;font-size:12px;line-height:1.6;color:#6b6b70;text-align:center">Domix Mensajería &amp; Logística S.A.S.<br>¿Necesitas ayuda? <a href="https://wa.me/573157924906" style="color:#111112;font-weight:700">Escríbenos por WhatsApp</a></td></tr></table></body></html>`;
   return {
     subject: t.asunto,
     html,

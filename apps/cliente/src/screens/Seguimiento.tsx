@@ -8,8 +8,8 @@ import {
 } from '@domix/api';
 import { iniciarPagoServicioWompi, wompiReconciliarTransaccion } from '@domix/api/functions';
 import { copFormatter } from '@domix/core';
-import { MapaDomix, useDomixFeedback } from '@domix/ui';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { MapaDomix, useDomixFeedback, useRutaViva } from '@domix/ui';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 import {
   ArrowLeft,
@@ -47,6 +47,8 @@ interface Pedido {
   vehicle_type: string | null;
   courier_lat: number | null;
   courier_lon: number | null;
+  /** Última señal del GPS del repartidor. */
+  courier_seen_at: string | null;
   delivery_pin: string | null;
   service_type: string;
   price: number | null;
@@ -95,7 +97,6 @@ export function Seguimiento() {
   const navigate = useNavigate();
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [estado, setEstado] = useState<'cargando' | 'ok' | 'no_existe'>('cargando');
-  const [linea, setLinea] = useState<Array<[number, number]> | null>(null);
   const [leidoEn, setLeidoEn] = useState(0);
 
   // Consulta real y refresco cada 4 s mientras el pedido siga abierto.
@@ -149,36 +150,36 @@ export function Seguimiento() {
     else toast('No pudimos abrir el pago. Ábrelo desde el celular con el que pediste.', 'warn');
   };
 
-  const origen = punto(pedido?.pickup_lat, pedido?.pickup_lon);
-  const destino = punto(pedido?.dropoff_lat, pedido?.dropoff_lon);
-  const vivo = punto(pedido?.courier_lat, pedido?.courier_lon);
+  const {
+    pickup_lat: aLat,
+    pickup_lon: aLon,
+    dropoff_lat: bLat,
+    dropoff_lon: bLon,
+    courier_lat: vLat,
+    courier_lon: vLon,
+  } = pedido ?? {};
+  const origen = useMemo(() => punto(aLat, aLon), [aLat, aLon]);
+  const destino = useMemo(() => punto(bLat, bLon), [bLat, bLon]);
+  const vivo = useMemo(() => punto(vLat, vLon), [vLat, vLon]);
 
   // Tramo que se está recorriendo: hacia la recogida y luego hacia la entrega.
-  const meta = pedido?.status === 'assigned' ? origen : destino;
+  const recogiendo = pedido?.status === 'assigned';
   const enRuta = Boolean(
     vivo && pedido && ['assigned', 'picked_up', 'in_progress'].includes(pedido.status),
   );
-  const desde = enRuta ? vivo : origen;
-  const hasta = enRuta ? meta : destino;
-  // Se recalcula cuando el vehículo avanza unos 100 metros.
-  const tramo =
-    desde && hasta
-      ? `${desde.lat.toFixed(3)},${desde.lon.toFixed(3)}>${hasta.lat},${hasta.lon}`
-      : '';
-  const [minutos, setMinutos] = useState<number | null>(null);
-  useEffect(() => {
-    if (!desde || !hasta) return;
-    let activo = true;
-    void calcularRuta(desde, hasta).then((r) => {
-      if (!activo) return;
-      setLinea(r?.linea ?? null);
-      setMinutos(r ? Math.max(1, Math.round(r.minutos)) : null);
-    });
-    return () => {
-      activo = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tramo]);
+  const tramo = useRutaViva(
+    enRuta ? vivo : origen,
+    enRuta && recogiendo ? origen : destino,
+    pedido ? `${code}:${enRuta ? (recogiendo ? 'recoge' : 'entrega') : 'todo'}` : '',
+    calcularRuta,
+  );
+  const minutos = enRuta ? tramo.minutos : null;
+  // La señal puede perderse en un túnel o si el celular se bloquea: se dice, no se disimula.
+  const callado =
+    enRuta && pedido?.courier_seen_at
+      ? Math.floor((leidoEn - Date.parse(pedido.courier_seen_at)) / 60000)
+      : 0;
+  const sinSenal = callado >= 2;
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -255,14 +256,21 @@ export function Seguimiento() {
             destino={destino}
             vivo={enRuta ? vivo : null}
             vivoTipo={carro ? 'carro' : 'moto'}
-            ruta={linea}
+            ruta={tramo.linea}
+            seguir
+            etiqueta={minutos ? `${minutos} min` : null}
+            sinSenal={sinSenal}
             paddingInferior={40}
           />
           <div className={styles.tope}>
             <RouterLink to="/pedidos" aria-label="Volver">
               <ArrowLeft size={20} aria-hidden="true" />
             </RouterLink>
-            {enCurso ? <span className={styles.vivo}>En vivo</span> : null}
+            {enCurso ? (
+              <span className={styles.vivo} data-callado={sinSenal || undefined}>
+                {sinSenal ? `Señal de hace ${callado} min` : 'En vivo'}
+              </span>
+            ) : null}
             <Ajustes movil />
             <button
               type="button"
@@ -292,15 +300,36 @@ export function Seguimiento() {
               />
             ) : null}
             <h1>{t.h}</h1>
-            <p>
-              {enRuta && minutos ? `Entre ${hora(minutos)} y ${hora(minutos + 8)} · ` : ''}
-              {t.sub}
-            </p>
+            <p>{t.sub}</p>
+            {minutos && tramo.km != null ? (
+              <dl className={styles.datos}>
+                <div>
+                  <dt>{recogiendo ? 'Recoge' : 'Llega'}</dt>
+                  <dd>{hora(minutos)}</dd>
+                </div>
+                <div>
+                  <dt>Faltan</dt>
+                  <dd>{minutos} min</dd>
+                </div>
+                <div>
+                  <dt>Distancia</dt>
+                  <dd>
+                    {tramo.km < 1
+                      ? `${Math.max(10, Math.round(tramo.km * 100) * 10)} m`
+                      : `${tramo.km.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`}
+                  </dd>
+                </div>
+              </dl>
+            ) : null}
             {pedido && pedido.status !== 'cancelled' ? (
               <ol
                 className={styles.pasos}
                 aria-label={`Paso ${idx + 1} de ${PASOS.length}: ${PASOS[idx]}`}
-                style={{ '--avance': idx / 4 } as CSSProperties}
+                style={
+                  {
+                    '--avance': Math.min(1, (idx + (enRuta ? tramo.hecho : 0)) / 4),
+                  } as CSSProperties
+                }
               >
                 {PASOS.map((p, i) => {
                   const Icono = i === 3 && carro ? Car : ICONOS[i]!;

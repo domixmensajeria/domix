@@ -1,8 +1,8 @@
 import { BotonWhatsApp, FotoHd } from '@domix/ui/sitio';
 import { ArrowLeft, ArrowRight, Bike, Building2 } from 'lucide-react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
-import { ARTICULOS, deTema, TEMAS, type Tema } from '../blog';
-import { Barra, Pie, SITIO, Tope } from '../lib';
+import { ARTICULOS, deTema, TEMAS, type Articulo, type Tema } from '@domix/core/blog';
+import { Barra, ir, Pie, SITIO, Tope } from '../lib';
 import { BlogDe, TarjetaBlog } from '../secciones';
 import s from './Landing.module.css';
 
@@ -16,6 +16,9 @@ const barra = (texto: string, href: string) => (
   />
 );
 
+const destino = (a: Articulo) =>
+  a.accion.ruta.startsWith('cliente:') ? ir(a.accion.ruta.slice(8)) : a.accion.ruta;
+
 export function Blog() {
   const [q, setQ] = useSearchParams();
   const t = q.get('tema');
@@ -28,7 +31,7 @@ export function Blog() {
       <div role="main" className={`${s.seccion} ${s.blog}`}>
         <h1>{tema ? TEMAS[tema].titulo : 'Vender, repartir y viajar mejor'}</h1>
         <div className={s.fichas} role="group" aria-label="Tema">
-          {([null, 'empresas', 'repartidores', 'conductores'] as const).map((k) => (
+          {([null, 'clientes', 'empresas', 'repartidores', 'conductores'] as const).map((k) => (
             <button
               key={k ?? 'todo'}
               type="button"
@@ -98,9 +101,9 @@ export function Nota() {
               ) : null}
             </section>
           ))}
-          <Link to={a.accion.ruta} className={s.principal}>
+          <a href={destino(a)} className={s.principal}>
             {a.accion.texto} <ArrowRight size={18} aria-hidden="true" />
-          </Link>
+          </a>
         </div>
       </article>
       <BlogDe
@@ -111,7 +114,7 @@ export function Nota() {
       />
       <div className={s.cierre} />
       <Pie desde={`${SITIO}/blog/${a.slug}`} />
-      {barra(a.accion.texto, a.accion.ruta)}
+      {barra(a.accion.texto, destino(a))}
       <BotonWhatsApp desde={`${SITIO}/blog, leí «${a.titulo}»`} />
     </div>
   );

@@ -297,6 +297,13 @@ export async function sendNotificationCascade(
         bodyHtml: `<p>${escapeHtml(mailSpec.summary)}</p>${unsubHtml}`,
         ctaLabel: mailSpec.ctaLabel,
         ctaUrl: mailSpec.ctaUrl,
+        foto: /cali|viaje/.test(def.name)
+          ? 'camioneta-via'
+          : /conductor|solicitud|servicio_nuevo/.test(def.name)
+            ? 'domi-moto'
+            : /pago|saldo|recarga/.test(def.name)
+              ? 'paga-facil'
+              : 'entrega-sol',
       }),
       text: smsText,
     });

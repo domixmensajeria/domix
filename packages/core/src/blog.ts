@@ -1,5 +1,6 @@
-export type Tema = 'empresas' | 'repartidores' | 'conductores';
+export type Tema = 'clientes' | 'empresas' | 'repartidores' | 'conductores';
 export const TEMAS: Record<Tema, { nombre: string; titulo: string }> = {
+  clientes: { nombre: 'Clientes', titulo: 'Para pedir y viajar sin afanes' },
   empresas: { nombre: 'Empresas', titulo: 'Ideas para vender y enviar mejor' },
   repartidores: { nombre: 'Repartidores', titulo: 'Para rendir más en la moto' },
   conductores: { nombre: 'Conductores', titulo: 'Para la vía entre Buenaventura y Cali' },
@@ -18,10 +19,127 @@ export interface Articulo {
   foco: string;
   minutos: number;
   bloques: Bloque[];
+  /** `cliente:/…` abre la app de pedidos. */
   accion: { texto: string; ruta: string };
 }
 
 export const ARTICULOS: readonly Articulo[] = [
+  {
+    slug: 'que-llevar-en-tu-viaje-a-cali',
+    tema: 'clientes',
+    titulo: 'Qué llevar en tu viaje a Cali',
+    resumen: 'La maleta justa, los papeles y lo que nadie recuerda.',
+    foto: 'equipaje',
+    foco: '50% 16%',
+    minutos: 3,
+    accion: { texto: 'Ver salidas a Cali', ruta: 'cliente:/cali' },
+    bloques: [
+      {
+        h: 'Antes de salir',
+        li: [
+          'Tu cédula. Los menores viajan con su documento y con un adulto.',
+          'El pase con el código QR, guardado en el celular.',
+          'El resto del pasaje: el 70% se paga al subir.',
+          'Celular cargado y un cable para el camino.',
+        ],
+      },
+      {
+        h: 'La maleta',
+        p: [
+          'Al comprar tu puesto dices qué llevas, y así el conductor guarda el espacio. Una maleta mediana y un bolso de mano suelen ser suficientes.',
+          'Lo que vas a usar en el camino va contigo: agua, medicinas, audífonos y un saco. En la parte alta de la vía hace frío.',
+        ],
+      },
+      {
+        h: 'Si te mareas',
+        p: [
+          'La carretera tiene muchas curvas. Come liviano, mira hacia adelante y evita el celular durante las subidas. Los puestos de adelante se mueven menos.',
+        ],
+      },
+      {
+        h: 'El día del viaje',
+        p: [
+          'Llega 15 minutos antes al punto de encuentro. Compara la placa del carro con la de tu tiquete y muestra tu código QR.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'enviar-un-paquete-sin-sorpresas',
+    tema: 'clientes',
+    titulo: 'Enviar un paquete sin sorpresas',
+    resumen: 'Medidas, valor declarado y qué hacer al recibirlo.',
+    foto: 'encomienda',
+    foco: '50% 20%',
+    minutos: 3,
+    accion: { texto: 'Enviar un paquete', ruta: 'cliente:/cali/encomienda' },
+    bloques: [
+      {
+        h: 'Mide la caja ya cerrada',
+        p: [
+          'El precio sale de tres datos: medidas, peso y valor. Mide largo, ancho y alto con la caja lista. Si no tienes metro, compárala con las cajas de ejemplo de la app.',
+        ],
+      },
+      {
+        h: 'Declara lo que vale de verdad',
+        p: [
+          'Si algo se pierde o se daña, Domix responde hasta por el valor que declaraste. Poner menos ahorra unos pesos hoy y puede salir caro después.',
+        ],
+      },
+      {
+        h: 'Lo que no se puede enviar',
+        li: [
+          'Dinero en efectivo y joyas sin declarar.',
+          'Sustancias inflamables, tóxicas o corrosivas.',
+          'Armas, explosivos y cualquier cosa prohibida por la ley.',
+        ],
+      },
+      {
+        h: 'Al recibir',
+        p: [
+          'Mira la caja antes de dar el PIN. Si llegó golpeada, toma una foto en ese momento y abre un caso en Soporte. Es mucho más fácil de resolver así.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'pedir-bien-un-domicilio',
+    tema: 'clientes',
+    titulo: 'Un buen pedido llega más rápido',
+    resumen: 'Tres detalles que le ahorran vueltas al repartidor, y tiempo a ti.',
+    foto: 'en-casa',
+    foco: '50% 22%',
+    minutos: 2,
+    accion: { texto: 'Pedir ahora', ruta: 'cliente:/pedir' },
+    bloques: [
+      {
+        h: 'Pon el punto en el mapa',
+        p: [
+          'En muchos barrios la dirección no basta. Escríbela y después mueve el punto hasta tu puerta. El repartidor llega directo.',
+        ],
+      },
+      {
+        h: 'Deja una seña',
+        p: [
+          '«Casa verde, segundo piso, al lado de la panadería» vale más que tres llamadas. Escríbela en las indicaciones.',
+        ],
+      },
+      {
+        h: 'Elige según tu afán',
+        li: [
+          'Turbo, si lo necesitas ya.',
+          'Normal, para casi todo.',
+          'Entrega masiva, si mandas varios paquetes: cada uno sale más barato.',
+        ],
+      },
+      {
+        h: 'Guarda tu PIN',
+        p: [
+          'Es la prueba de que el pedido llegó a tus manos. Díctalo solo cuando ya lo tengas contigo, nunca por teléfono.',
+        ],
+      },
+    ],
+  },
   {
     slug: 'empacar-bien-un-pedido',
     tema: 'empresas',

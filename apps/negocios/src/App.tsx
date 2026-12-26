@@ -2,7 +2,7 @@ import { ScreenRouter } from '@domix/ui';
 import { useSeo, type PaginaSeo } from '@domix/ui/seo';
 import { useEffect } from 'react';
 import { BrowserRouter, useLocation } from 'react-router';
-import { ARTICULOS } from './blog';
+import { ARTICULOS } from '@domix/core/blog';
 import { screenRoutes } from './screen-routes';
 
 const SITIO = 'https://negocios.domixmensajeria.com';

@@ -2,18 +2,10 @@
  * Lightweight PostgREST, Storage & Messaging helpers for EasyPanel Self-Hosted Supabase.
  */
 
-const BASE_DOMIX = 'https://domixmensajeria.com';
+import { renderCorreo } from './correos/plantilla';
+
+export type FotoAncha = 'entrega-sol' | 'camioneta-via' | 'domi-moto' | 'paga-facil' | 'bodega';
 const STAFF_ROLES = new Set(['admin', 'coordinador', 'despachador']);
-const FOOTER_HTML = `
-  <div style="margin-top:28px;padding:18px 24px;background:#F7F5F1;border-top:1px solid rgba(14,34,56,0.08);border-radius:0 0 18px 18px;font-size:12px;line-height:1.5;color:#616E80;text-align:center">
-    <strong style="color:#0E2238">Domix Mensajer&iacute;a &amp; Log&iacute;stica S.A.S.</strong><br>
-    Buenaventura &#8644; Cali &middot; Valle del Cauca, Colombia<br>
-    <a href="${BASE_DOMIX}" style="color:#0E2238;font-weight:600;text-decoration:none">domixmensajeria.com</a>
-    &nbsp;&middot;&nbsp;
-    <a href="${BASE_DOMIX}/privacidad" style="color:#616E80;text-decoration:none">Privacidad</a>
-    &nbsp;&middot;&nbsp;
-    <a href="${BASE_DOMIX}/terminos" style="color:#616E80;text-decoration:none">T&eacute;rminos</a>
-  </div>`;
 
 export async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -214,7 +206,16 @@ export async function storageListObjects(
 
 export async function sendResendEmail(
   env: Env,
-  opts: { to: string; subject: string; html?: string; text?: string },
+  opts: {
+    to: string;
+    subject: string;
+    html?: string;
+    text?: string;
+    /** Enlace para dejar de recibirlos: Gmail lo muestra junto al remitente. */
+    baja?: string;
+    /** Evita que un reintento mande el mismo correo dos veces. */
+    clave?: string;
+  },
 ): Promise<{ ok: boolean; id?: string; error?: string; status?: number }> {
   const apiKey = (env.RESEND_API_KEY ?? '').trim();
   if (!apiKey) {
@@ -225,6 +226,7 @@ export async function sendResendEmail(
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
+      ...(opts.clave ? { 'Idempotency-Key': opts.clave } : {}),
     },
     body: JSON.stringify({
       from: env.RESEND_FROM || 'Domix <no-reply@domixmensajeria.com>',
@@ -233,6 +235,14 @@ export async function sendResendEmail(
       html: opts.html,
       text: opts.text,
       reply_to: env.EMAIL_OPERACIONES || 'domixmensajeriasas@gmail.com',
+      ...(opts.baja
+        ? {
+            headers: {
+              'List-Unsubscribe': `<${opts.baja}>`,
+              'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+            },
+          }
+        : {}),
     }),
   });
   const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
@@ -240,52 +250,28 @@ export async function sendResendEmail(
   return { ok: true, id: data.id };
 }
 
+/** Correos de servicio (códigos, recibos, avisos): la misma plantilla de las secuencias. */
 export function renderDomixEmail(opts: {
   eyebrow: string;
   title: string;
   bodyHtml: string;
   ctaLabel?: string;
   ctaUrl?: string;
-  heroImageUrl?: string;
+  /** Foto ancha de `/correo/a/`. Con `null` va sin foto. */
+  foto?: FotoAncha | null;
   highlight?: { label: string; value: string };
 }): string {
-  const heroImg = opts.heroImageUrl ?? 'https://domixmensajeria.com/og-v2.jpg';
-  const highlightHtml = opts.highlight
-    ? `<div style="margin:22px 0;padding:18px 20px;background:#F7F5F1;border-radius:16px;border:1px solid rgba(14,34,56,0.08);text-align:center">
-        <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#616E80">${escapeHtml(opts.highlight.label)}</div>
-        <div style="margin-top:6px;font-size:30px;font-weight:800;letter-spacing:.14em;color:#0E2238;font-variant-numeric:tabular-nums">${escapeHtml(opts.highlight.value)}</div>
-      </div>`
-    : '';
-  const cta =
-    opts.ctaLabel && opts.ctaUrl
-      ? `<p style="margin:28px 0 6px;text-align:center"><a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background:#0E2238;color:#FFFFFF;font-size:15px;font-weight:700;padding:15px 34px;border-radius:999px;text-decoration:none;box-shadow:0 8px 20px -10px rgba(14,34,56,0.5)">${escapeHtml(opts.ctaLabel)}</a></p>`
-      : '';
-  return `<!doctype html>
-<html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:28px 12px;background:#EFECE6;font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0E2238">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto">
-    <tr>
-      <td style="background:#FFFFFF;border-radius:22px;border:1px solid rgba(14,34,56,0.07);overflow:hidden;box-shadow:0 18px 40px -20px rgba(14,34,56,0.22)">
-        <div style="background:#0E2238;padding:20px 28px;display:flex;align-items:center;justify-content:space-between">
-          <span style="font-size:25px;font-weight:900;font-style:italic;letter-spacing:-0.04em;color:#FFFFFF">Domi<span style="color:#7CC243">X</span></span>
-          <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(124,194,67,0.2);color:#A8E06E;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">${escapeHtml(opts.eyebrow)}</span>
-        </div>
-        <div style="width:100%;overflow:hidden;background:#0E2238">
-          <img src="${escapeHtml(heroImg)}" alt="Domix Mensajería & Logística" width="600" style="display:block;width:100%;max-height:240px;object-fit:cover;border:0">
-        </div>
-        <div style="padding:32px 32px 14px">
-          <h1 style="margin:0 0 16px;font-size:26px;line-height:1.22;font-weight:800;letter-spacing:-0.025em;color:#0E2238">${escapeHtml(opts.title)}</h1>
-          <div style="font-size:15px;line-height:1.7;color:#334155">${opts.bodyHtml}</div>
-          ${highlightHtml}
-          ${cta}
-        </div>
-        ${FOOTER_HTML}
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  const foto = opts.foto === undefined ? 'entrega-sol' : opts.foto;
+  return renderCorreo({
+    previa: opts.eyebrow,
+    titulo: opts.title,
+    html: opts.bodyHtml,
+    ...(foto ? { portada: { img: `a/${foto}`, alt: 'Domix' } } : {}),
+    ...(opts.ctaLabel && opts.ctaUrl ? { cta: [opts.ctaLabel, opts.ctaUrl] } : {}),
+    ...(opts.highlight
+      ? { bloques: [{ t: 'codigo', etiqueta: opts.highlight.label, valor: opts.highlight.value }] }
+      : {}),
+  });
 }
 
 export async function sendInalambriaSms(

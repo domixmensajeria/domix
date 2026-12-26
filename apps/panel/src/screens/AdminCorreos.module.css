@@ -1,0 +1,118 @@
+.pagina {
+  padding: 28px 18px 30px;
+  color: var(--dx-tinta);
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+}
+.pagina h1 {
+  margin: 0 0 22px;
+  font-size: 32px;
+  letter-spacing: -0.045em;
+}
+.roles {
+  display: flex;
+  gap: 8px;
+  margin: 0 -18px 22px;
+  padding: 0 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.roles button {
+  flex: none;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--dx-sup);
+  color: var(--dx-suave);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.roles button[aria-pressed='true'] {
+  background: var(--dx-tinta);
+  color: var(--dx-fondo);
+}
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
+  gap: 26px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista li {
+  display: flex;
+  flex-direction: column;
+}
+.lista a {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--dx-sup);
+}
+.lista img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.5s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.lista a:hover img {
+  transform: scale(1.03);
+}
+.lista a span {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: rgba(11, 11, 12, 0.82);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.lista small {
+  margin: 14px 2px 3px;
+  font-size: 13px;
+  color: var(--dx-suave);
+}
+.lista b {
+  margin: 0 2px 10px;
+  font-size: 16.5px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.lista footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding: 0 2px;
+  font-size: 13.5px;
+  color: var(--dx-suave);
+  font-variant-numeric: tabular-nums;
+}
+.lista footer button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dx-sup);
+  color: var(--dx-tinta);
+  cursor: pointer;
+}
+.lista footer button:disabled {
+  opacity: 0.4;
+}
+.bajas {
+  margin: 28px 2px 0;
+  font-size: 14px;
+  color: var(--dx-suave);
+}

@@ -5,6 +5,7 @@ export {
 } from './BuscadorDireccion';
 export { MapaDomix, precargarMapa } from './MapaPerezoso';
 export type { MapaDomixProps, MapaPunto } from './MapaDomix';
+export { useRutaViva } from './useRutaViva';
 export { Arranque } from './Arranque';
 export { BannerCarousel, type BannerSlide } from './BannerCarousel';
 export {

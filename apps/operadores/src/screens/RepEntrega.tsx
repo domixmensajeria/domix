@@ -1,13 +1,21 @@
 import { telIntl } from '@domix/core/format';
 import { BUENAVENTURA, calcularRuta, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { copFormatter } from '@domix/core/format';
-import { MapaDomix, sonar, useDomixFeedback } from '@domix/ui';
+import { MapaDomix, sonar, useDomixFeedback, useRutaViva } from '@domix/ui';
 import { MessageCircle, Navigation, Phone, Volume2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
-import { haversineKm, km1, marcarRecogido, paradasDe, usePosicion, useTrabajos } from '../lib/jobs';
+import {
+  haversineKm,
+  km1,
+  marcarRecogido,
+  paradasDe,
+  usePantallaDespierta,
+  usePosicion,
+  useTrabajos,
+} from '../lib/jobs';
 import { Encargo } from '../lib/Encargo';
 import { Marco, Portada, Volver } from '../lib/Marco';
 import c from './RepEntrega.module.css';
@@ -18,9 +26,6 @@ export function RepEntrega() {
   const { session } = useCourierSession();
   const pos = usePosicion(true);
   const { activo, ofertas, refrescar } = useTrabajos(false);
-  const [linea, setLinea] = useState<{ clave: string; puntos: Array<[number, number]> } | null>(
-    null,
-  );
   const [trabajando, setTrabajando] = useState(false);
 
   const recogiendo = activo?.status === 'assigned';
@@ -28,20 +33,14 @@ export function RepEntrega() {
   const lon = recogiendo ? activo?.pickup_lon : activo?.dropoff_lon;
   const destino = useMemo(() => (lat != null && lon != null ? { lat, lon } : null), [lat, lon]);
 
-  // Ruta real desde donde estás hasta el siguiente punto (se recalcula al cambiar de tramo).
-  const clave = pos && destino ? `${activo?.status}:${destino.lat},${destino.lon}` : '';
-  useEffect(() => {
-    if (!pos || !destino || !clave) return;
-    let vivo = true;
-    void calcularRuta(pos, destino).then((r) => {
-      if (vivo && r) setLinea({ clave, puntos: r.linea });
-    });
-    return () => {
-      vivo = false;
-    };
-    // La ruta solo depende del tramo: no se recalcula en cada ping de GPS.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave]);
+  // La ruta se gasta mientras avanzas y se vuelve a pedir solo si tomas otro camino.
+  const tramo = useRutaViva(
+    pos,
+    destino,
+    destino ? `${activo?.status}:${destino.lat},${destino.lon}` : '',
+    calcularRuta,
+  );
+  usePantallaDespierta(Boolean(activo));
 
   const paradas = useMemo(() => paradasDe(activo), [activo]);
 
@@ -66,7 +65,7 @@ export function RepEntrega() {
   }
 
   const direccion = recogiendo ? activo.pickup_address : activo.dropoff_address;
-  const kmRestantes = pos && destino ? haversineKm(pos, destino) : null;
+  const kmRestantes = tramo.km ?? (pos && destino ? haversineKm(pos, destino) : null);
   const telefono = (activo.contact_phone ?? '').replace(/\D/g, '');
   const cliente = activo.contact_name ?? 'Cliente';
 
@@ -112,14 +111,23 @@ export function RepEntrega() {
             {...(recogiendo ? { origen: destino } : { destino })}
             vivo={pos}
             paradas={recogiendo ? null : paradas}
-            ruta={linea?.clave === clave ? linea.puntos : null}
+            ruta={tramo.linea}
+            seguir
+            etiqueta={tramo.minutos ? `${tramo.minutos} min` : null}
+            vivoTipo={/carro|camioneta|placa/i.test(activo.service_type) ? 'carro' : 'moto'}
             paddingInferior={30}
             ariaLabel="Ruta del servicio"
           />
           <div className={s.sobre}>
             <Volver a="/home" />
             <div className={c.voz}>
-              <b>{kmRestantes != null ? `A ${km1(kmRestantes)} km` : 'Esperando tu ubicación'}</b>
+              <b>
+                {kmRestantes == null
+                  ? 'Esperando tu ubicación'
+                  : tramo.minutos
+                    ? `${tramo.minutos} min, ${km1(kmRestantes)} km`
+                    : `A ${km1(kmRestantes)} km`}
+              </b>
               <button type="button" onClick={leer} aria-label="Leer la dirección en voz alta">
                 <Volume2 size={20} aria-hidden="true" />
               </button>

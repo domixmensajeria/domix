@@ -38,7 +38,7 @@ export function capaVector(mapa: L.Map, oscuro: boolean, listo: () => void): L.L
   const gl = capa.getMaplibreMap();
   // El color se pone apenas llega el estilo, antes del primer dibujo: de noche no hay destello claro.
   gl.once('style.load', () => {
-    if (!oscuro) vestir(gl as never, DIA);
+    vestir(gl as never, oscuro ? NOCHE : DIA);
   });
   gl.once('load', listo);
   return capa;
@@ -87,6 +87,20 @@ const DIA: Paleta = {
   grande: '#fbdcae',
   texto: '#4a4a4e',
   halo: 'rgba(255,255,255,.9)',
+};
+/** Negro mate: las calles se leen y nada compite con la ruta. */
+const NOCHE: Paleta = {
+  papel: '#151517',
+  agua: '#0a0b0c',
+  verde: '#191d17',
+  zona: '#18181a',
+  casa: '#1d1d20',
+  borde: '#151517',
+  via: '#34343a',
+  media: '#43434a',
+  grande: '#5b5a55',
+  texto: '#b4b4ba',
+  halo: 'rgba(11,11,12,.9)',
 };
 function vestir(m: Gl, c: Paleta) {
   const poner = (id: string, p: string, v: unknown) => {

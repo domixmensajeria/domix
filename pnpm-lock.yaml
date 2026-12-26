@@ -405,6 +405,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@domix/core':
+        specifier: workspace:*
+        version: link:../core
       '@fontsource/manrope':
         specifier: ^5.3.2
         version: 5.3.2

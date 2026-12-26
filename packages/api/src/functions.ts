@@ -170,6 +170,21 @@ export const obtenerWompiMerchant = () =>
     acceptance_permalink: string | null;
   }>('/api/wompi/merchant');
 
+// ───────────── Correos por rol (panel) ─────────────
+export interface RolCorreos {
+  rol: string;
+  nombre: string;
+  pasos: Array<{ paso: string; asunto: string; previa: string; portada: string }>;
+}
+export const correosLista = () => apiGatewayFetch<RolCorreos[]>('/api/correos/lista');
+export const correoPrueba = (rol: string, paso: string) =>
+  apiGatewayFetch<{ ok: boolean }>('/api/correos/prueba', {
+    method: 'POST',
+    body: JSON.stringify({ rol, paso }),
+  });
+export const verCorreo = (rol: string, paso: string) =>
+  `${API_BASE_URL}/api/correos/ver/${rol}/${paso}`;
+
 export const wompiReconciliarTransaccion = (reference: string) =>
   apiGatewayFetch<{ ok: boolean; estado?: string }>(
     `/api/wompi/transaccion/${encodeURIComponent(reference)}`,

@@ -32,6 +32,7 @@ avisoEquipoRoutes.post('/aviso-equipo', async (c) => {
       eyebrow: 'Necesita tu atención',
       title: limpio(b.titulo),
       bodyHtml: `<table style="border-collapse:collapse;font-size:15px">${filas}</table>`,
+      foto: 'bodega',
       ctaLabel: 'Abrir en el panel',
       ctaUrl: `https://panel.domixmensajeria.com${ruta}`,
     }),

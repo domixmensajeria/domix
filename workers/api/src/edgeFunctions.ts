@@ -1,13 +1,9 @@
-import { horarioComercial } from './horario';
+import { enviarPaso, procesarSecuencias } from './correos/envio';
 import { avisarLlegada, avisarViaje, leerViaje, type EventoViaje } from './caliAvisos';
 import { normTel, telefonoValido } from '@domix/core';
 import { Hono } from 'hono';
 import { sendWelcomeEmailByRole } from './emailSequences';
-import {
-  buildSecuenciaReminderParams,
-  sendNotificationCascade,
-  sendOtpNotificationCascade,
-} from './notifications';
+import { sendNotificationCascade, sendOtpNotificationCascade } from './notifications';
 import {
   dbConfigValue,
   dbCount,
@@ -123,19 +119,12 @@ async function sendClientWelcomeEmail(env: Env, tel10: string): Promise<void> {
     );
     const cli = clientes[0];
     if (cli?.bienvenida_at || !cli?.email) return;
-    const site = env.SITE_URL || 'https://domixmensajeria.com';
-    const r = await sendResendEmail(env, {
-      to: cli.email,
-      subject: '¡Bienvenido a Domix! Tu cuenta esta lista',
-      html: renderDomixEmail({
-        eyebrow: 'Cuenta verificada',
-        title: `¡Hola${cli.nombre ? ', ' + cli.nombre : ''}!`,
-        bodyHtml:
-          'Tu cuenta de Domix Mensajeria ya esta lista para pedir domicilios, mandados y viajes a Cali.',
-        ctaLabel: 'Pedir servicio en Domix',
-        ctaUrl: site,
-      }),
-      text: `Tu cuenta de Domix ya esta lista. Entra a ${site}`,
+    const r = await enviarPaso(env, {
+      a: cli.email,
+      rol: 'cliente',
+      paso: 'hola',
+      nombre: cli.nombre ?? null,
+      clave: `hola-${tel10}`,
     });
     if (r.ok) {
       await dbUpdate(env, 'clientes', `phone10=eq.${tel10}`, {
@@ -318,15 +307,15 @@ async function sendApplicationEmailCode(env: Env, ticket: string, email: string,
   });
   return sendResendEmail(env, {
     to: email,
-    subject: `${codigo} es tu codigo de Domix`,
+    subject: `${codigo} es tu código de Domix`,
     html: renderDomixEmail({
       eyebrow: 'Confirma tu correo',
-      title: 'Tu codigo de verificacion',
-      bodyHtml: `<p>Hola <b>${escapeHtml(nombre)}</b>, escribe este codigo en Domix para continuar:</p>
-        <p style="font-size:28px;font-weight:800;letter-spacing:.14em;margin:16px 0;color:#111827">${codigo}</p>
-        <p style="color:#6B7280;font-size:13px">Vence en 30 minutos.</p>`,
+      title: 'Confirma que eres tú',
+      bodyHtml: `Hola, <b>${escapeHtml(nombre)}</b>. Escríbelo en Domix para continuar. Vence en 30 minutos.`,
+      foto: null,
+      highlight: { label: 'Tu código', value: codigo },
     }),
-    text: `Tu codigo de Domix es ${codigo}. Vence en 30 minutos.`,
+    text: `Tu código de Domix es ${codigo}. Vence en 30 minutos.`,
   });
 }
 
@@ -426,14 +415,15 @@ edgeFunctionRoutes.post('/registro-conductor', async (c) => {
         .split(/\s+/)[0] || 'conductor';
     const mail = await sendResendEmail(c.env, {
       to: email,
-      subject: `${codigo} es tu codigo de Domix`,
+      subject: `${codigo} es tu código de Domix`,
       html: renderDomixEmail({
         eyebrow: 'Confirma tu correo',
-        title: 'Tu codigo de verificacion',
-        bodyHtml: `<p>Hola <b>${escapeHtml(nombre)}</b>, usa este codigo en Domix:</p>
-          <p style="font-size:28px;font-weight:800;letter-spacing:.14em;margin:16px 0">${codigo}</p>`,
+        title: 'Confirma que eres tú',
+        bodyHtml: `Hola, <b>${escapeHtml(nombre)}</b>. Escríbelo en Domix para continuar. Vence en 30 minutos.`,
+        foto: null,
+        highlight: { label: 'Tu código', value: codigo },
       }),
-      text: `Tu codigo de Domix es ${codigo}. Vence en 30 minutos.`,
+      text: `Tu código de Domix es ${codigo}. Vence en 30 minutos.`,
     });
     return mail.ok
       ? c.json({ ok: true })
@@ -792,9 +782,10 @@ edgeFunctionRoutes.post('/registro-conductor', async (c) => {
     if (s.email) {
       await sendResendEmail(c.env, {
         to: String(s.email),
-        subject: `Tu inscripcion en Domix · Ticket ${ticket}`,
+        subject: `Recibimos tu registro en Domix (${ticket})`,
         html: renderDomixEmail({
-          eyebrow: 'Solicitud recibida',
+          eyebrow: 'Revisamos tus documentos y te avisamos',
+          foto: s.tipo === 'placa_blanca' ? 'camioneta-via' : 'domi-moto',
           title: `¡Gracias, ${String(s.nombre)}!`,
           bodyHtml: `<p>Recibimos tu solicitud como <b>${escapeHtml(ETIQUETA_CONDUCTOR[tipo] ?? tipo)}</b> con ticket <b>${escapeHtml(ticket)}</b>.</p>`,
           ctaLabel: 'Ver estado',
@@ -1222,129 +1213,15 @@ edgeFunctionRoutes.post('/notificar-viaje', async (c) => {
   return c.json({ ok: cascade.ok, canal: cascade.canal, attempts: cascade.attempts });
 });
 
-edgeFunctionRoutes.get('/procesar-secuencias', async (c) => {
-  const token = c.req.query('baja') ?? '';
-  if (token.length < 16) return c.html('<h1>Enlace no valido</h1>', 400);
-  const rows = await dbSelect<{ email?: string }>(
-    c.env,
-    'secuencia_correos',
-    `baja_token=eq.${encodeURIComponent(token)}&select=email&limit=1`,
-  );
-  if (!rows[0]?.email) return c.html('<h1>Enlace no valido</h1>', 404);
-  await dbInsert(c.env, 'correos_baja', { email: rows[0].email.toLowerCase() }, 'email');
-  return c.html(
-    '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Listo | Domix</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#0b0b0c;color:#f5f5f4;font-family:system-ui;text-align:center"><main style="padding:24px"><h1>Listo</h1><p>No te enviaremos más promociones. Tus tiquetes y recibos siguen llegando.</p><a href="https://domixmensajeria.com" style="color:#9ddb63">Volver a Domix</a></main>',
-  );
-});
-
+// Los correos viejos traen este enlace de baja.
+edgeFunctionRoutes.get('/procesar-secuencias', (c) =>
+  c.redirect(`/api/correos/baja?t=${encodeURIComponent(c.req.query('baja') ?? '')}`),
+);
 edgeFunctionRoutes.post('/procesar-secuencias', async (c) => {
   if (!(await verifyWebhookSecret(c.env, c.req.header('x-domix-secret')))) {
     return c.json({ ok: false, error: 'no_autorizado' }, 401);
   }
-  // Ley 2300 de 2023: nada de promociones fuera de horario, domingos ni festivos.
-  if (!horarioComercial(new Date())) return c.json({ ok: true, omitido: 'fuera_de_horario' });
-  const nowIso = encodeURIComponent(new Date().toISOString());
-  const rows = await dbSelect<{
-    id: string;
-    email: string;
-    nombre: string | null;
-    rol: string;
-    paso: string;
-    ref: string | null;
-    baja_token: string;
-  }>(
-    c.env,
-    'secuencia_correos',
-    `enviado_at=is.null&omitido=eq.false&enviar_en=lte.${nowIso}&order=enviar_en.asc&limit=40`,
-  );
-
-  let enviados = 0;
-  let omitidos = 0;
-  let fallos = 0;
-  const siteUrl = c.env.SITE_URL || 'https://domixmensajeria.com';
-  const appUrl = c.env.APP_URL || 'https://app.domixmensajeria.com';
-
-  for (const row of rows) {
-    const emailLower = String(row.email || '').toLowerCase();
-    const baja = await dbSelect<{ email: string }>(
-      c.env,
-      'correos_baja',
-      `email=eq.${encodeURIComponent(emailLower)}&select=email&limit=1`,
-    );
-    if (baja[0]?.email) {
-      await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, { omitido: true });
-      omitidos++;
-      continue;
-    }
-
-    let phone: string | null = null;
-    if (String(row.paso).startsWith('terminar_') && row.ref) {
-      const sols = await dbSelect<{ estado?: string; telefono?: string }>(
-        c.env,
-        'solicitudes_conductor',
-        `id=eq.${encodeURIComponent(row.ref)}&select=estado,telefono&limit=1`,
-      );
-      if (!sols[0] || sols[0].estado !== 'borrador') {
-        await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, { omitido: true });
-        omitidos++;
-        continue;
-      }
-      phone = sols[0].telefono ?? null;
-    } else if (row.rol === 'cliente' && emailLower) {
-      const clis = await dbSelect<{ phone10?: string }>(
-        c.env,
-        'clientes',
-        `email=eq.${encodeURIComponent(emailLower)}&select=phone10&limit=1`,
-      );
-      phone = clis[0]?.phone10 ?? null;
-    }
-
-    // A los clientes solo se les escribe si autorizaron promociones.
-    if (row.rol === 'cliente') {
-      const permiso = await dbRpc<boolean>(c.env, 'acepta_promociones', {
-        p_tel: phone,
-        p_correo: emailLower,
-      });
-      if (!permiso.ok) continue; // sin respuesta no se envía, y se intenta después
-      if (permiso.data !== true) {
-        await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, { omitido: true });
-        omitidos++;
-        continue;
-      }
-    }
-
-    const params = buildSecuenciaReminderParams({
-      rol: row.rol,
-      paso: row.paso,
-      nombre: row.nombre,
-      siteUrl,
-      appUrl,
-    });
-    if (!params) {
-      await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, { omitido: true });
-      omitidos++;
-      continue;
-    }
-
-    const cascade = await sendNotificationCascade(c.env, {
-      templateName: 'domix_solicitud_estado_v3',
-      phone,
-      email: emailLower,
-      alwaysEmail: true,
-      unsubscribeUrl: `https://api.domixmensajeria.com/functions/v1/procesar-secuencias?baja=${encodeURIComponent(row.baja_token)}`,
-      params,
-    });
-    if (cascade.ok) {
-      await dbUpdate(c.env, 'secuencia_correos', `id=eq.${row.id}`, {
-        enviado_at: new Date().toISOString(),
-      });
-      enviados++;
-    } else {
-      fallos++;
-    }
-  }
-
-  return c.json({ ok: true, enviados, omitidos, fallos });
+  return c.json({ ok: true, ...(await procesarSecuencias(c.env)) });
 });
 
 /** Avisa al equipo que alguien pidió copia, corrección o eliminación de sus datos. */

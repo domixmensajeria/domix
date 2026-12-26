@@ -8,7 +8,9 @@
     "./links": "./src/links.ts",
     "./pricing": "./src/pricing.ts",
     "./format": "./src/format.ts",
-    "./viewmodels": "./src/viewmodels.ts"
+    "./viewmodels": "./src/viewmodels.ts",
+    "./blog": "./src/blog.ts",
+    "./ruta": "./src/ruta.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
