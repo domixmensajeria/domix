@@ -17,6 +17,7 @@
     "WOMPI_PUBLIC_KEY": "pub_prod_jzLjKsReqO81ScnWNQPgetqgIGbo1Chd",
     "RESEND_FROM": "Domix <no-reply@domixmensajeria.com>",
     "EMAIL_OPERACIONES": "domixmensajeriasas@gmail.com",
+    "GTM_ID": "GTM-P9TL8V55",
     "GOOGLE_CLIENT_ID": "162624739631-0hsfvjlcn4vfgq30duqhpjnin2q4qud1.apps.googleusercontent.com",
     "ALLOWED_ORIGINS": "https://domixmensajeria.com,https://negocios.domixmensajeria.com,https://app.domixmensajeria.com,https://panel.domixmensajeria.com,http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:3002,http://127.0.0.1:3003",
   },

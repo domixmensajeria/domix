@@ -1,4 +1,5 @@
 import { domix_logo_blanco } from '@domix/assets';
+import { trackDomixEvent } from '@domix/ui';
 import { estilosAcceso as s, MarcoAcceso } from '@domix/ui/acceso';
 import { ArrowLeft, MessageCircle, MessageSquareText } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -44,6 +45,12 @@ export function Verificar() {
       setError('El código no es correcto o ya venció. Intenta de nuevo o pide otro.');
       return;
     }
+    trackDomixEvent({
+      eventName: 'CompleteRegistration',
+      // Aquí también entra quien ya tenía cuenta: para Google es un ingreso, no un registro.
+      ga4: 'login',
+      metadata: { tipo: 'cliente', method: canal === 'sms' ? 'SMS' : 'WhatsApp' },
+    });
     const volver = sessionStorage.getItem('domix_volver');
     sessionStorage.removeItem('domix_volver');
     navigate(volver ?? '/permiso', { replace: true });

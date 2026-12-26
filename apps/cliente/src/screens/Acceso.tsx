@@ -36,10 +36,6 @@ export function Acceso() {
     const limpio = normTel(celular);
     autorizo.guardar({ telefono: limpio });
     sessionStorage.setItem('domix_cliente_phone', limpio);
-    trackDomixEvent({
-      eventName: 'CompleteRegistration',
-      metadata: { channel: canal === 'sms' ? 'SMS' : 'WhatsApp' },
-    });
     const estado = await session.sendOtp(limpio, canal).catch(() => 'error' as const);
     setEnviando(false);
     if (estado === 'error') {
@@ -57,7 +53,10 @@ export function Acceso() {
   const conGoogle = () => {
     const falta = autorizo.revisar();
     if (falta) return setError(falta);
-    trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { channel: 'Google' } });
+    trackDomixEvent({
+      eventName: 'ClickCta',
+      metadata: { cta_label: 'Entrar con Google', intencion: 'registro' },
+    });
     session
       .signInWithGoogle(`${window.location.origin}/permiso`)
       .catch(() => setError('No pudimos abrir Google. Usa tu PIN por WhatsApp.'));

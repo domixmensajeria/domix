@@ -65,7 +65,7 @@ export function Logistica() {
     e.preventDefault();
     const c = codigo.trim();
     if (!c) return;
-    trackDomixEvent({ eventName: 'Search', metadata: { code: c, section: 'logistica' } });
+    trackDomixEvent({ eventName: 'Search', metadata: { section: 'logistica' } });
     navigate(rutaDeCodigo(c));
   };
   const cotizar = () => {

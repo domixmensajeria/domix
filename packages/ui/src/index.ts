@@ -39,6 +39,7 @@ export {
   isMeasurementAllowed,
   sanitizePathForAnalytics,
   trackDomixEvent,
+  medirCompra,
   trackPageView,
   trackWhatsAppClick,
   type AttributionParams,

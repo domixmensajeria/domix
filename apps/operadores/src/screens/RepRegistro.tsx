@@ -2,7 +2,7 @@ import { registroConductor } from '@domix/api';
 import { datosAutorizar } from '@domix/api/rpcs';
 import { normTel, telefonoValido, VERSION_LEGAL } from '@domix/core';
 import { domix_logo_blanco } from '@domix/assets';
-import { CampoCelular, useAutorizaciones, useDomixFeedback } from '@domix/ui';
+import { CampoCelular, trackDomixEvent, useAutorizaciones, useDomixFeedback } from '@domix/ui';
 import { ArrowLeft, Copy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -102,6 +102,7 @@ export function RepRegistro() {
     if (r?.error === 'telefono_registrado' || r?.error === 'inscripcion_existente') setPaso(1);
     if (fallo || !r?.ok || !r.ticket)
       return setError(ERRORES[r?.error ?? ''] ?? 'No pudimos crear tu cuenta. Intenta de nuevo.');
+    trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { tipo } });
     setTicket(r.ticket);
   };
 

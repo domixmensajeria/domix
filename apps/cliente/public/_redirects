@@ -2,4 +2,10 @@
 /seguimiento/* /seguimiento 200
 /chat/* /chat 200
 /pedir/* /pedir 200
+# Direcciones viejas que Google todavía muestra.
+/servicios/cali /cali 301
+/servicios/encomienda /cali/encomienda 301
+/servicios/mandado /mandados 301
+/servicios/domicilio /pedir 301
+/servicios/taxi /servicios 301
 /servicios/* /servicios 200

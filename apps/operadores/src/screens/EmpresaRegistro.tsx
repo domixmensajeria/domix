@@ -1,7 +1,7 @@
 import { empresaRegistrar } from '@domix/api/empresa';
 import { datosAutorizar } from '@domix/api/rpcs';
 import { normTel, telefonoValido, VERSION_LEGAL } from '@domix/core';
-import { CampoCelular, sonar, useAutorizaciones } from '@domix/ui';
+import { CampoCelular, sonar, trackDomixEvent, useAutorizaciones } from '@domix/ui';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -82,6 +82,7 @@ export function EmpresaRegistro() {
       setOcupado(false);
       return setError(data?.error ?? 'No pudimos crear la cuenta. Intenta de nuevo.');
     }
+    trackDomixEvent({ eventName: 'CompleteRegistration', metadata: { tipo: 'empresa' } });
     const motivo = await login(telefono, f.clave);
     setOcupado(false);
     void navigate(motivo ? '/' : '/empresa');

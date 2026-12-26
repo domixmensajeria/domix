@@ -23,6 +23,8 @@ export interface TrackEventOptions {
   value?: number;
   currency?: string;
   metadata?: Record<string, unknown>;
+  /** Nombre en Google Analytics cuando no es el de siempre: un clic nunca cuenta como registro o venta. */
+  ga4?: string;
 }
 
 /** Nombres que GA4 reconoce en sus informes. */
@@ -33,7 +35,47 @@ const GA4_NOMBRES: Record<string, string> = {
   Search: 'search',
   InitiateCheckout: 'begin_checkout',
   ViewContent: 'view_item',
+  Lead: 'generate_lead',
+  ClickWhatsApp: 'whatsapp_click',
+  ClickCta: 'cta_click',
+  ScrollDepth: 'scroll',
+  SectionView: 'section_view',
+  EngagedTime: 'engaged_time',
+  OnboardingStart: 'tutorial_begin',
 };
+
+/** Únicos datos que salen hacia Google; van siempre, para que uno viejo no se pegue al evento siguiente. */
+const PARAMETROS = [
+  'cta_label',
+  'section',
+  'intencion',
+  'service',
+  'method',
+  'channel',
+  'tipo',
+  'percent_scrolled',
+  'seconds',
+] as const;
+const DE_CAMPANA = /^(utm_\w+|gclid|gbraid|wbraid|fbclid)$/;
+
+/** Dirección sin códigos de pedidos, claves ni datos de nadie: solo la página y la campaña. */
+export function urlLimpia(href: string): string {
+  try {
+    const u = new URL(href);
+    const q = new URLSearchParams();
+    u.searchParams.forEach((v, k) => {
+      if (DE_CAMPANA.test(k)) q.set(k, v);
+    });
+    const cola = q.toString();
+    return `${u.origin}${sanitizePathForAnalytics(u.pathname)}${cola ? `?${cola}` : ''}`;
+  } catch {
+    return '';
+  }
+}
+
+/** Google mide las páginas públicas; el panel interno y las pruebas locales quedan por fuera. */
+const sitioMedido = () =>
+  /(^|\.)domixmensajeria\.com$/.test(location.hostname) && !location.hostname.startsWith('panel.');
 
 const META_STANDARD_EVENTS = new Set([
   'PageView',
@@ -78,7 +120,9 @@ function getApiBase(): string {
 export function sanitizePathForAnalytics(pathname: string): string {
   return pathname
     .replace(/\/seguimiento\/[^/]+/g, '/seguimiento/[code]')
-    .replace(/\/cali\/ticket\/[^/]+/g, '/cali/ticket/[code]');
+    .replace(/\/cali\/ticket\/[^/]+/g, '/cali/ticket/[code]')
+    .replace(/\/chat\/[^/]+/g, '/chat/[code]')
+    .replace(/\/empresa\/cajas\/[^/]+/g, '/empresa/cajas/[code]');
 }
 
 export function isMeasurementAllowed(): boolean {
@@ -112,8 +156,11 @@ export function decidirMedicion(si: boolean | null): void {
     cargarMedidores();
     trackPageView(window.location.pathname);
   } else {
-    for (const c of ['_fbp', '_fbc', '_ga'])
-      document.cookie = `${c}=; Max-Age=0; path=/; domain=.${window.location.hostname}`;
+    const raiz = window.location.hostname.split('.').slice(-2).join('.');
+    for (const c of document.cookie.split(';').map((x) => x.split('=')[0]!.trim()))
+      if (/^_(ga|gcl|fb)/.test(c))
+        for (const d of [window.location.hostname, raiz])
+          document.cookie = `${c}=; Max-Age=0; path=/; domain=.${d}`;
     sessionStorage.removeItem('domix_utm_attr');
   }
   window.dispatchEvent(new Event('domix-cookies'));
@@ -121,8 +168,11 @@ export function decidirMedicion(si: boolean | null): void {
 
 function cargarMedidores(): void {
   if (!isMeasurementAllowed()) return;
-  if (runtimeConfig.gtm_id) injectGtm(runtimeConfig.gtm_id);
-  if (runtimeConfig.ga4_measurement_id) injectGa4(runtimeConfig.ga4_measurement_id);
+  // Una sola vía hacia Google: con las dos, cada evento se contaría doble.
+  if (sitioMedido()) {
+    if (runtimeConfig.gtm_id) injectGtm(runtimeConfig.gtm_id);
+    else if (runtimeConfig.ga4_measurement_id) injectGa4(runtimeConfig.ga4_measurement_id);
+  }
   if (runtimeConfig.meta_pixel_id) injectMetaPixel(runtimeConfig.meta_pixel_id);
   getPersistedAttribution();
 }
@@ -193,7 +243,11 @@ function injectGtm(gtmId: string): void {
   if (!gtmId || typeof document === 'undefined' || document.getElementById('domix-gtm-js')) return;
   const w = window as unknown as { dataLayer?: Array<Record<string, unknown>> };
   w.dataLayer = w.dataLayer ?? [];
-  w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+  // Al principio de la fila: la primera visita ya pudo quedar anotada antes de cargar.
+  w.dataLayer.unshift(
+    { page_location: urlLimpia(location.href), page_referrer: urlLimpia(document.referrer) },
+    { 'gtm.start': Date.now(), event: 'gtm.js' },
+  );
   const s = document.createElement('script');
   s.id = 'domix-gtm-js';
   s.async = true;
@@ -209,8 +263,10 @@ function injectGa4(ga4Id: string): void {
   };
   w.dataLayer = w.dataLayer ?? [];
   if (!w.gtag) {
-    w.gtag = function gtag(...args: unknown[]) {
-      w.dataLayer?.push(args);
+    // Google solo atiende el objeto `arguments`; una lista común la ignora.
+    w.gtag = function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      w.dataLayer?.push(arguments);
     };
   }
   const s = document.createElement('script');
@@ -273,7 +329,7 @@ function sendCapiEvent(opts: TrackEventOptions, eventId: string, pagePath: strin
     event_id: eventId,
     app_host: host,
     page_path: pagePath,
-    page_url: window.location.href,
+    page_url: urlLimpia(window.location.href),
     ...(typeof opts.value === 'number'
       ? { value: opts.value, currency: opts.currency || 'COP' }
       : {}),
@@ -312,31 +368,33 @@ export function trackDomixEvent(opts: TrackEventOptions): string {
     gtag?: (...args: unknown[]) => void;
     fbq?: (...args: unknown[]) => void;
   };
-  const attr = getPersistedAttribution();
+  const ga4 = opts.ga4 ?? GA4_NOMBRES[opts.eventName] ?? opts.eventName.toLowerCase();
 
   w.dataLayer = w.dataLayer ?? [];
   w.dataLayer.push({
     event: `domix_${opts.eventName.toLowerCase()}`,
     domix_event_name: opts.eventName,
+    ga4_event: ga4,
     event_id: eventId,
+    // Google descarta las compras sin identificador y une las repetidas.
+    transaction_id: opts.eventName === 'Purchase' ? eventId : undefined,
     page_path: pagePath,
-    ...(typeof opts.value === 'number'
-      ? { value: opts.value, currency: opts.currency || 'COP' }
-      : {}),
-    ...attr,
-    ...(opts.metadata ?? {}),
+    page_location: urlLimpia(window.location.href),
+    value: opts.value,
+    currency: typeof opts.value === 'number' ? opts.currency || 'COP' : undefined,
+    ...Object.fromEntries(PARAMETROS.map((k) => [k, opts.metadata?.[k]])),
   });
 
   if (typeof w.gtag === 'function') {
-    w.gtag('event', GA4_NOMBRES[opts.eventName] ?? opts.eventName.toLowerCase(), {
+    w.gtag('event', ga4, {
       event_id: eventId,
       // GA4 descarta las compras sin identificador de transacción.
       ...(opts.eventName === 'Purchase' ? { transaction_id: eventId } : {}),
-      page_path: pagePath,
+      page_location: urlLimpia(window.location.href),
       ...(typeof opts.value === 'number'
         ? { value: opts.value, currency: opts.currency || 'COP' }
         : {}),
-      ...(opts.metadata ?? {}),
+      ...Object.fromEntries(PARAMETROS.map((k) => [k, opts.metadata?.[k]])),
     });
   }
 
@@ -407,7 +465,9 @@ function attachGlobalListeners(): void {
       if (cta?.dataset.trackEvent) {
         trackDomixEvent({
           eventName: cta.dataset.trackEvent,
+          ga4: 'cta_click',
           metadata: {
+            intencion: cta.dataset.trackEvent,
             cta_label: cta.textContent?.trim().slice(0, 80) || cta.dataset.trackLabel || 'cta',
             section: cta.closest('section[id]')?.id || 'general',
           },
@@ -515,4 +575,22 @@ export function initDomixTracking(): void {
       cargarMedidores();
     })
     .catch(() => undefined);
+}
+
+/** Venta pagada en línea, una sola vez por pago aunque se vuelva a abrir la página. */
+export function medirCompra(referencia: string, valor: number, servicio: string): void {
+  if (!isMeasurementAllowed()) return;
+  const clave = `domix_compra_${referencia}`;
+  try {
+    if (window.localStorage.getItem(clave)) return;
+    window.localStorage.setItem(clave, '1');
+  } catch {
+    return;
+  }
+  trackDomixEvent({
+    eventName: 'Purchase',
+    eventId: referencia,
+    value: valor,
+    metadata: { service: servicio, method: 'card' },
+  });
 }

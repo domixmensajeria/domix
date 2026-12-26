@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { buildFbc, extractAttributionParams, sanitizePathForAnalytics } from './telemetry';
+import {
+  buildFbc,
+  extractAttributionParams,
+  sanitizePathForAnalytics,
+  urlLimpia,
+} from './telemetry';
 
 describe('telemetry', () => {
   it('elimina códigos de seguimiento y tickets antes de enviar a GA4/CAPI', () => {
     expect(sanitizePathForAnalytics('/seguimiento/DX-123456')).toBe('/seguimiento/[code]');
     expect(sanitizePathForAnalytics('/cali/ticket/CAL-987')).toBe('/cali/ticket/[code]');
     expect(sanitizePathForAnalytics('/pedir')).toBe('/pedir');
+  });
+
+  it('la dirección que ve Google no lleva códigos ni claves, pero sí la campaña', () => {
+    expect(
+      urlLimpia('https://domixmensajeria.com/chat/R:abc123?k=clave&codigo=DX-9&utm_source=ig#x'),
+    ).toBe('https://domixmensajeria.com/chat/[code]?utm_source=ig');
+    expect(urlLimpia('')).toBe('');
   });
 
   it('extrae UTM, gclid y fbclid construyendo _fbc válido para Meta CAPI', () => {

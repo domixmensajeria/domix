@@ -196,7 +196,7 @@ export function Barra({
   const boton = {
     className: s.principal,
     'data-onda': true,
-    'data-track-event': 'InitiateCheckout',
+    'data-track-event': 'ClickCta',
     'data-track-label': accion.texto,
     children: (
       <>

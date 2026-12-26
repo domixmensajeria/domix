@@ -8,7 +8,7 @@ import {
 } from '@domix/api';
 import { iniciarPagoServicioWompi, wompiReconciliarTransaccion } from '@domix/api/functions';
 import { copFormatter } from '@domix/core';
-import { MapaDomix, useDomixFeedback, useRutaViva } from '@domix/ui';
+import { MapaDomix, medirCompra, useDomixFeedback, useRutaViva } from '@domix/ui';
 import { useLlamar } from '@domix/ui/llamada';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router';
@@ -99,6 +99,7 @@ export function Seguimiento() {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [estado, setEstado] = useState<'cargando' | 'ok' | 'no_existe'>('cargando');
   const [leidoEn, setLeidoEn] = useState(0);
+  const [pagado, setPagado] = useState<string | null>(null);
 
   // Consulta real y refresco cada 4 s mientras el pedido siga abierto.
   useEffect(() => {
@@ -136,8 +137,25 @@ export function Seguimiento() {
   // Al volver de Wompi se pregunta el resultado, por si el aviso automático no llega.
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get('pago');
-    if (ref) void wompiReconciliarTransaccion(ref);
+    if (!ref) return;
+    let vivo = true;
+    void (async () => {
+      for (let i = 0; i < 8 && vivo; i++) {
+        const { data } = await wompiReconciliarTransaccion(ref);
+        if (data?.ok && data.estado === 'APPROVED') return setPagado(ref);
+        if (data?.estado && ['DECLINED', 'VOIDED', 'ERROR'].includes(data.estado)) return;
+        await new Promise((fin) => window.setTimeout(fin, 3000));
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
   }, []);
+  const valor = Number(pedido?.price ?? 0);
+  const queServicio = pedido?.service_type ?? '';
+  useEffect(() => {
+    if (pagado && valor) medirCompra(pagado, valor, queServicio);
+  }, [pagado, valor, queServicio]);
 
   const pagar = async () => {
     if (!pedido?.price) return;

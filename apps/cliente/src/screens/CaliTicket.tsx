@@ -16,7 +16,7 @@ import {
   tallaEquipaje,
   telefonoValido,
 } from '@domix/core';
-import { sonar, useDomixFeedback } from '@domix/ui';
+import { medirCompra, sonar, useDomixFeedback } from '@domix/ui';
 import { useLlamar } from '@domix/ui/llamada';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
@@ -133,6 +133,9 @@ export function CaliTicket() {
         } | null;
         if (r?.estado === 'APPROVED' && r.ok) {
           await refrescar();
+          const t = leerTicketCali();
+          if (!r.resultado?.a_saldo && t)
+            medirCompra(referencia, Number(t.abono_pagado ?? t.abono_sugerido), 'cali');
           if (vivo) {
             setPago(r.resultado?.a_saldo ? 'saldo' : 'listo');
             sonar('listo');
