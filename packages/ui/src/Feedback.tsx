@@ -142,6 +142,7 @@ export function DomixFeedbackProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<DomixModalOptions | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [fallo, setFallo] = useState('');
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
   const nextId = useRef(1);
@@ -176,6 +177,7 @@ export function DomixFeedbackProvider({ children }: { children: ReactNode }) {
     }
     setValues(initial);
     setBusy(false);
+    setFallo('');
     setModal(options);
   }, []);
 
@@ -204,11 +206,12 @@ export function DomixFeedbackProvider({ children }: { children: ReactNode }) {
     if (!modal || busy) return;
     try {
       setBusy(true);
+      setFallo('');
       await modal.onConfirm?.(values);
       closeModal();
     } catch (err) {
-      // El modal sigue abierto para corregir; el motivo se muestra en un aviso.
-      toast(err instanceof Error ? err.message : 'No se pudo completar la acción.', 'warn');
+      // La ventana sigue abierta para corregir y el motivo se lee dentro: un aviso quedaría detrás.
+      setFallo(err instanceof Error ? err.message : 'No se pudo completar la acción.');
     } finally {
       setBusy(false);
     }
@@ -285,7 +288,10 @@ export function DomixFeedbackProvider({ children }: { children: ReactNode }) {
               </button>
             </div>
 
-            <div className={styles.dialogBody}>
+            <div
+              className={styles.dialogBody}
+              hidden={!modal.summaryRows?.length && !modal.fields?.length}
+            >
               {modal.summaryRows && modal.summaryRows.length > 0 ? (
                 <div className={styles.summaryBox}>
                   {modal.summaryRows.map((row) => (
@@ -338,9 +344,15 @@ export function DomixFeedbackProvider({ children }: { children: ReactNode }) {
               ))}
             </div>
 
+            {fallo ? (
+              <p role="alert" className={styles.fallo}>
+                {fallo}
+              </p>
+            ) : null}
+
             <div className={styles.dialogFooter}>
               <button type="button" className={styles.btnSecondary} onClick={closeModal}>
-                {modal.cancelLabel ?? 'Cancelar'}
+                {modal.cancelLabel ?? (modal.danger ? 'Volver' : 'Cancelar')}
               </button>
               <button
                 type="submit"

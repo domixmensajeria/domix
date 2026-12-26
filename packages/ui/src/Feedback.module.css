@@ -290,8 +290,18 @@
   box-shadow: 0 10px 20px -10px rgba(11, 11, 12, 0.5);
 }
 
+.dialogFooter .btnDanger,
 .btnDanger {
-  background: #a42828;
+  background: #c93a34;
+  color: #fff;
+}
+.fallo {
+  margin: 0;
+  padding: 0 20px 14px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #e5675f;
 }
 
 @keyframes toastIn {
