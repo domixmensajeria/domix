@@ -164,7 +164,7 @@
 .pastilla {
   position: fixed;
   z-index: 2000;
-  top: max(10px, env(safe-area-inset-top));
+  top: calc(max(12px, env(safe-area-inset-top)) + 62px);
   left: 50%;
   display: flex;
   align-items: center;

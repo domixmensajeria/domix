@@ -115,7 +115,7 @@ export function LlamadaProvider({
         microfono,
         (e) => {
           const y = actual.current;
-          if (!y || y.id !== x.id) return;
+          if (!y || y.id !== x.id || y.fase === 'fin') return;
           if (e === 'entro') {
             window.clearTimeout(espera.current);
             if (!y.desde) sonar('listo');

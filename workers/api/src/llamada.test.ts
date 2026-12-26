@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import app from './index';
+import { SalaVoz } from './llamada';
 
 const CLAVE = 'a'.repeat(64);
 const ID = '0b1c2d3e-0000-4000-8000-000000000001';
@@ -47,5 +48,31 @@ describe('sala de voz', () => {
     );
     expect((await entrar(BUENO)).status).toBe(200);
     expect(sala.fetch).toHaveBeenCalledWith('https://sala/?lado=para', expect.anything());
+  });
+});
+
+describe('dentro de la sala', () => {
+  const persona = (lado: string) => ({
+    lado,
+    recibe: [] as unknown[],
+    send(m: unknown) {
+      this.recibe.push(m);
+    },
+  });
+  it('la voz va solo a la otra persona, sin guardar nada', () => {
+    const de = persona('de');
+    const para = persona('para');
+    const sala = new SalaVoz({
+      getTags: (w: { lado: string }) => [w.lado],
+      getWebSockets: (l: string) => [de, para].filter((x) => x.lado === l),
+    } as unknown as DurableObjectState);
+    const ws = de as unknown as WebSocket;
+    sala.webSocketMessage(ws, new ArrayBuffer(640));
+    sala.webSocketMessage(ws, new ArrayBuffer(9000)); // no es voz: se descarta
+    sala.webSocketMessage(ws, 'colgar');
+    sala.webSocketMessage(ws, 'cualquier cosa');
+    sala.webSocketClose(ws, 1006);
+    expect(para.recibe).toEqual([new ArrayBuffer(640), 'colgar', 'salio']);
+    expect(de.recibe).toEqual([]);
   });
 });
