@@ -96,6 +96,8 @@ services:
       #- ./volumes/api/server.crt:/home/kong/server.crt:ro
       #- ./volumes/api/server.key:/home/kong/server.key:ro
     environment:
+      # Subir este número cuando cambie kong.yml: así se vuelve a leer.
+      DOMIX_KONG: "2"
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /usr/local/kong/kong.yml
       # https://github.com/supabase/cli/issues/14
@@ -649,6 +651,16 @@ services:
     healthcheck:
       disable: true
     entrypoint: ["bash", "/domix/respaldo.sh"]
+
+  # Rutas propias entre Buenaventura y Cali: distancia, tiempo y camino por la calle.
+  rutas:
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian
+    restart: unless-stopped
+    volumes:
+      - ./volumes/rutas:/mapa:ro
+    mem_limit: 700m
+    cpus: 1
+    entrypoint: ["sh", "/mapa/arrancar.sh"]
 
 # Los datos viven en volúmenes con nombre: cambiar el origen del servicio ya no los borra.
 volumes:

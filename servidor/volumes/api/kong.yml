@@ -127,6 +127,24 @@ services:
             - admin
             - anon
 
+  ## Rutas de Domix: solo las consulta la API, con la llave de servicio
+  - name: rutas
+    url: http://rutas:5000/
+    routes:
+      - name: rutas-todas
+        strip_path: true
+        paths:
+          - /rutas/
+    plugins:
+      - name: key-auth
+        config:
+          hide_credentials: true
+      - name: acl
+        config:
+          hide_groups_header: true
+          allow:
+            - admin
+
   ## Secure PostgREST routes
   - name: rest-v1
     _comment: 'PostgREST: /rest/v1/* -> http://rest:3000/*'
