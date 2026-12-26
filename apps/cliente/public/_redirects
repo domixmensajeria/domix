@@ -8,4 +8,3 @@
 /servicios/mandado /mandados 301
 /servicios/domicilio /pedir 301
 /servicios/taxi /servicios 301
-/servicios/* /servicios 200
