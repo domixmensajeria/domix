@@ -17,6 +17,7 @@ import {
   useTrabajos,
 } from '../lib/jobs';
 import { Encargo } from '../lib/Encargo';
+import { OtrasPersonas } from '../lib/OtrasPersonas';
 import { Marco, Portada, Volver } from '../lib/Marco';
 import c from './RepEntrega.module.css';
 
@@ -179,7 +180,7 @@ export function RepEntrega() {
             <div className={s.item}>
               <div>
                 <b>{cliente}</b>
-                <small>Escríbele o llámalo por aquí</small>
+                <small>Quien pidió</small>
               </div>
               <button
                 type="button"
@@ -200,6 +201,7 @@ export function RepEntrega() {
                 </button>
               ) : null}
             </div>
+            <OtrasPersonas hilo={`P:${activo.tracking_code}`} />
             <div className={s.item}>
               <div>
                 <b>{activo.payment_method === 'cash' ? 'Cobra en efectivo' : 'Ya está pagado'}</b>

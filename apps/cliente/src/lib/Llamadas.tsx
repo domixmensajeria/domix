@@ -1,9 +1,9 @@
-import { puertoLlamadas, refCliente } from '@domix/api/hilos';
+import { puertoLlamadas, refCliente, refReceptor } from '@domix/api/hilos';
 import { escucharVivo } from '@domix/api/vivo';
 import { LlamadaProvider } from '@domix/ui/llamada';
 import { useMemo, type ReactNode } from 'react';
 import { useClientSession } from './ClientSessionProvider';
-import { llaveDe } from './llaves';
+import { clavesRecibe, llaveDe } from './llaves';
 
 /** Llamadas del cliente: suenan en cualquier pantalla de la app. */
 export function Llamadas({ children }: { children: ReactNode }) {
@@ -14,17 +14,20 @@ export function Llamadas({ children }: { children: ReactNode }) {
       puertoLlamadas(
         (hilo = '') => llaveDe(hilo),
         (f) => {
-          if (!telefono) return () => undefined;
           let vivo = true;
           let callar = () => undefined as void;
-          void refCliente(telefono).then((r) => {
-            if (vivo) callar = escucharVivo([r], f);
+          void Promise.all([
+            ...(telefono ? [refCliente(telefono)] : []),
+            ...clavesRecibe().map(refReceptor),
+          ]).then((refs) => {
+            if (vivo && refs.length) callar = escucharVivo(refs, f);
           });
           return () => {
             vivo = false;
             callar();
           };
         },
+        () => clavesRecibe().map((token) => ({ token })),
       ),
     [telefono],
   );

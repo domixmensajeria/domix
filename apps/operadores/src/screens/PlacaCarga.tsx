@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
+import { OtrasPersonas } from '../lib/OtrasPersonas';
 import { Marco } from '../lib/Marco';
 import { type EncomiendaConductor, useMisSalidas } from '../lib/placa';
 import c from './PlacaCarga.module.css';
@@ -237,6 +238,7 @@ export function PlacaCarga() {
                     </button>
                   ) : null}
                 </div>
+                <OtrasPersonas hilo={`E:${e.id}`} />
               </article>
             ))}
             <Escena de="paquetes" />

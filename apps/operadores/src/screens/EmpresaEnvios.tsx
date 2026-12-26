@@ -4,7 +4,17 @@ import { fuenteMapa } from '@domix/api/fuente-mapa';
 import { DireccionMapa, type Lugar } from '@domix/ui/direccion-mapa';
 import { appUrl } from '@domix/core/links';
 import { sonar, useDomixFeedback } from '@domix/ui';
-import { ArrowRight, Check, ExternalLink, FileText, Plus, Truck } from 'lucide-react';
+import { useLlamar } from '@domix/ui/llamada';
+import {
+  ArrowRight,
+  Check,
+  ExternalLink,
+  FileText,
+  MessageCircle,
+  Phone,
+  Plus,
+  Truck,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import s from '../lib/app.module.css';
@@ -23,6 +33,7 @@ export function EmpresaEnvios() {
   const { datos, cargar } = useEmpresa();
   const { openModal, toast } = useDomixFeedback();
   const navigate = useNavigate();
+  const llamar = useLlamar();
   const [ver, setVer] = useState<string>('curso');
   const todos = datos?.despachos ?? [];
   const cerrado = (x: string) => x === 'entregado' || x === 'cancelado';
@@ -100,6 +111,18 @@ export function EmpresaEnvios() {
                     >
                       <Truck size={16} aria-hidden="true" /> Ver en el mapa
                     </a>
+                  ) : null}
+                  {d.seguimiento && d.estado === 'en_camino' ? (
+                    <>
+                      <button type="button" onClick={() => navigate(`/chat/N:${d.seguimiento}`)}>
+                        <MessageCircle size={16} aria-hidden="true" /> Escribir al repartidor
+                      </button>
+                      {llamar ? (
+                        <button type="button" onClick={() => llamar(`N:${d.seguimiento}`)}>
+                          <Phone size={16} aria-hidden="true" /> Llamar
+                        </button>
+                      ) : null}
+                    </>
                   ) : null}
                   {d.factura?.cufe ? (
                     <a href={`${DIAN}${d.factura.cufe}`} target="_blank" rel="noreferrer">

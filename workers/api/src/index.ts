@@ -12,6 +12,7 @@ import { geoRoutes } from './geo';
 import { integrationRoutes } from './integrations';
 import { notificationRoutes } from './notifications';
 import { pushAvisoRoutes, pushRoutes } from './push';
+import { avisoReceptorRoutes } from './avisoReceptor';
 import { avisoEquipoRoutes } from './avisoEquipo';
 import { empresaApiRoutes } from './empresaApi';
 import { llamadaRoutes, SalaVoz } from './llamada';
@@ -122,6 +123,7 @@ app.route('/api', pushRoutes);
 app.route('/functions/v1', pushAvisoRoutes);
 app.route('/functions/v1', enVivoRoutes);
 app.route('/functions/v1', avisoEquipoRoutes);
+app.route('/functions/v1', avisoReceptorRoutes);
 
 async function proxyToSupabase(rawReq: Request, env: Env): Promise<Response> {
   if (!env.SUPABASE_URL) {

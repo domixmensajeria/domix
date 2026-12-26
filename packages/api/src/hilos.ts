@@ -76,9 +76,20 @@ type Llamada = {
 const oFallo = async <T extends { ok: boolean }>(r: PromiseLike<{ data: T | null }>) =>
   (await r).data ?? ({ ok: false } as T);
 /** Puerto de llamadas para `LlamadaProvider`. `llave` dice quién llama según el chat. */
+/** Otras personas del mismo servicio con las que puede hablar el repartidor. */
+export interface OtroHilo {
+  hilo: string;
+  nombre: string;
+  papel: 'Recibe' | 'Empresa';
+}
+export const hilosDelServicio = (hilo: string) =>
+  callRpc<OtroHilo[]>('hilos_del_servicio', { p_hilo: hilo });
+
 export const puertoLlamadas = (
   llave: (hilo?: string) => Llave,
   escuchar: (f: () => void) => () => void,
+  /** Llaves de los enlaces que esta persona abrió para recibir algo. */
+  otras: () => Llave[] = () => [],
 ) => ({
   iniciar: (hilo: string) => {
     const k = llave(hilo);
@@ -90,11 +101,15 @@ export const puertoLlamadas = (
       }),
     );
   },
-  mia: () => {
-    const k = llave();
-    return oFallo(
-      callRpc<Llamada>('llamada_mia', { p_phone: k.telefono ?? null, p_token: k.token ?? null }),
-    );
+  mia: async () => {
+    let r: Llamada = { ok: false };
+    for (const k of [llave(), ...otras()]) {
+      r = await oFallo(
+        callRpc<Llamada>('llamada_mia', { p_phone: k.telefono ?? null, p_token: k.token ?? null }),
+      );
+      if (r.ok) break;
+    }
+    return r;
   },
   cambiar: (id: string, clave: string, estado: string) =>
     oFallo(
@@ -107,17 +122,18 @@ export const puertoLlamadas = (
   escuchar,
   sala: (id: string) => `${API_BASE_URL.replace(/^http/, 'ws')}/api/llamada/${id}`,
 });
-/** Canal en vivo de un cliente: sale de su celular, pero no lo revela. */
-export async function refCliente(telefono: string): Promise<string> {
-  const b = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(`domix:${telefono.replace(/\D/g, '').slice(-10)}`),
-  );
-  return `cliente:${[...new Uint8Array(b)]
+const hex24 = async (t: string) => {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)]
     .map((x) => x.toString(16).padStart(2, '0'))
     .join('')
-    .slice(0, 24)}`;
-}
+    .slice(0, 24);
+};
+/** Canal en vivo de quien recibe, a partir de la clave de su enlace. */
+export const refReceptor = async (clave: string) => `cliente:${await hex24(`recibe:${clave}`)}`;
+/** Canal en vivo de un cliente: sale de su celular, pero no lo revela. */
+export const refCliente = async (telefono: string) =>
+  `cliente:${await hex24(`domix:${telefono.replace(/\D/g, '').slice(-10)}`)}`;
 
 export type EstadoCaso = 'nuevo' | 'en_proceso' | 'esperando' | 'resuelto';
 export interface CasoMio {

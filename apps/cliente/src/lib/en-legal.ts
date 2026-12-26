@@ -92,6 +92,8 @@ Con quién los compartimos|Who we share it with
 El conductor o domiciliario ve solo lo necesario para prestar el servicio. Nadie ve tu celular ni tu PIN.|The driver or courier sees only what is needed to provide the service. Nobody sees your phone or your PIN.
 Los mensajes y las llamadas entre clientes, conductores y negocios se hacen dentro de la app. Un filtro automático bloquea los mensajes con teléfonos, otros contactos o tratos por fuera, porque esos acuerdos no tienen respaldo ni devolución.|Messages and calls between customers, drivers and businesses happen inside the app. An automatic filter blocks messages with phone numbers, other contacts or side deals, because those agreements have no cover or refund.
 No grabamos las llamadas. Guardamos los mensajes del chat y los que el filtro bloquea, para atender reclamos y cuidar a las dos partes. Los puede revisar nuestro equipo.|We do not record calls. We keep chat messages and the ones the filter blocks, to handle complaints and protect both sides. Our team may review them.
+Tu repartidor|Your courier
+Paquete para ti|A package for you
 Llamando…|Calling…
 Te está llamando|Is calling you
 Conectando…|Connecting…
