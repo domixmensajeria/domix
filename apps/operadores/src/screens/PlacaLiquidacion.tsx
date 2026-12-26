@@ -1,10 +1,10 @@
 import { copFormatter } from '@domix/core/format';
-import { liquidacionPuestoCali, PRECIO_PUESTO_REFERENCIA } from '@domix/core/pricing';
+import { liquidacionPuestoCali } from '@domix/core/pricing';
 import { Link } from 'react-router';
 import { alta, Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { Marco } from '../lib/Marco';
-import { cuentas, type SalidaConductor, useMisSalidas } from '../lib/placa';
+import { cuentas, type SalidaConductor, useMisSalidas, usePrecioPuesto } from '../lib/placa';
 import c from './PlacaLiquidacion.module.css';
 
 const subieron = (x: SalidaConductor) => x.pasajeros.filter((p) => p.estado === 'abordado').length;
@@ -12,7 +12,7 @@ const subieron = (x: SalidaConductor) => x.pasajeros.filter((p) => p.estado === 
 export function PlacaLiquidacion() {
   const { datos } = useMisSalidas();
   const salidas = datos?.salidas ?? [];
-  const liq = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
+  const liq = liquidacionPuestoCali(usePrecioPuesto());
   const envio = liq.abono30 - liq.comisionDomix;
   const porEnviar = salidas
     .filter((x) => x.estado === 'completada' && !x.liquidacion_conductor_pagada)

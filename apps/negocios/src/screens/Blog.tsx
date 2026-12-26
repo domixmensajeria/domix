@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { appUrl } from '@domix/core/links';
 import { ARTICULOS, deTema, TEMAS, type Articulo, type Tema } from '@domix/core/blog';
 import { Carrusel } from '../Carrusel';
 import { Barra, ir, Pie, SITIO, Tope } from '../lib';
@@ -31,6 +32,15 @@ const barra = (texto: string, href: string) => (
 
 const destino = (a: Articulo) =>
   a.accion.ruta.startsWith('cliente:') ? ir(a.accion.ruta.slice(8)) : a.accion.ruta;
+
+/** El botón del menú acompaña el tema que se está leyendo. */
+const LLAMADO: Record<Tema | 'todo', [string, string]> = {
+  todo: ['Elegir mi camino', '/#caminos'],
+  clientes: ['Pedir ahora', ir('/servicios')],
+  empresas: ['Crear mi cuenta', appUrl('operadores', '/registro/empresa')],
+  repartidores: ['Registrar mi moto', appUrl('operadores', '/registro?tipo=moto')],
+  conductores: ['Registrar mi carro', appUrl('operadores', '/registro?tipo=placa_blanca')],
+};
 
 const TITULO: Record<Tema | 'todo', [string, string]> = {
   todo: ['Ideas para', 'moverte mejor'],
@@ -168,7 +178,7 @@ export function Blog() {
         )}
       </div>
       <Pie desde={`${SITIO}/blog`} />
-      {barra('Elegir mi camino', '/#caminos')}
+      {barra(...LLAMADO[tema ?? 'todo'])}
       <BotonWhatsApp desde={`${SITIO}/blog`} />
     </div>
   );

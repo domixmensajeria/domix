@@ -1,11 +1,13 @@
 import type { BannerSlide } from '@domix/ui';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
+import { usePrecioCali } from './cali';
 import { esNavidad } from './navidad';
 
 /** Lo que rota en la portada, igual en celular y computador. */
 export function useNovedades(amplio = false): readonly BannerSlide[] {
   const navigate = useNavigate();
+  const cali = usePrecioCali();
   return useMemo(() => {
     // En pantalla grande la foto ocupa media ventana: se usa la de 1080 px.
     const foto = (n: string) => `/intro/${amplio ? 'hd/' : ''}${n}.webp`;
@@ -33,7 +35,7 @@ export function useNovedades(amplio = false): readonly BannerSlide[] {
       },
       {
         id: 'cali',
-        title: 'A Cali desde $60.000',
+        title: `A Cali por ${cali}`,
         ctaText: 'Ver salidas',
         imageUrl: foto('camioneta-via'),
         foco: '50% 64%',
@@ -49,5 +51,5 @@ export function useNovedades(amplio = false): readonly BannerSlide[] {
         onActivate: () => void navigate('/logistica'),
       },
     ];
-  }, [navigate, amplio]);
+  }, [navigate, amplio, cali]);
 }

@@ -5,7 +5,13 @@ import {
   caliSalidasPublicas,
 } from '@domix/api/rpcs';
 import { escucharVivo } from '@domix/api/vivo';
-import { bloquesDelDia, diasDeVenta, TABLERO_BASE, type TableroCali } from '@domix/core';
+import {
+  bloquesDelDia,
+  diasDeVenta,
+  precioPuesto,
+  TABLERO_BASE,
+  type TableroCali,
+} from '@domix/core';
 import { copFormatter } from '@domix/core/format';
 import { liquidacionPuestoCali } from '@domix/core/pricing';
 import { sonar, useDomixFeedback } from '@domix/ui';
@@ -97,11 +103,7 @@ export function PlacaProgramar() {
       0,
     );
   const elegida = hora && hora > ahora ? hora : null;
-  const gana = (n: number) =>
-    tablero.tramos
-      .reduce((t, x) => [Math.min(t[0]!, x.precio), Math.max(t[1]!, x.precio)], [Infinity, 0])
-      .map((p) => copFormatter(n * liquidacionPuestoCali(p).conductorNeto));
-  const [desde, hasta] = gana(puestos);
+  const lleno = copFormatter(puestos * liquidacionPuestoCali(precioPuesto(tablero)).conductorNeto);
 
   const tomar = async () => {
     if (enviando) return;
@@ -169,9 +171,7 @@ export function PlacaProgramar() {
           <div>
             <span>Próximo turno libre</span>
             <b>{siguiente ? horaLarga(new Date(siguiente).toISOString()) : 'Sin turnos'}</b>
-            <p>
-              Lleno te deja entre {desde} y {hasta}
-            </p>
+            <p>Lleno te deja {lleno}</p>
           </div>
           <div className={c.contador}>
             <button

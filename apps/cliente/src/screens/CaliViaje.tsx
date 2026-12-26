@@ -7,6 +7,7 @@ import {
 } from '@domix/api';
 import {
   copFormatter,
+  precioPuesto,
   diaColombia,
   EQUIPAJE_CALI,
   liquidacionPuestoCali,
@@ -36,7 +37,6 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { Ajustes } from '../lib/Ajustes';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { NotaUsd, Usd } from '../lib/dolares';
-import { Franjas, SubePrecio } from '../lib/Franjas';
 import {
   etiquetaDia,
   faltan,
@@ -459,9 +459,6 @@ export function CaliViaje() {
       </div>
 
       <div className={styles.lado}>
-        {paso > 0 && !aviso && !pideAviso && bloque?.salida ? (
-          <SubePrecio b={bloque} ahora={ahora} />
-        ) : null}
         {aviso ? (
           <section className={styles.cuerpo}>
             <span className={styles.visto}>
@@ -544,13 +541,16 @@ export function CaliViaje() {
               <p className={styles.suave}>Sin conexión. Reintentamos en unos segundos.</p>
             ) : null}
             {mirada ? (
-              <Franjas b={mirada} tablero={tablero} ahora={ahora}>
-                {mirada.salida
-                  ? [mirada.salida.conductor, mirada.salida.modelo, mirada.salida.placa]
-                      .filter(Boolean)
-                      .join(' · ')
-                  : 'Elige tu silla. Pagas cuando un conductor tome el turno'}
-              </Franjas>
+              <div className={styles.valor}>
+                <b>{copFormatter(mirada.precio)}</b>
+                <span>
+                  {mirada.salida
+                    ? [mirada.salida.conductor, mirada.salida.modelo, mirada.salida.placa]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : 'Elige tu silla. Pagas cuando un conductor tome el turno'}
+                </span>
+              </div>
             ) : null}
             <Link to="/cali/encomienda" className={styles.paquete}>
               <Package size={18} aria-hidden="true" /> Enviar solo un paquete
@@ -701,10 +701,9 @@ export function CaliViaje() {
                   <b>{copFormatter(0)}</b>
                 </div>
                 <div>
-                  <span>Al confirmarse, desde</span>
+                  <span>Al confirmarse</span>
                   <b>
-                    {copFormatter(tablero.tramos[0]!.precio)}{' '}
-                    <Usd cop={tablero.tramos[0]!.precio} />
+                    {copFormatter(precioPuesto(tablero))} <Usd cop={precioPuesto(tablero)} />
                   </b>
                 </div>
               </div>

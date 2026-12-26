@@ -2,6 +2,7 @@ import { ico_distribucion, ico_domicilios, ico_mandados, ico_viajes } from '@dom
 import { sonar } from '@domix/ui';
 import { Link } from 'react-router';
 import { IconoVivo } from '@domix/ui/icono-vivo';
+import { usePrecioCali } from './cali';
 import styles from './PideAhora.module.css';
 
 const ITEMS = [
@@ -13,7 +14,7 @@ const ITEMS = [
     img: ico_mandados,
     vivo: 'mandados',
   },
-  { a: '/cali', nombre: 'Viajes a Cali', precio: '$60.000', img: ico_viajes },
+  { a: '/cali', nombre: 'Viajes a Cali', precio: '', img: ico_viajes },
   {
     a: '/masiva',
     nombre: 'Distribución',
@@ -25,6 +26,7 @@ const ITEMS = [
 
 /** Los cuatro servicios en círculos; dos de ellos se arman solos al llegar. */
 export function PideAhora() {
+  const cali = usePrecioCali();
   return (
     <div className={styles.fila} role="navigation" aria-label="Servicios principales">
       {ITEMS.map((t) => (
@@ -33,7 +35,7 @@ export function PideAhora() {
             {'vivo' in t ? <IconoVivo cual={t.vivo} img={t.img} /> : <img src={t.img} alt="" />}
           </span>
           <b>{t.nombre}</b>
-          <span className={styles.precio}>{t.precio}</span>
+          <span className={styles.precio}>{t.precio || cali}</span>
         </Link>
       ))}
     </div>

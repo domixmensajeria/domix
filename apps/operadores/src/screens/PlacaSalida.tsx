@@ -12,7 +12,7 @@ import { Escaner } from '../lib/Escaner';
 import { Manifiesto } from '../lib/Manifiesto';
 import { Marco, Portada } from '../lib/Marco';
 import { RevisarPase } from '../lib/RevisarPase';
-import { cuandoSale, cuentas, horaLarga, useMisSalidas, usePrecioVivo } from '../lib/placa';
+import { cuandoSale, cuentas, horaLarga, useMisSalidas, usePrecioPuesto } from '../lib/placa';
 import c from './PlacaSalida.module.css';
 
 export function PlacaSalida() {
@@ -20,7 +20,7 @@ export function PlacaSalida() {
   const navigate = useNavigate();
   const { session } = useCourierSession();
   const { datos, actual, recargar } = useMisSalidas();
-  const precioVivo = usePrecioVivo(actual?.hora);
+  const precio = usePrecioPuesto();
   const [escaneando, setEscaneando] = useState(false);
   const [leido, setLeido] = useState<string | null>(null);
   const [puesto, setPuesto] = useState<number | null>(null);
@@ -205,8 +205,8 @@ export function PlacaSalida() {
                 ? `El puesto ${puesto} está libre`
                 : `${pax.length} de ${actual.puestos_totales} puestos vendidos`}
           </p>
-          {!enRuta && precioVivo && pax.length < actual.puestos_totales ? (
-            <p className={c.precio}>{precioVivo}</p>
+          {!enRuta && pax.length < actual.puestos_totales ? (
+            <p className={c.precio}>Se vende a {copFormatter(precio)}</p>
           ) : null}
         </section>
         <div className={s.col}>

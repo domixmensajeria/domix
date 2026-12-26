@@ -14,6 +14,7 @@ import { ArrowDownUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Ajustes } from '../lib/Ajustes';
+import { usePrecioCali } from '../lib/cali';
 import { useNovedades } from '../lib/novedades';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { usePedidoDraft, type PuntoPedido } from '../lib/pedidoDraft';
@@ -35,7 +36,7 @@ const SERVICIOS = [
     ruta: '/pedir?tipo=mandado',
     precio: '$5.000',
   },
-  { id: 'cali', nombre: 'Viajes a Cali', img: ico_viajes, ruta: '/cali', precio: '$60.000' },
+  { id: 'cali', nombre: 'Viajes a Cali', img: ico_viajes, ruta: '/cali', precio: '' },
   {
     id: 'masiva',
     nombre: 'Distribución',
@@ -119,6 +120,7 @@ const MAS = [
 export function WebInicio() {
   const navigate = useNavigate();
   const novedades = useNovedades(true);
+  const cali = usePrecioCali();
   const [activo, setActivo] = useState<(typeof SERVICIOS)[number]['id']>('domicilio');
   const [draft, update] = usePedidoDraft();
   const [ciudad, setCiudad] = useState(() => localStorage.getItem('domix_city') ?? 'Buenaventura');
@@ -229,7 +231,7 @@ export function WebInicio() {
                     )}
                   </span>
                   <b>{s.nombre}</b>
-                  <small>{s.precio}</small>
+                  <small>{s.precio || cali}</small>
                 </button>
               );
             })}

@@ -12,6 +12,7 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { IconoVivo } from '@domix/ui/icono-vivo';
+import { usePrecioCali } from '../lib/cali';
 import { Ajustes } from '../lib/Ajustes';
 import styles from './Servicios.module.css';
 
@@ -38,7 +39,7 @@ const LISTA = [
     p: '$6.000',
     img: ico_mensajeria,
   },
-  { a: '/cali', n: 'Viajes a Cali', d: 'Cada 35 minutos', p: '$60.000', img: ico_viajes },
+  { a: '/cali', n: 'Viajes a Cali', d: 'Cada 35 minutos', p: '', img: ico_viajes },
   {
     a: '/cali/encomienda',
     n: 'Paquete a Cali',
@@ -58,6 +59,7 @@ const LISTA = [
 ] as const;
 
 export function Servicios() {
+  const cali = usePrecioCali();
   return (
     <div className={styles.pantalla}>
       <header className={styles.cabeza}>
@@ -76,7 +78,7 @@ export function Servicios() {
             <b>{s.n}</b>
             <small>{s.d}</small>
             <em>
-              Desde {s.p} <ArrowUpRight size={14} aria-hidden="true" />
+              {s.p ? `Desde ${s.p}` : cali} <ArrowUpRight size={14} aria-hidden="true" />
             </em>
             <span>
               {'vivo' in s ? <IconoVivo cual={s.vivo} img={s.img} /> : <img src={s.img} alt="" />}

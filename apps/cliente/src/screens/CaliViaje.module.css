@@ -740,3 +740,19 @@ input::placeholder {
   color: var(--dx-tinta);
   cursor: pointer;
 }
+.valor {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 4px 0 2px;
+}
+.valor b {
+  font-size: 30px;
+  letter-spacing: -0.05em;
+}
+.valor span {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--dx-suave);
+}

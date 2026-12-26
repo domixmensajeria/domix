@@ -27,7 +27,7 @@ export const EXTRAS: Record<string, ExtraSeo> = {
     contenido: lista([
       'Domicilios en Buenaventura y Cali desde $6.000.',
       'Mandados desde $5.000: mercado, farmacia, filas y pagos.',
-      'Viajes entre Buenaventura y Cali desde $60.000 por puesto, con salidas cada 35 minutos.',
+      'Viajes entre Buenaventura y Cali a precio fijo por puesto, con salidas cada 35 minutos.',
       'Encomiendas a Cali desde $26.000.',
       'Entregas masivas desde $4.000 y bodega para negocios.',
       PAGOS,
@@ -60,7 +60,7 @@ export const EXTRAS: Record<string, ExtraSeo> = {
   },
   '/cali': {
     miga: 'Viajes a Cali',
-    datos: [servicio('Viajes entre Buenaventura y Cali', 'Transporte de pasajeros', 60000)],
+    datos: [servicio('Viajes entre Buenaventura y Cali', 'Transporte de pasajeros')],
     contenido: lista([
       'Salidas cada 35 minutos, para hoy y mañana.',
       'En Buenaventura salimos desde El Retén y en Cali desde la Terminal de Transportes.',

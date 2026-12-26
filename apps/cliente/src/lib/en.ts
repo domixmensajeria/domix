@@ -199,7 +199,6 @@ Directo a tu puerta|Straight to your door
 Sigues el recorrido en vivo y cierras la entrega con tu PIN.|Follow the route live and close the delivery with your PIN.
 Elegir mi puesto|Choose my seat
 Un carro cada 35 minutos|A car every 35 minutes
-De Buenaventura a Cali y de regreso. Mientras antes compres, menos pagas.|From Buenaventura to Cali and back. The earlier you buy, the less you pay.
 Escoge tu asiento|Pick your seat
 Toca el que más te guste. Se enciende y es tuyo.|Tap the one you like. It lights up and it is yours.
 Mochila, maleta o mascota|Backpack, suitcase or pet
@@ -255,15 +254,9 @@ Mandados|Errands
 Viajes a Cali|Trips to Cali
 Distribución|Distribution
 Servicios principales|Main services
-Preventa|Early price
-Precio normal|Standard price
-Último llamado|Last call
 Precio|Price
 {} sale en|{} leaves in
 sale en|leaves in
-Sube a {} en {}|Goes up to {} in {}
-Sube a {} media hora antes de salir|Goes up to {} half an hour before departure
-Últimos minutos para subirte|Last minutes to get on
 Buscando salidas|Looking for departures
 Sin conexión. Reintentamos en unos segundos.|No connection. Retrying in a few seconds.
 Placa blanca|Licensed car
@@ -513,18 +506,14 @@ Abierto|Open
 Pide tu puesto|Request your seat
 Pedir mi puesto|Request my seat
 Hoy no pagas nada|Nothing to pay today
-Al confirmarse, desde|Once confirmed, from
+Al confirmarse|Once confirmed
 Pediste el puesto {}|You requested seat {}
 Elige tu silla. Pagas cuando un conductor tome el turno|Pick your seat. You pay once a driver takes the trip
 Cada 35 minutos sale otro. Elige el que te sirva.|Another one leaves every 35 minutes. Pick the one that suits you.
-Últimos {} min|Last {} min
-Ahora a {}. Sube cuando falten {} min|Now {}. Goes up {} min before departure
-Últimos minutos: sale en {}|Last minutes: leaves in {}
 Ver el código QR en grande|Enlarge QR code
 Muéstralo al conductor|Show it to the driver
 Tu tiquete, con QR y PIN|Your ticket, with QR and PIN
 Apartas con el 30%. Al subir muestras el QR y pagas el resto.|Book with 30%. Show the QR when you board and pay the rest.
-Sales hoy o mañana. Mientras antes escojas, menos pagas.|Leave today or tomorrow. The sooner you choose, the less you pay.
 Desde|From
 Hacia|To
 Admite 1|Admit 1
@@ -710,7 +699,9 @@ Te cotiza por WhatsApp|Quotes you on WhatsApp
 Tu regalo llega hoy|Your gift arrives today
 Enviar|Send
 A tu puerta, en minutos|At your door in minutes
-A Cali desde $60.000|To Cali from $60.000
+A Cali por {}|To Cali for {}
+Precio fijo|Fixed price
+Sales hoy o mañana, y el puesto vale lo mismo a cualquier hora.|Leave today or tomorrow; the seat costs the same at any time.
 Tu bodega sin arriendo|Your warehouse, no rent
 Conocer|Learn more
 Domicilios, envíos y viajes en Buenaventura y Cali|Delivery, shipping and trips in Buenaventura and Cali

@@ -1,24 +1,23 @@
 import { copFormatter as cop, cotizarAlmacenamientoB2B } from '@domix/core';
 import { appUrl } from '@domix/core/links';
-import { VideoAmbiente } from '@domix/ui';
 import { LogosPago } from '@domix/ui/medios';
 import { BotonWhatsApp, FotoHd, Triptico } from '@domix/ui/sitio';
 import {
   ArrowRight,
-  Barcode,
   Building2,
   Calculator,
   Check,
   FileText,
   KeyRound,
-  Newspaper,
   PackageOpen,
   RefreshCw,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Barra, BotonAsesor, Pie, SITIO, Tope } from '../lib';
+import { Barra, BotonAsesor, llamado, Pie, SITIO, Tope } from '../lib';
 import { BlogDe, Caminos, Opiniones, Preguntas, Tecnologia } from '../secciones';
 import { PREGUNTAS_EMPRESA } from '../preguntas';
+import { Carrusel } from '../Carrusel';
+import m from '../Material.module.css';
 import s from './Landing.module.css';
 
 const registro = (nicho?: string) =>
@@ -27,6 +26,7 @@ const registro = (nicho?: string) =>
 const NICHOS = [
   {
     id: 'moda',
+    corto: 'moda',
     n: 'Moda',
     foto: 'tienda',
     foco: '50% 20%',
@@ -39,6 +39,7 @@ const NICHOS = [
   },
   {
     id: 'salud',
+    corto: 'salud',
     n: 'Salud y belleza',
     foto: 'farmacia',
     foco: '50% 20%',
@@ -51,6 +52,7 @@ const NICHOS = [
   },
   {
     id: 'alimentos',
+    corto: 'alimentos',
     n: 'Alimentos',
     foto: 'mercado',
     foco: '50% 20%',
@@ -59,6 +61,7 @@ const NICHOS = [
   },
   {
     id: 'importador',
+    corto: 'cajas',
     n: 'Importación',
     foto: 'puerto',
     foco: '50% 45%',
@@ -71,6 +74,7 @@ const NICHOS = [
   },
   {
     id: 'tecnologia',
+    corto: 'repuestos',
     n: 'Tecnología y repuestos',
     foto: 'empaque',
     foco: '50% 16%',
@@ -84,26 +88,10 @@ const NICHOS = [
 ] as const;
 
 const PASOS = [
-  {
-    I: PackageOpen,
-    t: 'Empacas',
-    x: 'Dices qué vas a enviar y el sistema arma las cajas por ti: cuántas, de qué tamaño y qué va en cada una.',
-  },
-  {
-    I: Barcode,
-    t: 'Etiquetas',
-    x: 'Imprimes una etiqueta por caja, con su código QR y de barras. La pegas y listo.',
-  },
-  {
-    I: Building2,
-    t: 'Recibimos',
-    x: 'Contamos cada unidad en la bodega. Si algo no cuadra, lo ves de inmediato.',
-  },
-  {
-    I: RefreshCw,
-    t: 'Despachamos',
-    x: 'Vendes, tocas «Crear envío» y nosotros empacamos y entregamos.',
-  },
+  { tono: 'mapa', pieza: 'caja', t: 'Empacas', x: 'El sistema te dice qué caja usar.' },
+  { tono: 'pago', pieza: 'etiqueta', t: 'Etiquetas', x: 'Una por caja, con QR y barras.' },
+  { tono: 'campana', pieza: 'carretilla', t: 'Recibimos', x: 'Contamos cada unidad contigo.' },
+  { tono: 'soporte', pieza: 'camion', t: 'Despachamos', x: 'Vendes, y sale a tu cliente.' },
 ] as const;
 
 /** Página para empresas: bodega, empaque, envíos y conexión con su software. */
@@ -151,7 +139,7 @@ export function Empresas() {
           </div>
         </section>
 
-        <section className={s.seccion}>
+        <section className={s.seccion} {...llamado(`Empezar con ${n.corto}`, registro(n.id))}>
           <h2>¿Qué vende tu empresa?</h2>
           <div className={s.fichas} role="group" aria-label="Tu nicho">
             {NICHOS.map((x, i) => (
@@ -184,27 +172,31 @@ export function Empresas() {
           </div>
         </section>
 
-        <section className={`${s.seccion} ${s.proceso}`}>
-          <div>
-            <h2>De tu mano a la de tu cliente</h2>
-            <ol>
-              {PASOS.map(({ I, t, x }) => (
-                <li key={t}>
-                  <I size={24} strokeWidth={1.7} aria-hidden="true" />
-                  <span>
-                    <b>{t}</b>
-                    <small>{x}</small>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className={s.video}>
-            <VideoAmbiente src="/video/contenedor.mp4" foto="/video/contenedor.webp" />
-          </div>
+        <section id="pasos" className={s.seccion} {...llamado('Empezar ahora', registro())}>
+          <h2>De tu mano a la de tu cliente</h2>
+          <Carrusel nombre="De tu mano a la de tu cliente" cuadricula={4} alto>
+            {PASOS.map((p, i) => (
+              <div key={p.t} className={m.paso} data-pieza={p.tono}>
+                <em aria-hidden="true">{i + 1}</em>
+                <img
+                  src={`/piezas/${p.pieza}.webp`}
+                  alt=""
+                  width="420"
+                  height="420"
+                  loading="lazy"
+                  draggable={false}
+                />
+                <b>{p.t}</b>
+                <span>{p.x}</span>
+              </div>
+            ))}
+          </Carrusel>
         </section>
 
-        <section className={`${s.seccion} ${s.vivo}`}>
+        <section
+          className={`${s.seccion} ${s.vivo}`}
+          {...llamado('Ver mi panel', appUrl('operadores', '/'))}
+        >
           <div>
             <h2>Todo tu negocio en una pantalla</h2>
             <ol>
@@ -237,25 +229,22 @@ export function Empresas() {
           </div>
         </section>
 
-        <section className={`${s.seccion} ${s.conexion}`}>
+        <section
+          className={`${s.seccion} ${s.conexion}`}
+          {...llamado('Conectar mi tienda', registro())}
+        >
           <div>
             <h2>Conecta el software que ya usas</h2>
-            <p>
-              Tu tienda en línea, tu inventario o tu programa de facturación electrónica crean los
-              envíos por ti.
-            </p>
+            <p>Tu tienda o tu programa de facturación crean los envíos por ti.</p>
             <ul>
               <li>
-                <KeyRound size={22} aria-hidden="true" /> Una llave por programa, y la borras cuando
-                quieras
+                <KeyRound size={22} aria-hidden="true" /> Una llave por programa
               </li>
               <li>
-                <FileText size={22} aria-hidden="true" /> El número y el CUFE de la DIAN, guardados
-                en cada envío
+                <FileText size={22} aria-hidden="true" /> Factura y CUFE en cada envío
               </li>
               <li>
-                <RefreshCw size={22} aria-hidden="true" /> El mismo inventario en tu tienda y en la
-                bodega
+                <RefreshCw size={22} aria-hidden="true" /> Un solo inventario
               </li>
             </ul>
           </div>
@@ -277,7 +266,11 @@ export function Empresas() {
           </pre>
         </section>
 
-        <section id="precios" className={`${s.seccion} ${s.precios}`}>
+        <section
+          id="precios"
+          className={`${s.seccion} ${s.precios}`}
+          {...llamado('Crear mi cuenta', registro())}
+        >
           <div>
             <h2>Pagas lo que usas</h2>
             <p>Sin arriendo, sin contratos y sin mínimos.</p>
@@ -326,10 +319,10 @@ export function Empresas() {
           </div>
         </section>
 
-        <Tecnologia texto="Clientes que piden, repartidores que entregan, bodega que guarda y un sistema que lo une todo. En una sola empresa, de Buenaventura." />
+        <Tecnologia accion={llamado('Crear mi cuenta', registro())} />
         <Opiniones />
         <BlogDe tema="empresas" />
-        <Preguntas lista={PREGUNTAS_EMPRESA} />
+        <Preguntas lista={PREGUNTAS_EMPRESA} tono="empresas" />
         <Caminos titulo="También puedes trabajar con nosotros" menos="/empresas" />
         <section className={`${s.seccion} ${s.cierre}`}>
           <h2>Tú vende. Del resto nos encargamos</h2>
@@ -346,8 +339,8 @@ export function Empresas() {
       <Pie desde={`${SITIO}/empresas`} />
       <Barra
         enlaces={[
+          { a: '#pasos', n: 'Cómo funciona', I: PackageOpen },
           { a: '#precios', n: 'Precios', I: Calculator },
-          { a: '/blog/empresas', n: 'Blog', I: Newspaper },
         ]}
         accion={{ texto: 'Crear mi cuenta', href: registro(), I: Building2 }}
       />

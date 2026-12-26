@@ -1,15 +1,42 @@
 import { domix_logo_blanco, img_d1b9d809 } from '@domix/assets';
 import { appUrl } from '@domix/core/links';
+import { liquidacionPuestoCali, PRECIO_PUESTO_REFERENCIA } from '@domix/core/pricing';
 import { Bandera } from '@domix/ui';
 import { ponerIdioma, useIdioma } from '@domix/ui/idioma';
 import { LogoWhatsApp, PieDomix, whatsapp } from '@domix/ui/sitio';
-import { House, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { ArrowRight, House, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import s from './screens/Landing.module.css';
 
 export const ir = (ruta: string) => appUrl('cliente', ruta);
 export const SITIO = 'negocios.domixmensajeria.com';
+
+/** Lo que propone el botón del menú mientras se lee esta parte de la página. */
+export const llamado = (texto: string, destino: string) => ({
+  'data-accion': texto,
+  'data-destino': destino,
+});
+
+let precioCali = PRECIO_PUESTO_REFERENCIA;
+/** Precio del puesto a Cali, el que está puesto en el panel. */
+export function usePuestoCali() {
+  const [precio, setPrecio] = useState(precioCali);
+  useEffect(() => {
+    const c = new AbortController();
+    fetch('https://api.domixmensajeria.com/api/cali/precio', {
+      signal: c.signal,
+      credentials: 'omit',
+    })
+      .then((r) => r.json() as Promise<{ precio?: number | null }>)
+      .then((d) => {
+        if (d.precio) setPrecio((precioCali = d.precio));
+      })
+      .catch(() => undefined);
+    return () => c.abort();
+  }, []);
+  return liquidacionPuestoCali(precio);
+}
 
 /** Bandera (idioma) y sol o luna (tema). */
 export function Ajustes() {
@@ -91,10 +118,49 @@ function useSeccion(anclas: string) {
   return aqui;
 }
 
+/**
+ * Acción de lo que está en pantalla: manda la tarjeta que se mira dentro de un carrusel, luego la
+ * sección, y si ninguna propone algo queda la de la página.
+ */
+function useLlamado(base: AccionBarra) {
+  const [clave, setClave] = useState('');
+  useEffect(() => {
+    let cuadro = 0;
+    const medir = () => {
+      cuadro = 0;
+      let ve: HTMLElement | null = null;
+      for (const x of document.querySelectorAll<HTMLElement>('section[data-accion]')) {
+        const c = x.getBoundingClientRect();
+        if (c.top < innerHeight * 0.55 && c.bottom > innerHeight * 0.4) ve = x;
+      }
+      const e = ve?.querySelector<HTMLElement>('li[data-aqui] > [data-accion]') ?? ve;
+      setClave(e ? `${e.dataset.accion}|${e.dataset.destino ?? e.getAttribute('href') ?? ''}` : '');
+    };
+    const pedir = () => (cuadro ||= requestAnimationFrame(medir));
+    // En captura también llegan los carruseles, que se deslizan por su cuenta.
+    addEventListener('scroll', pedir, { passive: true, capture: true });
+    addEventListener('resize', pedir);
+    const ojo = new MutationObserver(pedir);
+    ojo.observe(document.body, {
+      subtree: true,
+      attributeFilter: ['data-accion', 'data-destino', 'data-aqui'],
+    });
+    pedir();
+    return () => {
+      removeEventListener('scroll', pedir, { capture: true });
+      removeEventListener('resize', pedir);
+      ojo.disconnect();
+      cancelAnimationFrame(cuadro);
+    };
+  }, []);
+  const [texto, href] = clave.split('|');
+  return texto && href ? { texto, href, I: ArrowRight } : base;
+}
+
 /** El mismo menú flotante de la app en todos los tamaños: tres opciones y el botón de cada página. */
 export function Barra({
   enlaces,
-  accion,
+  accion: base,
 }: {
   enlaces: readonly [EnlaceBarra, EnlaceBarra];
   accion: AccionBarra;
@@ -106,6 +172,7 @@ export function Barra({
       .join(' '),
   );
   const { pathname } = useLocation();
+  const accion = useLlamado(base);
   const opcion = ({ a, n, I }: EnlaceBarra) => {
     const actual = a.startsWith('#') ? a === aqui : a === pathname;
     const comun = {
@@ -126,14 +193,27 @@ export function Barra({
       <Link key={a} to={a} {...comun} />
     );
   };
+  const boton = {
+    className: s.principal,
+    'data-onda': true,
+    'data-track-event': 'InitiateCheckout',
+    'data-track-label': accion.texto,
+    children: (
+      <>
+        <span key={accion.texto}>{accion.texto}</span>
+        <accion.I size={18} aria-hidden="true" />
+      </>
+    ),
+  };
   return (
     <nav className={s.barra} aria-label="Menú">
       {opcion({ a: '#inicio', n: 'Inicio', I: House })}
       {enlaces.map(opcion)}
-      <a href={accion.href} className={s.principal} data-onda data-track-event="InitiateCheckout">
-        <span key={accion.texto}>{accion.texto}</span>
-        <accion.I size={18} aria-hidden="true" />
-      </a>
+      {accion.href.startsWith('/') ? (
+        <Link to={accion.href} {...boton} />
+      ) : (
+        <a href={accion.href} {...boton} />
+      )}
     </nav>
   );
 }

@@ -1,8 +1,7 @@
 import { caliConfig, caliMisSalidas } from '@domix/api/rpcs';
 import { getSession } from '@domix/api/storage';
 import { escucharVivo } from '@domix/api/vivo';
-import { precioSalida, TABLERO_BASE, type TableroCali } from '@domix/core';
-import { copFormatter } from '@domix/core/format';
+import { precioPuesto, TABLERO_BASE, type TableroCali } from '@domix/core';
 import { sonar } from '@domix/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -126,33 +125,18 @@ export function cuentas(x: SalidaConductor) {
   };
 }
 
-/** A cómo se está vendiendo el puesto ahora mismo, igual que lo ve el pasajero. */
-export function usePrecioVivo(hora: string | undefined): string | null {
-  const [tablero, setTablero] = useState<TableroCali>(TABLERO_BASE);
-  const [ahora, setAhora] = useState(() => Date.now());
+/** Precio del puesto, el que está puesto en el panel. */
+export function usePrecioPuesto(): number {
+  const [precio, setPrecio] = useState(precioPuesto(TABLERO_BASE));
   useEffect(() => {
     let vivo = true;
     void caliConfig().then(({ data }) => {
       const t = data as TableroCali | null;
-      if (vivo && t?.tramos?.length) setTablero(t);
+      if (vivo && t?.tramos?.length) setPrecio(precioPuesto(t));
     });
-    const t = window.setInterval(() => setAhora(Date.now()), 1000);
     return () => {
       vivo = false;
-      window.clearInterval(t);
     };
   }, []);
-  if (!hora) return null;
-  const ms = new Date(hora).getTime();
-  if (ms <= ahora) return null;
-  const p = precioSalida(tablero, ms, ahora);
-  const falta = Math.max(0, Math.round(((p.cambia ?? ms) - ahora) / 1000));
-  const reloj = `${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}`;
-  const luego =
-    falta > 3600
-      ? ''
-      : p.sube
-        ? `, sube a ${copFormatter(p.sube)} en ${reloj}`
-        : `, sales en ${reloj}`;
-  return `Se vende a ${copFormatter(p.precio)}${luego}`;
+  return precio;
 }

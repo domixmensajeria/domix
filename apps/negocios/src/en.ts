@@ -20,18 +20,57 @@ Empezar con|Start with
 por|per
 min|min
 Nosotros ponemos la tecnología|We provide the technology
-Clientes, repartidores, bodega y un sistema que lo une todo. En una sola empresa, de Buenaventura.|Customers, couriers, storage and one system that ties it all together. In a single company, from Buenaventura.
-Clientes que piden, repartidores que entregan, bodega que guarda y un sistema que lo une todo. En una sola empresa, de Buenaventura.|Customers who order, couriers who deliver, storage that holds and one system that ties it all together. In a single company, from Buenaventura.
-Tú pones la moto y las ganas. Domix pone los clientes, la app, los pagos y el respaldo.|You bring the motorbike and the drive. Domix brings the customers, the app, the payments and the support.
-Tú pones el carro y la experiencia. Domix pone los pasajeros, la app, los pagos y el respaldo.|You bring the car and the experience. Domix brings the passengers, the app, the payments and the support.
+Cada entrega, paso a paso.|Every delivery, step by step.
+Tarjeta, Nequi, PSE y más.|Card, Nequi, PSE and more.
+Suena apenas pasa algo.|It rings as soon as something happens.
+Chat, voz y llamada.|Chat, voice and calls.
+El sistema te dice qué caja usar.|The system tells you which box to use.
+Una por caja, con QR y barras.|One per box, with QR and barcode.
+Contamos cada unidad contigo.|We count every unit with you.
+Vendes, y sale a tu cliente.|You sell, and it ships to your customer.
+Tu tienda o tu programa de facturación crean los envíos por ti.|Your store or invoicing software creates the shipments for you.
+Una llave por programa|One key per program
+Factura y CUFE en cada envío|Invoice and CUFE on every shipment
+Un solo inventario|A single inventory
+Con puestos de {}, precio fijo.|With {} seats, fixed price.
+Placa blanca y celular con internet|Public service car and a phone with internet
+Sin mínimos ni contratos.|No minimums, no contracts.
+Tu cliente sigue la entrega en vivo.|Your customer follows the delivery live.
+Guardamos tu inventario y despachamos.|We store your inventory and ship it.
+Cajas y repuestos, con rastreo.|Boxes and parts, with tracking.
+Documentos, compras y filas.|Documents, shopping and queues.
+$1.000 por unidad al mes|$1.000 per unit a month
+Pedir ahora|Order now
+Pedir un domicilio|Order a delivery
+Enviar a Cali|Ship to Cali
+Pedir un mandado|Request an errand
+Programar un envío|Schedule one
+Programar {} envíos|Schedule {}
+Rastrear un envío|Track a shipment
+Viajar a Cali|Travel to Cali
+Ganar con Domix|Earn with Domix
+Hablar con soporte|Contact support
+Leer artículo|Read article
+Soy empresa|I'm a business
+Ganar con mi moto|Earn on my bike
+Ganar con mi carro|Earn with my car
+Empezar ahora|Start now
+Ver mi panel|Open my panel
+Conectar mi tienda|Connect my store
+Ganar {}|Earn {}
+Entrar a la app|Open the app
+Tengo todo listo|I have it all
+Cómo funciona|How it works
+Requisitos|Requirements
+Empezar con moda|Start with fashion
+Empezar con alimentos|Start with food
+Empezar con cajas|Start with boxes
+Empezar con repuestos|Start with parts
+Empezar con salud|Start with health
 Mapa en vivo|Live map
-Cada entrega y cada viaje, paso a paso.|Every delivery and trip, step by step.
 Pagos en línea|Online payments
-Tarjeta, Nequi, PSE, Bancolombia y DaviPlata.|Card, Nequi, PSE, Bancolombia and DaviPlata.
 Avisos al instante|Instant alerts
-Suena el celular apenas pasa algo.|Your phone rings as soon as something happens.
 Soporte de aquí|Local support
-Chat, voz y llamada con gente de Buenaventura.|Chat, voice and calls with people from Buenaventura.
 Lo que dicen después de recibir|What people say after receiving
 Del blog|From the blog
 Ver el blog|See the blog
@@ -79,13 +118,9 @@ Medidas y peso de cada producto|Size and weight of every product
 Factura guardada en cada envío|Invoice stored with every shipment
 De tu mano a la de tu cliente|From your hands to your customer's
 Empacas|You pack
-Dices qué vas a enviar y el sistema arma las cajas por ti: cuántas, de qué tamaño y qué va en cada una.|Say what you are sending and the system plans the boxes for you: how many, what size and what goes in each.
 Etiquetas|You label
-Imprimes una etiqueta por caja, con su código QR y de barras. La pegas y listo.|Print one label per box, with its QR and barcode. Stick it on and you are done.
 Recibimos|We receive
-Contamos cada unidad en la bodega. Si algo no cuadra, lo ves de inmediato.|We count every unit at the warehouse. If something is off, you see it right away.
 Despachamos|We ship
-Vendes, tocas «Crear envío» y nosotros empacamos y entregamos.|You sell, tap "Create shipment" and we pack and deliver.
 Todo tu negocio en una pantalla|Your whole business on one screen
 Inventario al día|Live inventory
 Baja solo con cada venta y te avisa antes de agotarse.|It goes down with every sale and warns you before running out.
@@ -94,10 +129,6 @@ Por empacar, empacado, en camino y entregado.|To pack, packed, on the way and de
 Tu gasto del mes, claro|Your monthly cost, clear
 Lo ves todos los días, no solo al final.|You see it every day, not just at the end.
 Conecta el software que ya usas|Connect the software you already use
-Tu tienda en línea, tu inventario o tu programa de facturación electrónica crean los envíos por ti.|Your online store, inventory or e-invoicing software creates the shipments for you.
-Una llave por programa, y la borras cuando quieras|One key per program, delete it whenever you want
-El número y el CUFE de la DIAN, guardados en cada envío|The DIAN invoice number and CUFE, stored with every shipment
-El mismo inventario en tu tienda y en la bodega|The same inventory in your store and in the warehouse
 Pagas lo que usas|Pay for what you use
 Sin arriendo, sin contratos y sin mínimos.|No rent, no contracts, no minimums.
 Envíos al mes|Shipments a month
@@ -154,16 +185,11 @@ Desde {}|From {}
 Base {}|Base {}
 Para cada tipo de negocio|For every kind of business
 Tiendas y restaurantes|Shops and restaurants
-Cada venta sale con un repartidor y tu cliente la sigue en vivo.|Every sale leaves with a courier and your customer follows it live.
 Tiendas virtuales|Online stores
-Guardamos tu inventario en Buenaventura o Cali y despachamos desde una venta.|We store your inventory in Buenaventura or Cali and ship from a single sale.
 Desde $1.000 por unidad al mes|From $1,000 per unit a month
 Envíos a Cali|Shipping to Cali
-Cajas y repuestos por medidas y peso, con rastreo por etapas.|Boxes and parts priced by size and weight, tracked at every stage.
 Oficinas|Offices
-Documentos, radicados, compras y filas con el precio claro desde el inicio.|Documents, filings, purchases and queues, with a clear price from the start.
 Mientras más envías, menos pagas|The more you ship, the less you pay
-Mueve la barra y mira tu precio. Sin mínimos ni contratos.|Move the slider and see your price. No minimums, no contracts.
 Entregas|Deliveries
 Bodega|Storage
 Entregas en una ruta|Deliveries in one route
@@ -225,7 +251,6 @@ Haz tus cuentas|Do the math
 Entregas al día|Deliveries a day
 Puestos vendidos|Seats sold
 Con domicilios de {}, la tarifa más baja. Las rutas largas pagan más.|With {} deliveries, the lowest fare. Longer routes pay more.
-Con puestos de {}. Cerca de la salida suben de precio y ganas más.|With {} seats. Close to departure the price goes up and you earn more.
 para ti|for you
 entrega|delivery
 puesto|seat
@@ -244,7 +269,6 @@ Cobras al subir|You get paid at boarding
 El 70% te lo pagan en el carro. El resto te llega en 24 a 48 horas.|70% is paid in the car. The rest arrives in 24 to 48 hours.
 Lo que necesitas|What you need
 Moto y celular con internet|Motorbike and a phone with internet
-Vehículo de placa blanca|Licensed public service vehicle
 Licencia de conducción|Driving licence
 Tecnomecánica|Vehicle inspection certificate
 ¿Tengo horario?|Do I have a schedule?

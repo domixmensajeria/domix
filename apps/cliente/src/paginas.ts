@@ -35,7 +35,7 @@ export const PAGINAS: Record<string, PaginaSeo> = {
     portada: { foto: 'farmacia', frase: 'Tus documentos, *en sus manos*', tono: 'crema' },
   },
   '/cali': {
-    titulo: 'Viajes Buenaventura a Cali desde $60.000 | Domix',
+    titulo: 'Viajes Buenaventura a Cali todos los días | Domix',
     descripcion:
       'Reserva tu puesto en carro de placa blanca entre Buenaventura y Cali. Elige la silla, abona el 30% en línea y paga el resto al conductor.',
     portada: {

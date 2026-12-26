@@ -5,23 +5,21 @@ import {
   cotizarAlmacenamientoB2B,
   DEFAULT_PER_SERVICE,
   DEFAULT_TARIFA_ENCOMIENDA_CALI,
-  liquidacionPuestoCali,
-  PRECIO_PUESTO_REFERENCIA,
   cotizarMasiva,
 } from '@domix/core';
 import { ico_distribucion, ico_domicilios, ico_mandados, ico_viajes } from '@domix/assets';
+import { appUrl } from '@domix/core/links';
 import { trackDomixEvent, VideoAmbiente } from '@domix/ui';
 import { IconoVivo } from '@domix/ui/icono-vivo';
 import { LogosPago } from '@domix/ui/medios';
 import { BannerTrabaja, BotonWhatsApp, FotoHd, Triptico, type Toma } from '@domix/ui/sitio';
-import { ArrowRight, ArrowUpRight, Boxes, Building2, Calculator, Warehouse } from 'lucide-react';
+import { ArrowRight, Boxes, Building2, Calculator } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import s from './Landing.module.css';
 import { deTema } from '@domix/core/blog';
 import { BlogDe, Caminos, Opiniones, Preguntas, Tecnologia } from '../secciones';
-import { Barra, BotonAsesor, ir, Pie, SITIO, Tope } from '../lib';
+import { Barra, BotonAsesor, ir, llamado, Pie, SITIO, Tope, usePuestoCali } from '../lib';
 
-const cali = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
 const cop = copFormatter;
 
 /** Hasta el 6 de enero la portada es navideña; después vuelve sola a la normal. */
@@ -49,7 +47,7 @@ const SERVICIOS = [
     vivo: 'mandados',
     ruta: '/pedir?tipo=mandado',
   },
-  { nombre: 'Viajes a Cali', precio: `Desde ${cop(cali.precio)}`, img: ico_viajes, ruta: '/cali' },
+  { nombre: 'Viajes a Cali', precio: '', img: ico_viajes, ruta: '/cali' },
   {
     nombre: 'Distribución',
     precio: 'Desde $4.000',
@@ -64,7 +62,9 @@ const NEGOCIOS = [
     foto: 'farmacia',
     foco: '50% 30%',
     titulo: 'Tiendas y restaurantes',
-    texto: 'Cada venta sale con un repartidor y tu cliente la sigue en vivo.',
+    pieza: 'caja',
+    accion: 'Pedir un domicilio',
+    texto: 'Tu cliente sigue la entrega en vivo.',
     dato: `Desde ${cop(DEFAULT_PER_SERVICE.domicilio.baseFare)}`,
     ruta: '/pedir?tipo=domicilio',
   },
@@ -72,15 +72,19 @@ const NEGOCIOS = [
     foto: 'bodega',
     foco: '50% 40%',
     titulo: 'Tiendas virtuales',
-    texto: 'Guardamos tu inventario en Buenaventura o Cali y despachamos desde una venta.',
-    dato: 'Desde $1.000 por unidad al mes',
+    pieza: 'carretilla',
+    accion: 'Guardar inventario',
+    texto: 'Guardamos tu inventario y despachamos.',
+    dato: '$1.000 por unidad al mes',
     ruta: '/logistica',
   },
   {
     foto: 'encomienda',
-    foco: '50% 30%',
+    foco: '78% 30%',
     titulo: 'Envíos a Cali',
-    texto: 'Cajas y repuestos por medidas y peso, con rastreo por etapas.',
+    pieza: 'camion',
+    accion: 'Enviar a Cali',
+    texto: 'Cajas y repuestos, con rastreo.',
     dato: `Desde ${cop(DEFAULT_TARIFA_ENCOMIENDA_CALI.baseMinima)}`,
     ruta: '/cali/encomienda',
   },
@@ -88,7 +92,9 @@ const NEGOCIOS = [
     foto: 'tienda',
     foco: '50% 30%',
     titulo: 'Oficinas',
-    texto: 'Documentos, radicados, compras y filas con el precio claro desde el inicio.',
+    pieza: 'lista',
+    accion: 'Pedir un mandado',
+    texto: 'Documentos, compras y filas.',
     dato: `Base ${cop(DEFAULT_PER_SERVICE.mandado.baseFare)}`,
     ruta: '/pedir?tipo=mandado',
   },
@@ -121,6 +127,7 @@ function irAlCodigo(codigo: string) {
 }
 
 export function Landing() {
+  const cali = usePuestoCali();
   const [codigo, setCodigo] = useState('');
   const [modo, setModo] = useState<'envios' | 'bodega'>('envios');
   const [envios, setEnvios] = useState(12);
@@ -173,23 +180,31 @@ export function Landing() {
           </div>
         </section>
 
-        <section className={`${s.seccion} ${s.servicios}`} aria-label="Servicios">
+        <section
+          className={`${s.seccion} ${s.servicios}`}
+          aria-label="Servicios"
+          {...llamado('Pedir ahora', ir('/servicios'))}
+        >
           {SERVICIOS.map((x) => (
             <a key={x.nombre} href={ir(x.ruta)} data-onda>
               <span>
                 {'vivo' in x ? <IconoVivo cual={x.vivo} img={x.img} /> : <img src={x.img} alt="" />}
               </span>
               <b>{x.nombre}</b>
-              <small>{x.precio}</small>
+              <small>{x.precio || cop(cali.precio)}</small>
             </a>
           ))}
         </section>
 
         <Caminos titulo="Elige tu camino" />
 
-        <section id="negocios" className={s.seccion}>
+        <section
+          id="negocios"
+          className={s.seccion}
+          {...llamado('Crear mi cuenta', appUrl('operadores', '/registro/empresa'))}
+        >
           <h2>Para cada tipo de negocio</h2>
-          <Carrusel nombre="Para cada tipo de negocio" cuadricula={2}>
+          <Carrusel nombre="Para cada tipo de negocio" cuadricula={4} alto>
             {NEGOCIOS.map((n) => (
               <a
                 key={n.titulo}
@@ -198,32 +213,47 @@ export function Landing() {
                 href={ir(n.ruta)}
                 data-track-event="ViewContent"
                 data-track-label={n.titulo}
+                data-accion={n.accion}
               >
                 <FotoHd
                   foto={`/fotos/${n.foto}`}
                   foco={n.foco}
-                  ancho="(min-width: 860px) 640px, 100vw"
+                  ancho="(min-width: 860px) 300px, 90vw"
                 />
                 <span>
                   <b>{n.titulo}</b>
                   <small>{n.texto}</small>
                   <em>{n.dato}</em>
                 </span>
-                <i>
-                  <ArrowUpRight size={19} aria-hidden="true" />
-                </i>
+                <img
+                  className={s.flota}
+                  src={`/piezas/${n.pieza}.webp`}
+                  alt=""
+                  width="420"
+                  height="420"
+                  loading="lazy"
+                />
               </a>
             ))}
           </Carrusel>
         </section>
 
-        <section id="precios" className={`${s.seccion} ${s.precios}`}>
+        <section
+          id="precios"
+          className={`${s.seccion} ${s.precios}`}
+          {...(modo === 'envios'
+            ? llamado(
+                envios === 1 ? 'Programar un envío' : `Programar ${envios} envíos`,
+                ir('/masiva'),
+              )
+            : llamado('Guardar inventario', ir('/logistica')))}
+        >
           <div>
             <div className={s.contenedor}>
               <VideoAmbiente src="/video/contenedor.mp4" foto="/video/contenedor.webp" />
             </div>
             <h2>Mientras más envías, menos pagas</h2>
-            <p>Mueve la barra y mira tu precio. Sin mínimos ni contratos.</p>
+            <p>Sin mínimos ni contratos.</p>
             <LogosPago ancho={46} />
           </div>
           <div className={s.calculadora}>
@@ -312,7 +342,10 @@ export function Landing() {
           </div>
         </section>
 
-        <section className={`${s.seccion} ${s.vivo}`}>
+        <section
+          className={`${s.seccion} ${s.vivo}`}
+          {...llamado('Rastrear un envío', ir('/seguimiento'))}
+        >
           <div>
             <h2>Tu cliente lo ve llegar</h2>
             <ol>
@@ -343,7 +376,11 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="cali" className={`${s.seccion} ${s.cali}`}>
+        <section
+          id="cali"
+          className={`${s.seccion} ${s.cali}`}
+          {...llamado('Viajar a Cali', ir('/cali'))}
+        >
           <Triptico
             tomas={[
               { foto: '/fotos/viajeros', foco: '50% 22%' },
@@ -369,14 +406,20 @@ export function Landing() {
           </div>
         </section>
 
-        <Tecnologia texto="Clientes, repartidores, bodega y un sistema que lo une todo. En una sola empresa, de Buenaventura." />
+        <Tecnologia
+          accion={llamado('Crear mi cuenta', appUrl('operadores', '/registro/empresa'))}
+        />
         <Opiniones />
-        <section id="trabaja" className={s.seccion}>
+        <section
+          id="trabaja"
+          className={s.seccion}
+          {...llamado('Ganar con Domix', '/repartidores')}
+        >
           <BannerTrabaja href="/repartidores" carpeta="/fotos" />
         </section>
         <BlogDe lista={PORTADA_BLOG} />
 
-        <Preguntas lista={PREGUNTAS} />
+        <Preguntas lista={PREGUNTAS} tono="clientes" />
 
         <section className={`${s.seccion} ${s.cierre}`}>
           <h2>Tu próxima venta ya tiene quién la lleve</h2>
@@ -396,11 +439,7 @@ export function Landing() {
           { a: '#precios', n: 'Precios', I: Calculator },
           { a: '/empresas', n: 'Empresas', I: Building2 },
         ]}
-        accion={{
-          texto: modo === 'envios' ? 'Programar envíos' : 'Guardar inventario',
-          href: ir(modo === 'envios' ? '/masiva' : '/logistica'),
-          I: modo === 'envios' ? Boxes : Warehouse,
-        }}
+        accion={{ texto: 'Programar envíos', href: ir('/masiva'), I: Boxes }}
       />
       <BotonWhatsApp desde={SITIO} />
     </div>

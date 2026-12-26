@@ -1,11 +1,11 @@
 import { caliConfig, caliSalidasPublicas, escucharVivo } from '@domix/api';
 import {
   bloquesDelDia,
+  copFormatter,
   diasDeVenta,
-  precioSalida,
+  precioPuesto,
   TABLERO_BASE,
   type Equipaje,
-  type PrecioSalida,
   type TableroCali,
 } from '@domix/core';
 import { useEffect, useMemo, useState } from 'react';
@@ -114,8 +114,12 @@ export function useTablero(): TableroCali | null {
   return t;
 }
 
-export interface Bloque extends PrecioSalida {
+/** Lo que vale un puesto hoy. */
+export const usePrecioCali = (): string => copFormatter(precioPuesto(useTablero() ?? TABLERO_BASE));
+
+export interface Bloque {
   hora: number;
+  precio: number;
   salida: SalidaCali | null;
   libres: number;
 }
@@ -134,7 +138,6 @@ export function useBloques(origen: string, dia: string, ahora: number) {
   const oficial = useTablero();
   const tablero = oficial ?? TABLERO_BASE;
   const { salidas, error } = useSalidasCali(origen);
-  // Cada segundo: el precio sube justo cuando el reloj llega a cero.
   const segundo = Math.floor(ahora / 1000);
   const bloques = useMemo(() => {
     const m = new Map<string, Bloque>();
@@ -145,9 +148,7 @@ export function useBloques(origen: string, dia: string, ahora: number) {
         salida,
         libres: salida ? Math.max(0, salida.puestos_totales - salida.ocupados.length) : 0,
         // Sin tablero oficial manda el precio que trae la salida: nunca se muestra uno distinto al cobrado.
-        ...(salida && !oficial
-          ? { precio: Number(salida.precio), tramo: 0, sube: null, cambia: null }
-          : precioSalida(tablero, hora, t0)),
+        precio: salida && !oficial ? Number(salida.precio) : precioPuesto(tablero),
       });
     const conCarro = new Set<number>();
     for (const s of salidas ?? []) {

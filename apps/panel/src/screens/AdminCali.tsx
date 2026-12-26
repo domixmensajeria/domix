@@ -1,5 +1,11 @@
 import { caliConfig, caliGuardarConfig } from '@domix/api/rpcs';
-import { bloquesDelDia, copFormatter, TABLERO_BASE, type TableroCali } from '@domix/core';
+import {
+  bloquesDelDia,
+  copFormatter,
+  precioPuesto,
+  TABLERO_BASE,
+  type TableroCali,
+} from '@domix/core';
 import { useEffect, useState } from 'react';
 import { useDomixFeedback } from '@domix/ui';
 
@@ -90,27 +96,15 @@ export function AdminCali() {
   const openPreciosModal = () => {
     openModal({
       badge: 'Viajes a Cali',
-      title: 'Precios y horario',
-      subtitle: 'El precio sube a medida que se acerca la salida. Aplica al instante en la app.',
+      title: 'Precio y horario',
+      subtitle: 'Cambia al instante en la app y en las páginas. Lo ya comprado conserva su precio.',
       fields: [
-        ...tablero.tramos.map((t, i) => ({
-          name: `p${i}`,
-          label: ['Preventa', 'Precio normal', 'Último momento'][i] ?? 'Precio',
+        {
+          name: 'precio',
+          label: 'Precio del puesto (COP)',
           type: 'number' as const,
-          defaultValue: String(t.precio),
+          defaultValue: String(precioPuesto(tablero)),
           required: true,
-        })),
-        {
-          name: 'd0',
-          label: 'La preventa termina (minutos antes)',
-          type: 'number' as const,
-          defaultValue: String(tablero.tramos[0]?.desde ?? 30),
-        },
-        {
-          name: 'd1',
-          label: 'El último momento empieza (minutos antes)',
-          type: 'number' as const,
-          defaultValue: String(tablero.tramos[1]?.desde ?? 15),
         },
         { name: 'inicio', label: 'Primera salida (HH:MM)', defaultValue: tablero.inicio },
         { name: 'fin', label: 'Última salida (HH:MM)', defaultValue: tablero.fin },
@@ -127,15 +121,11 @@ export function AdminCali() {
           inicio: (v.inicio ?? '').trim(),
           fin: (v.fin ?? '').trim(),
           cada: Number(v.cada),
-          tramos: [
-            { desde: Number(v.d0), precio: Number(v.p0) },
-            { desde: Number(v.d1), precio: Number(v.p1) },
-            { desde: 0, precio: Number(v.p2) },
-          ],
+          precio: Number(v.precio),
         });
         if (error || !data) throw new Error(error?.message ?? 'No se pudo guardar.');
         setTablero(data as TableroCali);
-        toast('Precios y horario actualizados.', 'success');
+        toast('Precio y horario actualizados.', 'success');
       },
     });
   };
@@ -144,7 +134,7 @@ export function AdminCali() {
     openModal({
       badge: 'Corredor Buenaventura ↔ Cali',
       title: 'Programar salida placa blanca',
-      subtitle: 'Se habilita de inmediato para venta por puesto (desde $60.000) en Domix.',
+      subtitle: `Se habilita de inmediato para la venta, a ${copFormatter(precioPuesto(tablero))} el puesto.`,
       fields: [
         {
           name: 'dia',
@@ -221,7 +211,7 @@ export function AdminCali() {
                 <span>Registrar encomienda</span>
               </button>
               <button type="button" onClick={openPreciosModal} className={styles.s22}>
-                <span>Precios y horario</span>
+                <span>Precio y horario</span>
               </button>
               <button type="button" onClick={openProgramarSalidaModal} className={styles.s22}>
                 <Plus size={18} strokeWidth={1.7} aria-hidden="true" style={{ flexShrink: '0' }} />

@@ -238,8 +238,8 @@ export const PUNTOS_CALI = {
   Cali: { nombre: 'Terminal de Transportes', lat: 3.4568, lon: -76.5247 },
 } as const;
 
-/** Preventa del tablero (el precio sube al acercarse la hora: ver tablero.ts). */
-export const PRECIO_PUESTO_REFERENCIA = 60000;
+/** Precio del puesto mientras responde el servidor; el oficial se cambia en el panel. */
+export const PRECIO_PUESTO_REFERENCIA = 70000;
 
 export interface LiquidacionPuesto {
   precio: number;

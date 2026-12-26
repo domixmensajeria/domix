@@ -19,19 +19,23 @@ export function Carrusel({
   nombre,
   cuadricula,
   grande,
+  alto,
   children,
 }: {
   nombre: string;
   /** Columnas en pantalla grande. Sin esto sigue siendo carrusel, con flechas. */
-  cuadricula?: 2 | 3;
+  cuadricula?: 2 | 3 | 4;
   /** Tarjetas altas, casi a pantalla completa. */
   grande?: boolean;
+  /** Tarjetas altas que se anuncian siempre: la guía sale aunque ya se haya deslizado otro. */
+  alto?: boolean;
   children: ReactNode;
 }) {
   const lista = useRef<HTMLUListElement | null>(null);
   const [aqui, setAqui] = useState(0);
   const [cabe, setCabe] = useState(true);
   const [guia, setGuia] = useState(false);
+  const [movido, setMovido] = useState(false);
   const total = Children.count(children);
 
   useEffect(() => {
@@ -60,6 +64,7 @@ export function Carrusel({
       pedir();
       if (ul.scrollLeft < 24) return;
       setGuia(false);
+      setMovido(true);
       try {
         sessionStorage.setItem(CLAVE, '1');
       } catch {
@@ -69,7 +74,8 @@ export function Carrusel({
     // El aviso sale cuando el carrusel ya está a la vista, nunca antes ni dos veces.
     const ojo = new IntersectionObserver(
       ([e]) => {
-        if (!e?.isIntersecting || ul.scrollWidth <= ul.clientWidth + 4 || yaSabe()) return;
+        if (!e?.isIntersecting || ul.scrollWidth <= ul.clientWidth + 4 || (!alto && yaSabe()))
+          return;
         ojo.disconnect();
         setGuia(true);
         tope = window.setTimeout(() => setGuia(false), 6400);
@@ -88,7 +94,7 @@ export function Carrusel({
       cancelAnimationFrame(cuadro);
       clearTimeout(tope);
     };
-  }, [total]);
+  }, [total, alto]);
 
   const ir = (i: number) =>
     lista.current?.children[Math.max(0, Math.min(total - 1, i))]?.scrollIntoView({
@@ -102,11 +108,12 @@ export function Carrusel({
       className={m.carrusel}
       data-columnas={cuadricula}
       data-grande={grande || undefined}
+      data-alto={alto || undefined}
       data-guia={guia || undefined}
     >
       <ul ref={lista} aria-label={nombre} tabIndex={cabe ? undefined : 0}>
-        {Children.map(children, (c) => (
-          <li>{c}</li>
+        {Children.map(children, (c, i) => (
+          <li data-aqui={(!cabe && i === aqui) || undefined}>{c}</li>
         ))}
       </ul>
       {guia ? (
@@ -133,6 +140,13 @@ export function Carrusel({
               <i key={i} data-on={i === aqui || undefined} />
             ))}
           </span>
+          {movido ? null : (
+            <em aria-hidden="true">
+              <ChevronRight size={18} />
+              <ChevronRight size={18} />
+              <ChevronRight size={18} />
+            </em>
+          )}
           <button
             type="button"
             data-onda

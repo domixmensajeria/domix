@@ -1,20 +1,14 @@
 import { PREGUNTAS_CARRO, PREGUNTAS_MOTO } from '../preguntas';
-import {
-  copFormatter as cop,
-  DEFAULT_PER_SERVICE,
-  liquidacionPuestoCali,
-  PRECIO_PUESTO_REFERENCIA,
-} from '@domix/core';
+import { copFormatter as cop, DEFAULT_PER_SERVICE } from '@domix/core';
 import { appUrl } from '@domix/core/links';
 import { BotonWhatsApp, Triptico, type Toma } from '@domix/ui/sitio';
-import { ArrowRight, Bike, Calculator, CarFront, Newspaper } from 'lucide-react';
+import { ArrowRight, Bike, Calculator, CarFront, ClipboardCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { BlogDe, Caminos, Opiniones, Preguntas, Tecnologia } from '../secciones';
-import { Barra, BotonAsesor, Pie, SITIO, Tope } from '../lib';
+import { Barra, BotonAsesor, llamado, Pie, SITIO, Tope, usePuestoCali } from '../lib';
 import s from './Landing.module.css';
 
-const puesto = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
 const domicilio = DEFAULT_PER_SERVICE.domicilio.baseFare;
 
 interface Oficio {
@@ -29,9 +23,15 @@ interface Oficio {
   calcula: { que: string; max: number; inicio: number; unidad: number; nota: string };
   pasos: Array<[string, string]>;
   app: [string, string];
-  necesitas: string[];
+  necesitas: Array<[pieza: string, texto: string]>;
   preguntas: Array<[string, string]>;
 }
+
+const PAPELES: Array<[string, string]> = [
+  ['licencia', 'Licencia de conducción'],
+  ['escudo', 'SOAT'],
+  ['lista', 'Tecnomecánica'],
+];
 
 const OFICIOS: Record<'moto' | 'carro', Oficio> = {
   moto: {
@@ -60,7 +60,7 @@ const OFICIOS: Record<'moto' | 'carro', Oficio> = {
       ['Entregas con PIN', 'El dinero queda en tu saldo y lo retiras a tu cuenta.'],
     ],
     app: ['moto2', 'moto'],
-    necesitas: ['Moto y celular con internet', 'Licencia de conducción', 'SOAT', 'Tecnomecánica'],
+    necesitas: [['telefono', 'Moto y celular con internet'], ...PAPELES],
     preguntas: PREGUNTAS_MOTO,
   },
   carro: {
@@ -80,8 +80,8 @@ const OFICIOS: Record<'moto' | 'carro', Oficio> = {
       que: 'Puestos vendidos',
       max: 8,
       inicio: 4,
-      unidad: puesto.conductorNeto,
-      nota: `Con puestos de ${cop(puesto.precio)}. Cerca de la salida suben de precio y ganas más.`,
+      unidad: 0,
+      nota: '',
     },
     pasos: [
       ['Tomas un turno', 'Hay salidas cada 35 minutos, hoy y mañana.'],
@@ -89,7 +89,7 @@ const OFICIOS: Record<'moto' | 'carro', Oficio> = {
       ['Cobras al subir', 'El 70% te lo pagan en el carro. El resto te llega en 24 a 48 horas.'],
     ],
     app: ['placa2', 'placa'],
-    necesitas: ['Vehículo de placa blanca', 'Licencia de conducción', 'SOAT', 'Tecnomecánica'],
+    necesitas: [['telefono', 'Placa blanca y celular con internet'], ...PAPELES],
     preguntas: PREGUNTAS_CARRO,
   },
 };
@@ -101,6 +101,8 @@ export const Conductores = () => <Trabaja key="carro" tipo="carro" />;
 /** Una página por vehículo, con el mismo esqueleto. */
 function Trabaja({ tipo }: { tipo: 'moto' | 'carro' }) {
   const o = OFICIOS[tipo];
+  const puesto = usePuestoCali();
+  const unidad = tipo === 'moto' ? o.calcula.unidad : puesto.conductorNeto;
   const [cantidad, setCantidad] = useState<Record<string, number>>({});
   const n = cantidad[tipo] ?? o.calcula.inicio;
   const registro = appUrl(
@@ -138,10 +140,14 @@ function Trabaja({ tipo }: { tipo: 'moto' | 'carro' }) {
           </div>
         </section>
 
-        <section id="gana" className={`${s.seccion} ${s.precios}`}>
+        <section
+          id="gana"
+          className={`${s.seccion} ${s.precios}`}
+          {...llamado(`Ganar ${cop(n * unidad)}`, registro)}
+        >
           <div>
             <h2>Haz tus cuentas</h2>
-            <p>{o.calcula.nota}</p>
+            <p>{o.calcula.nota || `Con puestos de ${cop(puesto.precio)}, precio fijo.`}</p>
           </div>
           <div className={s.calculadora}>
             <label>
@@ -160,11 +166,11 @@ function Trabaja({ tipo }: { tipo: 'moto' | 'carro' }) {
               />
             </label>
             <div className={s.total}>
-              <strong>{cop(n * o.calcula.unidad)}</strong>
+              <strong>{cop(n * unidad)}</strong>
               <span>
                 para ti
                 <br />
-                {cop(o.calcula.unidad)} por {tipo === 'moto' ? 'entrega' : 'puesto'}
+                {cop(unidad)} por {tipo === 'moto' ? 'entrega' : 'puesto'}
               </span>
             </div>
             <a href={registro} className={s.principal} data-track-event="Lead">
@@ -173,7 +179,10 @@ function Trabaja({ tipo }: { tipo: 'moto' | 'carro' }) {
           </div>
         </section>
 
-        <section className={`${s.seccion} ${s.vivo}`}>
+        <section
+          className={`${s.seccion} ${s.vivo}`}
+          {...llamado('Entrar a la app', appUrl('operadores', '/'))}
+        >
           <div>
             <h2>Todo desde tu celular</h2>
             <ol>
@@ -200,27 +209,26 @@ function Trabaja({ tipo }: { tipo: 'moto' | 'carro' }) {
           </div>
         </section>
 
-        <section className={`${s.seccion} ${s.necesitas}`}>
+        <section
+          id="necesitas"
+          className={`${s.seccion} ${s.necesitas}`}
+          {...llamado('Tengo todo listo', registro)}
+        >
           <h2>Lo que necesitas</h2>
           <ul>
-            {o.necesitas.map((x, i) => (
+            {o.necesitas.map(([pieza, x]) => (
               <li key={x}>
-                <i aria-hidden="true">{i + 1}</i> {x}
+                <img src={`/piezas/${pieza}.webp`} alt="" width="420" height="420" loading="lazy" />
+                {x}
               </li>
             ))}
           </ul>
         </section>
 
-        <Tecnologia
-          texto={
-            tipo === 'moto'
-              ? 'Tú pones la moto y las ganas. Domix pone los clientes, la app, los pagos y el respaldo.'
-              : 'Tú pones el carro y la experiencia. Domix pone los pasajeros, la app, los pagos y el respaldo.'
-          }
-        />
+        <Tecnologia accion={llamado(o.registro, registro)} />
         <Opiniones />
         <BlogDe tema={tipo === 'moto' ? 'repartidores' : 'conductores'} />
-        <Preguntas lista={o.preguntas} />
+        <Preguntas lista={o.preguntas} tono={tipo === 'moto' ? 'repartidores' : 'conductores'} />
         <Caminos titulo="¿Buscabas otra cosa?" menos={RUTA[tipo]} />
         <section className={`${s.seccion} ${s.cierre}`}>
           <h2>Empieza en un minuto</h2>
@@ -238,11 +246,7 @@ function Trabaja({ tipo }: { tipo: 'moto' | 'carro' }) {
       <Barra
         enlaces={[
           { a: '#gana', n: 'Cuánto gano', I: Calculator },
-          {
-            a: `/blog/${tipo === 'moto' ? 'repartidores' : 'conductores'}`,
-            n: 'Blog',
-            I: Newspaper,
-          },
+          { a: '#necesitas', n: 'Requisitos', I: ClipboardCheck },
         ]}
         accion={{ texto: o.registro, href: registro, I: tipo === 'moto' ? Bike : CarFront }}
       />
