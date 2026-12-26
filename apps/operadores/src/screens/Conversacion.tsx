@@ -18,10 +18,19 @@ export function Conversacion() {
     }),
     [hilo],
   );
+  const detalle = hilo.startsWith('P:')
+    ? { texto: 'Ver pedido', abrir: () => navigate('/home/entrega') }
+    : hilo.startsWith('C:')
+      ? { texto: 'Ver viaje', abrir: () => navigate('/cali') }
+      : hilo.startsWith('E:')
+        ? { texto: 'Ver paquete', abrir: () => navigate('/cali/encomienda') }
+        : null;
   return (
     <Chat
       key={hilo}
       puerto={puerto}
+      hilo={hilo}
+      {...(detalle ? { detalle } : {})}
       rapidas={hilo.startsWith('S:') ? [] : RAPIDAS}
       onVolver={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
     />

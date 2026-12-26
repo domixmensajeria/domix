@@ -149,6 +149,7 @@ export const DOCUMENTOS: DocumentoLegal[] = [
         c: [
           'Pedimos respeto entre clientes, conductores y equipo. No permitimos acoso, amenazas, discriminación ni violencia.',
           'Podemos suspender una cuenta por fraude, pedidos falsos, pagos no reconocidos sin razón o maltrato. Te decimos el motivo y puedes pedir que lo revisemos. Tu saldo de recargas sigue siendo tuyo.',
+          'Los mensajes y las llamadas entre clientes, conductores y negocios se hacen dentro de la app. Un filtro automático bloquea los mensajes con teléfonos, otros contactos o tratos por fuera, porque esos acuerdos no tienen respaldo ni devolución.',
           'En una emergencia llama primero al 123 y después avísanos.',
         ],
       },
@@ -230,7 +231,8 @@ export const DOCUMENTOS: DocumentoLegal[] = [
       {
         t: 'Con quién los compartimos',
         c: [
-          'El conductor o domiciliario ve solo lo necesario para prestar el servicio. Las demás personas no ven tu celular ni tu PIN.',
+          'El conductor o domiciliario ve solo lo necesario para prestar el servicio. Nadie ve tu celular ni tu PIN.',
+          'No grabamos las llamadas. Guardamos los mensajes del chat y los que el filtro bloquea, para atender reclamos y cuidar a las dos partes. Los puede revisar nuestro equipo.',
           'Usamos proveedores que tratan datos por encargo nuestro: pagos, mensajes, correo, mapas y alojamiento. Cada uno recibe solo lo que necesita. Algunos están fuera de Colombia y deben proteger la información con niveles adecuados.',
           'No vendemos tus datos. Los entregamos a una autoridad solo cuando la ley lo exige.',
         ],

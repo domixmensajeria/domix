@@ -887,8 +887,7 @@ async function formatSalidaMeta(env: Env, salidaId: number | null) {
   const sal = salidas[0];
   if (sal?.origen && sal?.destino) {
     routeLabel = `${sal.origen} -> ${sal.destino}`;
-    const basePoint =
-      sal.origen === 'Buenaventura' ? 'El Retén, Buenaventura' : 'Terminal de Cali';
+    const basePoint = sal.origen === 'Buenaventura' ? 'El Retén, Buenaventura' : 'Terminal de Cali';
     meetingPoint = sal.placa ? `${basePoint} · Placa ${sal.placa}` : basePoint;
   }
   if (sal?.hora_programada) {

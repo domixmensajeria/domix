@@ -1,0 +1,223 @@
+.llamada {
+  --voz: 0;
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: max(72px, calc(env(safe-area-inset-top) + 56px)) 24px
+    max(44px, calc(env(safe-area-inset-bottom) + 28px));
+  background: radial-gradient(90% 60% at 50% 0%, #22301a, transparent 70%), #0b0b0c;
+  color: #f5f5f4;
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+  animation: sube 0.42s cubic-bezier(0.2, 0, 0, 1);
+}
+.llamada[data-fase='fin'] {
+  background: #0b0b0c;
+}
+.bajar {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: 16px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  cursor: pointer;
+}
+.quien {
+  margin-top: 4vh;
+}
+.quien > i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 148px;
+  height: 148px;
+  margin: 0 auto 30px;
+  font-style: normal;
+}
+.quien i span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50px;
+  background: #b9ee5c;
+  color: #16240a;
+  font-size: 62px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  transition: border-radius 0.6s cubic-bezier(0.2, 0, 0, 1);
+}
+.llamada[data-fase='hablando'] .quien i span {
+  border-radius: 50%;
+}
+.quien u {
+  position: absolute;
+  inset: 0;
+  border-radius: 50px;
+  background: #b9ee5c;
+  opacity: 0.2;
+}
+.llamada[data-fase='llamando'] u,
+.llamada[data-fase='entrante'] u {
+  animation: onda 2s ease-out infinite;
+}
+.quien u + u {
+  animation-delay: 0.7s !important;
+}
+.llamada[data-fase='hablando'] u {
+  border-radius: 50%;
+  transform: scale(calc(1 + var(--voz) * 0.42));
+  transition: transform 0.12s linear;
+}
+.llamada[data-fase='hablando'] u + u {
+  transform: scale(calc(1 + var(--voz) * 0.8));
+  opacity: 0.1;
+}
+.llamada[data-fase='fin'] .quien i span {
+  background: #29292d;
+  color: #b4b4ba;
+}
+.llamada[data-fase='fin'] u {
+  display: none;
+}
+.quien h2 {
+  margin: 0;
+  font-size: clamp(32px, 9vw, 46px);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+.quien p {
+  margin: 10px 0 0;
+  font-size: 18px;
+  color: #c4c4c9;
+  font-variant-numeric: tabular-nums;
+}
+.segura {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  color: #a9a9af;
+}
+.segura svg {
+  color: #b9ee5c;
+}
+.mandos {
+  display: flex;
+  justify-content: center;
+  gap: 52px;
+}
+.mandos button {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  min-width: 86px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mandos i {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.12);
+  transition:
+    border-radius 0.35s cubic-bezier(0.2, 0, 0, 1),
+    background 0.2s;
+}
+.mandos button:active i,
+.mandos button[aria-pressed='true'] i {
+  border-radius: 50%;
+}
+.mandos button[aria-pressed='true'] i {
+  background: #f5f5f4;
+  color: #0b0b0c;
+}
+.mandos [data-rojo] i {
+  background: #e5484d;
+  color: #fff;
+}
+.mandos [data-verde] i {
+  background: #7cc243;
+  color: #0b0b0c;
+  animation: llama 1.1s ease-in-out infinite;
+}
+.pastilla {
+  position: fixed;
+  z-index: 2000;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100% - 28px);
+  height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 23px;
+  transform: translateX(-50%);
+  background: #7cc243;
+  color: #0b0b0c;
+  font:
+    700 15px Manrope,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+.pastilla b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pastilla span {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes sube {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@keyframes onda {
+  from {
+    transform: none;
+    opacity: 0.34;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes llama {
+  50% {
+    transform: rotate(-9deg) scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .llamada,
+  .quien u,
+  .mandos i {
+    animation: none !important;
+  }
+}

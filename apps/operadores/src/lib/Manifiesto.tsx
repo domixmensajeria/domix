@@ -1,6 +1,6 @@
-import { telIntl } from '@domix/core/format';
 import { caliEquipajesSalida } from '@domix/api';
 import { copFormatter, EQUIPAJE_CALI, textoEquipaje, type Equipaje } from '@domix/core';
+import { useLlamar } from '@domix/ui/llamada';
 import { MessageCircle, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -20,6 +20,7 @@ export function Manifiesto({
   /** Pide el PIN y marca a la persona a bordo. */
   onAbordar: () => void;
 }) {
+  const llamar = useLlamar();
   const [extra, setExtra] = useState<Extra>({});
   const codigos = salida.pasajeros.map((p) => p.codigo).join();
   useEffect(() => {
@@ -48,7 +49,6 @@ export function Manifiesto({
         const on = p.estado === 'abordado';
         const e = extra[p.codigo];
         const cosas = textoEquipaje(e?.detalle);
-        const tel = telIntl(p.telefono);
         return (
           <article
             key={p.codigo}
@@ -81,9 +81,16 @@ export function Manifiesto({
             </p>
             {e?.nota ? <blockquote>{e.nota}</blockquote> : null}
             <footer>
-              <a href={`tel:${tel}`} aria-label={`Llamar a ${p.nombre}`}>
-                <Phone size={20} aria-hidden="true" />
-              </a>
+              {llamar ? (
+                <button
+                  type="button"
+                  data-llamar
+                  onClick={() => llamar(`C:${p.codigo}`, p.nombre)}
+                  aria-label={`Llamar a ${p.nombre}`}
+                >
+                  <Phone size={20} aria-hidden="true" />
+                </button>
+              ) : null}
               <Link to={`/chat/C:${p.codigo}`} aria-label={`Escribir a ${p.nombre}`}>
                 <MessageCircle size={20} aria-hidden="true" />
               </Link>

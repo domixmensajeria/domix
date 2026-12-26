@@ -95,7 +95,14 @@
   background: var(--dx-sup2);
   color: var(--dx-tinta);
 }
-.pasajero footer button {
+.pasajero footer button[data-llamar] {
+  flex: none;
+  width: 52px;
+  padding: 0;
+  background: #7cc243;
+  color: #0b0b0c;
+}
+.pasajero footer button:not([data-llamar]) {
   flex: 1;
   background: var(--dx-boton);
   color: var(--dx-boton-texto);

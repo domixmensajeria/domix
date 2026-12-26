@@ -1,4 +1,3 @@
-import { telIntl } from '@domix/core/format';
 import { caliConductorCrearEncomienda, caliEncomiendaAvanzar } from '@domix/api';
 import { copFormatter } from '@domix/core/format';
 import {
@@ -7,8 +6,10 @@ import {
   INITIAL_ENCOMIENDA_STATE,
 } from '@domix/core/viewmodels';
 import { useDomixFeedback } from '@domix/ui';
-import { Phone } from 'lucide-react';
+import { useLlamar } from '@domix/ui/llamada';
+import { MessageCircle, Phone } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { Escena } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import { Marco } from '../lib/Marco';
@@ -25,6 +26,7 @@ const ESTADO: Record<string, string> = {
 
 export function PlacaCarga() {
   const { openModal, toast } = useDomixFeedback();
+  const llamar = useLlamar();
   const { datos, recargar } = useMisSalidas();
   const [medidas, setMedidas] = useState<EncomiendaFormState>(INITIAL_ENCOMIENDA_STATE);
   const v = buildEncomiendaViewModel(medidas, (p) => setMedidas((prev) => ({ ...prev, ...p })));
@@ -217,13 +219,23 @@ export function PlacaCarga() {
                         ? 'Salir con ella'
                         : 'Ya la recogí'}
                   </button>
-                  <a
-                    href={`tel:${telIntl(e.estado === 'en_transito' ? e.destinatario_tel : e.remitente_tel)}`}
-                    aria-label={`Llamar a ${e.estado === 'en_transito' ? e.destinatario : e.remitente}`}
+                  <Link
+                    to={`/chat/E:${e.id}`}
+                    aria-label={`Escribir a ${e.remitente}`}
                     className={`${s.redondo} ${c.llamar}`}
                   >
-                    <Phone size={21} aria-hidden="true" />
-                  </a>
+                    <MessageCircle size={21} aria-hidden="true" />
+                  </Link>
+                  {llamar ? (
+                    <button
+                      type="button"
+                      onClick={() => llamar(`E:${e.id}`, e.remitente)}
+                      aria-label={`Llamar a ${e.remitente}`}
+                      className={`${s.redondo} ${c.llamar}`}
+                    >
+                      <Phone size={21} aria-hidden="true" />
+                    </button>
+                  ) : null}
                 </div>
               </article>
             ))}

@@ -14,7 +14,9 @@ self.addEventListener('push', (event) => {
       badge: '/icon-192.png',
       tag: d.tag,
       renotify: Boolean(d.tag),
-      vibrate: [200, 80, 200],
+      // Una llamada insiste y se queda en pantalla hasta que la toquen.
+      requireInteraction: Boolean(d.llamada),
+      vibrate: d.llamada ? [600, 300, 600, 300, 600, 300, 600] : [200, 80, 200],
       data: { url: d.url || '/' },
     }),
   );

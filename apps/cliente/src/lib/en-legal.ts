@@ -89,7 +89,37 @@ Empresas|Companies
 además, licencia, documentos del vehículo, foto y cuenta para pagarles.|also licence, vehicle documents, photo and the account we pay them to.
 Tu autorización|Your authorisation
 Con quién los compartimos|Who we share it with
-El conductor o domiciliario ve solo lo necesario para prestar el servicio. Las demás personas no ven tu celular ni tu PIN.|The driver or courier sees only what is needed to provide the service. Nobody else sees your phone or your PIN.
+El conductor o domiciliario ve solo lo necesario para prestar el servicio. Nadie ve tu celular ni tu PIN.|The driver or courier sees only what is needed to provide the service. Nobody sees your phone or your PIN.
+Los mensajes y las llamadas entre clientes, conductores y negocios se hacen dentro de la app. Un filtro automático bloquea los mensajes con teléfonos, otros contactos o tratos por fuera, porque esos acuerdos no tienen respaldo ni devolución.|Messages and calls between customers, drivers and businesses happen inside the app. An automatic filter blocks messages with phone numbers, other contacts or side deals, because those agreements have no cover or refund.
+No grabamos las llamadas. Guardamos los mensajes del chat y los que el filtro bloquea, para atender reclamos y cuidar a las dos partes. Los puede revisar nuestro equipo.|We do not record calls. We keep chat messages and the ones the filter blocks, to handle complaints and protect both sides. Our team may review them.
+Llamando…|Calling…
+Te está llamando|Is calling you
+Conectando…|Connecting…
+En llamada|On a call
+Llamada terminada|Call ended
+No contestó|No answer
+No puede contestar ahora|Cannot answer right now
+Llamada perdida|Missed call
+Se perdió la conexión|Connection lost
+Por Domix, sin mostrar tu número|Through Domix, your number stays private
+Rechazar|Decline
+Contestar|Answer
+Silenciar|Mute
+Activar|Unmute
+Colgar|Hang up
+Llamar|Call
+Ver pedido|View order
+Mi tiquete|My ticket
+Este mensaje no se envió|This message was not sent
+Llamar por Domix|Call through Domix
+Cambiar el mensaje|Edit the message
+Tomar una foto|Take a photo
+No se pueden compartir ni pedir teléfonos. Usa el botón de llamar: es gratis y queda protegido.|Phone numbers cannot be shared or requested. Use the call button: it is free and protected.
+No se pueden compartir correos, enlaces ni otras redes. Sigan hablando por aquí.|Emails, links and other networks cannot be shared. Keep talking here.
+Lo que se acuerda por fuera de Domix no tiene respaldo, seguro ni devolución.|Anything agreed outside Domix has no cover, insurance or refund.
+Domix bloqueó un mensaje para protegerlos. Lo que se acuerda fuera de la app no tiene respaldo.|Domix blocked a message to protect you both. Anything agreed outside the app has no cover.
+Llamada de {}|Call, {}
+Llamada sin respuesta de {}|Missed call from {}
 Cuánto tiempo los guardamos|How long we keep it
 10 minutos.|10 minutes.
 Pedidos, tiquetes y pagos|Orders, tickets and payments

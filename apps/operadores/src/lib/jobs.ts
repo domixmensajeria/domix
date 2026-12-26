@@ -25,7 +25,6 @@ export interface Job {
   distance_km: number | null;
   eta_minutes: number | null;
   contact_name: string | null;
-  contact_phone: string | null;
   payment_method: string | null;
   courier_id: string | null;
   price_breakdown?: {
@@ -55,7 +54,7 @@ const COLUMNAS =
 
 /** Antes de aceptar no se piden los datos de contacto: solo los ve quien toma el servicio. */
 const COLUMNAS_OFERTA = COLUMNAS.replace('instrucciones_detalladas,', '').replace(
-  'contact_name,contact_phone,',
+  'contact_name,',
   '',
 );
 

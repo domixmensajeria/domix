@@ -18,6 +18,7 @@ declare namespace Cloudflare {
     GA4_API_SECRET?: string;
     GEOCODER_URL?: string;
     OSRM_URL?: string;
+    SALA_VOZ: DurableObjectNamespace;
   }
 }
 
@@ -40,4 +41,5 @@ interface Env {
   GA4_API_SECRET?: string;
   GEOCODER_URL?: string;
   OSRM_URL?: string;
+  SALA_VOZ: DurableObjectNamespace;
 }

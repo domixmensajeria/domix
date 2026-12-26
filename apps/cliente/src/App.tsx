@@ -3,6 +3,7 @@ import { useSeo } from '@domix/ui/seo';
 import { useSyncExternalStore, type ComponentType } from 'react';
 import { BrowserRouter, useLocation } from 'react-router';
 import { ClientSessionProvider } from './lib/ClientSessionProvider';
+import { Llamadas } from './lib/Llamadas';
 import { VigilarPedido } from './lib/pedidoActivo';
 import { Introduccion } from './lib/Introduccion';
 import './lib/coherencia.css';
@@ -79,7 +80,9 @@ export function App() {
         <Seo />
         <VigilarPedido />
         <Introduccion />
-        <ScreenRouter routes={escritorio ? rutasEscritorio : routes} fallbackPath="/" />
+        <Llamadas>
+          <ScreenRouter routes={escritorio ? rutasEscritorio : routes} fallbackPath="/" />
+        </Llamadas>
       </ClientSessionProvider>
     </BrowserRouter>
   );

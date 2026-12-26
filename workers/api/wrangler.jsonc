@@ -20,6 +20,8 @@
     "GOOGLE_CLIENT_ID": "162624739631-0hsfvjlcn4vfgq30duqhpjnin2q4qud1.apps.googleusercontent.com",
     "ALLOWED_ORIGINS": "https://domixmensajeria.com,https://negocios.domixmensajeria.com,https://app.domixmensajeria.com,https://panel.domixmensajeria.com,http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:3002,http://127.0.0.1:3003",
   },
+  "durable_objects": { "bindings": [{ "name": "SALA_VOZ", "class_name": "SalaVoz" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SalaVoz"] }],
   "routes": [{ "pattern": "api.domixmensajeria.com", "custom_domain": true }],
   "secrets": {
     "required": [

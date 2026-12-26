@@ -74,6 +74,7 @@ export function ChatEquipo({
     <Chat
       key={hilo}
       puerto={puerto}
+      hilo={hilo}
       rapidas={rapidas}
       notas={hilo.startsWith('S:')}
       {...(onVolver ? { onVolver } : {})}

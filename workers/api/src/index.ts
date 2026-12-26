@@ -14,6 +14,7 @@ import { notificationRoutes } from './notifications';
 import { pushAvisoRoutes, pushRoutes } from './push';
 import { avisoEquipoRoutes } from './avisoEquipo';
 import { empresaApiRoutes } from './empresaApi';
+import { llamadaRoutes, SalaVoz } from './llamada';
 import { opinionesRoutes } from './opiniones';
 import { rateLimit } from './ratelimit';
 import { telemetryRoutes } from './telemetry';
@@ -85,6 +86,7 @@ app.use('/api/geocode/*', rateLimit('reverso', 40));
 app.use('/api/ruta', rateLimit('ruta', 40));
 app.use('/api/tiles/*', rateLimit('tiles', 900));
 app.use('/api/capi/evento', rateLimit('capi', 60));
+app.use('/api/llamada/*', rateLimit('llamada', 40));
 app.use('/api/correos/*', rateLimit('correos', 60));
 app.use('/api/auth/recuperar/*', rateLimit('recuperar', 10));
 // El webhook de Wompi llega desde sus servidores: no se limita para no perder eventos.
@@ -112,6 +114,7 @@ app.route('/api', integrationRoutes);
 app.route('/api', notificationRoutes);
 app.route('/', emailSequenceRoutes);
 app.route('/api', correosRoutes);
+app.route('/api', llamadaRoutes);
 app.route('/api', telemetryRoutes);
 app.route('/api', whatsappRoutes);
 app.route('/functions/v1', edgeFunctionRoutes);
@@ -183,6 +186,8 @@ for (const path of [
     return (await rpcPublica(c.req.raw, c.executionCtx, pasar)) ?? pasar(c.req.raw);
   });
 }
+
+export { SalaVoz };
 
 export default {
   fetch: app.fetch,

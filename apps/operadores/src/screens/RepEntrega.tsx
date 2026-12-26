@@ -1,8 +1,8 @@
-import { telIntl } from '@domix/core/format';
 import { BUENAVENTURA, calcularRuta, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { copFormatter } from '@domix/core/format';
 import { MapaDomix, sonar, useDomixFeedback, useRutaViva } from '@domix/ui';
 import { MessageCircle, Navigation, Phone, Volume2 } from 'lucide-react';
+import { useLlamar } from '@domix/ui/llamada';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import s from '../lib/app.module.css';
@@ -22,6 +22,7 @@ import c from './RepEntrega.module.css';
 
 export function RepEntrega() {
   const { toast } = useDomixFeedback();
+  const llamar = useLlamar();
   const navigate = useNavigate();
   const { session } = useCourierSession();
   const pos = usePosicion(true);
@@ -66,7 +67,6 @@ export function RepEntrega() {
 
   const direccion = recogiendo ? activo.pickup_address : activo.dropoff_address;
   const kmRestantes = tramo.km ?? (pos && destino ? haversineKm(pos, destino) : null);
-  const telefono = (activo.contact_phone ?? '').replace(/\D/g, '');
   const cliente = activo.contact_name ?? 'Cliente';
 
   const leer = () => {
@@ -179,7 +179,7 @@ export function RepEntrega() {
             <div className={s.item}>
               <div>
                 <b>{cliente}</b>
-                <small>{telefono || 'Sin teléfono'}</small>
+                <small>Escríbele o llámalo por aquí</small>
               </div>
               <button
                 type="button"
@@ -189,14 +189,15 @@ export function RepEntrega() {
               >
                 <MessageCircle size={21} aria-hidden="true" />
               </button>
-              {telefono ? (
-                <a
-                  href={`tel:${telIntl(telefono)}`}
+              {llamar ? (
+                <button
+                  type="button"
+                  onClick={() => llamar(`P:${activo.tracking_code}`, cliente)}
                   aria-label={`Llamar a ${cliente}`}
                   className={s.redondo}
                 >
                   <Phone size={21} aria-hidden="true" />
-                </a>
+                </button>
               ) : null}
             </div>
             <div className={s.item}>

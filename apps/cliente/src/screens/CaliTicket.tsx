@@ -17,9 +17,10 @@ import {
   telefonoValido,
 } from '@domix/core';
 import { sonar, useDomixFeedback } from '@domix/ui';
+import { useLlamar } from '@domix/ui/llamada';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
-import { ArrowLeft, CheckCircle2, Clock3, MapPin, MessageCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock3, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { ico_viajes } from '@domix/assets';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { PaseAbordar } from '../lib/PaseAbordar';
@@ -62,6 +63,7 @@ const etapa = (t: TicketCali) => {
 
 export function CaliTicket() {
   const { openModal, toast } = useDomixFeedback();
+  const llamar = useLlamar();
   const navigate = useNavigate();
   const { phone, deviceToken, verified } = useClientSession();
   const [lista, setLista] = useState<TicketCali[]>([]);
@@ -398,10 +400,18 @@ export function CaliTicket() {
       <ActivarAvisos codigo={ticket.codigo} className={styles.avisar} />
       <VerificarCuenta volver="/cali/ticket" />
       <div className={styles.enlaces}>
-        {ticket.conductor_tel && !porPagar ? (
+        {ticket.conductor && ['confirmada', 'abordado'].includes(ticket.estado) && !porPagar ? (
           <RouterLink to={`/chat/C:${ticket.codigo}`}>
             <MessageCircle size={17} aria-hidden="true" /> Escribir al conductor
           </RouterLink>
+        ) : null}
+        {llamar &&
+        ticket.conductor &&
+        ['confirmada', 'abordado'].includes(ticket.estado) &&
+        !porPagar ? (
+          <button type="button" onClick={() => llamar(`C:${ticket.codigo}`, ticket.conductor)}>
+            <Phone size={17} aria-hidden="true" /> Llamar
+          </button>
         ) : null}
         {e < 2 && !cerrado ? (
           <button type="button" onClick={handleCancel}>

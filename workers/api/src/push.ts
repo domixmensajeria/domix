@@ -179,7 +179,7 @@ pushRoutes.post('/push/suscribir', async (c) => {
 export async function enviarPush(
   env: Env,
   referencia: string,
-  aviso: { titulo: string; cuerpo: string; url: string },
+  aviso: { titulo: string; cuerpo: string; url: string; llamada?: boolean },
 ) {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return { enviados: 0 };
   const subs = await dbSelect<Suscripcion>(
@@ -198,7 +198,8 @@ export async function enviarPush(
             Authorization: await vapid(s.endpoint, env.VAPID_PUBLIC_KEY!, env.VAPID_PRIVATE_KEY!),
             'Content-Encoding': 'aes128gcm',
             'Content-Type': 'application/octet-stream',
-            TTL: '3600',
+            // Una llamada que llega tarde ya no sirve.
+            TTL: aviso.llamada ? '40' : '3600',
             Urgency: 'high',
           },
           body: await cifrar(s.p256dh, s.auth, mensaje),
@@ -227,12 +228,14 @@ pushAvisoRoutes.post('/push-aviso', async (c) => {
     titulo?: string;
     cuerpo?: string;
     url?: string;
+    llamada?: boolean;
   } | null;
   if (!b?.referencia || !b.titulo) return c.json({ ok: false, error: 'faltan_datos' }, 400);
   const r = await enviarPush(c.env, b.referencia, {
     titulo: b.titulo,
     cuerpo: b.cuerpo ?? '',
     url: b.url ?? '/',
+    ...(b.llamada ? { llamada: true } : {}),
   });
   return c.json({ ok: true, ...r });
 });

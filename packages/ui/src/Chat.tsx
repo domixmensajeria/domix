@@ -1,16 +1,17 @@
 import {
   ArrowLeft,
+  Camera,
   Check,
   CheckCheck,
   FileText,
   LoaderCircle,
-  MessageSquareText,
   Mic,
   Paperclip,
   Pause,
   Phone,
   Play,
   SendHorizontal,
+  ShieldAlert,
   Trash2,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 import { ACEPTA, deB64, grabar, prepararArchivo, type ArchivoListo } from './archivos';
 import s from './Chat.module.css';
+import { useLlamar } from './Llamada';
 import { sonar } from './sonidos';
 
 export interface MensajeChat {
@@ -47,7 +49,7 @@ export interface PuertoChat {
     texto?: string;
     archivo?: ArchivoListo;
     nota?: boolean;
-  }) => Resp<{ ok: boolean; error?: string }>;
+  }) => Resp<{ ok: boolean; error?: string; bloqueado?: string }>;
   archivo: (id: number) => Resp<ArchivoListo | null>;
   /** Avisa cuando hay algo nuevo; devuelve cómo dejar de escuchar. */
   escuchar: (f: () => void) => () => void;
@@ -145,11 +147,13 @@ function Foto({
 }
 
 /**
- * Chat de Domix, igual en todas las apps: texto, notas de voz, fotos y documentos, con llamada y SMS
- * a un toque. No sabe de la base: recibe un puerto con lo que puede hacer.
+ * Chat de Domix, igual en todas las apps: texto, notas de voz, fotos, documentos y llamadas por la
+ * app. Nadie ve el número del otro, y lo que no se puede escribir sale en una alerta. No sabe de la base: recibe un puerto con lo que puede hacer.
  */
 export function Chat({
   puerto,
+  hilo,
+  detalle,
   onVolver,
   rapidas = [],
   acciones,
@@ -157,6 +161,10 @@ export function Chat({
   alto,
 }: {
   puerto: PuertoChat;
+  /** Con el hilo aparece el botón de llamar dentro de la app. */
+  hilo?: string;
+  /** Abre el pedido, el viaje o el caso del que se habla. */
+  detalle?: { texto: string; abrir: () => void };
   onVolver?: () => void;
   /** Respuestas de un toque. */
   rapidas?: readonly string[];
@@ -172,6 +180,8 @@ export function Chat({
   const [nota, setNota] = useState(false);
   const [mandando, setMandando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [alerta, setAlerta] = useState<{ motivo: string; texto: string } | null>(null);
+  const llamar = useLlamar();
   const [grande, setGrande] = useState<string | null>(null);
   const [voz, setVoz] = useState<Awaited<ReturnType<typeof grabar>> | null>(null);
   const [seg, setSeg] = useState(0);
@@ -227,6 +237,12 @@ export function Chat({
     setError(null);
     const { data, error: fallo } = await p.current.enviar({ ...m, ...(nota ? { nota } : {}) });
     setMandando(false);
+    if (data?.bloqueado) {
+      navigator.vibrate?.(120);
+      setAlerta({ motivo: data.bloqueado, texto: data.error ?? '' });
+      void cargar();
+      return false;
+    }
     if (fallo || !data?.ok) {
       setError(data?.error ?? 'No se envió. Revisa tu internet y toca enviar otra vez.');
       return false;
@@ -293,24 +309,27 @@ export function Chat({
           <b>{d?.con.nombre ?? 'Chat'}</b>
           <span>{d?.titulo ?? ''}</span>
         </div>
-        {tel ? (
-          <>
-            <a
-              href={`sms:${telIntl(tel)}${texto.trim() ? `?&body=${encodeURIComponent(texto.trim())}` : ''}`}
-              aria-label={`Enviar SMS a ${d?.con.nombre ?? ''}`}
-              className={s.redondo}
-            >
-              <MessageSquareText size={19} />
-            </a>
-            <a
-              href={`tel:${telIntl(tel)}`}
-              aria-label={`Llamar a ${d?.con.nombre ?? ''}`}
-              className={s.redondo}
-              data-verde
-            >
-              <Phone size={19} />
-            </a>
-          </>
+        {detalle ? (
+          <button type="button" className={s.ver} onClick={detalle.abrir}>
+            {detalle.texto}
+          </button>
+        ) : null}
+        {/* El número solo lo ve el equipo de Domix. */}
+        {tel && d?.rol === 'equipo' ? (
+          <a href={`tel:${telIntl(tel)}`} className={s.ver}>
+            {tel}
+          </a>
+        ) : null}
+        {hilo && llamar && d?.abierto ? (
+          <button
+            type="button"
+            aria-label={`Llamar a ${d.con.nombre ?? 'Domix'}`}
+            className={s.redondo}
+            data-verde
+            onClick={() => llamar(hilo, d.con.nombre)}
+          >
+            <Phone size={19} />
+          </button>
         ) : null}
         {acciones}
       </header>
@@ -463,6 +482,20 @@ export function Chat({
                   }}
                 />
               </label>
+              {texto.trim() ? null : (
+                <label className={s.redondo} aria-label="Tomar una foto">
+                  <Camera size={20} aria-hidden="true" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(e) => {
+                      void adjuntar(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              )}
               <textarea
                 rows={1}
                 value={texto}
@@ -506,6 +539,32 @@ export function Chat({
             </form>
           )}
         </footer>
+      ) : null}
+      {alerta ? (
+        <div className={s.velo} role="alertdialog" aria-modal="true" aria-labelledby="bloqueo">
+          <div className={s.alerta}>
+            <i aria-hidden="true">
+              <ShieldAlert size={30} />
+            </i>
+            <h2 id="bloqueo">Este mensaje no se envió</h2>
+            <p>{alerta.texto}</p>
+            {alerta.motivo !== 'trato' && hilo && llamar && d ? (
+              <button
+                type="button"
+                data-principal
+                onClick={() => {
+                  setAlerta(null);
+                  llamar(hilo, d.con.nombre);
+                }}
+              >
+                <Phone size={18} aria-hidden="true" /> Llamar por Domix
+              </button>
+            ) : null}
+            <button type="button" autoFocus onClick={() => setAlerta(null)}>
+              Cambiar el mensaje
+            </button>
+          </div>
+        </div>
       ) : null}
       {grande ? (
         <button

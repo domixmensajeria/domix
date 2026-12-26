@@ -15,6 +15,7 @@
     "./direccion-mapa": "./src/DireccionMapa.tsx",
     "./medios": "./src/MediosPago.tsx",
     "./chat": "./src/Chat.tsx",
+    "./llamada": "./src/Llamada.tsx",
     "./soporte": "./src/Soporte.tsx"
   },
   "scripts": {

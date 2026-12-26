@@ -2,6 +2,7 @@ import { ScreenRouter, type AppScreenRoute } from '@domix/ui';
 import { useSeo } from '@domix/ui/seo';
 import { BrowserRouter, useLocation } from 'react-router';
 import { CourierSessionProvider, PlacaBlancaGate } from './lib/CourierSessionProvider';
+import { Llamadas } from './lib/Llamadas';
 import { PAGINAS, SITIO } from './paginas';
 import { RepEntrega, screenRoutes } from './screen-routes';
 
@@ -21,7 +22,9 @@ export function App() {
       <Seo />
       <CourierSessionProvider>
         <PlacaBlancaGate>
-          <ScreenRouter routes={routes} fallbackPath="/" />
+          <Llamadas>
+            <ScreenRouter routes={routes} fallbackPath="/" />
+          </Llamadas>
         </PlacaBlancaGate>
       </CourierSessionProvider>
     </BrowserRouter>

@@ -21,10 +21,21 @@ export function Chat() {
     }),
     [hilo],
   );
+  const ref = hilo.slice(2);
+  const detalle = hilo.startsWith('P:')
+    ? { texto: 'Ver pedido', abrir: () => navigate(`/seguimiento/${encodeURIComponent(ref)}`) }
+    : hilo.startsWith('C:')
+      ? {
+          texto: 'Mi tiquete',
+          abrir: () => navigate(`/cali/ticket?codigo=${encodeURIComponent(ref)}`),
+        }
+      : null;
   return (
     <ChatDomix
       key={hilo}
       puerto={puerto}
+      hilo={hilo}
+      {...(detalle ? { detalle } : {})}
       rapidas={hilo.startsWith('S:') ? [] : RAPIDAS}
       onVolver={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
     />

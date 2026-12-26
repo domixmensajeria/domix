@@ -9,6 +9,7 @@ import {
 import { iniciarPagoServicioWompi, wompiReconciliarTransaccion } from '@domix/api/functions';
 import { copFormatter } from '@domix/core';
 import { MapaDomix, useDomixFeedback, useRutaViva } from '@domix/ui';
+import { useLlamar } from '@domix/ui/llamada';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 import {
@@ -42,7 +43,6 @@ interface Pedido {
   dropoff_lat: number | null;
   dropoff_lon: number | null;
   courier_name: string | null;
-  courier_phone: string | null;
   vehicle_plate: string | null;
   vehicle_type: string | null;
   courier_lat: number | null;
@@ -92,7 +92,8 @@ const punto = (lat?: number | null, lon?: number | null) =>
   lat != null && lon != null ? { lat, lon } : null;
 
 export function Seguimiento() {
-  const { openModal, toast } = useDomixFeedback();
+  const { toast } = useDomixFeedback();
+  const llamar = useLlamar();
   const { code = '' } = useParams();
   const navigate = useNavigate();
   const [pedido, setPedido] = useState<Pedido | null>(null);
@@ -194,24 +195,6 @@ export function Seguimiento() {
       await navigator.clipboard.writeText(window.location.href).catch(() => undefined);
       toast('Enlace de seguimiento copiado.', 'success');
     }
-  };
-
-  const handleCallDriver = () => {
-    if (!pedido?.courier_phone) return;
-    const tel = pedido.courier_phone.replace(/\D/g, '');
-    openModal({
-      badge: 'Domiciliario asignado',
-      title: `Llamar a ${pedido.courier_name ?? 'tu domiciliario'}`,
-      subtitle: [pedido.vehicle_type, pedido.vehicle_plate].filter(Boolean).join(' · '),
-      summaryRows: [
-        { label: 'Domiciliario', value: pedido.courier_name ?? '—' },
-        { label: 'Teléfono', value: pedido.courier_phone },
-      ],
-      confirmLabel: 'Marcar por teléfono',
-      onConfirm: () => {
-        window.location.href = `tel:+57${tel.slice(-10)}`;
-      },
-    });
   };
 
   const t = pedido
@@ -359,10 +342,10 @@ export function Seguimiento() {
                     <MessageCircle size={20} aria-hidden="true" />
                   </RouterLink>
                 ) : null}
-                {enCurso && pedido.courier_phone ? (
+                {enCurso && llamar ? (
                   <button
                     type="button"
-                    onClick={handleCallDriver}
+                    onClick={() => llamar(`P:${code}`, pedido.courier_name)}
                     aria-label={`Llamar a ${pedido.courier_name}`}
                   >
                     <Phone size={19} aria-hidden="true" />
