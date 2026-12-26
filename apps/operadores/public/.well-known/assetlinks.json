@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.domixmensajeria.conductores",
+      "sha256_cert_fingerprints": [
+        "77:0C:A7:C1:E8:B0:1A:37:F3:CE:00:A7:BE:21:29:55:D0:7F:24:D6:F9:74:F2:0D:49:34:21:1C:64:3B:BD:81"
+      ]
+    }
+  }
+]

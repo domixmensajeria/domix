@@ -990,8 +990,12 @@ export async function hidratarPanel(): Promise<void> {
   }));
 }
 
+/** Sin pagar o sin confirmar todavía no es una venta ni hay que atenderlo. */
+export const estaFirme = (o: PanelOrder) =>
+  o.status !== 'Por pagar' && o.status !== 'Por verificar';
+
 export function getPanelBadges(s: PanelState) {
-  const liveOrders = s.orders.filter((o) => o.status !== 'Entregado').length;
+  const liveOrders = s.orders.filter((o) => estaFirme(o) && o.status !== 'Entregado').length;
   const unassignedOrders = s.orders.filter((o) => o.status === 'Sin repartidor').length;
   const unreadInbox = s.threads.filter((t) => t.unread).length;
   const pendingApplicants = s.applicants.filter((a) => a.status === 'pendiente').length;

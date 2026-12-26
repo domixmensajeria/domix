@@ -12,7 +12,7 @@ import {
   img_c43c287c,
 } from '@domix/assets';
 import { openNewOrderModal } from '../lib/panelModals';
-import { getPanelBadges, usePanelStore, type PanelOrder } from '../lib/panelStore';
+import { estaFirme, getPanelBadges, usePanelStore, type PanelOrder } from '../lib/panelStore';
 import { usePanelAuth } from '../lib/PanelAuthProvider';
 
 import styles from './AdminInicio.module.css';
@@ -33,7 +33,9 @@ export function AdminInicio() {
 
   // Todas las cifras salen de los pedidos y salidas reales que ya cargó el panel.
   const hoy = new Date().toDateString();
-  const deHoy = store.orders.filter((o) => new Date(o.createdAt).toDateString() === hoy);
+  const deHoy = store.orders.filter(
+    (o) => estaFirme(o) && new Date(o.createdAt).toDateString() === hoy,
+  );
   const lineas = LINEAS.map(([servicio, etiqueta]) => {
     const filas = deHoy.filter((o) => o.service === servicio);
     const ingreso = filas.reduce((acc, o) => acc + o.totalCop, 0);

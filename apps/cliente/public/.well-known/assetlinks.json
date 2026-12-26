@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.domixmensajeria.app",
+      "sha256_cert_fingerprints": [
+        "AC:2B:BA:F2:5B:8D:0B:BA:4C:5B:5C:4A:F8:F8:9D:7A:6A:01:23:DF:F5:58:9E:EC:6A:B8:D5:2F:A7:A1:E2:DD"
+      ]
+    }
+  }
+]

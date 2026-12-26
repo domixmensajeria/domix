@@ -38,3 +38,11 @@
 
 /correo/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/instalar/*
+  Content-Type: application/vnd.android.package-archive
+  Cache-Control: public, max-age=3600
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
