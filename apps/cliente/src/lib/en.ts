@@ -59,6 +59,24 @@ Valor aproximado de la compra|Rough purchase amount
 Vamos a|We go to
 Y te lo llevamos a|And bring it to
 Cuéntanos qué necesitas: el repartidor lo verá en su app.|Tell us what you need: the courier will see it.
+Pase de abordar|Boarding pass
+Tu pase|Your pass
+Llega a las|Be there by
+Punto de encuentro|Meeting point
+Buscando conductor|Finding a driver
+Ya hay carro, falta tu abono|Car found, deposit due
+Vencido|Expired
+Valor del puesto|Seat price
+Tu puesto está pedido|Your seat is requested
+Te escribimos por WhatsApp apenas un conductor tome el turno. Hoy no pagas nada.|We will text you on WhatsApp as soon as a driver takes this trip. You pay nothing today.
+Ya hay carro para tu viaje|There is a car for your trip
+Paga el abono y tu pase queda confirmado.|Pay the deposit to confirm your pass.
+Ese puesto se ocupó. Elige otro en el mismo carro.|That seat was taken. Pick another in the same car.
+Ese turno ya pasó|That trip has passed
+Este pase se canceló|This pass was cancelled
+Elige otra salida cuando quieras.|Pick another trip any time.
+Cancelar solicitud|Cancel request
+Elegir otro puesto|Pick another seat
 Cuenta|Account
 Pedir|Order
 Principal|Main
@@ -137,7 +155,7 @@ Sale|Departs
 Puesto|Seat
 Pasajero|Passenger
 Conductor|Driver
-Por asignar|To be assigned
+Por asignar|Pending
 Placa|Plate
 Código QR {}|QR code {}
 Tu PIN para subir|Your boarding PIN

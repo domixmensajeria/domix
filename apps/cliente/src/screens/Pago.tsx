@@ -7,6 +7,7 @@ import { useClientSession } from '../lib/ClientSessionProvider';
 import { useConfirmarPedido } from '../lib/useConfirmarPedido';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { Ajustes } from '../lib/Ajustes';
+import { NotaUsd, Usd } from '../lib/dolares';
 import { MetodosPago } from '../lib/MetodosPago';
 import { useMetodosPago } from '../lib/useMetodosPago';
 import { FOTO_SERVICIO, NOMBRE_SERVICIO, renglones } from '../lib/resumenPedido';
@@ -71,7 +72,9 @@ export function Pago() {
             </span>
           )}
           <p>{draft.necesita}</p>
-          <strong>{total}</strong>
+          <strong>
+            {total} {cot.listo ? <Usd cop={cot.total} /> : null}
+          </strong>
         </div>
         <Link to="/pedir/paquete" aria-label="Editar el paquete">
           <Pencil size={18} aria-hidden="true" />
@@ -95,6 +98,7 @@ export function Pago() {
 
       <h2>Cómo pagas</h2>
       <MetodosPago metodos={metodos} valor={valor} onElegir={elegir} />
+      <NotaUsd />
       <Link to="/cuenta" className={styles.recargar}>
         Recargar mi saldo
       </Link>

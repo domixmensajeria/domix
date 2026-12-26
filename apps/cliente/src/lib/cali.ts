@@ -50,6 +50,13 @@ export interface TicketCali {
   /** El conductor lo pide al subir; solo llega cuando el puesto está pago. */
   pin?: string | null;
   conductor_tel?: string | null;
+  telefono?: string;
+  /** Carro ya asignado; en una solicitud llega cuando un conductor toma el turno. */
+  salida_id?: number | null;
+  /** En una solicitud: el puesto pedido sigue libre en ese carro. */
+  puesto_libre?: boolean;
+  /** Código con el que se pidió antes de comprar. */
+  solicitud?: string;
 }
 
 const KEY_TICKET = 'domix_cali_ticket';
@@ -72,6 +79,7 @@ export function ticketVigente(t: TicketCali | null = leerTicketCali()): boolean 
   return Boolean(
     t &&
     t.estado !== 'cancelada' &&
+    t.estado !== 'vencida' &&
     t.estado_salida !== 'completada' &&
     new Date(t.hora).getTime() + 6 * 3600000 > Date.now(),
   );

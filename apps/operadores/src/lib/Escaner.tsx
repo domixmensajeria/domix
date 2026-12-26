@@ -1,14 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
+import s from './Escaner.module.css';
 
 interface Detector {
   detect(v: HTMLVideoElement): Promise<{ rawValue: string }[]>;
 }
 type CtorDetector = new (o: { formats: string[] }) => Detector;
 
-export const puedeEscanear = () =>
-  'BarcodeDetector' in window && Boolean(navigator.mediaDevices?.getUserMedia);
+export const puedeEscanear = () => Boolean(navigator.mediaDevices?.getUserMedia);
 
-/** Lee el QR o las barras del pase con la cámara trasera. */
+/** El lector del celular si lo trae (Android); si no, uno propio que funciona en iPhone y computador. */
+async function crearLector(): Promise<(v: HTMLVideoElement) => Promise<string | null>> {
+  const Ctor = (window as unknown as { BarcodeDetector?: CtorDetector }).BarcodeDetector;
+  if (Ctor)
+    try {
+      const d = new Ctor({ formats: ['qr_code', 'code_128'] });
+      return async (v) => (await d.detect(v))[0]?.rawValue ?? null;
+    } catch {
+      /* el navegador lo anuncia pero no lo tiene */
+    }
+  const { default: jsQR } = await import('jsqr');
+  const lienzo = document.createElement('canvas');
+  const x = lienzo.getContext('2d', { willReadFrequently: true })!;
+  return (v) => {
+    const f = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight, 1));
+    lienzo.width = Math.round(v.videoWidth * f);
+    lienzo.height = Math.round(v.videoHeight * f);
+    if (!lienzo.width) return Promise.resolve(null);
+    x.drawImage(v, 0, 0, lienzo.width, lienzo.height);
+    const img = x.getImageData(0, 0, lienzo.width, lienzo.height);
+    return Promise.resolve(jsQR(img.data, img.width, img.height)?.data || null);
+  };
+}
+
+/** Lee el QR del pase con la cámara trasera, o recibe el código escrito. */
 export function Escaner({
   onCodigo,
   cerrar,
@@ -17,74 +41,78 @@ export function Escaner({
   cerrar: () => void;
 }) {
   const video = useRef<HTMLVideoElement | null>(null);
-  const [fallo, setFallo] = useState(false);
+  const [fallo, setFallo] = useState(!puedeEscanear());
+  const [escrito, setEscrito] = useState('');
   const alLeer = useRef(onCodigo);
   useEffect(() => {
     alLeer.current = onCodigo;
   });
 
   useEffect(() => {
+    if (!puedeEscanear()) return;
     let vivo = true;
     let flujo: MediaStream | null = null;
     let reloj = 0;
-    const Ctor = (window as unknown as { BarcodeDetector: CtorDetector }).BarcodeDetector;
-    const detector = new Ctor({ formats: ['qr_code', 'code_128'] });
     void navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: 'environment' } })
-      .then(async (s) => {
-        flujo = s;
-        if (!vivo || !video.current) return void s.getTracks().forEach((t) => t.stop());
-        video.current.srcObject = s;
+      .getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } })
+      .then(async (m) => {
+        flujo = m;
+        const leer = await crearLector();
+        if (!vivo || !video.current) return void m.getTracks().forEach((t) => t.stop());
+        video.current.srcObject = m;
         await video.current.play();
-        reloj = window.setInterval(() => {
-          if (!video.current) return;
-          void detector
-            .detect(video.current)
-            .then((r) => {
-              const codigo = r[0]?.rawValue.trim().toUpperCase();
-              if (codigo && vivo) {
-                vivo = false;
-                alLeer.current(codigo);
-              }
-            })
-            .catch(() => undefined);
-        }, 350);
+        const mirar = async () => {
+          if (!vivo || !video.current) return;
+          const r = await leer(video.current).catch(() => null);
+          if (r && vivo) {
+            vivo = false;
+            navigator.vibrate?.(60);
+            alLeer.current(r.trim().toUpperCase());
+          } else reloj = window.setTimeout(() => void mirar(), 180);
+        };
+        void mirar();
       })
       .catch(() => setFallo(true));
     return () => {
       vivo = false;
-      window.clearInterval(reloj);
+      window.clearTimeout(reloj);
       flujo?.getTracks().forEach((t) => t.stop());
     };
   }, []);
 
   return (
-    <div
-      role="dialog"
-      aria-label="Escanear pase"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 100,
-        background: '#000',
-        color: '#fff',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <video ref={video} playsInline muted style={{ flex: 1, minHeight: 0, objectFit: 'cover' }} />
-      <p style={{ textAlign: 'center', margin: 14 }}>
-        {fallo
-          ? 'No pudimos abrir la cámara. Revisa el permiso.'
-          : 'Apunta al QR o a las barras del pase'}
-      </p>
-      <button
-        type="button"
-        onClick={cerrar}
-        style={{ margin: 16, height: 52, border: 0, borderRadius: 26, fontWeight: 700 }}
+    <div role="dialog" aria-modal="true" aria-label="Escanear pase" className={s.capa}>
+      {fallo ? null : <video ref={video} playsInline muted />}
+      {fallo ? null : <i className={s.mira} aria-hidden="true" />}
+      <form
+        className={s.pie}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (escrito.trim()) onCodigo(escrito.trim().toUpperCase());
+        }}
       >
-        Cerrar
-      </button>
+        <p>
+          {fallo
+            ? 'No pudimos abrir la cámara. Escribe el código del pase.'
+            : 'Apunta al QR del pase o escribe el código'}
+        </p>
+        <div>
+          <input
+            value={escrito}
+            onChange={(e) => setEscrito(e.target.value.toUpperCase())}
+            placeholder="DX-A1B2C"
+            aria-label="Código del pase"
+            autoCapitalize="characters"
+            autoComplete="off"
+          />
+          <button type="submit" disabled={!escrito.trim()}>
+            Revisar
+          </button>
+        </div>
+        <button type="button" onClick={cerrar} className={s.cerrar}>
+          Cerrar
+        </button>
+      </form>
     </div>
   );
 }

@@ -212,3 +212,18 @@ textarea:focus-visible {
 [data-cambiando] *::after {
   transition: none !important;
 }
+
+/* Valor aproximado en dólares, solo en inglés */
+.usd {
+  font-size: 0.68em;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.66;
+  white-space: nowrap;
+}
+.usd-nota {
+  margin: 10px 2px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--dx-suave);
+}

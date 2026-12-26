@@ -1,12 +1,22 @@
 import { ActivarAvisos } from '../lib/pedidoActivo';
 import {
   caliCancelar,
+  caliCancelarSolicitud,
+  caliGuardarEquipaje,
   caliMisTickets,
+  caliReservar,
   caliTicket,
   iniciarPagoCaliWompi,
   wompiReconciliarTransaccion,
 } from '@domix/api';
-import { copFormatter, liquidacionPuestoCali, normTel, telefonoValido, telIntl } from '@domix/core';
+import {
+  copFormatter,
+  liquidacionPuestoCali,
+  normTel,
+  tallaEquipaje,
+  telefonoValido,
+  telIntl,
+} from '@domix/core';
 import { sonar, useDomixFeedback } from '@domix/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
@@ -75,7 +85,11 @@ export function CaliTicket() {
   useEffect(() => {
     const alCambiar = (ev: Event) => {
       const r = (ev as CustomEvent<Partial<TicketCali>>).detail;
-      setTicket((t) => (t && t.codigo === r.codigo ? ({ ...t, ...r } as TicketCali) : t));
+      setTicket((t) =>
+        t && (t.codigo === r.codigo || t.codigo === r.solicitud)
+          ? ({ ...t, ...r } as TicketCali)
+          : t,
+      );
     };
     window.addEventListener('domix-ticket', alCambiar);
     return () => window.removeEventListener('domix-ticket', alCambiar);
@@ -101,7 +115,8 @@ export function CaliTicket() {
       const { data } = await caliTicket(t.codigo, celular);
       const r = data as (Partial<TicketCali> & { ok?: boolean }) | null;
       if (vivo && r?.codigo) {
-        const nuevo = { ...(t.codigo === r.codigo ? t : {}), ...r } as TicketCali;
+        const mismo = t.codigo === r.codigo || t.codigo === r.solicitud;
+        const nuevo = { ...(mismo ? t : {}), ...r } as TicketCali;
         guardarTicketCali(nuevo);
         setTicket(nuevo);
       }
@@ -136,6 +151,42 @@ export function CaliTicket() {
       vivo = false;
     };
   }, [celular, viaje, pedido]);
+
+  /** Pasa la solicitud a reserva en el carro que tomó el turno y abre el pago. */
+  const confirmarSolicitud = async () => {
+    if (!ticket?.salida_id || abriendo) return;
+    setAbriendo(true);
+    const { data, error } = await caliReservar({
+      salida_id: ticket.salida_id,
+      nombre: ticket.pasajero,
+      telefono: celular,
+      email: localStorage.getItem('domix_cliente_correo') ?? '',
+      puesto: ticket.puesto,
+      equipaje: tallaEquipaje(ticket.equipaje_detalle ?? {}),
+      metodo_pago: 'wompi',
+      precio_visto: String(ticket.precio),
+      device_token: deviceToken,
+    });
+    const r = data as (Partial<TicketCali> & { error?: string }) | null;
+    if (error || !r?.codigo) {
+      setAbriendo(false);
+      toast(r?.error ?? error?.message ?? 'No pudimos apartar el puesto.', 'warn');
+      return;
+    }
+    await caliGuardarEquipaje({
+      p_codigo: r.codigo,
+      p_telefono: celular,
+      p_detalle: ticket.equipaje_detalle ?? {},
+      p_nota: ticket.nota ?? '',
+    });
+    const nuevo = { ...ticket, ...r, solicitud: ticket.codigo } as TicketCali;
+    guardarTicketCali(nuevo);
+    setTicket(nuevo);
+    const cobro = await iniciarPagoCaliWompi(r.codigo, celular);
+    if (cobro.data?.url) return void window.location.assign(cobro.data.url);
+    setAbriendo(false);
+    toast('Tu puesto quedó apartado 30 minutos. Toca «Pagar abono».', 'warn');
+  };
 
   const pagarAbono = async () => {
     if (!ticket || abriendo) return;
@@ -176,7 +227,9 @@ export function CaliTicket() {
       danger: true,
       confirmLabel: 'Sí, cancelar reserva',
       onConfirm: async () => {
-        const { data, error } = await caliCancelar(ticket.codigo, celular || normTel(tel));
+        const { data, error } = await (ticket.codigo.startsWith('AV-')
+          ? caliCancelarSolicitud(ticket.codigo, celular || normTel(tel))
+          : caliCancelar(ticket.codigo, celular || normTel(tel)));
         const r = data as { ok?: boolean; error?: string } | null;
         if (error || r?.ok === false) {
           throw new Error(r?.error ?? error?.message ?? 'No se pudo cancelar la reserva.');
@@ -194,7 +247,7 @@ export function CaliTicket() {
       <RouterLink to="/cali" aria-label="Volver">
         <ArrowLeft size={19} aria-hidden="true" />
       </RouterLink>
-      <h1>{ticket ? 'Tu tiquete' : 'Mis tiquetes'}</h1>
+      <h1>{ticket ? 'Tu pase' : 'Mis tiquetes'}</h1>
       <Ajustes movil />
     </header>
   );
@@ -237,7 +290,7 @@ export function CaliTicket() {
           <input
             value={codigo}
             onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-            placeholder="DX-A1B2C"
+            placeholder="DX-A1B2C o AV-…"
             aria-label="Código del tiquete"
             required
           />
@@ -263,6 +316,9 @@ export function CaliTicket() {
     Number(ticket.abono_pagado ?? 0) === 0;
   const abono = liquidacionPuestoCali(ticket.precio).abono30;
   const lugar = `${ticket.punto_encuentro ?? ''} ${ticket.origen}`.trim();
+  const solicitud = ticket.estado === 'solicitada';
+  const hayCarro = solicitud && Boolean(ticket.salida_id);
+  const cerrado = ticket.estado === 'vencida' || ticket.estado === 'cancelada';
   const porPagar = faltaAbono && pago !== 'revisando' && pago !== 'demora';
   const e = etapa(ticket);
   const abrirMapa = () =>
@@ -294,8 +350,34 @@ export function CaliTicket() {
             <p>Guardamos el puesto {ticket.puesto} durante 30 minutos.</p>
           </div>
         </div>
+      ) : solicitud ? (
+        <div className={styles.pago} data-tono={hayCarro ? 'listo' : undefined} role="status">
+          {hayCarro ? (
+            <CheckCircle2 size={22} aria-hidden="true" />
+          ) : (
+            <Clock3 size={22} aria-hidden="true" />
+          )}
+          <div>
+            <b>{hayCarro ? 'Ya hay carro para tu viaje' : 'Tu puesto está pedido'}</b>
+            <p>
+              {!hayCarro
+                ? 'Te escribimos por WhatsApp apenas un conductor tome el turno. Hoy no pagas nada.'
+                : ticket.puesto_libre
+                  ? 'Paga el abono y tu pase queda confirmado.'
+                  : 'Ese puesto se ocupó. Elige otro en el mismo carro.'}
+            </p>
+          </div>
+        </div>
+      ) : cerrado ? (
+        <div className={styles.pago} data-tono="rechazado" role="status">
+          <Clock3 size={22} aria-hidden="true" />
+          <div>
+            <b>{ticket.estado === 'vencida' ? 'Ese turno ya pasó' : 'Este pase se canceló'}</b>
+            <p>Elige otra salida cuando quieras.</p>
+          </div>
+        </div>
       ) : null}
-      {ticket.estado !== 'cancelada' && !porPagar ? (
+      {!solicitud && !cerrado && !porPagar ? (
         <ol className={styles.viaje} aria-label={`Estado de tu viaje: ${ETAPAS[e]}`}>
           {ETAPAS.map((t, i) => (
             <li key={t} data-hecho={i < e || undefined} data-ahora={i === e || undefined}>
@@ -304,8 +386,10 @@ export function CaliTicket() {
           ))}
         </ol>
       ) : null}
-      <PaseAbordar ticket={ticket} />
-      {e < 2 && !porPagar ? (
+      <div className={styles.pase}>
+        <PaseAbordar ticket={ticket} />
+      </div>
+      {e < 2 && !porPagar && !solicitud && !cerrado ? (
         <p className={styles.sigue}>
           Llega 15 minutos antes. Al subir, dicta tu PIN y paga el saldo al conductor.
         </p>
@@ -322,9 +406,9 @@ export function CaliTicket() {
             <MessageCircle size={17} aria-hidden="true" /> Escribir al conductor
           </a>
         ) : null}
-        {e < 2 ? (
+        {e < 2 && !cerrado ? (
           <button type="button" onClick={handleCancel}>
-            Cancelar reserva
+            {solicitud ? 'Cancelar solicitud' : 'Cancelar reserva'}
           </button>
         ) : null}
       </div>
@@ -336,6 +420,27 @@ export function CaliTicket() {
             disabled: abriendo,
           }}
           resumen={{ titulo: copFormatter(abono), texto: 'Abono del 30%' }}
+        />
+      ) : hayCarro && ticket.puesto_libre ? (
+        <BarraFlotante
+          accion={{
+            texto: abriendo ? 'Abriendo…' : 'Pagar abono',
+            onClick: () => void confirmarSolicitud(),
+            disabled: abriendo,
+          }}
+          resumen={{ titulo: copFormatter(abono), texto: 'Abono del 30%' }}
+        />
+      ) : cerrado || solicitud ? (
+        <BarraFlotante
+          accion={{
+            texto: hayCarro ? 'Elegir otro puesto' : 'Ver salidas',
+            onClick: () =>
+              navigate(
+                hayCarro
+                  ? `/cali?de=${ticket.origen}&salida=${ticket.salida_id}`
+                  : `/cali?de=${ticket.origen}`,
+              ),
+          }}
         />
       ) : (
         <BarraFlotante accion={{ texto: 'Cómo llegar', onClick: abrirMapa, Icono: MapPin }} />

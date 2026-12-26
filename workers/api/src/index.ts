@@ -1,3 +1,4 @@
+import { trmRoutes } from './trm';
 import { rpcPublica } from './borde';
 import { caliRoutes } from './caliAvisos';
 import { Hono } from 'hono';
@@ -153,6 +154,7 @@ app.use('/api/mandado/*', rateLimit('mandado', 60));
 app.use('/functions/v1/*', rateLimit('functions', 60));
 
 app.route('/api', geoRoutes);
+app.route('/api', trmRoutes);
 app.route('/api', caliRoutes);
 app.route('/api', integrationRoutes);
 app.route('/api', notificationRoutes);

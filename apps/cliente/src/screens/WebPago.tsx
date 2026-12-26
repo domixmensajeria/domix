@@ -8,6 +8,7 @@ import { img_d1b9d809 } from '@domix/assets';
 import { useClientSession } from '../lib/ClientSessionProvider';
 import { usePedidoLogic } from '../lib/pedidoDraft';
 import { MAXIMO, PREGUNTA } from '../lib/necesita';
+import { NotaUsd, Usd } from '../lib/dolares';
 import { MetodosPago } from '../lib/MetodosPago';
 import { useMetodosPago } from '../lib/useMetodosPago';
 import { FOTO_SERVICIO, NOMBRE_SERVICIO, renglones } from '../lib/resumenPedido';
@@ -69,7 +70,10 @@ export function WebPago() {
                   .map((x) => x.trim())
                   .find(Boolean) ?? 'tu destino'}
               </div>
-              <div className={styles.s8}>{total}</div>
+              <div className={styles.s8}>
+                {total} <Usd cop={cot.total} />
+              </div>
+              <NotaUsd />
             </div>
             <div className={styles.s9}>
               <span className={styles.s10}>

@@ -182,7 +182,31 @@ export const caliCancelar = (p_codigo: string, p_telefono: string) =>
 
 /** Lista de espera: se avisa al publicarse una salida de ese día. */
 export const caliAvisarme = (p: Record<string, unknown>) =>
-  callRpc<{ ok?: boolean; codigo?: string; error?: string }>('cali_avisarme', { p });
+  callRpc<{ ok?: boolean; codigo?: string; error?: string; ticket?: unknown }>('cali_avisarme', {
+    p,
+  });
+
+export const caliCancelarSolicitud = (p_codigo: string, p_telefono: string) =>
+  callRpc('cali_cancelar_solicitud', { p_codigo, p_telefono });
+
+export interface PaseVerificado {
+  ok: boolean;
+  estado: 'listo' | 'a_bordo' | 'sin_pagar' | 'otro_viaje' | 'cancelado' | 'no_existe';
+  codigo?: string;
+  pasajero?: string;
+  puesto?: number | null;
+  saldo?: number | null;
+  abono?: number | null;
+  celular?: string | null;
+  origen?: string | null;
+  hora?: string | null;
+  placa?: string | null;
+  equipaje_detalle?: unknown;
+  nota?: string | null;
+}
+/** El conductor escanea un pase y ve de quién es y si puede subir. */
+export const caliVerificarPase = (p_salida: number, p_codigo: string) =>
+  callRpc<PaseVerificado>('cali_verificar_pase', { p_salida, p_codigo });
 
 /** Cuántas personas esperan viaje por día y origen (conductores y equipo). */
 export const caliDemanda = () => callRpc('cali_demanda');

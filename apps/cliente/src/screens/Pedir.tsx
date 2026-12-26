@@ -33,6 +33,7 @@ import { ico_envios, ico_mandados, ico_mensajeria, ico_domicilios } from '@domix
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { cotizarDraft, paradasListas, PRECIO_PARADA, usePedidoDraft } from '../lib/pedidoDraft';
 import { Ajustes } from '../lib/Ajustes';
+import { Usd } from '../lib/dolares';
 import styles from './Pedir.module.css';
 
 /** Recogida, entrega o el número de la parada. */
@@ -518,7 +519,9 @@ export function Pedir() {
                       <b>{s.nombre}</b>
                       <small>{listo ? `${q.etaMin} min` : 'Calculando…'}</small>
                     </span>
-                    <strong>{listo ? copFormatter(q.total) : ''}</strong>
+                    <strong>
+                      {listo ? copFormatter(q.total) : ''} {listo ? <Usd cop={q.total} /> : null}
+                    </strong>
                   </button>
                 );
               })}

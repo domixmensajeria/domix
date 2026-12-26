@@ -35,6 +35,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Ajustes } from '../lib/Ajustes';
 import { BarraFlotante } from '../lib/BarraFlotante';
+import { NotaUsd, Usd } from '../lib/dolares';
 import { Franjas, SubePrecio } from '../lib/Franjas';
 import {
   etiquetaDia,
@@ -215,6 +216,8 @@ export function CaliViaje() {
       personas: 1,
       nombre: nombre.trim(),
       telefono: normTel(telefono),
+      equipaje_detalle: equipaje,
+      nota: nota.trim(),
     });
     setEnviando(false);
     if (!data?.ok || !data.codigo) {
@@ -225,7 +228,11 @@ export function CaliViaje() {
     sonar('listo');
     localStorage.setItem(BORRADOR, JSON.stringify(equipaje));
     const codigo = data.codigo;
-    setAviso(codigo);
+    const pase = data.ticket as TicketCali | undefined;
+    if (pase?.codigo && pase.puesto) {
+      guardarTicketCali(pase);
+      void navigate('/cali/ticket');
+    } else setAviso(codigo);
     window.scrollTo({ top: 0 });
     if ('Notification' in window)
       void Notification.requestPermission().then((p) =>
@@ -428,7 +435,9 @@ export function CaliViaje() {
                   </div>
                   <div>
                     <dt>Precio</dt>
-                    <dd>{copFormatter(mirada.precio)}</dd>
+                    <dd>
+                      {copFormatter(mirada.precio)} <Usd cop={mirada.precio} />
+                    </dd>
                   </div>
                 </dl>
               ) : null}
@@ -668,11 +677,15 @@ export function CaliViaje() {
                 <div className={styles.cobro}>
                   <div>
                     <span>Ahora, el 30%</span>
-                    <b>{copFormatter(liq.abono30)}</b>
+                    <b>
+                      {copFormatter(liq.abono30)} <Usd cop={liq.abono30} />
+                    </b>
                   </div>
                   <div>
                     <span>Al subir, en efectivo o Nequi</span>
-                    <b>{copFormatter(liq.saldo70)}</b>
+                    <b>
+                      {copFormatter(liq.saldo70)} <Usd cop={liq.saldo70} />
+                    </b>
                   </div>
                 </div>
                 <p className={styles.seguro}>
@@ -687,10 +700,14 @@ export function CaliViaje() {
                 </div>
                 <div>
                   <span>Al confirmarse, desde</span>
-                  <b>{copFormatter(tablero.tramos[0]!.precio)}</b>
+                  <b>
+                    {copFormatter(tablero.tramos[0]!.precio)}{' '}
+                    <Usd cop={tablero.tramos[0]!.precio} />
+                  </b>
                 </div>
               </div>
             )}
+            <NotaUsd />
           </section>
         )}
         {aviso ? null : (

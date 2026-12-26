@@ -1,9 +1,4 @@
-import {
-  caliAbordarPin,
-  caliCambiarEstadoSalida,
-  caliMarcarAbordado,
-  caliRetirarMiSalida,
-} from '@domix/api/rpcs';
+import { caliAbordarPin, caliCambiarEstadoSalida, caliRetirarMiSalida } from '@domix/api/rpcs';
 import { copFormatter } from '@domix/core/format';
 import { Cabina, sonar, useDomixFeedback } from '@domix/ui';
 import { Box, CalendarClock, ChevronRight, Flag, KeyRound, QrCode, Route } from 'lucide-react';
@@ -11,9 +6,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
-import { Escaner, puedeEscanear } from '../lib/Escaner';
+import { Escaner } from '../lib/Escaner';
 import { Manifiesto } from '../lib/Manifiesto';
 import { Marco, Portada } from '../lib/Marco';
+import { RevisarPase } from '../lib/RevisarPase';
 import { cuandoSale, cuentas, horaLarga, useMisSalidas, usePrecioVivo } from '../lib/placa';
 import c from './PlacaSalida.module.css';
 
@@ -24,6 +20,7 @@ export function PlacaSalida() {
   const { datos, actual, recargar } = useMisSalidas();
   const precioVivo = usePrecioVivo(actual?.hora);
   const [escaneando, setEscaneando] = useState(false);
+  const [leido, setLeido] = useState<string | null>(null);
   const [puesto, setPuesto] = useState<number | null>(null);
   const pax = actual?.pasajeros ?? [];
   const abordados = pax.filter((p) => p.estado === 'abordado').length;
@@ -76,20 +73,6 @@ export function PlacaSalida() {
         );
       },
     });
-  };
-
-  const porCodigo = async (codigo: string) => {
-    setEscaneando(false);
-    const p = pax.find((x) => x.codigo === codigo);
-    if (!p) return void toast('Ese tiquete no es de este viaje.', 'warn');
-    const { error } = await caliMarcarAbordado({ p_codigo: codigo });
-    if (error) return void toast('No se pudo marcar al pasajero.', 'warn');
-    sonar('listo');
-    await recargar();
-    toast(
-      `${p.nombre}, puesto ${p.puesto}. Cóbrale ${copFormatter(Number(p.saldo ?? 0))}.`,
-      'success',
-    );
   };
 
   const retirar = () => {
@@ -147,7 +130,7 @@ export function PlacaSalida() {
   const accion = enRuta
     ? { texto: 'Llegamos', onClick: cambiarEstado, I: Flag }
     : faltan
-      ? { texto: 'Pedir PIN', onClick: pedirPin, I: KeyRound }
+      ? { texto: 'Escanear pase', onClick: () => setEscaneando(true), I: QrCode }
       : pax.length
         ? { texto: 'Iniciar viaje', onClick: cambiarEstado, I: Route }
         : { ...turno, texto: 'Otro turno', suave: true };
@@ -155,7 +138,28 @@ export function PlacaSalida() {
   return (
     <Marco accion={accion}>
       {escaneando ? (
-        <Escaner cerrar={() => setEscaneando(false)} onCodigo={(x) => void porCodigo(x)} />
+        <Escaner
+          cerrar={() => setEscaneando(false)}
+          onCodigo={(x) => {
+            setEscaneando(false);
+            setLeido(x);
+          }}
+        />
+      ) : null}
+      {leido ? (
+        <RevisarPase
+          key={leido}
+          salida={actual.id}
+          codigo={leido}
+          otro={() => {
+            setLeido(null);
+            setEscaneando(true);
+          }}
+          cerrar={(subio) => {
+            setLeido(null);
+            if (subio) void recargar();
+          }}
+        />
       ) : null}
       <div role="main" className={`${s.hoja} ${c.viaje}`}>
         <section className={c.escena}>
@@ -172,11 +176,11 @@ export function PlacaSalida() {
                 {horaLarga(actual.hora)}, {actual.placa ?? 'sin placa'}
               </p>
             </div>
-            {faltan && !enRuta && puedeEscanear() ? (
+            {!enRuta ? (
               <button
                 type="button"
                 onClick={() => setEscaneando(true)}
-                aria-label="Escanear el tiquete de un pasajero"
+                aria-label="Escanear el pase de un pasajero"
                 className={s.redondo}
               >
                 <QrCode size={22} aria-hidden="true" />
@@ -222,6 +226,11 @@ export function PlacaSalida() {
             <>
               <h2 className={s.h2}>Pasajeros</h2>
               <Manifiesto salida={actual} resaltado={puesto} onAbordar={pedirPin} />
+              {faltan && !enRuta ? (
+                <button type="button" className={s.enlace} onClick={pedirPin}>
+                  <KeyRound size={16} aria-hidden="true" /> Subir con PIN
+                </button>
+              ) : null}
               {faltan && abordados && !enRuta ? (
                 <button type="button" className={s.enlace} onClick={cambiarEstado}>
                   Salir sin esperar a los que faltan
