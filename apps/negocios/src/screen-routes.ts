@@ -5,9 +5,17 @@ export const Landing = perezosa(() =>
   import('./screens/Landing').then((m) => ({ default: m.Landing })),
 );
 
-export const Trabaja = perezosa(() =>
-  import('./screens/Trabaja').then((m) => ({ default: m.Trabaja })),
+export const Repartidores = perezosa(() =>
+  import('./screens/Trabaja').then((m) => ({ default: m.Repartidores })),
 );
+export const Conductores = perezosa(() =>
+  import('./screens/Trabaja').then((m) => ({ default: m.Conductores })),
+);
+export const Empresas = perezosa(() =>
+  import('./screens/Empresas').then((m) => ({ default: m.Empresas })),
+);
+export const Blog = perezosa(() => import('./screens/Blog').then((m) => ({ default: m.Blog })));
+export const Nota = perezosa(() => import('./screens/Blog').then((m) => ({ default: m.Nota })));
 
 export interface ScreenRoute {
   readonly path: string;
@@ -17,5 +25,10 @@ export interface ScreenRoute {
 
 export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/', Component: Landing, layout: 'desktop' },
-  { path: '/trabaja', Component: Trabaja, layout: 'desktop' },
+  { path: '/empresas', Component: Empresas, layout: 'desktop' },
+  { path: '/repartidores', Component: Repartidores, layout: 'desktop' },
+  { path: '/conductores', Component: Conductores, layout: 'desktop' },
+  { path: '/trabaja', Component: Repartidores, layout: 'desktop' },
+  { path: '/blog', Component: Blog, layout: 'desktop' },
+  { path: '/blog/:slug', Component: Nota, layout: 'desktop' },
 ];

@@ -77,7 +77,7 @@ const PIE = [
       ['Actividad', '/pedidos'],
       ['Recargar saldo', '/recargar'],
       ['Soporte', '/soporte'],
-      ['Trabaja con Domix', appUrl('negocios', '/trabaja')],
+      ['Trabaja con Domix', appUrl('negocios', '/repartidores')],
     ],
   },
   {
@@ -296,7 +296,7 @@ export function WebInicio() {
       </div>
 
       <section className={styles.trabaja}>
-        <BannerTrabaja href={appUrl('negocios', '/trabaja')} carpeta="/intro" />
+        <BannerTrabaja href={appUrl('negocios', '/repartidores')} carpeta="/intro" />
       </section>
       <BarraFlotante
         accion={{

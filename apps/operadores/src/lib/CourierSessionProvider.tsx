@@ -75,6 +75,7 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!session?.token || session === DIRECTO || !isSupabaseConfigured()) return;
+    if (session.role === 'empresa') return;
     let active = true;
     const tope = window.setTimeout(() => setVehiculoListo(true), 5000);
 
@@ -186,7 +187,8 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
         }
       | undefined;
     if (error || !fila?.ok || !fila.token) return fila?.motivo ?? 'error_red';
-    if (fila.rol !== 'courier' && fila.rol !== 'admin') return 'sin_permiso';
+    if (fila.rol !== 'courier' && fila.rol !== 'admin' && fila.rol !== 'empresa')
+      return 'sin_permiso';
     const nueva: DomixSession = {
       token: fila.token,
       role: fila.rol,
@@ -223,10 +225,16 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
 export function PlacaBlancaGate({ children }: { children: ReactNode }) {
   const { session, vehicleRole, vehiculoListo } = useCourierSession();
   const { pathname } = useLocation();
+  const publica = pathname === '/' || pathname.startsWith('/registro');
+  if (session?.role === 'empresa' && !/^\/(empresa|soporte|chat)/.test(pathname))
+    return <Navigate to="/empresa" replace />;
+  if (session?.token && session.role !== 'empresa' && pathname.startsWith('/empresa'))
+    return <Navigate to="/home" replace />;
+  if (session?.role === 'empresa') return <>{children}</>;
   if (session?.token && pathname === '/')
     return <Navigate to={vehicleRole === 'placa_blanca' ? '/cali' : '/home'} replace />;
   // Sin sesión solo se ven el acceso y el registro.
-  if (!session?.token && pathname !== '/' && pathname !== '/registro') {
+  if (!session?.token && !publica) {
     return <Navigate to="/" replace />;
   }
   if (session?.token && session !== DIRECTO && !vehiculoListo && isSupabaseConfigured())

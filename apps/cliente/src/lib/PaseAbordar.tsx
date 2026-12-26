@@ -8,15 +8,14 @@ import { Usd } from './dolares';
 import { useIdioma } from './idioma';
 import styles from './PaseAbordar.module.css';
 import {
-  barras,
   celularCorto,
   compartirPase,
   estadoPase,
   FOTO_PASE,
   guardarPase,
   SIGLA,
-  trazos,
 } from './paseImagen';
+import { barras, trazos } from '@domix/ui/codigos';
 
 /** Qué tanto del camino va recorrido, según el estado real del viaje. */
 function avance(t: TicketCali, ahora: number): number {

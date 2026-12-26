@@ -24,7 +24,7 @@ export function Ayuda() {
         <Soporte
           casos={casos}
           persona={null}
-          onVolver={() => navigate('/cuenta')}
+          onVolver={() => navigate(getSession()?.role === 'empresa' ? '/empresa' : '/cuenta')}
           onAbrir={(c) => navigate(`/chat/S:${c}`)}
           onCrear={async (c) => {
             const { data, error } = await soporteCrear(c);

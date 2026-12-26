@@ -141,6 +141,7 @@ pushRoutes.post('/push/suscribir', async (c) => {
     const d = (Array.isArray(data) ? data[0] : data) as {
       ok?: boolean;
       profile_id?: string;
+      rol?: string;
     } | null;
     if (d && d.ok !== false && d.profile_id) {
       const carro = await dbSelect<{ vehicle_type: string }>(
@@ -154,7 +155,9 @@ pushRoutes.post('/push/suscribir', async (c) => {
         'push_suscripciones',
         `endpoint=eq.${encodeURIComponent(s.endpoint)}&referencia=like.conductor*`,
       );
-      referencias.push('conductores:reparto', `conductor:${d.profile_id}`);
+      referencias.push(`conductor:${d.profile_id}`);
+      // Una empresa recibe lo suyo, no las ofertas para repartidores.
+      if (d.rol !== 'empresa') referencias.push('conductores:reparto');
       if (carro[0]?.vehicle_type === 'placa_blanca') referencias.push('conductores:cali');
     }
   }

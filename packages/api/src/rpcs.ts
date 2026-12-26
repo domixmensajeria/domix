@@ -122,8 +122,32 @@ export const trackServiceRequest = (p_tracking_code: string) =>
 export const misViajes = (p_phone: string, p_token?: string | null) =>
   callRpc('mis_viajes', { p_phone, p_token: p_token ?? null });
 
-export const calificarServicio = (p_codigo: string, p_estrellas: number, p_comentario: string) =>
-  callRpc('calificar_servicio', { p_codigo, p_estrellas, p_comentario });
+export const calificarServicio = (
+  p_codigo: string,
+  p_estrellas: number,
+  p_comentario: string,
+  p_permite = false,
+) => callRpc('calificar_servicio', { p_codigo, p_estrellas, p_comentario, p_permite });
+export interface OpinionPublica {
+  nombre: string;
+  servicio: string;
+  estrellas: number;
+  texto: string;
+  fecha: string;
+}
+export const opinionesPublicas = () =>
+  callRpc<{ total: number; promedio: number | null; opiniones: OpinionPublica[] }>(
+    'opiniones_publicas',
+  );
+export interface OpinionPanel extends Omit<OpinionPublica, 'texto'> {
+  id: string;
+  texto: string | null;
+  permite: boolean;
+  visible: boolean;
+}
+export const opinionesPanel = () => callRpc<OpinionPanel[]>('opiniones_panel');
+export const opinionMostrar = (p_id: string, p_visible: boolean) =>
+  callRpc<{ ok: boolean }>('opinion_mostrar', { p_id, p_visible });
 
 export const misPedidos = (p_phone: string) => callRpc('mis_pedidos', { p_phone });
 

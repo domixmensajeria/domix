@@ -6,9 +6,10 @@ import {
 } from '@domix/core';
 import { appUrl } from '@domix/core/links';
 import { BotonWhatsApp, Triptico, type Toma } from '@domix/ui/sitio';
-import { ArrowRight, Bike, Calculator, CarFront, Plus, Store } from 'lucide-react';
+import { ArrowRight, Bike, Calculator, CarFront, Newspaper } from 'lucide-react';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link } from 'react-router';
+import { BlogDe, Caminos, Opiniones, Preguntas, Tecnologia } from '../secciones';
 import { Barra, BotonAsesor, Pie, SITIO, Tope } from '../lib';
 import s from './Landing.module.css';
 
@@ -112,10 +113,12 @@ const OFICIOS: Record<'moto' | 'carro', Oficio> = {
   },
 };
 
-/** Página para repartidores y conductores: todo cambia según el vehículo. */
-export function Trabaja() {
-  const [q, setQ] = useSearchParams();
-  const tipo = q.get('con') === 'carro' ? 'carro' : 'moto';
+const RUTA = { moto: '/repartidores', carro: '/conductores' } as const;
+export const Repartidores = () => <Trabaja key="moto" tipo="moto" />;
+export const Conductores = () => <Trabaja key="carro" tipo="carro" />;
+
+/** Una página por vehículo, con el mismo esqueleto. */
+function Trabaja({ tipo }: { tipo: 'moto' | 'carro' }) {
   const o = OFICIOS[tipo];
   const [cantidad, setCantidad] = useState<Record<string, number>>({});
   const n = cantidad[tipo] ?? o.calcula.inicio;
@@ -132,14 +135,9 @@ export function Trabaja() {
           <div>
             <div className={s.vehiculo} role="group" aria-label="Con qué trabajas">
               {(['moto', 'carro'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={k === tipo}
-                  onClick={() => setQ({ con: k }, { replace: true, preventScrollReset: true })}
-                >
+                <Link key={k} to={RUTA[k]} aria-current={k === tipo ? 'page' : undefined}>
                   {k === 'moto' ? <Bike size={19} /> : <CarFront size={19} />} {OFICIOS[k].boton}
-                </button>
+                </Link>
               ))}
             </div>
             <h1 key={tipo}>
@@ -232,20 +230,17 @@ export function Trabaja() {
           </ul>
         </section>
 
-        <section className={`${s.seccion} ${s.preguntas}`}>
-          <h2>Antes de empezar</h2>
-          <div>
-            {o.preguntas.map(([p, r]) => (
-              <details key={p}>
-                <summary>
-                  {p} <Plus size={20} aria-hidden="true" />
-                </summary>
-                <p>{r}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
+        <Tecnologia
+          texto={
+            tipo === 'moto'
+              ? 'Tú pones la moto y las ganas. Domix pone los clientes, la app, los pagos y el respaldo.'
+              : 'Tú pones el carro y la experiencia. Domix pone los pasajeros, la app, los pagos y el respaldo.'
+          }
+        />
+        <Opiniones />
+        <BlogDe tema={tipo === 'moto' ? 'repartidores' : 'conductores'} />
+        <Preguntas lista={o.preguntas} />
+        <Caminos titulo="¿Buscabas otra cosa?" menos={RUTA[tipo]} />
         <section className={`${s.seccion} ${s.cierre}`}>
           <h2>Empieza en un minuto</h2>
           <div className={s.botones}>
@@ -253,21 +248,25 @@ export function Trabaja() {
               {o.registro} <ArrowRight size={18} aria-hidden="true" />
             </a>
             <BotonAsesor
-              mensaje={`Hola Domix, les escribo desde ${SITIO}/trabaja. Quiero trabajar con mi ${tipo === 'moto' ? 'moto' : 'carro placa blanca'}.`}
+              mensaje={`Hola Domix, les escribo desde ${SITIO}${RUTA[tipo]}. Quiero trabajar con mi ${tipo === 'moto' ? 'moto' : 'carro placa blanca'}.`}
             />
           </div>
         </section>
       </div>
-      <Pie desde={`${SITIO}/trabaja`} />
+      <Pie desde={`${SITIO}${RUTA[tipo]}`} />
       <Barra
         enlaces={[
           { a: '#gana', n: 'Cuánto gano', I: Calculator },
-          { a: '/', n: 'Negocios', I: Store },
+          {
+            a: `/blog?tema=${tipo === 'moto' ? 'repartidores' : 'conductores'}`,
+            n: 'Blog',
+            I: Newspaper,
+          },
         ]}
         accion={{ texto: o.registro, href: registro, I: tipo === 'moto' ? Bike : CarFront }}
       />
       <BotonWhatsApp
-        desde={`${SITIO}/trabaja, ${tipo === 'moto' ? 'tengo moto' : 'tengo carro placa blanca'}`}
+        desde={`${SITIO}${RUTA[tipo]}, ${tipo === 'moto' ? 'tengo moto' : 'tengo carro placa blanca'}`}
       />
     </div>
   );

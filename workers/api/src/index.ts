@@ -12,6 +12,9 @@ import { geoRoutes } from './geo';
 import { integrationRoutes } from './integrations';
 import { notificationRoutes } from './notifications';
 import { pushAvisoRoutes, pushRoutes } from './push';
+import { avisoEquipoRoutes } from './avisoEquipo';
+import { empresaApiRoutes } from './empresaApi';
+import { opinionesRoutes } from './opiniones';
 import { rateLimit } from './ratelimit';
 import { telemetryRoutes } from './telemetry';
 import { whatsappRoutes } from './whatsapp';
@@ -161,6 +164,9 @@ app.use('/functions/v1/*', async (c, next) => {
   return limiteFunciones(c, next);
 });
 
+app.use('/empresas/v1/*', rateLimit('empresas', 240));
+app.route('/empresas/v1', empresaApiRoutes);
+app.route('/api', opinionesRoutes);
 app.route('/api', geoRoutes);
 app.route('/api', trmRoutes);
 app.route('/api', caliRoutes);
@@ -174,6 +180,7 @@ app.route('/functions/v1', edgeFunctionRoutes);
 app.route('/api', pushRoutes);
 app.route('/functions/v1', pushAvisoRoutes);
 app.route('/functions/v1', enVivoRoutes);
+app.route('/functions/v1', avisoEquipoRoutes);
 
 async function proxyToSupabase(rawReq: Request, env: Env): Promise<Response> {
   if (!env.SUPABASE_URL) {

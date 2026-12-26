@@ -112,6 +112,8 @@ export function MapaDomix({
       minZoom: 11,
       maxZoom: 18,
     });
+    // El crédito de los datos lo pide su licencia; la marca de la librería no hace falta.
+    map.attributionControl.setPrefix(false);
     const teselas = L.tileLayer(tileUrl, {
       maxZoom: 18,
       attribution: '© OpenStreetMap',

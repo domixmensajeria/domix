@@ -1,10 +1,12 @@
 import { caliCrearEncomienda } from '@domix/api';
 import { copFormatter, normTel, telefonoValido } from '@domix/core';
+import { fuenteMapa } from '@domix/api/fuente-mapa';
 import { CampoCelular } from '@domix/ui';
+import { DireccionMapa, type Lugar } from '@domix/ui/direccion-mapa';
 import { CircleCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Asistente, estilosAsistente as s, Opciones } from '../lib/Asistente';
+import { Asistente, estilosAsistente as s, FotoPaso, Opciones, type Foto } from '../lib/Asistente';
 import f from '../lib/Cotizador.module.css';
 import { usePasoHistoria } from '../lib/usePasoHistoria';
 import { useAutorizo } from '../legal/useAutorizo';
@@ -15,7 +17,15 @@ const TAMANOS = [
   { id: 'Mediana', nota: 'Hasta 8 kg', m: ['40', '30', '25', '8'] },
   { id: 'Grande', nota: 'Hasta 18 kg', m: ['60', '45', '40', '18'] },
 ] as const;
-const TOTAL = 4;
+const TOTAL = 6;
+const FOTOS: readonly Foto[] = [
+  ['medir', '50% 18%'],
+  ['empaque', '50% 18%'],
+  ['tienda', '50% 20%'],
+  ['reparto', '50% 22%'],
+  ['encomienda', '50% 24%'],
+  ['entrega-puerta', '60% 24%'],
+];
 
 /** Paquete Buenaventura ⇄ Cali, una pregunta por pantalla. */
 export function CaliEncomienda() {
@@ -27,14 +37,14 @@ export function CaliEncomienda() {
   const [d, setD] = useState(() => ({
     envia: localStorage.getItem('domix_cliente_nombre') ?? '',
     celEnvia: localStorage.getItem('domix_cliente_phone') ?? '',
-    recogida: '',
     recibe: '',
     celRecibe: '',
-    entrega: '',
     contenido: '',
   }));
   const poner = (k: keyof typeof d) => (e: { target: { value: string } }) =>
     setD((x) => ({ ...x, [k]: e.target.value }));
+  const [recogida, setRecogida] = useState<Lugar>({ texto: '', punto: null });
+  const [entrega, setEntrega] = useState<Lugar>({ texto: '', punto: null });
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const autorizo = useAutorizo('encomienda');
@@ -55,8 +65,8 @@ export function CaliEncomienda() {
       remitente_telefono: normTel(d.celEnvia),
       destinatario_nombre: d.recibe.trim(),
       destinatario_telefono: normTel(d.celRecibe),
-      direccion_recogida: d.recogida.trim(),
-      direccion_entrega: d.entrega.trim(),
+      direccion_recogida: recogida.texto.trim(),
+      direccion_entrega: entrega.texto.trim(),
       descripcion_paquete: d.contenido.trim(),
       largo_cm: v.l,
       alto_cm: v.a,
@@ -77,11 +87,13 @@ export function CaliEncomienda() {
     } else if (paso === 3) {
       if (d.envia.trim().length < 2) return setError('Escribe quién envía.');
       if (!telefonoValido(d.celEnvia)) return setError('Revisa el celular de quien envía.');
-      if (d.recogida.trim().length < 5) return setError('Escribe la dirección completa.');
     } else if (paso === 4) {
+      if (recogida.texto.trim().length < 5) return setError('Escribe la dirección completa.');
+    } else if (paso === 5) {
       if (d.recibe.trim().length < 2) return setError('Escribe quién recibe.');
       if (!telefonoValido(d.celRecibe)) return setError('Revisa el celular de quien recibe.');
-      if (d.entrega.trim().length < 5) return setError('Escribe la dirección completa.');
+    } else if (paso === 6) {
+      if (entrega.texto.trim().length < 5) return setError('Escribe la dirección completa.');
       return void registrar();
     }
     ir(paso + 1);
@@ -138,12 +150,20 @@ export function CaliEncomienda() {
       />
     </label>
   );
-  const TITULO = ['¿Qué tan grande es?', '¿Qué envías?', '¿Quién envía?', '¿Quién recibe?'];
+  const TITULO = [
+    '¿Qué tan grande es?',
+    '¿Qué envías?',
+    '¿Quién envía?',
+    '¿Dónde lo recogemos?',
+    '¿Quién recibe?',
+    '¿A dónde lo llevamos?',
+  ];
   return (
     <Asistente
       titulo={TITULO[paso - 1]!}
       paso={paso}
       total={TOTAL}
+      fotos={FOTOS}
       onVolver={() => (paso === 1 ? navigate('/') : navigate(-1))}
       accion={{
         texto: enviando ? 'Un momento…' : paso === TOTAL ? 'Registrar envío' : 'Continuar',
@@ -153,7 +173,7 @@ export function CaliEncomienda() {
       resumen={{ titulo: v.total, texto: 'Pagas al entregarlo' }}
       lado={
         <div className={s.foto}>
-          <img src="/intro/encomienda.webp" alt="" />
+          <FotoPaso fotos={FOTOS} paso={paso} />
           <h2>Paquete a {destino}</h2>
           <dl>
             <div>
@@ -240,9 +260,17 @@ export function CaliEncomienda() {
             value={d.celEnvia}
             onChange={(x) => poner('celEnvia')({ target: { value: x } })}
           />
-          {campo(`Recogemos en ${origen}`, 'recogida', 'Dirección y barrio')}
         </>
-      ) : (
+      ) : paso === 4 ? (
+        <DireccionMapa
+          key={origen}
+          etiqueta={`Recogemos en ${origen}`}
+          lugar={recogida}
+          onCambiar={setRecogida}
+          fuente={fuenteMapa(origen === 'Cali' ? 'cali' : 'buenaventura')}
+          alto={230}
+        />
+      ) : paso === 5 ? (
         <>
           {campo('Nombre', 'recibe', 'Nombre y apellido')}
           <CampoCelular
@@ -250,7 +278,16 @@ export function CaliEncomienda() {
             value={d.celRecibe}
             onChange={(x) => poner('celRecibe')({ target: { value: x } })}
           />
-          {campo(`Entregamos en ${destino}`, 'entrega', 'Dirección y barrio')}
+        </>
+      ) : (
+        <>
+          <DireccionMapa
+            key={destino}
+            etiqueta={`Entregamos en ${destino}`}
+            lugar={entrega}
+            onCambiar={setEntrega}
+            fuente={fuenteMapa(destino === 'Cali' ? 'cali' : 'buenaventura')}
+          />
           {autorizo.nodo}
         </>
       )}

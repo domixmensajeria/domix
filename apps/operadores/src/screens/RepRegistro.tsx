@@ -6,6 +6,7 @@ import { CampoCelular, useAutorizaciones, useDomixFeedback } from '@domix/ui';
 import { ArrowLeft, Copy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { FotoPaso, type Toma } from '../lib/Escena';
 import s from '../lib/app.module.css';
 import c from './RepRegistro.module.css';
 
@@ -41,6 +42,22 @@ const OFICIOS: Record<
     nombre: 'Conduzco placa blanca',
     texto: 'Viajes y encomiendas entre Buenaventura y Cali.',
   },
+};
+
+/** Una por pregunta, y la última al terminar. */
+const FOTOS: Record<Tipo, readonly Toma[]> = {
+  moto: [
+    ['domi-moto', '55% 26%'],
+    ['reparto', '50% 20%'],
+    ['equipo', '50% 40%'],
+    ['entrega-sol', '50% 24%'],
+  ],
+  placa_blanca: [
+    ['camioneta-via', '50% 62%'],
+    ['equipaje', '50% 16%'],
+    ['viajeros', '50% 22%'],
+    ['pasajera', '50% 22%'],
+  ],
 };
 
 export function RepRegistro() {
@@ -127,7 +144,7 @@ export function RepRegistro() {
               height="616"
             />
           </header>
-          <h1 className={s.titulo}>¿Con qué vas a trabajar?</h1>
+          <h1 className={s.titulo}>¿Cómo quieres usar Domix?</h1>
           <div className={c.oficios}>
             {(Object.keys(OFICIOS) as Tipo[]).map((k) => {
               const o = OFICIOS[k];
@@ -140,6 +157,12 @@ export function RepRegistro() {
                 </button>
               );
             })}
+            <Link to="/registro/empresa" className={s.foto}>
+              <img src="/fotos/bodega.webp" alt="" style={{ objectPosition: '50% 14%' }} />
+              <span className={s.dato}>Bodega y envíos</span>
+              <b>Tengo una empresa</b>
+              <p>Guarda tu inventario y despacha cada venta.</p>
+            </Link>
           </div>
           <button type="button" onClick={consultar} className={s.enlace}>
             Ya me inscribí, consultar mi ticket
@@ -157,7 +180,7 @@ export function RepRegistro() {
     <div className={s.app}>
       <div role="main" className={c.datos}>
         <section className={`${s.foto} ${c.lado}`}>
-          <img src={`/fotos/${o.foto}.webp`} alt="" style={{ objectPosition: o.foco }} />
+          <FotoPaso fotos={FOTOS[tipo]} paso={ticket ? 4 : paso + 1} />
           {ticket ? null : (
             <button
               type="button"

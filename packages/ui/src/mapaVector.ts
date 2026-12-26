@@ -15,7 +15,7 @@ export function capaVector(mapa: L.Map, oscuro: boolean, listo: () => void): L.L
   if (!lienzo.getContext('webgl2') && !lienzo.getContext('webgl')) return null;
   const capa = L.maplibreGL({
     style: ESTILO(oscuro),
-    attribution: '© OpenStreetMap, OpenFreeMap',
+    attribution: '© OpenStreetMap',
     interactive: false,
   } as never);
   // El complemento deja movimientos para el cuadro siguiente; si la persona ya salió de la pantalla

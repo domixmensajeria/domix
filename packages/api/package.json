@@ -11,6 +11,8 @@
     "./functions": "./src/functions.ts",
     "./push": "./src/push.ts",
     "./vivo": "./src/vivo.ts",
+    "./empresa": "./src/empresa.ts",
+    "./fuente-mapa": "./src/fuenteMapa.ts",
     "./hilos": "./src/hilos.ts"
   },
   "scripts": {

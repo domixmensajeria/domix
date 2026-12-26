@@ -11,6 +11,8 @@
     "./sitio": "./src/Sitio.tsx",
     "./idioma": "./src/idioma.ts",
     "./icono-vivo": "./src/IconoVivo.tsx",
+    "./codigos": "./src/codigos.ts",
+    "./direccion-mapa": "./src/DireccionMapa.tsx",
     "./medios": "./src/MediosPago.tsx",
     "./chat": "./src/Chat.tsx",
     "./soporte": "./src/Soporte.tsx"
@@ -22,6 +24,7 @@
   "dependencies": {
     "@fontsource/manrope": "^5.3.2",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
+    "qrcode-generator": "^2.0.4",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.93.0",
     "maplibre-gl": "^6.23.1",

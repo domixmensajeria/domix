@@ -17,6 +17,8 @@ export function Asistente({
   accion,
   resumen,
   lado,
+  fotos,
+  foto = paso,
   children,
 }: {
   titulo: string;
@@ -28,6 +30,10 @@ export function Asistente({
   accion: AccionBarra;
   resumen: { titulo: string; texto?: string };
   lado: ReactNode;
+  /** Una por paso: en celular salen arriba; en computador, con `FotoPaso` dentro de `lado`. */
+  fotos?: readonly Foto[];
+  /** Cuál va, si no es la del número del paso. */
+  foto?: number;
   children: ReactNode;
 }) {
   const cuerpo = useRef<HTMLDivElement | null>(null);
@@ -65,6 +71,11 @@ export function Asistente({
           </ol>
           <Ajustes movil />
         </header>
+        {fotos ? (
+          <div className={styles.tira} aria-hidden="true">
+            <FotoPaso fotos={fotos} paso={foto} />
+          </div>
+        ) : null}
         <div className={styles.cuerpo} key={paso} ref={cuerpo}>
           <h1>{titulo}</h1>
           {ayuda ? <p className={styles.ayuda}>{ayuda}</p> : null}
@@ -77,6 +88,23 @@ export function Asistente({
       <BarraFlotante accion={accion} resumen={resumen} />
     </div>
   );
+}
+
+export type Foto = readonly [nombre: string, foco?: string];
+/** La foto acompaña la pregunta: al cambiar de paso, una se funde con la otra. */
+export function FotoPaso({ fotos, paso }: { fotos: readonly Foto[]; paso: number }) {
+  return fotos.map(([n, foco], i) => (
+    <img
+      key={n}
+      src={`/intro/${n}.webp`}
+      srcSet={`/intro/${n}.webp 731w, /intro/hd/${n}.webp 1080w`}
+      sizes="(min-width: 768px) 50vw, 100vw"
+      alt=""
+      data-on={i === Math.min(paso, fotos.length) - 1 || undefined}
+      loading={i <= paso ? 'eager' : 'lazy'}
+      style={{ objectPosition: foco }}
+    />
+  ));
 }
 
 /** Dos o tres respuestas cortas, una al lado de otra. */

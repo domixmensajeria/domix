@@ -120,3 +120,16 @@
     overflow: hidden;
   }
 }
+
+.permiso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  text-align: left;
+}
+.permiso input {
+  width: 20px;
+  height: 20px;
+  accent-color: #7cc243;
+}

@@ -5,3 +5,4 @@ export * from './viewmodels';
 export * from './equipaje';
 export * from './tablero';
 export * from './legal';
+export * from './empaque';

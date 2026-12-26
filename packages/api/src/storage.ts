@@ -1,7 +1,7 @@
 import { normTel } from '@domix/core/format';
 
 export type PanelRole = 'admin' | 'coordinador' | 'despachador';
-export type UserRole = 'client' | 'courier' | PanelRole;
+export type UserRole = 'client' | 'courier' | 'empresa' | PanelRole;
 
 export interface DomixSession {
   token: string;

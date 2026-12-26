@@ -1,6 +1,6 @@
 import s from './Escena.module.css';
 
-type Toma = readonly [foto: string, foco: string];
+export type Toma = readonly [foto: string, foco: string];
 
 /** Fotos de cada área de trabajo. Siempre tres. */
 const ESCENAS = {
@@ -79,6 +79,26 @@ export function Escena({ de, grande }: { de: keyof typeof ESCENAS; grande?: bool
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Una foto por pregunta: al avanzar, la anterior se funde con la siguiente. */
+export function FotoPaso({ fotos, paso }: { fotos: readonly Toma[]; paso: number }) {
+  return (
+    <div className={s.pasos} aria-hidden="true">
+      {fotos.map(([foto, foco], i) => (
+        <img
+          key={foto}
+          src={`/fotos/${foto}.webp`}
+          srcSet={alta(foto)}
+          sizes="(min-width: 960px) 50vw, 100vw"
+          alt=""
+          data-on={i === Math.min(paso, fotos.length) - 1 || undefined}
+          loading={i <= paso ? 'eager' : 'lazy'}
+          style={{ objectPosition: foco }}
+        />
+      ))}
     </div>
   );
 }

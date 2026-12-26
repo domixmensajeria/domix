@@ -362,3 +362,48 @@
     display: none;
   }
 }
+
+.destinos {
+  display: grid;
+  gap: 6px;
+  max-height: 168px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  counter-reset: d;
+}
+.destinos li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 7px 7px 16px;
+  border-radius: 18px;
+  background: var(--dx-sup);
+  font-size: 14.5px;
+  counter-increment: d;
+}
+.destinos li::before {
+  content: counter(d);
+  font-weight: 700;
+  color: var(--dx-acento);
+}
+.destinos span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.destinos button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dx-sup2);
+  color: inherit;
+  cursor: pointer;
+}

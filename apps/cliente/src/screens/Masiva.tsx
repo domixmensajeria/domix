@@ -1,17 +1,28 @@
 import { crearEntregaMasiva } from '@domix/api';
 import { copFormatter, normTel, telefonoValido } from '@domix/core';
+import { fuenteMapa } from '@domix/api/fuente-mapa';
 import { CampoCelular } from '@domix/ui';
-import { CircleCheck, Minus, Plus } from 'lucide-react';
+import { DireccionMapa, type Lugar } from '@domix/ui/direccion-mapa';
+import { CircleCheck, Minus, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Asistente, estilosAsistente as s, Opciones } from '../lib/Asistente';
+import { Asistente, estilosAsistente as s, FotoPaso, Opciones, type Foto } from '../lib/Asistente';
 import f from '../lib/Cotizador.module.css';
 import { usePasoHistoria } from '../lib/usePasoHistoria';
 import { useAutorizo } from '../legal/useAutorizo';
 import { useMasivaLogic } from './Masiva.logic';
 
 const FRANJA = ['manana', 'tarde', 'todo_el_dia'] as const;
-const TOTAL = 5;
+const TOTAL = 6;
+const FUENTE = fuenteMapa('buenaventura');
+const FOTOS: readonly Foto[] = [
+  ['tienda', '50% 20%'],
+  ['equipo', '50% 42%'],
+  ['encomienda', '50% 24%'],
+  ['empaque', '50% 18%'],
+  ['entrega-sol', '50% 24%'],
+  ['bodega', '50% 14%'],
+];
 const fecha = (sumar: number) => {
   const d = new Date();
   d.setDate(d.getDate() + sumar);
@@ -28,13 +39,19 @@ export function Masiva() {
     negocio: '',
     contacto: localStorage.getItem('domix_cliente_nombre') ?? '',
     celular: localStorage.getItem('domix_cliente_phone') ?? '',
-    recogida: '',
     detalle: '',
-    destinos: '',
     dia: fecha(2),
   }));
   const poner = (k: keyof typeof d) => (e: { target: { value: string } }) =>
     setD((x) => ({ ...x, [k]: e.target.value }));
+  const [recogida, setRecogida] = useState<Lugar>({ texto: '', punto: null });
+  const [destinos, setDestinos] = useState<Lugar[]>([]);
+  const [otro, setOtro] = useState<Lugar>({ texto: '', punto: null });
+  const agregar = (l: Lugar) => {
+    if (l.texto.trim().length < 4) return;
+    setDestinos((v) => (v.some((x) => x.texto === l.texto) ? v : [...v, l]));
+    setOtro({ texto: '', punto: null });
+  };
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const autorizo = useAutorizo('masiva');
@@ -50,15 +67,13 @@ export function Masiva() {
       contacto_nombre: d.contacto.trim(),
       telefono: normTel(d.celular),
       nit_o_doc: '',
-      direccion_recogida: d.recogida.trim(),
+      direccion_recogida: recogida.texto.trim(),
       descripcion_carga: d.detalle.trim(),
       cantidad_unidades: m.q,
       fecha_programada: m.dia === 'Hoy' ? fecha(0) : m.dia === 'Mañana' ? fecha(1) : d.dia,
       franja_horaria: FRANJA[m.franja],
-      destinos: d.destinos
-        .split('\n')
-        .map((x) => x.trim())
-        .filter(Boolean),
+      // Lo que quedó escrito sin tocar «Agregar» también cuenta.
+      destinos: [...destinos, otro].map((x) => x.texto.trim()).filter((x) => x.length > 3),
     });
     setEnviando(false);
     const x = r.data as {
@@ -74,9 +89,10 @@ export function Masiva() {
   const seguir = () => {
     setError(null);
     if (paso === 3) {
-      if (d.recogida.trim().length < 4) return setError('Escribe dónde recogemos.');
+      if (recogida.texto.trim().length < 4) return setError('Escribe dónde recogemos.');
+    } else if (paso === 4) {
       if (d.detalle.trim().length < 3) return setError('Cuéntanos qué vamos a repartir.');
-    } else if (paso === 5) {
+    } else if (paso === 6) {
       if (d.negocio.trim().length < 2) return setError('Escribe el nombre de tu negocio.');
       if (!telefonoValido(d.celular)) return setError('Revisa tu celular.');
       return void agendar();
@@ -103,7 +119,8 @@ export function Masiva() {
   const TITULO = [
     '¿Cuántos paquetes?',
     '¿Cuándo pasamos?',
-    '¿Qué y dónde recogemos?',
+    '¿Dónde recogemos?',
+    '¿Qué repartimos?',
     '¿A dónde van?',
     '¿Con quién hablamos?',
   ];
@@ -118,9 +135,10 @@ export function Masiva() {
   return (
     <Asistente
       titulo={TITULO[paso - 1]!}
-      {...(paso === 4 ? { ayuda: 'Una dirección por línea. Si no las tienes, sigue.' } : {})}
+      {...(paso === 5 ? { ayuda: 'Agrégalas una por una. Si no las tienes, sigue.' } : {})}
       paso={paso}
       total={TOTAL}
+      fotos={FOTOS}
       onVolver={() => (paso === 1 ? navigate('/') : navigate(-1))}
       accion={{
         texto: enviando ? 'Un momento…' : paso === TOTAL ? 'Agendar recogida' : 'Continuar',
@@ -130,7 +148,7 @@ export function Masiva() {
       resumen={{ titulo: m.total, texto: `${m.q} por ${m.unidad}` }}
       lado={
         <div className={s.foto}>
-          <img src="/intro/tienda.webp" alt="" />
+          <FotoPaso fotos={FOTOS} paso={paso} />
           <h2>Distribución masiva</h2>
           <dl>
             <div>
@@ -203,35 +221,54 @@ export function Masiva() {
           {botones('Hora', m.franjas)}
         </>
       ) : paso === 3 ? (
-        <>
-          <label className={s.campo}>
-            <span>Recogemos en</span>
-            <input
-              value={d.recogida}
-              onChange={poner('recogida')}
-              autoComplete="street-address"
-              placeholder="Dirección y barrio"
-            />
-          </label>
-          <label className={s.campo}>
-            <span>Qué repartimos</span>
-            <input
-              value={d.detalle}
-              onChange={poner('detalle')}
-              placeholder="Ropa, comida, repuestos…"
-            />
-          </label>
-        </>
+        <DireccionMapa
+          etiqueta="Recogemos en"
+          lugar={recogida}
+          onCambiar={setRecogida}
+          fuente={FUENTE}
+        />
       ) : paso === 4 ? (
         <label className={s.campo}>
-          <span>Direcciones (opcional)</span>
-          <textarea
-            rows={7}
-            value={d.destinos}
-            onChange={poner('destinos')}
-            placeholder={'Cra 3 #2-10, Centro\nBellavista, casa 14'}
+          <span>Qué repartimos</span>
+          <input
+            value={d.detalle}
+            onChange={poner('detalle')}
+            placeholder="Ropa, comida, repuestos…"
           />
         </label>
+      ) : paso === 5 ? (
+        <>
+          <DireccionMapa
+            etiqueta={`Entrega ${destinos.length + 1}`}
+            lugar={otro}
+            onCambiar={(l) => (l.punto && l.texto !== 'Punto en el mapa' ? agregar(l) : setOtro(l))}
+            fuente={FUENTE}
+            otros={destinos.flatMap((x) => (x.punto ? [x.punto] : []))}
+          />
+          {otro.texto.trim().length > 3 ? (
+            <div className={s.atajos}>
+              <button type="button" onClick={() => agregar(otro)}>
+                Agregar «{otro.texto.trim()}»
+              </button>
+            </div>
+          ) : null}
+          {destinos.length ? (
+            <ol className={f.destinos}>
+              {destinos.map((x) => (
+                <li key={x.texto}>
+                  <span>{x.texto}</span>
+                  <button
+                    type="button"
+                    aria-label={`Quitar ${x.texto}`}
+                    onClick={() => setDestinos(destinos.filter((y) => y !== x))}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </>
       ) : (
         <>
           <label className={s.campo}>

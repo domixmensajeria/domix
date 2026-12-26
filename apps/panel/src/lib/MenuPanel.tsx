@@ -12,7 +12,9 @@ import {
   MessageCircle,
   Package,
   ShieldCheck,
+  Star,
   Users,
+  Warehouse,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
@@ -33,10 +35,12 @@ const OPCIONES: Opcion[] = [
   { a: '/', n: 'Inicio', I: LayoutDashboard },
   { a: '/pedidos', n: 'Pedidos', I: Package, aviso: 'liveOrders' },
   { a: '/soporte', n: 'Soporte', I: LifeBuoy },
+  { a: '/empresas', n: 'Empresas', I: Warehouse },
   { a: '/cali', n: 'Viajes a Cali', I: BusFront },
   { a: '/masiva', n: 'Entrega masiva', I: Boxes },
   { a: '/bandeja', n: 'WhatsApp', I: MessageCircle, aviso: 'unreadInbox' },
   { a: '/solicitudes', n: 'Conductores', I: ClipboardCheck, aviso: 'pendingApplicants' },
+  { a: '/opiniones', n: 'Opiniones', I: Star },
   { a: '/pagos', n: 'Pagos', I: Banknote, admin: true },
   { a: '/despacho', n: 'Tarifas', I: Gauge, admin: true },
   { a: '/avisos', n: 'Avisos y PIN', I: KeyRound, admin: true },

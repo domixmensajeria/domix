@@ -23,13 +23,14 @@ export function Entregado() {
   const { toast } = useDomixFeedback();
   const [n, setN] = useState(0);
   const [comentario, setComentario] = useState('');
+  const [permite, setPermite] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
     if (!n || enviando) return;
     setEnviando(true);
-    const { data, error } = await calificarServicio(code, n, comentario.trim());
+    const { data, error } = await calificarServicio(code, n, comentario.trim(), permite);
     setEnviando(false);
     if (error) {
       toast(error.message || 'No pudimos guardar tu calificación.', 'warn');
@@ -79,6 +80,16 @@ export function Entregado() {
             placeholder="Escribe un comentario (opcional)"
             aria-label="Comentario"
           />
+          {comentario.trim() ? (
+            <label className={styles.permiso}>
+              <input
+                type="checkbox"
+                checked={permite}
+                onChange={(e) => setPermite(e.target.checked)}
+              />
+              Pueden publicar mi opinión con mi nombre
+            </label>
+          ) : null}
           <button type="submit" className={styles.enviar} disabled={!n || enviando}>
             {enviando ? 'Enviando…' : 'Enviar calificación'}
           </button>

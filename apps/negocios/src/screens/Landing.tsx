@@ -12,9 +12,20 @@ import { trackDomixEvent, VideoAmbiente } from '@domix/ui';
 import { IconoVivo } from '@domix/ui/icono-vivo';
 import { LogosPago } from '@domix/ui/medios';
 import { BannerTrabaja, BotonWhatsApp, FotoHd, Triptico, type Toma } from '@domix/ui/sitio';
-import { ArrowRight, ArrowUpRight, Bike, Boxes, Calculator, Plus, Warehouse } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bike,
+  Boxes,
+  Building2,
+  Calculator,
+  Newspaper,
+  Warehouse,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import s from './Landing.module.css';
+import { deTema } from '../blog';
+import { BlogDe, Caminos, Opiniones, Preguntas, Tecnologia } from '../secciones';
 import { Barra, BotonAsesor, ir, Pie, SITIO, Tope } from '../lib';
 
 const cali = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
@@ -96,7 +107,11 @@ const PASOS = [
   ['Tu cliente la sigue', 'Mapa en vivo, y se entrega con PIN.'],
 ];
 
-const PREGUNTAS = [
+const PORTADA_BLOG = (['empresas', 'repartidores', 'conductores'] as const).map(
+  (t) => deTema(t)[0]!,
+);
+
+const PREGUNTAS: Array<[string, string]> = [
   [
     '¿Necesito crear una cuenta?',
     'Solo tu celular. Te llega un código por WhatsApp o SMS, o entras con Google.',
@@ -197,6 +212,8 @@ export function Landing() {
             </a>
           ))}
         </section>
+
+        <Caminos titulo="Elige tu camino" />
 
         <section id="negocios" className={s.seccion}>
           <h2>Para cada tipo de negocio</h2>
@@ -378,23 +395,14 @@ export function Landing() {
           </div>
         </section>
 
+        <Tecnologia texto="Clientes, repartidores, bodega y un sistema que lo une todo. En una sola empresa, de Buenaventura." />
+        <Opiniones />
         <section id="trabaja" className={s.seccion}>
-          <BannerTrabaja href="/trabaja" carpeta="/fotos" />
+          <BannerTrabaja href="/repartidores" carpeta="/fotos" />
         </section>
+        <BlogDe lista={PORTADA_BLOG} />
 
-        <section className={`${s.seccion} ${s.preguntas}`}>
-          <h2>Antes de empezar</h2>
-          <div>
-            {PREGUNTAS.map(([p, r]) => (
-              <details key={p}>
-                <summary>
-                  {p} <Plus size={20} aria-hidden="true" />
-                </summary>
-                <p>{r}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Preguntas lista={PREGUNTAS} />
 
         <section className={`${s.seccion} ${s.cierre}`}>
           <h2>Tu próxima venta ya tiene quién la lleve</h2>
@@ -412,7 +420,9 @@ export function Landing() {
       <Barra
         enlaces={[
           { a: '#precios', n: 'Precios', I: Calculator },
-          { a: '/trabaja', n: 'Trabaja', I: Bike },
+          { a: '/empresas', n: 'Empresas', I: Building2 },
+          { a: '/repartidores', n: 'Trabaja', I: Bike },
+          { a: '/blog', n: 'Blog', I: Newspaper },
         ]}
         accion={{
           texto: modo === 'envios' ? 'Programar envíos' : 'Guardar inventario',

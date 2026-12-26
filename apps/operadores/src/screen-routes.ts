@@ -44,6 +44,30 @@ export const Conversacion = perezosa(() =>
   import('./screens/Conversacion').then((m) => ({ default: m.Conversacion })),
 );
 export const Ayuda = perezosa(() => import('./screens/Ayuda').then((m) => ({ default: m.Ayuda })));
+export const Empresa = perezosa(() =>
+  import('./screens/Empresa').then((m) => ({ default: m.Empresa })),
+);
+export const EmpresaInventario = perezosa(() =>
+  import('./screens/EmpresaInventario').then((m) => ({ default: m.EmpresaInventario })),
+);
+export const EmpresaCajas = perezosa(() =>
+  import('./screens/EmpresaCajas').then((m) => ({ default: m.EmpresaCajas })),
+);
+export const EmpresaIngreso = perezosa(() =>
+  import('./screens/EmpresaIngreso').then((m) => ({ default: m.EmpresaIngreso })),
+);
+export const EmpresaEnvios = perezosa(() =>
+  import('./screens/EmpresaEnvios').then((m) => ({ default: m.EmpresaEnvios })),
+);
+export const EmpresaEnvioNuevo = perezosa(() =>
+  import('./screens/EmpresaEnvios').then((m) => ({ default: m.EmpresaEnvioNuevo })),
+);
+export const EmpresaConexion = perezosa(() =>
+  import('./screens/EmpresaConexion').then((m) => ({ default: m.EmpresaConexion })),
+);
+export const EmpresaRegistro = perezosa(() =>
+  import('./screens/EmpresaRegistro').then((m) => ({ default: m.EmpresaRegistro })),
+);
 export const PlacaWeb = perezosa(() =>
   import('./screens/PlacaWeb').then((m) => ({ default: m.PlacaWeb })),
 );
@@ -57,6 +81,14 @@ export interface ScreenRoute {
 export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/', Component: RepAcceso, layout: 'desktop' },
   { path: '/registro', Component: RepRegistro, layout: 'desktop' },
+  { path: '/registro/empresa', Component: EmpresaRegistro, layout: 'desktop' },
+  { path: '/empresa', Component: Empresa, layout: 'desktop' },
+  { path: '/empresa/inventario', Component: EmpresaInventario, layout: 'desktop' },
+  { path: '/empresa/cajas', Component: EmpresaCajas, layout: 'desktop' },
+  { path: '/empresa/cajas/:codigo', Component: EmpresaIngreso, layout: 'desktop' },
+  { path: '/empresa/envios', Component: EmpresaEnvios, layout: 'desktop' },
+  { path: '/empresa/envios/nuevo', Component: EmpresaEnvioNuevo, layout: 'desktop' },
+  { path: '/empresa/conexion', Component: EmpresaConexion, layout: 'desktop' },
   { path: '/home', Component: RepCabina, layout: 'desktop' },
   { path: '/home/oferta', Component: RepOferta, layout: 'desktop' },
   { path: '/home/entrega', Component: RepEntrega, layout: 'desktop' },

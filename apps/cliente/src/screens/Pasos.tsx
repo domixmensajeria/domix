@@ -3,7 +3,7 @@ import { CampoCelular, sonar, useDomixFeedback } from '@domix/ui';
 import { ArrowRight, Lock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { Asistente, estilosAsistente as s, Opciones } from '../lib/Asistente';
+import { Asistente, estilosAsistente as s, FotoPaso, Opciones, type Foto } from '../lib/Asistente';
 import { useClientSession } from '../lib/ClientSessionProvider';
 import { NotaUsd } from '../lib/dolares';
 import { MetodosPago } from '../lib/MetodosPago';
@@ -18,12 +18,33 @@ import { useAutorizo } from '../legal/useAutorizo';
 type Paso = 'necesita' | 'tu' | 'recibe' | 'pago' | 'codigo';
 const TAMANO = ['Chico', 'Mediano', 'Grande'] as const;
 const NOTA_TAMANO = ['Cabe en la mano', 'Hasta 10 kg', 'Hasta 20 kg'];
-const FOTO = {
-  domicilio: '/intro/entrega-sol.webp',
-  mandado: '/intro/mercado.webp',
-  mensajeria: '/intro/entrega-puerta.webp',
-  encomienda: '/intro/encomienda.webp',
-} as const;
+/** Una por pregunta: qué va, quién pide, quién recibe y cómo paga. */
+const FOTOS: Record<string, readonly Foto[]> = {
+  domicilio: [
+    ['farmacia', '50% 22%'],
+    ['en-casa', '50% 26%'],
+    ['entrega-puerta', '60% 24%'],
+    ['entrega-sol', '50% 24%'],
+  ],
+  mandado: [
+    ['mercado', '50% 22%'],
+    ['en-casa', '50% 26%'],
+    ['mercado-casa', '50% 26%'],
+    ['entrega-sol', '50% 24%'],
+  ],
+  mensajeria: [
+    ['equipo', '50% 42%'],
+    ['tienda', '50% 22%'],
+    ['entrega-puerta', '60% 24%'],
+    ['reparto', '50% 22%'],
+  ],
+  encomienda: [
+    ['encomienda', '50% 24%'],
+    ['en-casa', '50% 26%'],
+    ['entrega-sol', '50% 24%'],
+    ['van', '50% 56%'],
+  ],
+};
 const corto = (t: string) => t.split(',')[0] ?? t;
 
 /** El pedido después de las direcciones: una pregunta por pantalla hasta que sale a repartidor. */
@@ -179,6 +200,8 @@ export function Pasos() {
     codigo: ['Confirma tu celular', `Escribe el código que enviamos al ${telefono}.`],
   };
   const [titulo, ayuda] = TITULOS[actual];
+  const fotos = FOTOS[draft.svc]!;
+  const cual = { necesita: 1, tu: 2, recibe: 3, pago: 4, codigo: 2 }[actual];
 
   return (
     <Asistente
@@ -186,6 +209,8 @@ export function Pasos() {
       {...(ayuda ? { ayuda } : {})}
       paso={n}
       total={pasos.length}
+      fotos={fotos}
+      foto={cual}
       onVolver={volver}
       accion={{
         texto,
@@ -196,7 +221,7 @@ export function Pasos() {
       resumen={{ titulo: total, texto: cot.listo ? `Llega en ${cot.etaMin} min` : 'Calculando' }}
       lado={
         <div className={s.foto}>
-          <img src={FOTO[draft.svc]} alt="" />
+          <FotoPaso fotos={fotos} paso={cual} />
           <h2>{NOMBRE_SERVICIO[draft.svc]}</h2>
           <dl>
             <div>

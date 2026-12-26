@@ -1,0 +1,63 @@
+.caja {
+  border-radius: 24px;
+  background: var(--dx-sup);
+  box-shadow: inset 0 0 0 1px var(--dx-borde);
+}
+.campo {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 10px 11px 20px;
+}
+.campo > div {
+  flex: 1;
+  min-width: 0;
+}
+.campo > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dx-sup2);
+  color: var(--dx-tinta);
+  cursor: pointer;
+}
+.campo > button:disabled {
+  opacity: 0.5;
+}
+.mapa {
+  position: relative;
+  z-index: 1;
+  margin: 0 6px 6px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 19px;
+}
+.mapa > span {
+  position: absolute;
+  z-index: 500;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 17px;
+  background: rgba(11, 11, 12, 0.82);
+  color: #f5f5f4;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.aviso {
+  margin: 0;
+  padding: 4px 20px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e2563c;
+}

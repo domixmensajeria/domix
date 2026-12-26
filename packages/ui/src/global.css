@@ -352,3 +352,13 @@ a:hover {
     box-shadow: 0 14px 32px -14px rgba(0, 0, 0, 0.8) !important;
   }
 }
+
+/* Crédito del mapa: se puede leer, pero no compite. */
+.leaflet-container .leaflet-control-attribution {
+  margin: 0;
+  padding: 1px 7px;
+  border-radius: 8px 0 0 0;
+  background: transparent !important;
+  font-size: 9px;
+  opacity: 0.6;
+}

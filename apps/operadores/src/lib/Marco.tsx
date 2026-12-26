@@ -4,13 +4,17 @@ import {
   ArrowLeft,
   ArrowRight,
   Box,
+  Cable,
   CalendarClock,
   CarFront,
   House,
   LifeBuoy,
   Package,
+  PackagePlus,
+  Truck,
   User,
   Wallet,
+  Warehouse,
   type LucideIcon,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -43,6 +47,15 @@ const PLACA: Opcion[] = [
   { a: '/cuenta', n: 'Cuenta', I: User },
 ];
 
+const EMPRESA: Opcion[] = [
+  { a: '/empresa', n: 'Inicio', I: House },
+  { a: '/empresa/inventario', n: 'Inventario', I: Warehouse },
+  { a: '/empresa/cajas', n: 'Llevar a bodega', I: PackagePlus, grande: true },
+  { a: '/empresa/envios', n: 'Envíos', I: Truck },
+  { a: '/empresa/conexion', n: 'Conexiones', I: Cable, grande: true },
+  { a: '/soporte', n: 'Soporte', I: LifeBuoy, grande: true },
+];
+
 export interface AccionMarco {
   texto: string;
   onClick: () => void;
@@ -65,12 +78,15 @@ export function Marco({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { session, vehicleRole } = useCourierSession();
+  const empresa = session?.role === 'empresa';
   const placa = pathname.startsWith('/cali') || vehicleRole === 'placa_blanca';
   const c: AccionMarco =
     accion ??
-    (placa
-      ? { texto: 'Tomar turno', onClick: () => navigate('/cali/programar'), I: CalendarClock }
-      : { texto: 'Ver pedidos', onClick: () => navigate('/home'), I: Package });
+    (empresa
+      ? { texto: 'Crear envío', onClick: () => navigate('/empresa/envios/nuevo'), I: Truck }
+      : placa
+        ? { texto: 'Tomar turno', onClick: () => navigate('/cali/programar'), I: CalendarClock }
+        : { texto: 'Ver pedidos', onClick: () => navigate('/home'), I: Package });
   const Icono = c.I ?? ArrowRight;
   // La foto solo se baja donde hay barra lateral.
   const [ancho] = useState(() => window.matchMedia('(min-width: 960px)').matches);
@@ -85,7 +101,7 @@ export function Marco({
             width="900"
             height="616"
           />
-          {(placa ? PLACA : REPARTIDOR).map(({ a, n, I, grande }) => (
+          {(empresa ? EMPRESA : placa ? PLACA : REPARTIDOR).map(({ a, n, I, grande }) => (
             <Link
               key={a}
               to={a}
@@ -93,6 +109,7 @@ export function Marco({
               data-grande={grande || undefined}
               aria-current={
                 pathname === a ||
+                (a !== '/empresa' && a.startsWith('/empresa') && pathname.startsWith(a)) ||
                 (a === '/envios' && placa && /^\/(home|cali\/encomienda)/.test(pathname))
                   ? 'page'
                   : undefined
@@ -118,21 +135,23 @@ export function Marco({
           {ancho ? (
             <div className={s.vista} aria-hidden="true">
               <img
-                src={placa ? '/fotos/van.webp' : '/fotos/reparto.webp'}
+                src={
+                  empresa ? '/fotos/bodega.webp' : placa ? '/fotos/van.webp' : '/fotos/reparto.webp'
+                }
                 alt=""
-                style={{ objectPosition: placa ? '50% 60%' : '50% 24%' }}
+                style={{ objectPosition: empresa ? '50% 14%' : placa ? '50% 60%' : '50% 24%' }}
               />
             </div>
           ) : null}
           <div className={s.yo}>
             <div>
               <b>{session?.firstName ?? 'Conductor'}</b>
-              <small>{placa ? 'Placa blanca' : 'Repartidor Domix'}</small>
+              <small>{empresa ? 'Empresa' : placa ? 'Placa blanca' : 'Repartidor Domix'}</small>
             </div>
           </div>
         </nav>
       ) : null}
-      <Guia tipo={placa ? 'placa' : 'repartidor'} />
+      {empresa ? null : <Guia tipo={placa ? 'placa' : 'repartidor'} />}
     </div>
   );
 }

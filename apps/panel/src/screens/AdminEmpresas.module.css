@@ -1,0 +1,149 @@
+.pagina {
+  padding: 28px 18px 30px;
+  color: var(--dx-tinta);
+  font-family: Manrope, 'Segoe UI', system-ui, sans-serif;
+}
+.pagina h1 {
+  margin: 0 0 22px;
+  font-size: 32px;
+  letter-spacing: -0.045em;
+}
+.pagina h2 {
+  margin: 30px 0 14px;
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+.pagina p {
+  margin: 0;
+}
+.fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+}
+.pagina article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--dx-sup);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.pagina article b {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.pagina small,
+.nada {
+  font-size: 13px;
+  color: var(--dx-suave);
+}
+.pagina article ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+.pagina article button,
+.pagina footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  margin-top: auto;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 21px;
+  background: var(--dx-boton);
+  color: var(--dx-boton-texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pagina article button[aria-pressed='true'] {
+  background: var(--dx-sup2);
+  color: var(--dx-tinta);
+}
+.pagina footer {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.pagina footer button {
+  flex: 1;
+}
+.pagina footer a {
+  width: 42px;
+  padding: 0;
+  background: var(--dx-borde);
+  color: var(--dx-tinta);
+}
+.tablero {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.tablero > div {
+  flex: 1 0 min(82vw, 260px);
+  padding: 8px;
+  border-radius: 28px;
+  background: var(--dx-sup);
+  scroll-snap-align: start;
+}
+.tablero h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 12px 12px;
+  font-size: 15px;
+}
+.tablero h3 span {
+  color: var(--dx-suave);
+}
+.tablero article {
+  margin-bottom: 8px;
+  background: var(--dx-sup2);
+}
+.tablero .nada {
+  padding: 18px 12px 26px;
+}
+.cuentas {
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--dx-sup);
+}
+.cuentas > div {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 12px;
+  padding: 16px 20px;
+}
+.cuentas > div + div {
+  border-top: 1px solid var(--dx-borde);
+}
+.cuentas b,
+.cuentas small {
+  display: block;
+}
+.cuentas .nada {
+  padding: 22px;
+}
+.estrellas {
+  display: flex;
+  gap: 2px;
+  color: #e9c46a;
+}
+@media (max-width: 700px) {
+  .cuentas > div {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1000px) {
+  .pagina {
+    padding: 34px 26px 40px 18px;
+  }
+}

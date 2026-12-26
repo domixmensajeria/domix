@@ -77,7 +77,7 @@ export interface CasoTablero extends CasoMio {
   orden: number;
   nombre: string;
   telefono: string | null;
-  autor: 'cliente' | 'repartidor' | 'conductor';
+  autor: 'cliente' | 'repartidor' | 'conductor' | 'empresa';
   referencia: string | null;
   responsable: string | null;
   creado_at: string;

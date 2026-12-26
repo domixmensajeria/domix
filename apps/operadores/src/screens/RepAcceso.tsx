@@ -10,7 +10,7 @@ const MOTIVOS: Record<string, string> = {
   sin_clave: 'Aún no tienes clave. Toca «Olvidé mi clave» para crearla.',
   bloqueado: 'Tu cuenta está bloqueada temporalmente. Intenta en unos minutos.',
   inactivo: 'Tu cuenta aún no está activa. Escríbenos por WhatsApp.',
-  sin_permiso: 'Esta cuenta no es de repartidor o conductor.',
+  sin_permiso: 'Esta cuenta es de clientes. Entra en domixmensajeria.com.',
   error_red: 'No pudimos conectar. Revisa tu internet e intenta de nuevo.',
 };
 
@@ -19,7 +19,7 @@ export function RepAcceso() {
   const { login, avisoGoogle } = useCourierSession();
   return (
     <AccesoDividido
-      area="Repartidores y conductores"
+      area="Repartidores, conductores y empresas"
       titular="Tu moto, tu carro, tu ingreso"
       imagen="/video/conductor.webp"
       video="/video/conductor.mp4"

@@ -21,7 +21,12 @@ const COLUMNAS: { id: EstadoCaso; n: string; color: string }[] = [
   { id: 'esperando', n: 'Esperan respuesta', color: '#e9c46a' },
   { id: 'resuelto', n: 'Resueltos', color: '#a3a3a6' },
 ];
-const AUTOR = { cliente: 'Cliente', repartidor: 'Repartidor', conductor: 'Conductor' };
+const AUTOR = {
+  cliente: 'Cliente',
+  repartidor: 'Repartidor',
+  conductor: 'Conductor',
+  empresa: 'Empresa',
+};
 const CATEGORIA: Record<string, string> = {
   pedido: 'Pedido',
   viaje: 'Viaje a Cali',
@@ -31,7 +36,7 @@ const CATEGORIA: Record<string, string> = {
   otro: 'Otro',
 };
 const RAPIDAS = ['Hola, ya lo revisamos', '¿Nos envías una foto?', 'Listo, quedó resuelto'];
-const FILTROS = ['todos', 'cliente', 'repartidor', 'conductor'] as const;
+const FILTROS = ['todos', 'cliente', 'repartidor', 'conductor', 'empresa'] as const;
 
 const hace = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));

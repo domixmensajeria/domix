@@ -108,17 +108,18 @@ const COLUMNAS = [
   {
     titulo: 'Negocios',
     enlaces: [
+      ['Domix para empresas', '/empresas'],
       ['Entrega masiva', ir('/masiva')],
       ['Bodega y logística', ir('/logistica')],
-      ['Precios', '/#precios'],
+      ['Blog', '/blog'],
       ['Soporte', ir('/soporte')],
     ],
   },
   {
     titulo: 'Trabaja con Domix',
     enlaces: [
-      ['Repartidor en moto', '/trabaja?con=moto'],
-      ['Conductor placa blanca', '/trabaja?con=carro'],
+      ['Repartidor en moto', '/repartidores'],
+      ['Conductor placa blanca', '/conductores'],
       ['Registrarme', appUrl('operadores', '/registro')],
       ['Entrar a mi panel', appUrl('operadores', '/')],
     ],
