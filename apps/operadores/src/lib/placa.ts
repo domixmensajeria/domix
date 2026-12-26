@@ -1,4 +1,6 @@
 import { caliConfig, caliMisSalidas } from '@domix/api/rpcs';
+import { getSession } from '@domix/api/storage';
+import { escucharVivo } from '@domix/api/vivo';
 import { precioSalida, TABLERO_BASE, type TableroCali } from '@domix/core';
 import { copFormatter } from '@domix/core/format';
 import { sonar } from '@domix/ui';
@@ -79,10 +81,15 @@ export function useMisSalidas(): {
   }, []);
   useEffect(() => {
     const t0 = window.setTimeout(() => void recargar(), 0);
-    const t = window.setInterval(() => void recargar(), 15000);
+    const t = window.setInterval(() => void recargar(), 8000);
+    const callar = escucharVivo(
+      ['conductores:cali', `conductor:${getSession()?.profileId ?? '0'}`],
+      () => void recargar(),
+    );
     return () => {
       window.clearTimeout(t0);
       window.clearInterval(t);
+      callar();
     };
   }, [recargar]);
   const actual =

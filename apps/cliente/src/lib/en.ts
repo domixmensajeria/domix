@@ -1,5 +1,86 @@
 /* Diccionario inglés. Una línea por frase: «español|english». `{}` captura lo que cambie. */
 const FRASES = `
+Al tocar y al llegar un aviso|On tap and when an alert arrives
+Apruebas en la app|Approve in the app
+Ayer|Yesterday
+Ayuda|Help
+Botón o código QR|Button or QR code
+Cabe en la mano|Fits in your hand
+Cambiar servicio|Change service
+Con qué puedes pagar|Ways to pay
+Con tu celular|With your phone
+Crédito o débito|Credit or debit
+Desde cualquier banco|From any bank
+Déjalo en portería|Leave it at the front desk
+En moto o placa blanca|By motorbike or licensed car
+En proceso|In progress
+Te respondimos|We replied
+Resuelto|Solved
+Enviado|Sent
+Leído|Read
+Escuchar|Play
+Pausar|Pause
+Enviar foto o documento|Send a photo or document
+Grabar nota de voz|Record a voice note
+Enviar la nota de voz|Send the voice note
+Borrar la nota|Delete the note
+Escribe un mensaje|Write a message
+Escribe, graba una nota de voz o envía una foto.|Write, record a voice note or send a photo.
+Este chat ya se cerró. Si necesitas algo, entra a Soporte.|This chat is closed. If you need anything, open Support.
+No tienes acceso a este chat o ya no existe.|You do not have access to this chat or it no longer exists.
+Escríbenos y sigue tu caso|Write to us and follow your case
+Legal y mis datos|Legal and my data
+Términos, permisos y tus datos|Terms, permissions and your data
+Mi actividad|My activity
+Mi cumpleaños|My birthday
+Recibe un beneficio ese día|Get a perk that day
+Sigue uno o repítelo|Track one or repeat it
+Tus viajes a Cali|Your trips to Cali
+Novedades de tus pedidos|News about your orders
+Te contamos cómo va tu pedido|We tell you how your order is going
+Medios de pago|Payment methods
+Pagas por una pasarela segura|You pay through a secure gateway
+Preferencias|Preferences
+Recarga|Top-up
+¿Cuánto recargas?|How much do you want to add?
+Valor|Amount
+Valores rápidos|Quick amounts
+No pudimos abrir el pago. Intenta en unos minutos.|We could not open the payment. Try again in a few minutes.
+Soporte|Support
+¿En qué te ayudamos?|How can we help?
+Escribir a soporte|Write to support
+Texto, foto o nota de voz|Text, photo or voice note
+Tus casos|Your cases
+¿Sobre qué es?|What is it about?
+Un pedido|An order
+Un viaje a Cali|A trip to Cali
+Un pago|A payment
+La app falla|The app fails
+Otra cosa|Something else
+Cuéntanos qué pasó.|Tell us what happened.
+Tu mensaje|Your message
+Código del pedido o tiquete (opcional)|Order or ticket code (optional)
+Agregar foto o documento|Add a photo or document
+¿Cómo te respondemos?|How do we reply to you?
+Escribe tu nombre y tu celular.|Write your name and phone.
+¿Dónde vienes?|Where are you?
+Ya bajo|Coming down
+Ver foto|View photo
+Tarjeta, billetera o banco|Card, wallet or bank
+¿Quién pide?|Who is ordering?
+Te escribimos solo por este pedido.|We only write to you about this order.
+¿Cómo pagas?|How do you pay?
+Confirma tu celular|Confirm your phone
+Yo|Me
+Otra persona|Someone else
+Su nombre|Their name
+Casa azul, segundo piso|Blue house, second floor
+Valor aproximado, va aparte|Rough amount, charged separately
+Pedir ahora|Order now
+Ese código no es correcto o ya venció.|That code is wrong or has expired.
+Tu PIN llegó por WhatsApp|Your PIN arrived on WhatsApp
+Confirma tu celular para verlo también aquí|Confirm your phone to see it here too
+Pedido {}|Order {}
 Inicio|Home
 Actividad|Activity
 Confirma tu|Confirm your

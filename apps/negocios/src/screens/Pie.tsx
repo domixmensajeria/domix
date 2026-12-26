@@ -1,6 +1,5 @@
 import { appUrl } from '@domix/core/links';
-import { img_48c4a99e } from '@domix/assets';
-import { trackWhatsAppClick } from '@domix/ui';
+import { img_d1b9d809 } from '@domix/assets';
 import styles from './Pie.module.css';
 
 const WA = 'https://wa.me/573157924906?text=Hola%20Domix%2C%20quiero%20informaci%C3%B3n';
@@ -55,7 +54,7 @@ export function Pie() {
     <footer className={styles.pie}>
       <div className={styles.rejilla}>
         <div className={styles.marca}>
-          <img src={img_48c4a99e} alt="Domix Mensajería y Logística" loading="lazy" />
+          <img src={img_d1b9d809} alt="Domix Mensajería y Logística" loading="lazy" />
           <p>Domicilios, mandados, viajes y logística entre Buenaventura y Cali.</p>
           <a href={WA} target="_blank" rel="noreferrer">
             <IconoWhatsApp lado={18} /> 315 792 4906
@@ -86,20 +85,5 @@ export function Pie() {
         del Cauca, Colombia
       </p>
     </footer>
-  );
-}
-
-export function BotonWhatsApp() {
-  return (
-    <a
-      href={WA}
-      target="_blank"
-      rel="noreferrer"
-      aria-label="Escríbenos por WhatsApp"
-      className={styles.flotante}
-      onClick={() => trackWhatsAppClick({ href: WA, label: 'Botón flotante', section: 'flotante' })}
-    >
-      <IconoWhatsApp lado={32} />
-    </a>
   );
 }

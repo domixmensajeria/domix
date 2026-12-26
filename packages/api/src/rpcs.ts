@@ -1,4 +1,5 @@
 import type { ServiceType } from '@domix/core/pricing';
+import { getDeviceToken } from './storage';
 import { callRpc } from './client';
 import type { PanelRole } from './storage';
 
@@ -114,8 +115,9 @@ export const vincularGoogleSesion = (p_phone?: string) =>
 export const nearbyRequestsForCourier = (p_lat: number, p_lon: number, p_radius_meters: number) =>
   callRpc('nearby_requests_for_courier', { p_lat, p_lon, p_radius_meters });
 
+/** El PIN y las señas solo llegan al dispositivo que confirmó el celular del pedido. */
 export const trackServiceRequest = (p_tracking_code: string) =>
-  callRpc('track_service_request', { p_tracking_code });
+  callRpc('track_service_request', { p_tracking_code, p_token: getDeviceToken()?.token ?? null });
 
 export const misViajes = (p_phone: string, p_token?: string | null) =>
   callRpc('mis_viajes', { p_phone, p_token: p_token ?? null });
@@ -259,9 +261,6 @@ export const liquidarConductorCali = (
 export const crearEntregaMasiva = (p: Record<string, unknown>) =>
   callRpc('crear_entrega_masiva', { p });
 
-export const misEntregasMasivas = (p_telefono: string) =>
-  callRpc('mis_entregas_masivas', { p_telefono });
-
 export const panelActualizarEntregaMasiva = (p_id: string, p_estado: string, p_notas?: string) =>
   callRpc('panel_actualizar_entrega_masiva', { p_id, p_estado, p_notas: p_notas ?? null });
 
@@ -340,7 +339,7 @@ export const wompiCrearRecarga = (p_courier_id: string, p_monto: number) =>
 export const wompiEstado = (p_reference: string) => callRpc('wompi_estado', { p_reference });
 
 export const clienteWalletEstado = (p_phone: string) =>
-  callRpc('cliente_wallet_estado', { p_phone });
+  callRpc('cliente_wallet_estado', { p_phone, p_token: getDeviceToken()?.token ?? null });
 export const clienteMarcarBonosLeidos = (p_phone: string) =>
   callRpc('cliente_marcar_bonos_leidos', { p_phone });
 
@@ -417,3 +416,21 @@ export const datosSolicitar = (p: {
 
 export const datosSolicitudesLista = () => callRpc('datos_solicitudes_lista');
 export const datosResolver = (p_codigo: string) => callRpc('datos_resolver', { p_codigo });
+
+export interface EncomiendaLibre {
+  id: number;
+  tipo_ruta: string;
+  articulo: string;
+  recogida: string;
+  entrega: string;
+  largo_cm: number | null;
+  alto_cm: number | null;
+  ancho_cm: number | null;
+  peso_kg: number | null;
+  tarifa: number | null;
+  pago_conductor: number | null;
+}
+/** Paquetes entre Buenaventura y Cali que ningún conductor ha tomado. */
+export const caliEncomiendasLibres = () => callRpc<EncomiendaLibre[]>('cali_encomiendas_libres');
+export const caliTomarEncomienda = (p_id: number) =>
+  callRpc<{ ok?: boolean; error?: string }>('cali_tomar_encomienda', { p_id });

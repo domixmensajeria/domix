@@ -1,0 +1,11 @@
+.logo {
+  flex: none;
+  display: block;
+  border-radius: 15%/22%;
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.22);
+}
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

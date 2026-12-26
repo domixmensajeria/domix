@@ -37,6 +37,13 @@ export const PlacaCarga = perezosa(() =>
 export const PlacaLiquidacion = perezosa(() =>
   import('./screens/PlacaLiquidacion').then((m) => ({ default: m.PlacaLiquidacion })),
 );
+export const PlacaEnvios = perezosa(() =>
+  import('./screens/PlacaEnvios').then((m) => ({ default: m.PlacaEnvios })),
+);
+export const Conversacion = perezosa(() =>
+  import('./screens/Conversacion').then((m) => ({ default: m.Conversacion })),
+);
+export const Ayuda = perezosa(() => import('./screens/Ayuda').then((m) => ({ default: m.Ayuda })));
 export const PlacaWeb = perezosa(() =>
   import('./screens/PlacaWeb').then((m) => ({ default: m.PlacaWeb })),
 );
@@ -60,5 +67,8 @@ export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/cali/programar', Component: PlacaProgramar, layout: 'desktop' },
   { path: '/cali/encomienda', Component: PlacaCarga, layout: 'desktop' },
   { path: '/cali/liquidacion', Component: PlacaLiquidacion, layout: 'desktop' },
+  { path: '/chat/:hilo', Component: Conversacion, layout: 'desktop' },
+  { path: '/soporte', Component: Ayuda, layout: 'desktop' },
+  { path: '/envios', Component: PlacaEnvios, layout: 'desktop' },
   { path: '/cali/panel', Component: PlacaWeb, layout: 'desktop' },
 ];

@@ -20,8 +20,7 @@ export function MarcoEscritorio({ children }: { children: ReactNode }) {
     .toUpperCase();
   return (
     <div className={styles.sitio}>
-      {/* El pago ocupa toda la pantalla, como en el diseño. */}
-      {pathname === '/pedir/pago' ? null : (
+      {
         <header
           className={styles.barra}
           data-lleno={['/cali', '/pedir', '/web/pedir'].includes(pathname) || undefined}
@@ -37,6 +36,7 @@ export function MarcoEscritorio({ children }: { children: ReactNode }) {
                   ['/cali', 'Viajes a Cali'],
                   ['/logistica', 'Logística'],
                   ['/pedidos', 'Actividad'],
+                  ['/soporte', 'Soporte'],
                 ] as const
               ).map(([a, n]) => (
                 <Link key={a} to={a} aria-current={pathname === a ? 'page' : undefined}>
@@ -51,7 +51,7 @@ export function MarcoEscritorio({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </header>
-      )}
+      }
       {children}
     </div>
   );

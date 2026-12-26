@@ -553,3 +553,33 @@
   border-top: 1px solid #2a2a2d;
   padding-top: 10px;
 }
+
+.abrir {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.abrir > span {
+  max-width: 100%;
+}
+.escribir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border-radius: 20px;
+  background: rgba(124, 194, 67, 0.16);
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}

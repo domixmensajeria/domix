@@ -8,7 +8,6 @@ import { Introduccion } from './lib/Introduccion';
 import './lib/coherencia.css';
 import { PAGINAS, SITIO } from './paginas';
 import { ColumnaEscritorio, MarcoEscritorio } from './MarcoEscritorio';
-import { WebPago } from './screens/WebPago';
 import { WebInicio } from './screens/WebInicio';
 import { Servicios, screenRoutes } from './screen-routes';
 
@@ -24,10 +23,23 @@ const AMPLIAS = [
   '/pedidos',
   '/avisos',
   '/seguimiento/:code',
-  '/masiva',
-  '/cali/encomienda',
   '/bienvenida',
   '/cali/ticket',
+];
+
+/** Pantallas que ya traen su diseño ancho. */
+const ANCHAS = [
+  '/cali',
+  '/pedir',
+  '/web/pedir',
+  '/logistica',
+  '/pedir/paquete',
+  '/pedir/pago',
+  '/web/pago',
+  '/masiva',
+  '/cali/encomienda',
+  '/soporte',
+  '/recargar',
 ];
 
 /** En computador y tablet: Inicio, Pedir, Pagar y Cali a lo ancho (diseño web); el resto centrado. */
@@ -35,14 +47,7 @@ function enEscritorio(ruta: AppScreenRoute): AppScreenRoute {
   const { path, Component, layout } = ruta;
   // Ingreso y código ya son pantallas completas en todos los tamaños.
   if (layout === 'desktop' && !path.startsWith('/web/')) return ruta;
-  const Ancha =
-    path === '/'
-      ? WebInicio
-      : ['/pedir/pago', '/web/pago'].includes(path)
-        ? WebPago
-        : ['/cali', '/pedir', '/web/pedir', '/logistica'].includes(path)
-          ? Component
-          : null;
+  const Ancha = path === '/' ? WebInicio : ANCHAS.includes(path) ? Component : null;
   const Pantalla: ComponentType = () => (
     <MarcoEscritorio>
       <ColumnaEscritorio ancho={Ancha !== null} amplia={AMPLIAS.includes(path)}>

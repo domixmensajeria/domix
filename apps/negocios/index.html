@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#0B0B0C" />
     <style>
       html {
-        background: #fff;
+        background: #0b0b0c;
       }
       .domix-arranque {
         display: grid;
@@ -36,6 +36,11 @@
         }
       }
     </style>
+    <script>
+      document.documentElement.dataset.tema =
+        localStorage.getItem('domix_tema_negocios') === 'claro' ? 'claro' : 'negro';
+    </script>
+    <link rel="preload" as="image" href="/fotos/equipo.webp" fetchpriority="high" />
     <title>Domix para Negocios · Domicilios, Entrega Masiva B2B y Corredor a Cali</title>
     <meta
       name="description"

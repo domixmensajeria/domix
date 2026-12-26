@@ -1,3 +1,4 @@
+import { escucharVivo } from '@domix/api/vivo';
 import { misViajes, suscribirPush, trackServiceRequest } from '@domix/api';
 import { sonar, type Sonido } from '@domix/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -109,8 +110,13 @@ function useVigilarViaje() {
       guardarTicketCali({ ...t, ...r } as TicketCali);
     };
     void revisar();
-    const i = window.setInterval(() => void revisar(), 20000);
-    return () => window.clearInterval(i);
+    const i = window.setInterval(() => void revisar(), 10000);
+    const t = leerTicketCali();
+    const callar = escucharVivo([t?.codigo ?? 'cali', 'cali'], () => void revisar());
+    return () => {
+      window.clearInterval(i);
+      callar();
+    };
   }, []);
 }
 
@@ -171,8 +177,13 @@ export function VigilarPedido() {
       if (vivo) timer = window.setTimeout(() => void cargar(), 6000);
     };
     void cargar();
+    const callar = escucharVivo([localStorage.getItem(CLAVE) ?? 'cliente'], () => {
+      window.clearTimeout(timer);
+      void cargar();
+    });
     return () => {
       vivo = false;
+      callar();
       window.clearTimeout(timer);
     };
   }, [phone, deviceToken, verified]);

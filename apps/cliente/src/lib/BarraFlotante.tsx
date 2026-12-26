@@ -1,5 +1,5 @@
 import { sonar } from '@domix/ui';
-import { ArrowRight, House, ReceiptText, UserRound, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CarFront, House, ReceiptText, type LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -8,8 +8,8 @@ import styles from './BarraFlotante.module.css';
 
 const OPCIONES: Array<{ ruta: string; nombre: string; Icono: LucideIcon }> = [
   { ruta: '/', nombre: 'Inicio', Icono: House },
+  { ruta: '/cali', nombre: 'Viajar a Cali', Icono: CarFront },
   { ruta: '/pedidos', nombre: 'Actividad', Icono: ReceiptText },
-  { ruta: '/cuenta', nombre: 'Cuenta', Icono: UserRound },
 ];
 
 export interface AccionBarra {

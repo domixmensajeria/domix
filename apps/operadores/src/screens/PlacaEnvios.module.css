@@ -1,0 +1,91 @@
+.cabeza {
+  display: grid;
+  gap: 18px;
+  padding-top: 8px;
+}
+.vistas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  max-width: 420px;
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--dx-sup);
+}
+.vistas button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--dx-suave);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vistas button[aria-selected='true'] {
+  background: var(--dx-tinta);
+  color: var(--dx-fondo);
+}
+.vistas i {
+  min-width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #7cc243;
+  color: #0b0b0c;
+  font-size: 12px;
+  font-style: normal;
+  line-height: 20px;
+}
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 26px;
+  background: var(--dx-sup);
+  color: var(--dx-tinta);
+  text-decoration: none;
+}
+.tarjeta[data-mio] {
+  background: #1a2411;
+}
+.tarjeta strong {
+  font-size: 30px;
+  letter-spacing: -0.045em;
+}
+.tarjeta b {
+  font-size: 16px;
+}
+.tarjeta p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--dx-suave);
+}
+.tarjeta p svg {
+  vertical-align: -2px;
+}
+.tarjeta small {
+  font-size: 13px;
+  color: var(--dx-suave);
+}
+.vacio {
+  margin: 0;
+  padding: 44px 20px;
+  border-radius: 26px;
+  background: var(--dx-sup);
+  text-align: center;
+  color: var(--dx-suave);
+}

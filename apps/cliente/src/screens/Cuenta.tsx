@@ -1,7 +1,8 @@
 import { telIntl } from '@domix/core/format';
 import { BarraFlotante } from '../lib/BarraFlotante';
 import { Ajustes } from '../lib/Ajustes';
-import { img_d1b9d809 } from '@domix/assets';
+import { TarjetaSaldo } from '../lib/TarjetaSaldo';
+import { LogosPago } from '@domix/ui/medios';
 import { suscribirPush } from '@domix/api/push';
 import {
   copFormatter,
@@ -11,22 +12,18 @@ import {
   PUNTOS_DOMIX_VIGENCIA_DIAS,
   valorarPuntosDomixWallet,
 } from '@domix/core';
-import { activarSonido, sonar, sonidoActivo, trackDomixEvent, useDomixFeedback } from '@domix/ui';
+import { activarSonido, sonar, sonidoActivo, useDomixFeedback } from '@domix/ui';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
-  ArrowUpRight,
   Bell,
   BellRing,
   Bike,
   ChevronRight,
-  Eye,
-  EyeOff,
   Gift,
   LogIn,
   LogOut,
   MessageCircle,
-  Plus,
   Receipt,
   Star,
   Ticket,
@@ -44,7 +41,6 @@ export function Cuenta() {
   const { openModal, toast } = useDomixFeedback();
   const navigate = useNavigate();
   const session = useClientSession();
-  const balance = session.wallet?.saldo ?? 0;
   const primerBono = session.wallet?.bonosNoLeidos[0];
   const beneficios = useBeneficios();
   const { puntos } = beneficios;
@@ -110,56 +106,6 @@ export function Cuenta() {
     });
   };
 
-  const openRecargarModal = () => {
-    openModal({
-      badge: 'Recarga instantánea segura',
-      title: 'Recargar saldo Domix',
-      subtitle: 'Úsalo con un toque en domicilios, mandados o reservas a Cali.',
-      summaryRows: [{ label: 'Saldo actual', value: copFormatter(balance) }],
-      fields: [
-        {
-          name: 'monto',
-          label: 'Monto a recargar (COP)',
-          type: 'number',
-          defaultValue: '20000',
-          required: true,
-        },
-        {
-          name: 'metodo',
-          label: 'Medio de pago',
-          type: 'select',
-          defaultValue: 'Nequi / PSE',
-          options: [
-            { value: 'Nequi / PSE', label: 'Pasarela segura · Nequi, PSE o Bancolombia' },
-            { value: 'Tarjeta', label: 'Tarjeta débito o crédito' },
-          ],
-        },
-      ],
-      confirmLabel: 'Ir a pasarela de pagos',
-      onConfirm: async (v) => {
-        const monto = Math.max(10000, Number(v.monto) || 20000);
-        trackDomixEvent({
-          eventName: 'InitiateCheckout',
-          value: monto,
-          currency: 'COP',
-          metadata: { wompi_flow: 'cliente_wallet', metodo: v.metodo || 'Nequi / PSE' },
-        });
-        if (!session.verified) {
-          toast('Verifica tu celular para recargar.', 'info');
-          navigate('/acceso');
-          return;
-        }
-        const url = await session.startWalletTopup(monto, nombre || 'Cliente Domix');
-        if (!url) {
-          toast('No pudimos abrir la pasarela de pagos. Intenta en unos minutos.', 'warn');
-          return;
-        }
-        toast(`Abriendo pasarela de pagos por ${copFormatter(monto)}…`, 'success');
-        window.location.href = url;
-      },
-    });
-  };
-
   const [permiso, setPermiso] = useState(() =>
     'Notification' in window ? Notification.permission : 'denied',
   );
@@ -175,7 +121,6 @@ export function Cuenta() {
     });
 
   const flecha = <ChevronRight size={16} aria-hidden="true" />;
-  const [oculto, setOculto] = useState(() => localStorage.getItem('domix_saldo_oculto') === '1');
   const [suena, setSuena] = useState(sonidoActivo);
   const meta = PUNTOS_DOMIX_MIN_CANJE;
 
@@ -189,36 +134,20 @@ export function Cuenta() {
           <h1>{nombre || 'Tu cuenta'}</h1>
           <p>{celular}</p>
         </div>
-        <Ajustes />
+        <Ajustes movil />
       </header>
 
       <div className={styles.columnas}>
         <div>
-          <section className={styles.saldo}>
+          <TarjetaSaldo />
+
+          <Link to="/recargar" className={styles.medios}>
             <span>
-              Saldo Domix
-              <button
-                type="button"
-                aria-label={oculto ? 'Mostrar saldo' : 'Ocultar saldo'}
-                onClick={() => {
-                  localStorage.setItem('domix_saldo_oculto', oculto ? '0' : '1');
-                  setOculto(!oculto);
-                }}
-              >
-                {oculto ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              <b>Medios de pago</b>
+              <small>Pagas por una pasarela segura</small>
             </span>
-            <b>{oculto ? '$ • • • • •' : copFormatter(balance)}</b>
-            <img src={img_d1b9d809} alt="" />
-            <div>
-              <button type="button" onClick={openRecargarModal}>
-                <Plus size={17} aria-hidden="true" /> Recargar
-              </button>
-              <button type="button" onClick={() => navigate('/pedir')}>
-                <ArrowUpRight size={17} aria-hidden="true" /> Usar
-              </button>
-            </div>
-          </section>
+            <LogosPago ancho={36} />
+          </Link>
 
           {primerBono ? (
             <button
@@ -260,40 +189,62 @@ export function Cuenta() {
         </div>
 
         <div>
+          <h2 className={styles.grupo}>Mi actividad</h2>
           <nav className={styles.lista} aria-label="Mi cuenta">
             <Link to="/pedidos" className={styles.fila}>
-              <i data-t="crema">
+              <i className="dx-icono-oro">
                 <Receipt size={18} />
               </i>
-              <span>Mis pedidos</span> {flecha}
+              <span>
+                <b>Mis pedidos</b>
+                <small>Sigue uno o repítelo</small>
+              </span>{' '}
+              {flecha}
             </Link>
             <Link to="/cali/ticket" className={styles.fila}>
-              <i data-t="cielo">
+              <i className="dx-icono-verde">
                 <Ticket size={18} />
               </i>
-              <span>Mis tiquetes</span> {flecha}
+              <span>
+                <b>Mis tiquetes</b>
+                <small>Tus viajes a Cali</small>
+              </span>{' '}
+              {flecha}
             </Link>
             <button type="button" className={styles.fila} onClick={openPerfilExtraModal}>
-              <i data-t="rosa">
+              <i className="dx-icono-naranja">
                 <Gift size={18} />
               </i>
-              <span>Mi cumpleaños</span> {flecha}
+              <span>
+                <b>Mi cumpleaños</b>
+                <small>Recibe un beneficio ese día</small>
+              </span>{' '}
+              {flecha}
             </button>
           </nav>
+          <h2 className={styles.grupo}>Preferencias</h2>
           <div className={styles.lista}>
             {permiso === 'default' ? (
               <button type="button" className={styles.fila} onClick={activarAvisos}>
-                <i data-t="verde">
+                <i className="dx-icono-verde">
                   <BellRing size={18} />
                 </i>
-                <span>Activar avisos</span> {flecha}
+                <span>
+                  <b>Activar avisos</b>
+                  <small>Te contamos cómo va tu pedido</small>
+                </span>{' '}
+                {flecha}
               </button>
             ) : (
               <Link to="/avisos" className={styles.fila}>
-                <i data-t="verde">
+                <i className="dx-icono-verde">
                   <Bell size={18} />
                 </i>
-                <span>Avisos</span> {flecha}
+                <span>
+                  <b>Avisos</b>
+                  <small>Novedades de tus pedidos</small>
+                </span>{' '}
+                {flecha}
               </Link>
             )}
             <button
@@ -307,34 +258,47 @@ export function Cuenta() {
                 if (!suena) sonar('listo');
               }}
             >
-              <i data-t="verde">{suena ? <Volume2 size={18} /> : <VolumeX size={18} />}</i>
-              <span>Sonidos</span>
+              <i className="dx-icono-verde">
+                {suena ? <Volume2 size={18} /> : <VolumeX size={18} />}
+              </i>
+              <span>
+                <b>Sonidos</b>
+                <small>Al tocar y al llegar un aviso</small>
+              </span>
               <s data-on={suena || undefined} />
             </button>
           </div>
+          <h2 className={styles.grupo}>Ayuda</h2>
           <div className={styles.lista}>
-            <a
-              href="https://wa.me/573157924906?text=Hola%20Domix%2C%20necesito%20ayuda"
-              target="_blank"
-              rel="noreferrer"
-              className={styles.fila}
-            >
-              <i data-t="crema">
+            <Link to="/soporte" className={styles.fila}>
+              <i className="dx-icono-oro">
                 <MessageCircle size={18} />
               </i>
-              <span>Ayuda por WhatsApp</span> {flecha}
-            </a>
+              <span>
+                <b>Soporte</b>
+                <small>Escríbenos y sigue tu caso</small>
+              </span>{' '}
+              {flecha}
+            </Link>
             <Link to="/legal" className={styles.fila}>
-              <i data-t="rosa">
+              <i className="dx-icono-naranja">
                 <ShieldCheck size={18} />
               </i>
-              <span>Legal y mis datos</span> {flecha}
+              <span>
+                <b>Legal y mis datos</b>
+                <small>Términos, permisos y tus datos</small>
+              </span>{' '}
+              {flecha}
             </Link>
             <a href={appUrl('operadores', '/registro')} className={styles.fila}>
-              <i data-t="cielo">
+              <i className="dx-icono-verde">
                 <Bike size={18} />
               </i>
-              <span>Trabaja con Domix</span> {flecha}
+              <span>
+                <b>Trabaja con Domix</b>
+                <small>En moto o placa blanca</small>
+              </span>{' '}
+              {flecha}
             </a>
           </div>
           {session.verified ? (

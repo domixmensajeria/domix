@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CirclePlay,
   FileText,
+  LifeBuoy,
   Landmark,
   LogOut,
   MapPin,
@@ -19,6 +20,7 @@ import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
 import { repetirGuia } from '../lib/Guia';
 import { Marco } from '../lib/Marco';
+import { LogoPago, marcaDe } from '@domix/ui/medios';
 import c from './RepCuenta.module.css';
 
 interface Perfil {
@@ -192,6 +194,7 @@ export function RepCuenta() {
     toast('Avisos activados.', 'success');
   };
 
+  const marca = marcaDe(perfil?.cuenta);
   const fila = (icono: ReactNode, titulo: string, valor: string, onClick: () => void) => (
     <button type="button" onClick={onClick} className={s.item}>
       <i>{icono}</i>
@@ -241,7 +244,7 @@ export function RepCuenta() {
             </button>
             <div className={s.lista}>
               {fila(
-                <Landmark size={20} aria-hidden="true" />,
+                marca ? <LogoPago marca={marca} /> : <Landmark size={20} aria-hidden="true" />,
                 'Dónde te pagamos',
                 perfil ? perfil.cuenta || 'Sin registrar' : '—',
                 editarCuenta,
@@ -284,6 +287,12 @@ export function RepCuenta() {
                 </div>
                 <ChevronRight size={19} aria-hidden="true" />
               </a>
+              {fila(
+                <LifeBuoy size={20} aria-hidden="true" />,
+                'Soporte',
+                'Escríbenos y sigue tu caso',
+                () => navigate('/soporte'),
+              )}
               {fila(
                 <CirclePlay size={20} aria-hidden="true" />,
                 'Cómo funciona la app',

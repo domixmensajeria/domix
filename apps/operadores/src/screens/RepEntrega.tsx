@@ -1,5 +1,5 @@
 import { telIntl } from '@domix/core/format';
-import { BUENAVENTURA, calcularRuta, chatEnviar, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
+import { BUENAVENTURA, calcularRuta, COBERTURA_BOUNDS, TILE_URL } from '@domix/api';
 import { copFormatter } from '@domix/core/format';
 import { MapaDomix, sonar, useDomixFeedback } from '@domix/ui';
 import { MessageCircle, Navigation, Phone, Volume2 } from 'lucide-react';
@@ -13,7 +13,7 @@ import { Marco, Portada, Volver } from '../lib/Marco';
 import c from './RepEntrega.module.css';
 
 export function RepEntrega() {
-  const { openModal, toast } = useDomixFeedback();
+  const { toast } = useDomixFeedback();
   const navigate = useNavigate();
   const { session } = useCourierSession();
   const pos = usePosicion(true);
@@ -80,38 +80,7 @@ export function RepEntrega() {
     window.speechSynthesis.speak(voz);
   };
 
-  const escribir = () => {
-    openModal({
-      badge: `Pedido ${activo.tracking_code}`,
-      title: `Mensaje para ${cliente}`,
-      subtitle: direccion,
-      fields: [
-        {
-          name: 'message',
-          label: 'Mensaje',
-          type: 'textarea',
-          defaultValue: 'Hola, soy tu repartidor de Domix. Estoy por llegar.',
-          required: true,
-        },
-      ],
-      confirmLabel: 'Enviar',
-      onConfirm: async (v) => {
-        const { data, error } = await chatEnviar({
-          p_codigo: activo.tracking_code,
-          p_texto: v.message ?? '',
-        });
-        const r = data as { ok?: boolean; error?: string } | null;
-        if (error || r?.ok === false) {
-          throw new Error(
-            r?.error === 'chat_cerrado'
-              ? 'El chat de este pedido ya está cerrado.'
-              : 'No se pudo enviar el mensaje. Intenta de nuevo.',
-          );
-        }
-        toast('Mensaje enviado al cliente.', 'success');
-      },
-    });
-  };
+  const escribir = () => navigate(`/chat/P:${activo.tracking_code}`);
 
   const recogido = async () => {
     if (!session?.profileId || trabajando) return;

@@ -1,912 +1,449 @@
-import { useEffect, useState, type FormEvent } from 'react';
 import {
-  ArrowUpRight,
-  Building2,
-  CheckCircle2,
-  ShoppingBag,
-  Sparkles,
-  Store,
-  Truck,
-} from 'lucide-react';
-import {
-  DEFAULT_RULES,
-  DEFAULT_TARIFA_ENCOMIENDA_CALI,
-  PRECIO_PUESTO_REFERENCIA,
   copFormatter,
   cotizarAlmacenamientoB2B,
+  DEFAULT_PER_SERVICE,
+  DEFAULT_TARIFA_ENCOMIENDA_CALI,
   liquidacionPuestoCali,
+  PRECIO_PUESTO_REFERENCIA,
+  cotizarMasiva,
 } from '@domix/core';
-import {
-  ico_viajes,
-  ico_mensajeria,
-  img_1cfcea97,
-  img_2c12fdf6,
-  img_57f7058d,
-  img_5899e530,
-  img_77f2e2c3,
-  img_87a3fe6c,
-  img_ba504eb2,
-  img_d1b9d809,
-  img_d1bd57e2,
-  img_f56f6ab7,
-} from '@domix/assets';
 import { appUrl } from '@domix/core/links';
+import { img_d1b9d809 } from '@domix/assets';
 import { trackDomixEvent, trackWhatsAppClick } from '@domix/ui';
-import styles from './Landing.module.css';
-import { Audiencias } from './Audiencias';
-import { Servicios } from './Servicios';
-import { Rastreo, Vitrina } from './Vitrina';
-import { BotonWhatsApp, Pie } from './Pie';
+import { LogosPago } from '@domix/ui/medios';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Boxes,
+  Calculator,
+  House,
+  MessageCircle,
+  Moon,
+  Plus,
+  Sun,
+} from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import s from './Landing.module.css';
+import { Pie } from './Pie';
 
-interface BusinessVariant {
-  id: 'ecommerce' | 'local' | 'importador' | 'corporativo';
-  tabLabel: string;
-  badge: string;
-  title: string;
-  description: string;
-  photo: string;
-  photoAlt: string;
-  statValue: string;
-  statLabel: string;
-  bullets: readonly string[];
-  appPath: string;
-  ctaLabel: string;
-  waText: string;
-}
+const WA =
+  'https://wa.me/573157924906?text=Hola%20Domix%2C%20quiero%20cotizar%20env%C3%ADos%20para%20mi%20negocio';
+const cali = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
+const cop = copFormatter;
 
-const BUSINESS_VARIANTS: readonly [BusinessVariant, ...BusinessVariant[]] = [
+const NEGOCIOS = [
   {
-    id: 'ecommerce',
-    tabLabel: 'Tiendas Virtuales & E-commerce',
-    badge: 'Bodega B2B · Sin mínimos diarios',
-    title: 'Almacena en Buenaventura o Cali y despacha desde 1 venta',
-    description:
-      'Ideal para tiendas de Instagram, Shopify o WhatsApp de Cali y otras ciudades que venden hacia Buenaventura o local: guardamos tu inventario y entregamos el mismo día.',
-    photo: '/fotos/bodega.webp',
-    photoAlt: 'Bodega B2B Domix para almacenamiento y despacho de tiendas',
-    statValue: '$1.000/ud',
-    statLabel: 'Bodegaje mensual con acta y foto',
-    bullets: [
-      'Checklist fotográfico de ingreso + TyC por cada unidad',
-      'Despacho urbano desde $6.000 (y escalas B2B hasta $4.000)',
-      'Recaudo seguro previo por Saldo Domix o pasarela segura',
-    ],
-    appPath: '/logistica',
-    ctaLabel: 'Abrir Logística B2B',
-    waText: 'Hola Domix, tengo una tienda virtual y quiero cotizar Bodega B2B y despachos.',
+    foto: 'farmacia',
+    foco: '50% 30%',
+    titulo: 'Tiendas y restaurantes',
+    texto: 'Cada venta sale con un repartidor y tu cliente la sigue en vivo.',
+    dato: `Desde ${cop(DEFAULT_PER_SERVICE.domicilio.baseFare)}`,
+    ruta: '/pedir?tipo=domicilio',
   },
   {
-    id: 'local',
-    tabLabel: 'Comercios, Restaurantes & Farmacias',
-    badge: 'Domicilios Express · Isla y Continente',
-    title: 'Entregas puerta a puerta en minutos con seguimiento en vivo',
-    description:
-      'Restaurantes, droguerías, minimarkets y locales físicos conectan cada venta con repartidores verificados, ruta GPS en tiempo real y PIN o foto de entrega.',
-    photo: '/fotos/farmacia.webp',
-    photoAlt: 'Farmacia entregando un pedido a un repartidor de Domix',
-    statValue: 'Desde $6.000',
-    statLabel: 'Turbo < 20 min por +$3.500',
-    bullets: [
-      'Rutas masivas multi-parada de 1 a 60 entregas programadas',
-      'Tu cliente sigue al repartidor en vivo sin instalar nada',
-      'Botón directo WhatsApp, Nequi, PSE, Daviplata o tarjetas',
-    ],
-    appPath: '/masiva',
-    ctaLabel: 'Programar envíos',
-    waText: 'Hola Domix, tengo un comercio local y necesito domicilios o rutas diarias.',
+    foto: 'bodega',
+    foco: '50% 40%',
+    titulo: 'Tiendas virtuales',
+    texto: 'Guardamos tu inventario en Buenaventura o Cali y despachamos desde una venta.',
+    dato: 'Desde $1.000 por unidad al mes',
+    ruta: '/logistica',
   },
   {
-    id: 'importador',
-    tabLabel: 'Importadores & Carga Cali',
-    badge: 'Corredor Buenaventura ⇄ Cali',
-    title: 'Cajas, repuestos, suministros y traslados ejecutivos todos los días',
-    description:
-      'Importadores y distribuidores en el corredor Pacífico cotizan encomiendas por medidas y peso exactos, además de reservar tu puesto en carro placa blanca con pase QR.',
-    photo: '/fotos/puerto.webp',
-    photoAlt: 'Corredor vial Buenaventura Cali para carga y transporte ejecutivo',
-    statValue: 'Desde $26.000',
-    statLabel: 'Encomiendas verificadas · Puesto desde $60.000',
-    bullets: [
-      'Calculadora 3D de cajas (largo, alto, ancho y peso en kg)',
-      'Reserva tu asiento a Cali abonando solo el 30%',
-      'Confirmaciones y tracking por WhatsApp Utility y SMS',
-    ],
-    appPath: '/cali/encomienda',
-    ctaLabel: 'Cotizar caja o viaje',
-    waText: 'Hola Domix, necesito cotizar envío de mercancía o transporte en el corredor Cali.',
+    foto: 'encomienda',
+    foco: '50% 30%',
+    titulo: 'Envíos a Cali',
+    texto: 'Cajas y repuestos por medidas y peso, con rastreo por etapas.',
+    dato: `Desde ${cop(DEFAULT_TARIFA_ENCOMIENDA_CALI.baseMinima)}`,
+    ruta: '/cali/encomienda',
   },
   {
-    id: 'corporativo',
-    tabLabel: 'Empresas, Mandados & Diligencias',
-    badge: 'Gestión Operativa · Pago Previo',
-    title: 'Compras, documentos, radicados y filas resueltas por tarifa transparente',
-    description:
-      'Oficinas, ferreterías, inmobiliarias y equipos administrativos delegan diligencias urbanas sabiendo exactamente cuánto cuesta antes de confirmar.',
-    photo: '/fotos/equipo.webp',
-    photoAlt: 'Equipo Domix para mandados y diligencias de empresas',
-    statValue: '$5.000 base',
-    statLabel: '15 min de espera incluidos + $250/min extra',
-    bullets: [
-      'Foto adjunta de compra o radicado y recibo instantáneo',
-      'Reparto claro y transparente con pago previo en línea o Saldo Domix',
-      'Soporte directo para cuentas empresariales en el panel',
-    ],
-    appPath: '/pedir?tipo=mandado',
-    ctaLabel: 'Pedir mandado ahora',
-    waText: 'Hola Domix, necesito activar cuenta empresarial para mensajería y diligencias.',
+    foto: 'tienda',
+    foco: '50% 30%',
+    titulo: 'Oficinas',
+    texto: 'Documentos, radicados, compras y filas con el precio claro desde el inicio.',
+    dato: `Base ${cop(DEFAULT_PER_SERVICE.mandado.baseFare)}`,
+    ruta: '/pedir?tipo=mandado',
   },
 ];
 
-const CALI_PUESTO = liquidacionPuestoCali(PRECIO_PUESTO_REFERENCIA);
+const PASOS = [
+  ['Subes las entregas', 'Una por una o hasta 60 en la misma ruta.'],
+  ['Pagas en línea', 'Ves el total antes de confirmar.'],
+  ['Tu cliente la sigue', 'Mapa en vivo, y se entrega con PIN.'],
+];
+
+const PREGUNTAS = [
+  [
+    '¿Necesito crear una cuenta?',
+    'Solo tu celular. Te llega un código por WhatsApp o SMS, o entras con Google.',
+  ],
+  [
+    '¿Cómo pago?',
+    'En línea con tarjeta, Nequi, PSE, Bancolombia o DaviPlata, o con tu Saldo Domix. Los domicilios también se pueden pagar en efectivo.',
+  ],
+  [
+    '¿Dónde entregan?',
+    'En la Isla y el Continente, en Buenaventura, y en Cali. Entre las dos ciudades viajamos con placa blanca, ida y regreso.',
+  ],
+  [
+    '¿Qué pasa si algo sale mal?',
+    'Abres un caso en Soporte, con fotos o notas de voz, y ves cómo avanza hasta que queda resuelto.',
+  ],
+];
+
+const MARCAS = [
+  { n: 1, t: '1' },
+  { n: 20, t: '20' },
+  { n: 40, t: '40' },
+  { n: 60, t: '60' },
+];
+
+const ir = (ruta: string) => appUrl('cliente', ruta);
+
+/** Lleva cualquier código a la app: DX- es un puesto a Cali, el resto son envíos. */
+function irAlCodigo(codigo: string) {
+  const c = codigo.trim();
+  if (!c) return;
+  window.location.href = ir(
+    /^DX-/i.test(c)
+      ? `/cali/ticket?codigo=${encodeURIComponent(c.toUpperCase())}`
+      : `/seguimiento/${encodeURIComponent(c.toLowerCase())}`,
+  );
+}
 
 export function Landing() {
-  const [rastrear, setRastrear] = useState(false);
-  const [pickup, setPickup] = useState('');
-  const [dropoff, setDropoff] = useState('');
-  const [wompiOnline, setWompiOnline] = useState(true);
-  const [activeVariantId, setActiveVariantId] = useState<BusinessVariant['id']>('ecommerce');
-  const [simUnits, setSimUnits] = useState(100);
-  const [simCity, setSimCity] = useState<'Buenaventura' | 'Cali'>('Buenaventura');
-
-  const activeVariant =
-    BUSINESS_VARIANTS.find((v) => v.id === activeVariantId) ?? BUSINESS_VARIANTS[0];
-  const simQuote = cotizarAlmacenamientoB2B({
-    unidadesAlmacenadas: simUnits,
+  const [claro, setClaro] = useState(() => document.documentElement.dataset.tema === 'claro');
+  const [codigo, setCodigo] = useState('');
+  const [modo, setModo] = useState<'envios' | 'bodega'>('envios');
+  const [envios, setEnvios] = useState(12);
+  const [unidades, setUnidades] = useState(100);
+  const { unidad, total } = cotizarMasiva(envios);
+  const bodega = cotizarAlmacenamientoB2B({
+    unidadesAlmacenadas: unidades,
     tarifaUnidadMes: 1000,
-    despachosEstimados: 15,
+    despachosEstimados: 0,
     tarifaDomicilioUnitario: 6000,
   });
-
-  useEffect(() => {
-    const apiBase = (
-      (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_URL ||
-      'https://api.domixmensajeria.com'
-    ).replace(/\/$/, '');
-    const controller = new AbortController();
-    fetch(`${apiBase}/api/status`, { signal: controller.signal, credentials: 'omit' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { integrations?: { wompi_checkout?: boolean } } | null) => {
-        if (data?.integrations && typeof data.integrations.wompi_checkout === 'boolean') {
-          setWompiOnline(data.integrations.wompi_checkout);
-        }
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, []);
-  const query = new URLSearchParams();
-  if (pickup.trim()) query.set('from', pickup.trim());
-  if (dropoff.trim()) query.set('to', dropoff.trim());
-  const pedirHref = `${appUrl('cliente', '/pedir')}${query.toString() ? `?${query.toString()}` : ''}`;
-
-  const handleQuoteSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    trackDomixEvent({
-      eventName: 'Search',
-      metadata: { pickup: pickup.trim(), dropoff: dropoff.trim(), section: 'landing_hero' },
-    });
-    window.location.href = pedirHref;
+  const whatsapp = (section: string) => () =>
+    trackWhatsAppClick({ href: WA, label: 'WhatsApp negocios', section });
+  const cambiarTema = () => {
+    const t = claro ? 'negro' : 'claro';
+    document.documentElement.dataset.tema = t;
+    localStorage.setItem('domix_tema_negocios', t);
+    setClaro(!claro);
   };
+  const rastrear = (e: FormEvent) => {
+    e.preventDefault();
+    trackDomixEvent({ eventName: 'Search', metadata: { section: 'negocios_rastreo' } });
+    irAlCodigo(codigo);
+  };
+
   return (
-    <>
-      <div className={styles.s1}>
-        <div className={styles.s2}>
-          <div className={styles.s3}>
-            <div className={styles.s4}>
-              <span className={styles.s5}>
-                <svg
-                  aria-hidden="true"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.s6}
-                >
-                  <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
-                </svg>
-              </span>
-              <span>
-                Turbo, menos de 20 min por {copFormatter(DEFAULT_RULES.turboFee)} más ·{' '}
-                {wompiOnline ? 'Paga con Saldo Domix o en línea' : 'Pago previo requerido'}
-              </span>
+    <div className={s.web} id="inicio">
+      <header className={s.cabeza}>
+        <a href="#inicio" aria-label="Domix para negocios">
+          <img src={img_d1b9d809} alt="Domix" className={s.logo} />
+        </a>
+        <nav aria-label="Secciones">
+          <a href="#negocios">Servicios</a>
+          <a href="#precios">Precios</a>
+          <a href="#cali">Cali</a>
+          <a href="#trabaja">Trabaja con Domix</a>
+        </nav>
+        <button
+          type="button"
+          onClick={cambiarTema}
+          aria-label={claro ? 'Ver en oscuro' : 'Ver en claro'}
+        >
+          {claro ? <Moon size={18} /> : <Sun size={18} />}
+        </button>
+        <a href={ir('/masiva')} className={s.principal} data-track-event="InitiateCheckout">
+          Programar envíos
+        </a>
+      </header>
+
+      <div role="main">
+        <section className={s.hero}>
+          <img
+            src="/fotos/equipo.webp"
+            alt="Equipo de Domix cargando pedidos"
+            fetchPriority="high"
+          />
+          <div>
+            <h1>
+              Tú vendes.
+              <br />
+              Domix entrega.
+            </h1>
+            <p>Entregas, bodega y viajes entre Buenaventura y Cali, sin montar tu propia flota.</p>
+            <div className={s.botones}>
+              <a href={ir('/masiva')} className={s.principal} data-track-event="InitiateCheckout">
+                Programar envíos <ArrowRight size={18} aria-hidden="true" />
+              </a>
+              <form onSubmit={rastrear}>
+                <input
+                  value={codigo}
+                  onChange={(e) => setCodigo(e.target.value)}
+                  placeholder="Rastrear un código"
+                  aria-label="Código de tu envío o viaje"
+                  autoCapitalize="none"
+                  autoComplete="off"
+                />
+                <button type="submit" aria-label="Rastrear">
+                  <ArrowRight size={18} aria-hidden="true" />
+                </button>
+              </form>
             </div>
           </div>
-          <header className={styles.floatingHeader}>
-            <div className={styles.s7}>
-              <img src={img_d1b9d809} alt="Domix" className={styles.s8} />
+        </section>
+
+        <section id="negocios" className={s.seccion}>
+          <h2>Para cada tipo de negocio</h2>
+          <div className={s.negocios}>
+            {NEGOCIOS.map((n) => (
               <a
-                href={appUrl('cliente', '/')}
-                data-track-event="InitiateCheckout"
-                data-track-label="Hero Pedir"
-                className={styles.s10}
-              >
-                <span>Pedir</span>
-              </a>
-            </div>
-          </header>
-          <section>
-            <div className={styles.s11}>
-              <div
-                style={{ position: 'relative', overflow: 'hidden', background: '#F3E9DA' }}
-                className={styles.hero}
+                key={n.titulo}
+                href={ir(n.ruta)}
+                data-track-event="ViewContent"
+                data-track-label={n.titulo}
               >
                 <img
-                  src={img_5899e530}
-                  alt="Repartidor de Domix con una caja"
-                  fetchPriority="high"
-                  decoding="async"
-                  style={{ objectFit: 'cover' }}
-                  className={styles.hfoto}
-                />
-                <div aria-hidden="true" className={styles.hfade}></div>
-                <div
-                  style={{ boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
-                  className={styles.htxt}
-                >
-                  <h1 className={styles.s12}>Tú lo necesitas, nosotros lo llevamos</h1>
-                  <p className={styles.s13}>
-                    Domicilios, mandados, viajes a Cali y distribución B2B en Buenaventura y Cali.
-                  </p>
-                  <div role="group" aria-label="Qué quieres hacer" className={styles.modo}>
-                    <button
-                      type="button"
-                      aria-pressed={!rastrear}
-                      onClick={() => setRastrear(false)}
-                    >
-                      Pedir
-                    </button>
-                    <button type="button" aria-pressed={rastrear} onClick={() => setRastrear(true)}>
-                      Rastrear
-                    </button>
-                  </div>
-                  {rastrear ? (
-                    <div className={styles.s14}>
-                      <Rastreo id="codigo-inicio" />
-                    </div>
-                  ) : (
-                    <form onSubmit={handleQuoteSubmit} className={styles.s14}>
-                      <label className={styles.s15}>
-                        <span className={styles.s16}></span>
-                        <input
-                          value={pickup}
-                          onChange={(e) => setPickup(e.target.value)}
-                          placeholder="¿Dónde recogemos?"
-                          aria-label="Dónde recogemos"
-                          className={styles.s17}
-                        />
-                      </label>
-                      <span className={styles.s18}></span>
-                      <label className={styles.s15}>
-                        <span className={styles.s19}></span>
-                        <input
-                          value={dropoff}
-                          onChange={(e) => setDropoff(e.target.value)}
-                          placeholder="¿A dónde va?"
-                          aria-label="A dónde va"
-                          className={styles.s17}
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        className={styles.s20}
-                        style={{ border: 0, cursor: 'pointer', font: 'inherit' }}
-                      >
-                        Ver el precio
-                      </button>
-                    </form>
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
-          <Audiencias />
-          <Servicios />
-          <section id="variantes" className={styles.variantSection}>
-            <div className={styles.s25} style={{ paddingTop: '76px', paddingBottom: '76px' }}>
-              <div className={styles.sectionEyebrow}>
-                <Sparkles size={15} strokeWidth={2.2} />
-                <span>Soluciones por tipo de negocio</span>
-              </div>
-              <h2 className={styles.s26}>Elige cómo opera tu negocio con Domix</h2>
-              <p className={styles.variantLead}>
-                Tiendas virtuales, comercios de barrio, importadores y oficinas.
-              </p>
-
-              <div role="tablist" aria-label="Variantes de negocio" className={styles.variantTabs}>
-                {BUSINESS_VARIANTS.map((variant) => {
-                  const isActive = variant.id === activeVariant.id;
-                  const Icon =
-                    variant.id === 'ecommerce'
-                      ? ShoppingBag
-                      : variant.id === 'local'
-                        ? Store
-                        : variant.id === 'importador'
-                          ? Truck
-                          : Building2;
-                  return (
-                    <button
-                      key={variant.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setActiveVariantId(variant.id)}
-                      className={`${styles.variantTab} ${isActive ? styles.variantTabActive : ''}`}
-                    >
-                      <Icon size={16} strokeWidth={2} />
-                      <span>{variant.tabLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div role="tabpanel" className={styles.variantStage}>
-                <div className={styles.variantMedia}>
-                  <img
-                    src={activeVariant.photo}
-                    alt={activeVariant.photoAlt}
-                    loading="lazy"
-                    decoding="async"
-                    className={styles.variantImg}
-                  />
-                  <div className={styles.variantScrim} aria-hidden="true" />
-                  <div className={styles.variantOverlay}>
-                    <span className={styles.variantPhotoBadge}>{activeVariant.badge}</span>
-                    <div className={styles.variantStatCard}>
-                      <strong>{activeVariant.statValue}</strong>
-                      <span>{activeVariant.statLabel}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className={styles.variantBody}>
-                  <h3 className={styles.variantTitle}>{activeVariant.title}</h3>
-                  <p className={styles.variantDesc}>{activeVariant.description}</p>
-                  <ul className={styles.variantList}>
-                    {activeVariant.bullets.map((bullet) => (
-                      <li key={bullet}>
-                        <CheckCircle2 size={17} strokeWidth={2.2} className={styles.variantCheck} />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className={styles.variantActions}>
-                    <a
-                      href={appUrl('cliente', activeVariant.appPath)}
-                      data-track-event="InitiateCheckout"
-                      data-track-label={`Variante ${activeVariant.id}`}
-                      className={styles.s10}
-                    >
-                      <span>{activeVariant.ctaLabel}</span>
-                      <ArrowUpRight size={17} strokeWidth={2.1} />
-                    </a>
-                    <a
-                      href={`https://wa.me/573157924906?text=${encodeURIComponent(activeVariant.waText)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() =>
-                        trackWhatsAppClick({
-                          href: `https://wa.me/573157924906?text=${encodeURIComponent(activeVariant.waText)}`,
-                          label: `WhatsApp Variante ${activeVariant.id}`,
-                          section: 'variantes',
-                        })
-                      }
-                      className={styles.s102}
-                    >
-                      <span>Asesor por WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <Vitrina />
-          <section>
-            <div className={styles.s25}>
-              <div className={styles.s50}>
-                <div className={styles.s51}>
-                  <div className={styles.s52}>
-                    <img
-                      src={img_1cfcea97}
-                      alt="Vista 3D real de Buenaventura"
-                      loading="lazy"
-                      decoding="async"
-                      className={styles.s53}
-                    />
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 640 860"
-                      width="640"
-                      height="860"
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={styles.s54}
-                    >
-                      <path
-                        d="M116.3 820.7L121.9 815L128.3 809.2L142.2 792.9L144 789.8L144.7 788.1L144.4 786.4L142.9 784.6L135 778.2L116.7 761.8L114.7 759.9L113.5 757.6L113.3 755.3L112.4 744.8L109.3 722.5L106.9 702.8L106.2 689.9L106.7 687.4L107.9 683.4L111 675.3L116.2 664L127.4 644.1L135.8 631.7L141.6 621.5L156.9 602.4L160.1 597.7L163.8 590.9L166.8 582.9L175.7 571.2L178.1 567.4L184.2 556.3L205.8 519.9L209.3 513L212.6 507.4L224 486L226.5 480.9L230.1 470.8L232.6 463.9L239 451.3L245.4 436L248.7 427.7L251.4 418.5L252.3 410.8L254 405L253.5 403L251.9 395.4L251.3 387.6L247.4 370.8L245.2 355.6L245.2 352.6L247 348L246.7 345.6L243.8 334.3L240.8 326.3L236.4 317.2L235.5 313.5L232.6 302L230.5 291.4L228.5 282L225.7 270.1L225 263.8L223.5 256.7L223.2 250.4L219.6 227.3L217.9 206.9L216.3 199.8L214.7 190.3L214.3 182L213.1 176.2L211.7 169L210.9 163.7L208.7 154.2L204.3 136.9L203.2 131.8L203.2 128.7L202.8 128.1L201.1 126L198.2 121.3L195.5 117.3L193.1 114.6L191.7 113.4L187.5 110.1L182.5 104.4L181.1 103L178 100.5L176 98.2L173.6 96L172.9 94.5L170.8 86.9L170.7 85.4L171.2 83.3L171.6 81.7L172 80.9L172.7 80.4L175.3 79.4L185.9 76.7L189.9 75.8"
-                        stroke="#FFFFFF"
-                        strokeWidth="10"
-                        opacity=".95"
-                      ></path>
-                      <path
-                        d="M116.3 820.7L121.9 815L128.3 809.2L142.2 792.9L144 789.8L144.7 788.1L144.4 786.4L142.9 784.6L135 778.2L116.7 761.8L114.7 759.9L113.5 757.6L113.3 755.3L112.4 744.8L109.3 722.5L106.9 702.8L106.2 689.9L106.7 687.4L107.9 683.4L111 675.3L116.2 664L127.4 644.1L135.8 631.7L141.6 621.5L156.9 602.4L160.1 597.7L163.8 590.9L166.8 582.9L175.7 571.2L178.1 567.4L184.2 556.3L205.8 519.9L209.3 513L212.6 507.4L224 486L226.5 480.9L230.1 470.8L232.6 463.9L239 451.3L245.4 436L248.7 427.7L251.4 418.5L252.3 410.8L254 405L253.5 403L251.9 395.4L251.3 387.6L247.4 370.8L245.2 355.6L245.2 352.6L247 348L246.7 345.6L243.8 334.3L240.8 326.3L236.4 317.2L235.5 313.5L232.6 302L230.5 291.4L228.5 282L225.7 270.1L225 263.8L223.5 256.7L223.2 250.4L219.6 227.3L217.9 206.9L216.3 199.8L214.7 190.3L214.3 182L213.1 176.2L211.7 169L210.9 163.7L208.7 154.2L204.3 136.9L203.2 131.8L203.2 128.7L202.8 128.1L201.1 126L198.2 121.3L195.5 117.3L193.1 114.6L191.7 113.4L187.5 110.1L182.5 104.4L181.1 103L178 100.5L176 98.2L173.6 96L172.9 94.5L170.8 86.9L170.7 85.4L171.2 83.3L171.6 81.7L172 80.9L172.7 80.4L175.3 79.4L185.9 76.7L189.9 75.8"
-                        stroke="#111112"
-                        strokeWidth="6"
-                        pathLength="1"
-                        strokeDasharray="1"
-                        strokeDashoffset="0"
-                        className={styles.s55}
-                      ></path>
-                    </svg>
-                    <div className={styles.s56}>
-                      <span className={styles.s57}></span>
-                      <span className={styles.s58}>
-                        <img
-                          src={img_77f2e2c3}
-                          alt="Repartidor"
-                          loading="lazy"
-                          decoding="async"
-                          className={styles.s59}
-                        />
-                      </span>
-                    </div>
-                    <div className={styles.s60}>
-                      <span className={styles.s61}>
-                        <svg
-                          aria-hidden="true"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.7"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className={styles.s62}
-                        >
-                          <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
-                          <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                        </svg>
-                      </span>
-                    </div>
-                    <span className={styles.s63}>© OpenStreetMap</span>
-                  </div>
-                  <span className={styles.s64}>© OpenStreetMap</span>
-                  <div className={styles.s65}>
-                    <div className={styles.s66}>
-                      <h3 className={styles.s67}>Toda Buenaventura</h3>
-                      <p className={styles.s49}>Isla y Continente, calle por calle.</p>
-                    </div>
-                  </div>
-                </div>
-                <div className={styles.s68}>
-                  <div className={styles.s69}>
-                    <div className={styles.s70}>
-                      <h3 className={styles.s71}>Solo tú tienes el PIN</h3>
-                      <p className={styles.s72}>
-                        Llega a tu WhatsApp y a la app. Sin él, nadie recibe por ti.
-                      </p>
-                    </div>
-                    <div className={styles.s73}>
-                      <span className={styles.s74}>7</span>
-                      <span className={styles.s74}>2</span>
-                      <span className={styles.s74}>9</span>
-                      <span className={styles.s74}>1</span>
-                    </div>
-                    <div className={styles.s75}>
-                      <div className={styles.s76}>
-                        <img
-                          src={img_57f7058d}
-                          alt="Candado"
-                          loading="lazy"
-                          decoding="async"
-                          className={styles.s77}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div className={styles.s78}>
-                    <div className={styles.s79}>
-                      <h3 className={styles.s71}>Te avisamos de todo</h3>
-                      <p className={styles.s80}>
-                        Cada cambio llega a tu celular, aunque la app esté cerrada.
-                      </p>
-                    </div>
-                    <div className={styles.s81}>
-                      <div className={styles.s82}>
-                        <img
-                          src={img_87a3fe6c}
-                          alt="Campana"
-                          loading="lazy"
-                          decoding="async"
-                          className={styles.s77}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-          <section id="cali" className={styles.s83}>
-            <img
-              src={img_2c12fdf6}
-              alt="Buque de contenedores visto desde el aire"
-              loading="lazy"
-              decoding="async"
-              style={{ objectFit: 'cover' }}
-              className={styles.barco}
-            />
-            <div className={styles.s84}>
-              <div className={styles.s85}>
-                <h2 className={styles.s26}>Buenaventura a Cali, con tu puesto apartado</h2>
-                <p className={styles.s86}>
-                  Eliges tu puesto viendo el carro desde arriba, abonas el 30% en línea y pagas el
-                  resto al subir. Entras con tu pase de abordar.
-                </p>
-                <div className={styles.s87}>
-                  <svg
-                    role="img"
-                    aria-label="Carretera real de Buenaventura a Cali"
-                    width="230"
-                    height="180"
-                    viewBox="0 0 230 180"
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path
-                      d="M28.1 16.4L27.2 15.4L32.1 15.4L35.8 17.9L38.1 17.3L41.9 19.4L43.5 18.1L45.0 18.7L49.9 16.6L52.4 14.0L54.2 15.6L58.2 17.0L62.4 16.0L69.4 17.2L72.1 16.4L74.0 17.3L78.9 18.2L81.5 21.2L85.1 18.5L87.7 18.4L86.4 21.3L88.6 24.1L94.4 21.9L97.3 21.0L104.1 22.0L109.3 28.6L109.7 31.4L113.5 36.9L114.9 41.3L116.2 46.5L119.7 48.5L121.6 51.9L130.2 53.7L135.3 50.3L138.2 51.9L143.1 53.5L152.1 55.4L154.2 57.6L155.2 60.5L153.5 68.4L151.6 73.8L148.3 78.1L147.0 86.5L145.0 89.1L146.5 92.7L145.3 98.5L148.7 101.6L148.9 107.6L148.9 113.1L152.2 113.6L154.3 118.7L156.2 123.3L161.3 123.6L166.4 128.1L172.2 127.9L173.7 130.5L171.9 134.5L169.7 136.8L170.0 140.9L168.9 143.3L172.2 149.4L173.0 154.1L175.7 151.9L176.0 155.8L180.2 157.9L182.9 163.7L187.4 165.7L191.2 166.0L194.9 164.6L198.0 165.8L202.8 163.6"
-                      stroke="rgba(255,255,255,.16)"
-                      strokeWidth="9"
-                    ></path>
-                    <path
-                      d="M28.1 16.4L27.2 15.4L32.1 15.4L35.8 17.9L38.1 17.3L41.9 19.4L43.5 18.1L45.0 18.7L49.9 16.6L52.4 14.0L54.2 15.6L58.2 17.0L62.4 16.0L69.4 17.2L72.1 16.4L74.0 17.3L78.9 18.2L81.5 21.2L85.1 18.5L87.7 18.4L86.4 21.3L88.6 24.1L94.4 21.9L97.3 21.0L104.1 22.0L109.3 28.6L109.7 31.4L113.5 36.9L114.9 41.3L116.2 46.5L119.7 48.5L121.6 51.9L130.2 53.7L135.3 50.3L138.2 51.9L143.1 53.5L152.1 55.4L154.2 57.6L155.2 60.5L153.5 68.4L151.6 73.8L148.3 78.1L147.0 86.5L145.0 89.1L146.5 92.7L145.3 98.5L148.7 101.6L148.9 107.6L148.9 113.1L152.2 113.6L154.3 118.7L156.2 123.3L161.3 123.6L166.4 128.1L172.2 127.9L173.7 130.5L171.9 134.5L169.7 136.8L170.0 140.9L168.9 143.3L172.2 149.4L173.0 154.1L175.7 151.9L176.0 155.8L180.2 157.9L182.9 163.7L187.4 165.7L191.2 166.0L194.9 164.6L198.0 165.8L202.8 163.6"
-                      stroke="#EBD9BC"
-                      strokeWidth="2.6"
-                    ></path>
-                    <circle
-                      cx="28.1"
-                      cy="16.4"
-                      r="6"
-                      fill="#0f0f10"
-                      stroke="#EBD9BC"
-                      strokeWidth="3"
-                    ></circle>
-                    <circle cx="202.8" cy="163.6" r="7" fill="#EBD9BC"></circle>
-                  </svg>
-                  <div className={styles.s68}>
-                    <div>
-                      <div className={styles.s88}>Sales de</div>
-                      <div className={styles.s89}>Muelle El Piñal</div>
-                    </div>
-                    <div>
-                      <div className={styles.s88}>Llegas a</div>
-                      <div className={styles.s89}>Terminal de Cali</div>
-                    </div>
-                    <div className={styles.s90}>117 km, cerca de 2 horas</div>
-                  </div>
-                </div>
-                <div className={styles.s91}>
-                  <div className={styles.s92}>
-                    <span className={styles.s90}>Tu puesto</span>
-                    <span className={styles.s93}>{copFormatter(CALI_PUESTO.precio)}</span>
-                    <span className={styles.s94}>
-                      {copFormatter(CALI_PUESTO.abono30)} hoy, {copFormatter(CALI_PUESTO.saldo70)}{' '}
-                      al subir
-                    </span>
-                    <span className={styles.s95}>
-                      <a href={appUrl('cliente', '/cali')} className={styles.s96}>
-                        <span>Ver salidas</span>
-                      </a>
-                    </span>
-                  </div>
-                  <div className={styles.s92}>
-                    <span className={styles.s90}>Tu paquete, desde</span>
-                    <span className={styles.s93}>
-                      {copFormatter(DEFAULT_TARIFA_ENCOMIENDA_CALI.baseMinima)}
-                    </span>
-                    <span className={styles.s94}>Según medidas, peso y valor</span>
-                    <span className={styles.s95}>
-                      <a href={appUrl('cliente', '/cali/encomienda')} className={styles.s97}>
-                        <span>Cotizar</span>
-                      </a>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-          <section id="comercios">
-            <div className={styles.s25}>
-              <div className={styles.s98}>
-                <div className={styles.s99}>
-                  <h2 className={styles.s26}>Distribución Masiva y Almacenamiento B2B</h2>
-                  <p className={styles.s100}>
-                    ¿Tu tienda vende desde Cali u otra ciudad hacia Buenaventura? Guardamos tu stock
-                    desde $1.000/unidad con registro fotográfico y entregamos desde 1 envío sin
-                    exigir mínimos de 100 al día.
-                  </p>
-                  <div className={styles.s101}>
-                    <a
-                      href={appUrl('cliente', '/masiva')}
-                      data-track-event="Lead"
-                      data-track-label="Programar Distribucion B2B"
-                      className={styles.s10}
-                    >
-                      <span>Programar distribución</span>
-                    </a>
-                    <a href="https://wa.me/573157924906" className={styles.s102}>
-                      <span>WhatsApp</span>
-                      <svg
-                        aria-hidden="true"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className={styles.s62}
-                      >
-                        <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
-                      </svg>
-                    </a>
-                  </div>
-                </div>
-                <div className={styles.s103}>
-                  <div className={styles.s104}>
-                    <img
-                      src={img_f56f6ab7}
-                      alt="Lote de cajas sobre una estiba"
-                      loading="lazy"
-                      decoding="async"
-                      className={styles.s77}
-                    />
-                  </div>
-                </div>
-                <div className={styles.s105}>
-                  <div className={styles.s106}>
-                    <div className={styles.s107}>1 a 4 envíos</div>
-                    <div className={styles.s108}>$6.000</div>
-                    <div className={styles.s109}>cada uno</div>
-                  </div>
-                  <div className={styles.s106}>
-                    <div className={styles.s107}>5 a 9 envíos</div>
-                    <div className={styles.s108}>$5.000</div>
-                    <div className={styles.s109}>cada uno</div>
-                  </div>
-                  <div className={styles.s106}>
-                    <div className={styles.s107}>10 a 19 envíos</div>
-                    <div className={styles.s108}>$4.500</div>
-                    <div className={styles.s109}>cada uno</div>
-                  </div>
-                  <div className={styles.s110}>
-                    <div className={styles.s111}>20 o más envíos</div>
-                    <div className={styles.s108}>$4.000</div>
-                    <div className={styles.s112}>cada uno</div>
-                  </div>
-                </div>
-
-                <div className={styles.b2bSimCard}>
-                  <div className={styles.b2bSimTop}>
-                    <div>
-                      <span className={styles.b2bSimEyebrow}>Cotizador B2B instantáneo</span>
-                      <h3 className={styles.b2bSimTitle}>Simula tu bodegaje mensual</h3>
-                    </div>
-                    <div className={styles.b2bCitySwitch} role="group" aria-label="Bodega destino">
-                      {(['Buenaventura', 'Cali'] as const).map((city) => (
-                        <button
-                          key={city}
-                          type="button"
-                          onClick={() => setSimCity(city)}
-                          className={`${styles.b2bCityBtn} ${simCity === city ? styles.b2bCityBtnActive : ''}`}
-                        >
-                          {city}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className={styles.b2bPresetRow}>
-                    {[50, 100, 300, 500].map((qty) => (
-                      <button
-                        key={qty}
-                        type="button"
-                        onClick={() => setSimUnits(qty)}
-                        className={`${styles.b2bUnitBtn} ${simUnits === qty ? styles.b2bUnitBtnActive : ''}`}
-                      >
-                        {qty} uds
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className={styles.b2bSimFooter}>
-                    <div>
-                      <span className={styles.b2bSimMeta}>
-                        Estimado en {simCity} ({simUnits} unidades · acta + foto)
-                      </span>
-                      <strong className={styles.b2bSimTotal}>
-                        {copFormatter(simQuote.costoBodegajeMes)} <small>/ mes</small>
-                      </strong>
-                    </div>
-                    <a
-                      href={`https://wa.me/573157924906?text=${encodeURIComponent(`Hola Domix, simule en negocios.domixmensajeria.com bodegaje en ${simCity} para ${simUnits} unidades (${copFormatter(simQuote.costoBodegajeMes)}/mes).`)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() =>
-                        trackWhatsAppClick({
-                          href: 'https://wa.me/573157924906',
-                          label: 'Simulador B2B Landing',
-                          section: 'comercios',
-                        })
-                      }
-                      className={styles.b2bSimCta}
-                    >
-                      <span>Activar bodega</span>
-                      <ArrowUpRight size={16} strokeWidth={2.2} />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-          <section id="conductores" className={styles.s41}>
-            <div className={styles.s25}>
-              <div className={styles.s113}>
-                <h2 className={styles.s26}>Tu vehículo, tu horario</h2>
-                <a
-                  href={appUrl('operadores', '/registro')}
-                  data-track-event="CompleteRegistration"
-                  data-track-label="Trabajar con Domix"
-                  className={styles.s10}
-                >
-                  <span>Quiero trabajar con Domix</span>
-                </a>
-              </div>
-              <div className={styles.s114}>
-                <a href={appUrl('operadores', '/registro')} className={styles.s115}>
-                  <span className={styles.s116}>Moto</span>
-                  <span className={styles.s117}>Domicilios, mandados y Retos Express.</span>
-                  <span className={styles.s118}>
-                    <img
-                      src={ico_mensajeria}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className={styles.vehiculo}
-                    />
-                  </span>
-                  <span className={styles.s121}>
-                    <span className={styles.s122}>60%</span>
-                    <span className={styles.s123}>de cada servicio es tuyo</span>
-                  </span>
-                </a>
-                <a href={appUrl('operadores', '/registro')} className={styles.s115}>
-                  <span className={styles.s116}>Placa blanca</span>
-                  <span className={styles.s117}>Ida y regreso entre Buenaventura y Cali.</span>
-                  <span className={styles.s118}>
-                    <img
-                      src={ico_viajes}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className={styles.vehiculo}
-                    />
-                  </span>
-                  <span className={styles.s121}>
-                    <span className={styles.s122}>$63.000</span>
-                    <span className={styles.s123}>limpios por pasajero</span>
-                  </span>
-                </a>
-              </div>
-              <p className={styles.s126}>
-                Retos por meta de viajes y pagos cada 48 horas a Nequi, Daviplata o Bancolombia.
-              </p>
-            </div>
-          </section>
-          <section>
-            <div className={styles.s25}>
-              <div className={styles.s127}>
-                <div className={styles.s128}>
-                  <h2 className={styles.s26}>Antes de pedir</h2>
-                </div>
-                <div className={styles.s129}>
-                  <details open className={styles.s130}>
-                    <summary className={styles.s131}>¿Necesito crear una cuenta?</summary>
-                    <p className={styles.s132}>
-                      Sin contraseñas. Escribes tu celular y te llega un código de verificación por
-                      WhatsApp o SMS, o entras directo con tu cuenta de Google.
-                    </p>
-                  </details>
-                  <details className={styles.s130}>
-                    <summary className={styles.s131}>¿Cómo pago?</summary>
-                    <p className={styles.s132}>
-                      Todos los servicios operan con pago previo obligatorio usando tu Saldo Domix o
-                      Pasarela segura (Nequi, PSE, Bancolombia, Daviplata o tarjeta).
-                    </p>
-                  </details>
-                  <details className={styles.s130}>
-                    <summary className={styles.s131}>¿Dónde entregan?</summary>
-                    <p className={styles.s132}>
-                      En la Isla Cascajal y el Continente, en Buenaventura. A Cali salimos con placa
-                      blanca, ida y regreso.
-                    </p>
-                  </details>
-                  <details className={styles.s130}>
-                    <summary className={styles.s131}>¿Y si cancelo mi viaje a Cali?</summary>
-                    <p className={styles.s132}>
-                      Cancelas desde tu ticket. Si tienes dudas con el abono, escríbenos por
-                      WhatsApp.
-                    </p>
-                  </details>
-                </div>
-              </div>
-            </div>
-          </section>
-          <section>
-            <div className={styles.s133}>
-              <div
-                style={{
-                  position: 'relative',
-                  overflow: 'hidden',
-                  borderRadius: '40px',
-                  background: '#111112',
-                  color: '#FFFFFF',
-                  boxSizing: 'border-box',
-                }}
-                className={styles.fin}
-              >
-                <img
-                  src={img_d1bd57e2}
-                  alt="Puerta abierta con un jardín al fondo"
+                  src={`/fotos/${n.foto}.webp`}
+                  alt=""
                   loading="lazy"
                   decoding="async"
-                  style={{ objectFit: 'cover' }}
-                  className={styles.fimg}
+                  style={{ objectPosition: n.foco }}
                 />
-                <div aria-hidden="true" className={styles.fbol}>
-                  <div className={styles.s134}>
-                    <img
-                      src={img_ba504eb2}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className={styles.s77}
-                    />
-                  </div>
-                </div>
-                <div style={{ boxSizing: 'border-box' }} className={styles.ftx}>
-                  <h2 className={styles.s26}>Toca la puerta cuando tú digas</h2>
-                  <p className={styles.s135}>Tu primer pedido toma menos de un minuto.</p>
-                  <div className={styles.s136}>
-                    <a href={appUrl('cliente', '/')} className={styles.s96}>
-                      <span>Pedir ahora</span>
-                    </a>
-                  </div>
-                </div>
-              </div>
+                <span>
+                  <b>{n.titulo}</b>
+                  <small>{n.texto}</small>
+                  <em>{n.dato}</em>
+                </span>
+                <i>
+                  <ArrowUpRight size={19} aria-hidden="true" />
+                </i>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <section id="precios" className={`${s.seccion} ${s.precios}`}>
+          <div>
+            <h2>Mientras más envías, menos pagas</h2>
+            <p>Mueve la barra y mira tu precio. Sin mínimos ni contratos.</p>
+            <LogosPago ancho={46} />
+          </div>
+          <div className={s.calculadora}>
+            <div role="group" aria-label="Qué quieres calcular" className={s.modo}>
+              <button
+                type="button"
+                aria-pressed={modo === 'envios'}
+                onClick={() => setModo('envios')}
+              >
+                Entregas
+              </button>
+              <button
+                type="button"
+                aria-pressed={modo === 'bodega'}
+                onClick={() => setModo('bodega')}
+              >
+                Bodega
+              </button>
             </div>
-          </section>
-          <Pie />
-        </div>
-        <BotonWhatsApp />
-        <nav aria-label="Menú rápido" className={styles.mobileFloatingDock}>
-          <a href="#servicios">Servicios</a>
-          <a href="#variantes">Negocios</a>
-          <a href="#seguimiento">Rastrear</a>
-          <a href="#cali">Cali</a>
-          <a href="#conductores">Conducir</a>
-          <a href={appUrl('cliente', '/')} className={styles.mobileDockCta}>
-            Pedir →
-          </a>
-        </nav>
+            {modo === 'envios' ? (
+              <>
+                <label>
+                  <span>
+                    Entregas en una ruta <b>{envios}</b>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={60}
+                    value={envios}
+                    style={{ '--va': `${((envios - 1) / 59) * 100}%` } as React.CSSProperties}
+                    onChange={(e) => setEnvios(Number(e.target.value))}
+                  />
+                </label>
+                <div className={s.marcas} aria-hidden="true">
+                  {MARCAS.map((m) => (
+                    <span key={m.n}>{m.t}</span>
+                  ))}
+                </div>
+                <div className={s.total}>
+                  <strong>{cop(unidad)}</strong>
+                  <span>
+                    cada una
+                    <br />
+                    {cop(total)} en total
+                  </span>
+                </div>
+                <a href={ir('/masiva')} className={s.principal} data-track-event="InitiateCheckout">
+                  Programar {envios === 1 ? 'una entrega' : `${envios} entregas`}
+                </a>
+              </>
+            ) : (
+              <>
+                <label>
+                  <span>
+                    Unidades guardadas <b>{unidades}</b>
+                  </span>
+                  <input
+                    type="range"
+                    min={50}
+                    max={1000}
+                    step={50}
+                    value={unidades}
+                    style={{ '--va': `${((unidades - 50) / 950) * 100}%` } as React.CSSProperties}
+                    onChange={(e) => setUnidades(Number(e.target.value))}
+                  />
+                </label>
+                <div className={s.marcas} aria-hidden="true">
+                  <span>50</span>
+                  <span>500</span>
+                  <span>1.000</span>
+                </div>
+                <div className={s.total}>
+                  <strong>{cop(bodega.costoBodegajeMes)}</strong>
+                  <span>
+                    al mes
+                    <br />
+                    Con acta y foto de ingreso
+                  </span>
+                </div>
+                <a href={ir('/logistica')} className={s.principal}>
+                  Guardar mi inventario
+                </a>
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className={`${s.seccion} ${s.vivo}`}>
+          <div>
+            <h2>Tu cliente lo ve llegar</h2>
+            <ol>
+              {PASOS.map(([t, x]) => (
+                <li key={t}>
+                  <b>{t}</b>
+                  <span>{x}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className={s.telefonos}>
+            {['seguimiento', 'orden'].map((f) => (
+              <img
+                key={f}
+                src={`/app/${f}.webp`}
+                width="780"
+                height="1688"
+                alt={
+                  f === 'orden'
+                    ? 'Resumen de una orden en la app, con datos de ejemplo'
+                    : 'Seguimiento en vivo en la app, con datos de ejemplo'
+                }
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </div>
+        </section>
+
+        <section id="cali" className={`${s.seccion} ${s.cali}`}>
+          <img src="/fotos/carretera.webp" alt="" loading="lazy" decoding="async" />
+          <div>
+            <h2>Buenaventura y Cali, todos los días</h2>
+            <p>Salidas cada 35 minutos en carros placa blanca.</p>
+            <div className={s.tarifas}>
+              <a href={ir('/cali')}>
+                <span>Tu puesto</span>
+                <b>{cop(cali.precio)}</b>
+                <small>Apartas con {cop(cali.abono30)}</small>
+              </a>
+              <a href={ir('/cali/encomienda')}>
+                <span>Tu paquete</span>
+                <b>{cop(DEFAULT_TARIFA_ENCOMIENDA_CALI.baseMinima)}</b>
+                <small>Desde, por medidas y peso</small>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section id="trabaja" className={s.seccion}>
+          <h2>Gana con tu moto o tu carro</h2>
+          <div className={s.trabaja}>
+            {[
+              ['domi-moto', '60%', 'de cada servicio es tuyo', 'Reparto en moto', '55% 26%'],
+              ['van', '90%', 'de cada pasajero es tuyo', 'Conduzco placa blanca', '50% 60%'],
+            ].map(([f, n, t, b, foco]) => (
+              <a key={f} href={appUrl('operadores', '/registro')} data-track-event="Lead">
+                <img
+                  src={`/fotos/${f}.webp`}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  style={{ objectPosition: foco }}
+                />
+                <span>
+                  <strong>{n}</strong>
+                  <small>{t}</small>
+                </span>
+                <em>
+                  {b} <ArrowRight size={17} aria-hidden="true" />
+                </em>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <section className={`${s.seccion} ${s.preguntas}`}>
+          <h2>Antes de empezar</h2>
+          <div>
+            {PREGUNTAS.map(([p, r]) => (
+              <details key={p}>
+                <summary>
+                  {p} <Plus size={20} aria-hidden="true" />
+                </summary>
+                <p>{r}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className={`${s.seccion} ${s.cierre}`}>
+          <h2>Tu próxima venta ya tiene quién la lleve</h2>
+          <div className={s.botones}>
+            <a href={ir('/masiva')} className={s.principal} data-track-event="InitiateCheckout">
+              Programar envíos <ArrowRight size={18} aria-hidden="true" />
+            </a>
+            <a href={WA} target="_blank" rel="noreferrer" onClick={whatsapp('cierre')}>
+              <MessageCircle size={18} aria-hidden="true" /> Hablar con un asesor
+            </a>
+          </div>
+        </section>
       </div>
-    </>
+      <Pie />
+      <nav className={s.barra} aria-label="Menú">
+        <a href="#inicio" aria-label="Inicio">
+          <House size={21} strokeWidth={1.8} />
+        </a>
+        <a href="#precios" aria-label="Precios">
+          <Calculator size={21} strokeWidth={1.8} />
+        </a>
+        <a
+          href={WA}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="WhatsApp"
+          onClick={whatsapp('barra')}
+        >
+          <MessageCircle size={21} strokeWidth={1.8} />
+        </a>
+        <a href={ir('/masiva')} className={s.principal} data-track-event="InitiateCheckout">
+          Programar <Boxes size={17} aria-hidden="true" />
+        </a>
+      </nav>
+    </div>
   );
 }

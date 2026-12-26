@@ -354,3 +354,21 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.fijo {
+  margin: 0;
+}
+.fijo span {
+  display: block;
+  font-size: 12px;
+  color: var(--dx-suave);
+}
+.fijo b {
+  font-size: 16px;
+}
+.aviso {
+  margin: 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e2563c;
+}

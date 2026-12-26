@@ -7,7 +7,7 @@ import {
 } from '@domix/assets';
 import { diaColombia } from '@domix/core';
 import { BannerCarousel, type BannerSlide, sonar } from '@domix/ui';
-import { ArrowRight, ArrowRightLeft, MapPin, Search, Ticket } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, MapPin, Search, Ticket, UserRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Ajustes } from '../lib/Ajustes';
@@ -60,7 +60,7 @@ export function Main() {
         id: 'domicilios',
         title: 'A tu puerta, en minutos',
         ctaText: 'Pedir',
-        imageUrl: '/banners/banner-domicilios.webp',
+        imageUrl: '/portadas/domicilios.webp',
         foco: '70% 30%',
         onActivate: () => navigate('/pedir?tipo=domicilio'),
       },
@@ -76,7 +76,7 @@ export function Main() {
         id: 'bodega',
         title: 'Tu bodega sin arriendo',
         ctaText: 'Conocer',
-        imageUrl: '/banners/banner-bodega-b2b.webp',
+        imageUrl: '/portadas/bodega-b2b.webp',
         onActivate: () => navigate('/logistica'),
       },
     ],
@@ -89,6 +89,9 @@ export function Main() {
       <header className={styles.cabeza}>
         <img src={img_d1b9d809} alt="Domix" />
         <Ajustes />
+        <Link to="/cuenta" aria-label="Mi cuenta" className={styles.cuenta}>
+          <UserRound size={17} strokeWidth={1.9} aria-hidden="true" />
+        </Link>
       </header>
 
       <div className={styles.modos} role="tablist" aria-label="Qué necesitas">

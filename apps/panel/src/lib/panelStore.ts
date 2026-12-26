@@ -52,7 +52,14 @@ export interface PanelOrder {
   service: 'domicilio' | 'mensajeria' | 'mandado' | 'encomienda';
   turbo?: boolean;
   driver?: string;
-  status: 'Sin repartidor' | 'Buscando' | 'Recogiendo' | 'En camino' | 'Entregado';
+  status:
+    | 'Por pagar'
+    | 'Por verificar'
+    | 'Sin repartidor'
+    | 'Buscando'
+    | 'Recogiendo'
+    | 'En camino'
+    | 'Entregado';
   pin: string;
   totalCop: number;
 }
@@ -491,6 +498,10 @@ function estadoPanel(f: FilaSolicitud): PanelOrder['status'] {
       return 'En camino';
     case 'assigned':
       return 'Recogiendo';
+    case 'pending_payment':
+      return 'Por pagar';
+    case 'pending_verification':
+      return 'Por verificar';
     default:
       return f.courier_id ? 'Recogiendo' : 'Sin repartidor';
   }

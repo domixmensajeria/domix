@@ -1,4 +1,5 @@
 import { copFormatter } from '@domix/core';
+import { MEDIOS } from '@domix/ui/medios';
 import { Banknote, CreditCard, Wallet } from 'lucide-react';
 import { useEffect } from 'react';
 import { useClientSession } from './ClientSessionProvider';
@@ -34,7 +35,8 @@ export function useMetodosPago(
     {
       id: 'card',
       titulo: 'Pago en línea',
-      detalle: 'Tarjeta, Nequi, PSE o Bancolombia',
+      detalle: 'Tarjeta, billetera o banco',
+      marcas: MEDIOS,
       Icono: CreditCard,
     },
     {

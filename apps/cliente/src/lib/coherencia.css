@@ -227,3 +227,32 @@ textarea:focus-visible {
   line-height: 1.45;
   color: var(--dx-suave);
 }
+
+/* El encabezado de computador no tapa el chat. */
+@media (min-width: 768px) and (min-height: 500px) {
+  :root {
+    --domix-arriba: 77px;
+  }
+}
+
+.dx-icono-verde {
+  background: rgba(124, 194, 67, 0.2) !important;
+  color: #4d8a1f;
+}
+.dx-icono-naranja {
+  background: rgba(240, 162, 107, 0.24) !important;
+  color: #b4632a;
+}
+.dx-icono-oro {
+  background: rgba(233, 196, 106, 0.26) !important;
+  color: #8a6714;
+}
+[data-tema='noche'] .dx-icono-verde {
+  color: #9ddb63;
+}
+[data-tema='noche'] .dx-icono-naranja {
+  color: #f0b68c;
+}
+[data-tema='noche'] .dx-icono-oro {
+  color: #ecd08a;
+}

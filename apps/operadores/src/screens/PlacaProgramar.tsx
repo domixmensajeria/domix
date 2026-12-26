@@ -4,6 +4,7 @@ import {
   caliPonermeDisponible,
   caliSalidasPublicas,
 } from '@domix/api/rpcs';
+import { escucharVivo } from '@domix/api/vivo';
 import { bloquesDelDia, diasDeVenta, TABLERO_BASE, type TableroCali } from '@domix/core';
 import { copFormatter } from '@domix/core/format';
 import { liquidacionPuestoCali } from '@domix/core/pricing';
@@ -66,8 +67,10 @@ export function PlacaProgramar() {
       });
     };
     cargar();
-    const t = window.setInterval(cargar, 20000);
+    const t = window.setInterval(cargar, 10000);
+    const callar = escucharVivo(['conductores:cali'], cargar);
     return () => {
+      callar();
       vivo = false;
       window.clearInterval(t);
     };

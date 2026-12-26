@@ -3,6 +3,7 @@ import { caliEquipajesSalida } from '@domix/api';
 import { copFormatter, EQUIPAJE_CALI, textoEquipaje, type Equipaje } from '@domix/core';
 import { MessageCircle, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import type { SalidaConductor } from './placa';
 import styles from './Manifiesto.module.css';
 
@@ -83,14 +84,9 @@ export function Manifiesto({
               <a href={`tel:${tel}`} aria-label={`Llamar a ${p.nombre}`}>
                 <Phone size={20} aria-hidden="true" />
               </a>
-              <a
-                href={`https://wa.me/${tel.slice(1)}`}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`WhatsApp de ${p.nombre}`}
-              >
+              <Link to={`/chat/C:${p.codigo}`} aria-label={`Escribir a ${p.nombre}`}>
                 <MessageCircle size={20} aria-hidden="true" />
-              </a>
+              </Link>
               <button type="button" disabled={on} onClick={onAbordar}>
                 {on ? 'A bordo' : 'Pedir PIN'}
               </button>

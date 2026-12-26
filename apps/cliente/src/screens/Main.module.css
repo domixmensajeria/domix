@@ -19,6 +19,16 @@
   filter: brightness(0) invert(1);
 }
 
+.cuenta {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--dx-sup);
+  box-shadow: 0 0 0 1px var(--dx-borde);
+}
+
 /* Envíos o Viajes */
 .modos {
   display: flex;

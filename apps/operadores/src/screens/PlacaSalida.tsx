@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
+import { Avisos } from '../lib/Avisos';
 import { Escaner } from '../lib/Escaner';
 import { Manifiesto } from '../lib/Manifiesto';
 import { Marco, Portada } from '../lib/Marco';
@@ -118,6 +119,7 @@ export function PlacaSalida() {
             titulo={datos ? `Hola, ${session?.firstName ?? 'conductor'}` : 'Cargando tu viaje…'}
             texto={datos ? 'Toma un turno y los pasajeros te ven al instante.' : ''}
           />
+          <Avisos />
           {carga}
         </div>
       </Marco>
@@ -206,6 +208,7 @@ export function PlacaSalida() {
           ) : null}
         </section>
         <div className={s.col}>
+          <Avisos />
           <div className={`${s.caja} ${s.datos}`}>
             <div>
               <b>

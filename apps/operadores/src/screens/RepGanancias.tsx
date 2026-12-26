@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import s from '../lib/app.module.css';
 import { useCourierSession } from '../lib/CourierSessionProvider';
 import { Marco } from '../lib/Marco';
+import { LogosPago } from '@domix/ui/medios';
 import c from './RepGanancias.module.css';
 
 interface Saldo {
@@ -101,7 +102,7 @@ export function RepGanancias() {
   const recargar = () =>
     openModal({
       title: 'Recargar saldo',
-      subtitle: 'Pagas con Wompi: tarjeta, PSE o Nequi.',
+      subtitle: 'Tarjeta, Nequi, PSE, Bancolombia o DaviPlata.',
       fields: [campo],
       confirmLabel: 'Ir a pagar',
       onConfirm: async (v) => {
@@ -146,6 +147,7 @@ export function RepGanancias() {
                   <Plus size={20} aria-hidden="true" /> Recargar
                 </button>
               </div>
+              <LogosPago ancho={34} />
             </section>
             <div className={`${s.caja} ${s.datos}`}>
               <div>

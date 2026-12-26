@@ -223,14 +223,15 @@ export function CourierSessionProvider({ children }: { children: ReactNode }) {
 export function PlacaBlancaGate({ children }: { children: ReactNode }) {
   const { session, vehicleRole, vehiculoListo } = useCourierSession();
   const { pathname } = useLocation();
-  if (session?.token && pathname === '/') return <Navigate to="/home" replace />;
+  if (session?.token && pathname === '/')
+    return <Navigate to={vehicleRole === 'placa_blanca' ? '/cali' : '/home'} replace />;
   // Sin sesión solo se ven el acceso y el registro.
   if (!session?.token && pathname !== '/' && pathname !== '/registro') {
     return <Navigate to="/" replace />;
   }
   if (session?.token && session !== DIRECTO && !vehiculoListo && isSupabaseConfigured())
     return <Arranque />;
-  if (session?.token && vehicleRole === 'placa_blanca' && pathname.startsWith('/home')) {
+  if (session?.token && vehicleRole === 'placa_blanca' && pathname === '/home') {
     return <Navigate to="/cali" replace />;
   }
   return <>{children}</>;

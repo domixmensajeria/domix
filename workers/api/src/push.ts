@@ -143,7 +143,19 @@ pushRoutes.post('/push/suscribir', async (c) => {
       profile_id?: string;
     } | null;
     if (d && d.ok !== false && d.profile_id) {
+      const carro = await dbSelect<{ vehicle_type: string }>(
+        c.env,
+        'vehicles',
+        `courier_id=eq.${d.profile_id}&is_active=eq.true&select=vehicle_type&limit=1`,
+      );
+      // Placa blanca atiende envíos y además viajes y paquetes a Cali.
+      await dbDelete(
+        c.env,
+        'push_suscripciones',
+        `endpoint=eq.${encodeURIComponent(s.endpoint)}&referencia=like.conductor*`,
+      );
       referencias.push('conductores:reparto', `conductor:${d.profile_id}`);
+      if (carro[0]?.vehicle_type === 'placa_blanca') referencias.push('conductores:cali');
     }
   }
   if (!referencias.length) return c.json({ ok: false, error: 'sin_referencias' }, 400);

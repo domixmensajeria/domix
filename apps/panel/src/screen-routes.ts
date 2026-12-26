@@ -36,6 +36,13 @@ export const AdminDatos = perezosa(() =>
   import('./screens/AdminDatos').then((m) => ({ default: m.AdminDatos })),
 );
 
+export const AdminSoporte = perezosa(() =>
+  import('./screens/AdminSoporte').then((m) => ({ default: m.AdminSoporte })),
+);
+export const AdminChat = perezosa(() =>
+  import('./screens/AdminSoporte').then((m) => ({ default: m.AdminChat })),
+);
+
 export interface ScreenRoute {
   readonly path: string;
   readonly Component: Pantalla;
@@ -45,6 +52,9 @@ export interface ScreenRoute {
 export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/', Component: AdminInicio, layout: 'desktop' },
   { path: '/pedidos', Component: AdminPedidos, layout: 'desktop' },
+  { path: '/soporte', Component: AdminSoporte, layout: 'desktop' },
+  { path: '/soporte/:codigo', Component: AdminSoporte, layout: 'desktop' },
+  { path: '/chat/:hilo', Component: AdminChat, layout: 'desktop' },
   { path: '/cali', Component: AdminCali, layout: 'desktop' },
   { path: '/masiva', Component: AdminMasiva, layout: 'desktop' },
   { path: '/bandeja', Component: AdminBandeja, layout: 'desktop' },

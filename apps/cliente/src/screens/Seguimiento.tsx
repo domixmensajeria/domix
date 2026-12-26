@@ -1,3 +1,4 @@
+import { escucharVivo } from '@domix/api/vivo';
 import {
   BUENAVENTURA,
   COBERTURA_BOUNDS,
@@ -119,8 +120,13 @@ export function Seguimiento() {
       }
     };
     void cargar();
+    const callar = escucharVivo([code], () => {
+      window.clearTimeout(timer);
+      void cargar();
+    });
     return () => {
       vivo = false;
+      callar();
       window.clearTimeout(timer);
     };
   }, [code]);
@@ -346,6 +352,15 @@ export function Seguimiento() {
                 <span>Díctalo solo con el pedido en la mano</span>
               </div>
               <strong>{pedido.delivery_pin}</strong>
+            </section>
+          ) : pedido &&
+            enCurso &&
+            !['pending_payment', 'pending_verification'].includes(pedido.status) ? (
+            <section className={styles.pin}>
+              <div>
+                <b>Tu PIN llegó por WhatsApp</b>
+                <span>Confirma tu celular para verlo también aquí</span>
+              </div>
             </section>
           ) : null}
 

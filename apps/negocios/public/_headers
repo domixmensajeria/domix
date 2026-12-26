@@ -1,6 +1,9 @@
 /*
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://www.google.com https://api.domixmensajeria.com wss://api.domixmensajeria.com https://tiles.openfreemap.org https://www.google-analytics.com https://*.google-analytics.com https://www.facebook.com https://connect.facebook.net https://cloudflareinsights.com; worker-src 'self' blob:; frame-src 'self' https://checkout.wompi.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.wompi.co; object-src 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
-  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: geolocation=(), microphone=(self), camera=(self)
+  X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
 
 /assets/*
@@ -10,9 +13,6 @@
   Cache-Control: no-cache
 
 /fotos/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/banners/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /app/*

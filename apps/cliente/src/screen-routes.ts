@@ -18,10 +18,7 @@ export const Servicios = perezosa(() =>
   import('./screens/Servicios').then((m) => ({ default: m.Servicios })),
 );
 export const Pedir = perezosa(() => import('./screens/Pedir').then((m) => ({ default: m.Pedir })));
-export const Paquete = perezosa(() =>
-  import('./screens/Paquete').then((m) => ({ default: m.Paquete })),
-);
-export const Pago = perezosa(() => import('./screens/Pago').then((m) => ({ default: m.Pago })));
+export const Pasos = perezosa(() => import('./screens/Pasos').then((m) => ({ default: m.Pasos })));
 export const Tarjeta = perezosa(() =>
   import('./screens/Tarjeta').then((m) => ({ default: m.Tarjeta })),
 );
@@ -59,8 +56,9 @@ export const Cuenta = perezosa(() =>
 export const Avisos = perezosa(() =>
   import('./screens/Avisos').then((m) => ({ default: m.Avisos })),
 );
-export const WebPago = perezosa(() =>
-  import('./screens/WebPago').then((m) => ({ default: m.WebPago })),
+export const Ayuda = perezosa(() => import('./screens/Ayuda').then((m) => ({ default: m.Ayuda })));
+export const Recargar = perezosa(() =>
+  import('./screens/Recargar').then((m) => ({ default: m.Recargar })),
 );
 export const Legal = perezosa(() => import('./screens/Legal').then((m) => ({ default: m.Legal })));
 
@@ -78,8 +76,8 @@ export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/', Component: Main, layout: 'phone' },
   { path: '/servicios', Component: Servicios, layout: 'phone' },
   { path: '/pedir', Component: Pedir, layout: 'phone' },
-  { path: '/pedir/paquete', Component: Paquete, layout: 'phone' },
-  { path: '/pedir/pago', Component: Pago, layout: 'phone' },
+  { path: '/pedir/paquete', Component: Pasos, layout: 'phone' },
+  { path: '/pedir/pago', Component: Pasos, layout: 'phone' },
   { path: '/pedir/tarjeta', Component: Tarjeta, layout: 'phone' },
   { path: '/pedir/listo', Component: PagoListo, layout: 'phone' },
   { path: '/seguimiento/:code', Component: Seguimiento, layout: 'phone' },
@@ -94,7 +92,10 @@ export const screenRoutes: readonly ScreenRoute[] = [
   { path: '/cuenta', Component: Cuenta, layout: 'phone' },
   { path: '/avisos', Component: Avisos, layout: 'phone' },
   { path: '/web/pedir', Component: Pedir, layout: 'phone' },
-  { path: '/web/pago', Component: WebPago, layout: 'desktop' },
+  { path: '/web/pago', Component: Pasos, layout: 'phone' },
+  { path: '/chat/:hilo', Component: Chat, layout: 'phone' },
+  { path: '/recargar', Component: Recargar, layout: 'phone' },
+  { path: '/soporte', Component: Ayuda, layout: 'phone' },
   { path: '/legal', Component: Legal, layout: 'phone' },
   { path: '/legal/:doc', Component: Legal, layout: 'phone' },
   { path: '/terminos', Component: Legal, layout: 'phone' },

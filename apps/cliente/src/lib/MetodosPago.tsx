@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { LogosPago, type Marca } from '@domix/ui/medios';
 import styles from './MetodosPago.module.css';
 
 export interface MetodoPago<T extends string> {
@@ -7,6 +8,7 @@ export interface MetodoPago<T extends string> {
   detalle: string;
   Icono: LucideIcon;
   apagado?: boolean;
+  marcas?: readonly Marca[];
 }
 
 /** Tarjetas de pago: la elegida se llena de color, las demás quedan en reposo. */
@@ -21,7 +23,7 @@ export function MetodosPago<T extends string>({
 }) {
   return (
     <div role="group" aria-label="Cómo pagas" className={styles.lista}>
-      {metodos.map(({ id, titulo, detalle, Icono, apagado }) => (
+      {metodos.map(({ id, titulo, detalle, Icono, apagado, marcas }) => (
         <button
           key={id}
           type="button"
@@ -35,6 +37,7 @@ export function MetodosPago<T extends string>({
           <span>
             <b>{titulo}</b>
             <small>{detalle}</small>
+            {marcas ? <LogosPago marcas={marcas} ancho={33} /> : null}
           </span>
           <em aria-hidden="true" />
         </button>

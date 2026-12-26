@@ -5,7 +5,11 @@ export async function suscribirPush(referencias: string[], token?: string): Prom
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
     if (Notification.permission !== 'granted') return false;
-    const reg = await navigator.serviceWorker.getRegistration();
+    // La primera vez el servicio todavía se está instalando: hay que esperarlo o el registro falla.
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<null>((ok) => setTimeout(() => ok(null), 15000)),
+    ]);
     if (!reg) return false;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) {

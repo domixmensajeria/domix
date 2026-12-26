@@ -1,4 +1,5 @@
 import { suscribirPush } from '@domix/api/push';
+import { escucharVivo } from '@domix/api/vivo';
 import { getSupabaseClient } from '@domix/api/client';
 import { porcentajesConductor } from '@domix/api/rpcs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -157,15 +158,10 @@ export function useTrabajos(buscarOfertas: boolean): EstadoTrabajos & { refresca
 
   const vistas = useRef<Set<string> | null>(null);
 
-  // El permiso de avisos se pide con el primer toque del conductor.
+  // Con permiso dado, este celular queda registrado cada vez que abre la app.
   useEffect(() => {
     if (!('Notification' in window)) return;
     if (Notification.permission === 'granted') void suscribirPush([], session?.token);
-    if (Notification.permission !== 'default') return;
-    const pedir = () =>
-      void Notification.requestPermission().then(() => suscribirPush([], session?.token));
-    window.addEventListener('pointerdown', pedir, { once: true });
-    return () => window.removeEventListener('pointerdown', pedir);
   }, [session?.token]);
 
   const cargar = useCallback(async () => {
@@ -202,12 +198,16 @@ export function useTrabajos(buscarOfertas: boolean): EstadoTrabajos & { refresca
 
   useEffect(() => {
     const inicio = window.setTimeout(() => void cargar(), 0);
-    const t = window.setInterval(() => void cargar(), 8000);
+    const t = window.setInterval(() => void cargar(), 6000);
+    const callar = profileId
+      ? escucharVivo(['conductores:reparto', `conductor:${profileId}`], () => void cargar())
+      : undefined;
     return () => {
       window.clearTimeout(inicio);
       window.clearInterval(t);
+      callar?.();
     };
-  }, [cargar]);
+  }, [cargar, profileId]);
 
   return { ...estado, refrescar: () => void cargar() };
 }

@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CarFront,
   House,
+  LifeBuoy,
   Package,
   User,
   Wallet,
@@ -29,13 +30,15 @@ const REPARTIDOR: Opcion[] = [
   { a: '/home', n: 'Inicio', I: House },
   { a: '/home/entrega', n: 'Servicio', I: Package, grande: true },
   { a: '/ganancias', n: 'Ganancias', I: Wallet },
+  { a: '/soporte', n: 'Soporte', I: LifeBuoy, grande: true },
   { a: '/cuenta', n: 'Cuenta', I: User },
 ];
 const PLACA: Opcion[] = [
   { a: '/cali', n: 'Mi viaje', I: CarFront },
   { a: '/cali/programar', n: 'Turnos', I: CalendarClock, grande: true },
-  { a: '/cali/encomienda', n: 'Carga', I: Box, grande: true },
+  { a: '/envios', n: 'Envíos', I: Box },
   { a: '/cali/liquidacion', n: 'Pagos', I: Wallet },
+  { a: '/soporte', n: 'Soporte', I: LifeBuoy, grande: true },
   { a: '/cuenta', n: 'Cuenta', I: User },
 ];
 
@@ -85,7 +88,12 @@ export function Marco({
               to={a}
               aria-label={n}
               data-grande={grande || undefined}
-              aria-current={pathname === a ? 'page' : undefined}
+              aria-current={
+                pathname === a ||
+                (a === '/envios' && placa && /^\/(home|cali\/encomienda)/.test(pathname))
+                  ? 'page'
+                  : undefined
+              }
             >
               <I size={21} strokeWidth={1.9} aria-hidden="true" />
               <span>{n}</span>

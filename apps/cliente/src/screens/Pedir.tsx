@@ -2,7 +2,6 @@ import {
   BUENAVENTURA,
   buscarDirecciones,
   CALI,
-  calcularRuta,
   ciudadDe,
   COBERTURA_BOUNDS,
   direccionDesdePunto,
@@ -12,7 +11,7 @@ import {
 } from '@domix/api';
 import { copFormatter, type ServiceType } from '@domix/core';
 import { MapaDomix, sonar, useDomixFeedback, type MapaPunto } from '@domix/ui';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import {
   ArrowLeft,
@@ -27,11 +26,11 @@ import {
   Route,
   Search,
   X,
-  Zap,
 } from 'lucide-react';
 import { ico_envios, ico_mandados, ico_mensajeria, ico_domicilios } from '@domix/assets';
+import { useRuta } from '../lib/useRuta';
 import { BarraFlotante } from '../lib/BarraFlotante';
-import { cotizarDraft, paradasListas, PRECIO_PARADA, usePedidoDraft } from '../lib/pedidoDraft';
+import { cotizarDraft, PRECIO_PARADA, usePedidoDraft } from '../lib/pedidoDraft';
 import { Ajustes } from '../lib/Ajustes';
 import { Usd } from '../lib/dolares';
 import styles from './Pedir.module.css';
@@ -61,8 +60,7 @@ export function Pedir() {
   const { toast } = useDomixFeedback();
   const navigate = useNavigate();
   const [draft, update] = usePedidoDraft();
-  const { pickup, dropoff, pickupText, dropoffText, paradas, paradasTexto, waitMinutes, turbo } =
-    draft;
+  const { pickup, dropoff, pickupText, dropoffText, paradas, paradasTexto } = draft;
   const [ciudad, setCiudad] = useState<CiudadDomix>(() =>
     pickup
       ? ciudadDe(pickup)
@@ -70,14 +68,15 @@ export function Pedir() {
         ? 'cali'
         : 'buenaventura',
   );
-  const [paso, setPaso] = useState<1 | 2>(1);
+  const consulta = window.location.search;
+  // Si el servicio ya se escogió antes de llegar, no se vuelve a preguntar.
+  const [yaEligio] = useState(() => /[?&]tipo=/.test(consulta));
+  const [paso, setPaso] = useState<1 | 2>(() =>
+    /[?&]servicio=1/.test(consulta) && pickup && dropoff ? 2 : 1,
+  );
   const [campo, setCampo] = useState<Extremo>(pickup ? 'dropoff' : 'pickup');
   const [hallazgos, setHallazgos] = useState<{ clave: string; items: PuntoMapa[] } | null>(null);
   const [marcando, setMarcando] = useState<Extremo | null>(null);
-  const [linea, setLinea] = useState<{
-    clave: string;
-    puntos: Array<[number, number]> | null;
-  } | null>(null);
   const [recientes, setRecientes] = useState<PuntoMapa[]>(leerRecientes);
   const [editando, setEditando] = useState(() =>
     /[?&](buscar|from|to)=/.test(window.location.search),
@@ -184,33 +183,7 @@ export function Pedir() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [update]);
 
-  // La ruta real es la fuente de los km, el tiempo y la tarifa.
-  const camino = useMemo(() => paradasListas(draft), [draft]);
-  const claveParadas = camino.map((p) => `${p.lat},${p.lon}`).join('|');
-  const cruzaCiudad = Boolean(pickup && dropoff && ciudadDe(pickup) !== ciudadDe(dropoff));
-  const clave =
-    pickup && dropoff && !cruzaCiudad
-      ? `${pickup.lat},${pickup.lon}|${claveParadas}|${dropoff.lat},${dropoff.lon}`
-      : null;
-  const calculando = clave !== null && linea?.clave !== clave;
-  useEffect(() => {
-    if (!pickup || !dropoff || !clave) {
-      if (draft.ruta) update({ ruta: null });
-      return;
-    }
-    let vigente = true;
-    void calcularRuta(pickup, dropoff, camino).then((r) => {
-      if (!vigente) return;
-      setLinea({ clave, puntos: r?.linea ?? null });
-      update({ ruta: r ? { km: r.km, minutos: r.minutos, aproximada: r.aproximada } : null });
-      if (!r) toast('No pudimos calcular la ruta. Intenta de nuevo.', 'warn');
-    });
-    return () => {
-      vigente = false;
-    };
-    // Recalcula solo cuando cambian los puntos.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave]);
+  const { camino, cruzaCiudad, calculando, puntos } = useRuta();
 
   const actual = SERVICIOS.find((s) => s.id === draft.svc) ?? SERVICIOS[0]!;
   const precio = (svc: ServiceType) => cotizarDraft({ ...draft, svc: svc as typeof draft.svc });
@@ -305,12 +278,13 @@ export function Pedir() {
       return;
     }
     cerrar();
-    setPaso(2);
+    if (yaEligio) void navigate('/pedir/paquete');
+    else setPaso(2);
   };
   const accion =
     paso === 1
       ? {
-          texto: completas ? 'Ver precios' : 'Buscar dirección',
+          texto: completas ? (yaEligio ? 'Continuar' : 'Ver precios') : 'Buscar dirección',
           onClick: seguir,
           Icono: completas ? undefined : Search,
         }
@@ -327,7 +301,7 @@ export function Pedir() {
           origen={pickup}
           destino={dropoff}
           paradas={camino}
-          ruta={clave !== null && linea?.clave === clave ? linea.puntos : null}
+          ruta={puntos}
           onTocar={
             marcando !== null
               ? (p) => {
@@ -526,47 +500,6 @@ export function Pedir() {
                 );
               })}
             </div>
-            {draft.svc === 'mandado' ? (
-              <div className={styles.extra}>
-                <Clock size={18} aria-hidden="true" />
-                <span>
-                  <b>Tiempo de espera</b>
-                  <small>15 min incluidos</small>
-                </span>
-                <button
-                  type="button"
-                  aria-label="Restar 5 minutos"
-                  onClick={() => update({ waitMinutes: Math.max(0, waitMinutes - 5) })}
-                >
-                  −
-                </button>
-                <em>{waitMinutes} min</em>
-                <button
-                  type="button"
-                  aria-label="Sumar 5 minutos"
-                  onClick={() => update({ waitMinutes: Math.min(90, waitMinutes + 5) })}
-                >
-                  +
-                </button>
-              </div>
-            ) : null}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={turbo}
-              className={styles.extra}
-              onClick={() => {
-                sonar('toque');
-                update({ turbo: !turbo });
-              }}
-            >
-              <Zap size={18} aria-hidden="true" />
-              <span>
-                <b>Turbo</b>
-                <small>Sale de primero por $3.500</small>
-              </span>
-              <i data-on={turbo || undefined} />
-            </button>
             {camino.length ? (
               <p className={styles.nota}>
                 {camino.length === 1 ? 'Una parada' : 'Dos paradas'}:{' '}
@@ -582,7 +515,9 @@ export function Pedir() {
           onClick={seguir}
         >
           {paso === 1
-            ? 'Ver precios'
+            ? yaEligio
+              ? 'Continuar'
+              : 'Ver precios'
             : listo
               ? `Continuar, ${copFormatter(cot.total)}`
               : 'Calculando…'}

@@ -51,6 +51,7 @@ import {
 import { useClientSession } from '../lib/ClientSessionProvider';
 import { EscenaCarro, type Toma } from '../lib/EscenaCarro';
 import { Maleta } from '../lib/Maleta';
+import { LogosPago } from '@domix/ui/medios';
 import styles from './CaliViaje.module.css';
 import { useAutorizo } from '../legal/useAutorizo';
 
@@ -689,8 +690,9 @@ export function CaliViaje() {
                   </div>
                 </div>
                 <p className={styles.seguro}>
-                  <Lock size={13} aria-hidden="true" /> Tarjeta, PSE, Nequi o Bancolombia
+                  <Lock size={13} aria-hidden="true" /> Pago seguro
                 </p>
+                <LogosPago ancho={36} />
               </>
             ) : (
               <div className={styles.cobro}>

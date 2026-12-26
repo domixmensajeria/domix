@@ -1,3 +1,5 @@
+import { verifyWebhookSecret } from './supabaseRest';
+import { enVivoRoutes } from './envivo';
 import { trmRoutes } from './trm';
 import { rpcPublica } from './borde';
 import { caliRoutes } from './caliAvisos';
@@ -151,7 +153,13 @@ app.use('/api/wompi/transaccion/*', rateLimit('wompi', 60));
 app.use('/api/sms/*', rateLimit('sms', 8));
 app.use('/api/email/*', rateLimit('email', 10));
 app.use('/api/mandado/*', rateLimit('mandado', 60));
-app.use('/functions/v1/*', rateLimit('functions', 60));
+// La base avisa cada cambio desde una sola dirección: con su secreto no tiene límite.
+const limiteFunciones = rateLimit('functions', 60);
+app.use('/functions/v1/*', async (c, next) => {
+  const s = c.req.header('x-domix-secret');
+  if (s && (await verifyWebhookSecret(c.env, s))) return next();
+  return limiteFunciones(c, next);
+});
 
 app.route('/api', geoRoutes);
 app.route('/api', trmRoutes);
@@ -165,6 +173,7 @@ app.route('/api', whatsappRoutes);
 app.route('/functions/v1', edgeFunctionRoutes);
 app.route('/api', pushRoutes);
 app.route('/functions/v1', pushAvisoRoutes);
+app.route('/functions/v1', enVivoRoutes);
 
 async function proxyToSupabase(rawReq: Request, env: Env): Promise<Response> {
   if (!env.SUPABASE_URL) {

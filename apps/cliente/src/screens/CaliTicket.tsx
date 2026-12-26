@@ -15,7 +15,6 @@ import {
   normTel,
   tallaEquipaje,
   telefonoValido,
-  telIntl,
 } from '@domix/core';
 import { sonar, useDomixFeedback } from '@domix/ui';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -32,6 +31,7 @@ import {
   leerTicketCali,
   type TicketCali,
 } from '../lib/cali';
+import { LogosPago } from '@domix/ui/medios';
 import styles from './CaliTicket.module.css';
 import { Ajustes } from '../lib/Ajustes';
 import { VerificarCuenta } from '../lib/VerificarCuenta';
@@ -348,6 +348,7 @@ export function CaliTicket() {
           <div>
             <b>Falta tu abono</b>
             <p>Guardamos el puesto {ticket.puesto} durante 30 minutos.</p>
+            <LogosPago ancho={33} />
           </div>
         </div>
       ) : solicitud ? (
@@ -398,13 +399,9 @@ export function CaliTicket() {
       <VerificarCuenta volver="/cali/ticket" />
       <div className={styles.enlaces}>
         {ticket.conductor_tel && !porPagar ? (
-          <a
-            href={`https://wa.me/${telIntl(ticket.conductor_tel).slice(1)}`}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <RouterLink to={`/chat/C:${ticket.codigo}`}>
             <MessageCircle size={17} aria-hidden="true" /> Escribir al conductor
-          </a>
+          </RouterLink>
         ) : null}
         {e < 2 && !cerrado ? (
           <button type="button" onClick={handleCancel}>

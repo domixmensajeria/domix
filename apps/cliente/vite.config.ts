@@ -91,7 +91,7 @@ export default defineConfig({
             // Fotos y piezas de la app: la segunda vez abren sin esperar la red.
             urlPattern: ({ url, sameOrigin }) =>
               sameOrigin &&
-              /\/(assets|intro|banners|video)\/.*\.(webp|jpg|png|svg|js)$/.test(url.pathname),
+              /\/(assets|intro|portadas|video)\/.*\.(webp|jpg|png|svg|js)$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'domix-fotos',
@@ -150,7 +150,7 @@ export default defineConfig({
   server: { port: 3001 },
   build: {
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: false,
     rolldownOptions: {
       output: {
         codeSplitting: {

@@ -1,4 +1,4 @@
-import { caliConfig, caliSalidasPublicas } from '@domix/api';
+import { caliConfig, caliSalidasPublicas, escucharVivo } from '@domix/api';
 import {
   bloquesDelDia,
   diasDeVenta,
@@ -193,9 +193,11 @@ export function useSalidasCali(origen: string): { salidas: SalidaCali[] | null; 
         });
       });
     cargar();
-    const t = window.setInterval(cargar, 30000);
+    const t = window.setInterval(cargar, 15000);
+    const callar = escucharVivo(['cali'], cargar);
     return () => {
       vivo = false;
+      callar();
       window.clearInterval(t);
     };
   }, [origen]);

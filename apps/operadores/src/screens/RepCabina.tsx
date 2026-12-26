@@ -19,6 +19,7 @@ import {
   usePosicion,
   useTrabajos,
 } from '../lib/jobs';
+import { Avisos } from '../lib/Avisos';
 import { Encargo } from '../lib/Encargo';
 import { Marco, Portada } from '../lib/Marco';
 import c from './RepCabina.module.css';
@@ -184,6 +185,7 @@ export function RepCabina() {
               texto="Conéctate para ver los pedidos de Buenaventura."
             ></Portada>
             <div className={s.col}>
+              <Avisos />
               {checklist}
               {curso}
               {bonos}
@@ -215,6 +217,7 @@ export function RepCabina() {
           </div>
         </div>
         <div className={s.panel}>
+          <Avisos />
           {curso}
           {bonos}
           <div className={s.fila}>

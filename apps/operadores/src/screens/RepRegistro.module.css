@@ -98,3 +98,20 @@
     border-radius: 0;
   }
 }
+
+.pasos {
+  display: flex;
+  gap: 5px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+.pasos li {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(128, 128, 128, 0.3);
+}
+.pasos li[data-hecho] {
+  background: #7cc243;
+}

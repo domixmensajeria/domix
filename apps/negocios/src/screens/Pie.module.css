@@ -1,7 +1,8 @@
 .pie {
   padding: 56px 24px 110px;
+  border-top: 1px solid #212124;
   background: #0b0b0c;
-  color: #c3cfdd;
+  color: #a3a3a6;
   font-size: 14px;
 }
 .rejilla {
@@ -21,8 +22,6 @@
 .rejilla b {
   color: #fff;
   font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .pie a {
   display: inline-flex;
@@ -35,10 +34,9 @@
   color: #fff;
 }
 .marca img {
-  width: 150px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: #fff;
+  filter: brightness(0) invert(1);
+  width: 124px;
+  height: auto;
 }
 .marca p {
   margin: 0;
@@ -59,33 +57,11 @@
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 12px;
 }
-.flotante {
-  position: fixed;
-  z-index: 70;
-  right: 18px;
-  bottom: 24px;
-  width: 58px;
-  height: 58px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #25d366;
-  color: #fff;
-  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.45);
-  transition: transform 0.2s;
-}
-.flotante:hover {
-  transform: scale(1.08);
-}
 @media (max-width: 860px) {
   .rejilla {
     grid-template-columns: 1fr 1fr;
   }
   .marca {
     grid-column: 1 / -1;
-  }
-  /* Encima del menú flotante. */
-  .flotante {
-    bottom: 84px;
   }
 }

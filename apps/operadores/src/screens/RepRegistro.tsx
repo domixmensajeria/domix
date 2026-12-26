@@ -46,6 +46,7 @@ const OFICIOS: Record<
 export function RepRegistro() {
   const { openModal, toast } = useDomixFeedback();
   const [tipo, setTipo] = useState<Tipo | null>(null);
+  const [paso, setPaso] = useState(0);
   const [nombre, setNombre] = useState('');
   const [celular, setCelular] = useState('');
   const [clave, setClave] = useState('');
@@ -58,8 +59,12 @@ export function RepRegistro() {
     e.preventDefault();
     if (!tipo || enviando) return;
     const tel = normTel(celular);
-    if (nombre.trim().length < 3) return setError(ERRORES.nombre_invalido!);
-    if (!telefonoValido(celular)) return setError(ERRORES.celular_invalido!);
+    if (paso === 0 && nombre.trim().length < 3) return setError(ERRORES.nombre_invalido!);
+    if (paso === 1 && !telefonoValido(celular)) return setError(ERRORES.celular_invalido!);
+    if (paso < 2) {
+      setError('');
+      return setPaso(paso + 1);
+    }
     if (clave.length < 6) return setError(ERRORES.clave_corta!);
     const falta = autorizo.revisar();
     if (falta) return setError(falta);
@@ -74,6 +79,7 @@ export function RepRegistro() {
     });
     setEnviando(false);
     const r = data as Respuesta | null;
+    if (r?.error === 'telefono_registrado' || r?.error === 'inscripcion_existente') setPaso(1);
     if (fallo || !r?.ok || !r.ticket)
       return setError(ERRORES[r?.error ?? ''] ?? 'No pudimos crear tu cuenta. Intenta de nuevo.');
     setTicket(r.ticket);
@@ -152,7 +158,11 @@ export function RepRegistro() {
           {ticket ? null : (
             <button
               type="button"
-              onClick={() => setTipo(null)}
+              onClick={() => {
+                setError('');
+                if (paso) setPaso(paso - 1);
+                else setTipo(null);
+              }}
               aria-label="Volver"
               className={`${s.redondo} ${c.volver}`}
             >
@@ -187,38 +197,54 @@ export function RepRegistro() {
           </div>
         ) : (
           <form className={c.forma} onSubmit={(e) => void enviar(e)} noValidate>
-            <h1 className={s.titulo}>Crea tu cuenta</h1>
-            <p className={s.suave}>Toma un minuto. Los papeles los envías después.</p>
-            <label className={s.campo}>
-              Nombre completo
-              <span>
-                <input
-                  autoComplete="name"
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                />
-              </span>
-            </label>
-            <CampoCelular oscuro etiqueta="Celular" value={celular} onChange={setCelular} />
-            <label className={s.campo}>
-              Crea una clave (mínimo 6 caracteres)
-              <span>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={clave}
-                  onChange={(e) => setClave(e.target.value)}
-                />
-              </span>
-            </label>
-            {autorizo.nodo}
+            <ol className={c.pasos} aria-label={`Paso ${paso + 1} de 3`}>
+              {[0, 1, 2].map((i) => (
+                <li key={i} data-hecho={i <= paso || undefined} />
+              ))}
+            </ol>
+            <h1 className={s.titulo}>
+              {['¿Cómo te llamas?', '¿Cuál es tu celular?', 'Crea tu clave'][paso]}
+            </h1>
+            {paso === 0 ? (
+              <label className={s.campo}>
+                Nombre completo
+                <span>
+                  <input
+                    key="nombre"
+                    autoFocus
+                    autoComplete="name"
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                  />
+                </span>
+              </label>
+            ) : paso === 1 ? (
+              <CampoCelular oscuro etiqueta="Celular" value={celular} onChange={setCelular} />
+            ) : (
+              <>
+                <label className={s.campo}>
+                  Mínimo 6 caracteres
+                  <span>
+                    <input
+                      key="clave"
+                      type="password"
+                      autoFocus
+                      autoComplete="new-password"
+                      value={clave}
+                      onChange={(e) => setClave(e.target.value)}
+                    />
+                  </span>
+                </label>
+                {autorizo.nodo}
+              </>
+            )}
             {error ? (
               <p role="alert" className={s.error}>
                 {error}
               </p>
             ) : null}
             <button type="submit" disabled={enviando} className={s.boton}>
-              {enviando ? 'Creando…' : 'Crear mi cuenta'}
+              {enviando ? 'Creando…' : paso < 2 ? 'Continuar' : 'Crear mi cuenta'}
             </button>
             <p className={`${s.suave} ${c.legal}`}>
               ¿Ya tienes cuenta? <Link to="/">Inicia sesión</Link>

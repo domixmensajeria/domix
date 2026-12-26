@@ -1,3 +1,4 @@
+import { escucharVivo } from '@domix/api/vivo';
 import { isSupabaseConfigured } from '@domix/api/client';
 import { sesionPersonalGoogle } from '@domix/api/functions';
 import { iniciarSesion, validarSesion } from '@domix/api/rpcs';
@@ -82,12 +83,16 @@ export function PanelAuthProvider({ children }: { children: ReactNode }) {
     };
   }, [session]);
 
-  // Con sesión, el panel se alimenta de datos reales y se refresca cada 20 s.
+  // Con sesión, el panel se alimenta de datos reales y se refresca cada 15 s, y al instante si algo cambia.
   useEffect(() => {
     if (!session?.token || session === DIRECTO || !isSupabaseConfigured()) return;
     void hidratarPanel().catch(() => undefined);
-    const t = window.setInterval(() => void hidratarPanel().catch(() => undefined), 20000);
-    return () => window.clearInterval(t);
+    const t = window.setInterval(() => void hidratarPanel().catch(() => undefined), 15000);
+    const callar = escucharVivo(['panel'], () => void hidratarPanel().catch(() => undefined));
+    return () => {
+      window.clearInterval(t);
+      callar();
+    };
   }, [session]);
 
   const logout = useCallback(() => {

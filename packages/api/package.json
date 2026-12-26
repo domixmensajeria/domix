@@ -9,7 +9,9 @@
     "./storage": "./src/storage.ts",
     "./rpcs": "./src/rpcs.ts",
     "./functions": "./src/functions.ts",
-    "./push": "./src/push.ts"
+    "./push": "./src/push.ts",
+    "./vivo": "./src/vivo.ts",
+    "./hilos": "./src/hilos.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

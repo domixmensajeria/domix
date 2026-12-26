@@ -41,7 +41,7 @@
   background: #7cc243;
   color: #0b0b0c;
 }
-.lista span {
+.lista button > span {
   flex: 1;
   min-width: 0;
 }
@@ -73,4 +73,8 @@
 }
 .lista [aria-pressed='true'] em {
   border: 6px solid currentColor;
+}
+
+.lista small + span {
+  margin-top: 10px;
 }
